@@ -24,7 +24,11 @@ const makePlayer = (id: string): Player => ({
   timestamp: new Date(0),
   priority: false,
 });
-const makeRoom = (ids: string[]): Room => ({ id: 'r1', players: ids.map(makePlayer) });
+const makeRoom = (ids: string[]): Room => ({
+  id: 'r1',
+  players: ids.map(makePlayer),
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
+});
 
 describe('room hooks', () => {
   beforeEach(() => {

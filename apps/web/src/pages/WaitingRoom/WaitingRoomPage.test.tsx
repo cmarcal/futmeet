@@ -36,7 +36,7 @@ let room: Room;
 
 beforeEach(() => {
   vi.resetAllMocks();
-  room = { id: VALID_ROOM_ID, players: [] };
+  room = { id: VALID_ROOM_ID, players: [], createdAt: new Date('2026-01-01T00:00:00.000Z') };
   vi.mocked(roomsApi.getRoom).mockImplementation(async () => ({
     ...room,
     players: [...room.players],

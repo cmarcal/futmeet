@@ -31,6 +31,7 @@ const makeGame = (ids: string[]): Game => ({
   teamCount: 2,
   gameStatus: 'setup',
   teams: [],
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
 });
 
 describe('game hooks', () => {

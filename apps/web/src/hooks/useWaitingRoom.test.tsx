@@ -18,6 +18,7 @@ const makePlayer = (id: string): Player => ({
 const makeRoom = (ids: string[] = ['a', 'b']): Room => ({
   id: ROOM_ID,
   players: ids.map(makePlayer),
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
 });
 
 const renderUseWaitingRoom = async () => {
