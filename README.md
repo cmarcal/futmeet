@@ -23,7 +23,7 @@ TypeScript monorepo on npm workspaces, orchestrated by Turbo.
 
 ## Getting started
 
-Requires Node 26 (`nvm use`, see `.nvmrc`), npm and Docker for the database.
+Requires Node 26.13 or newer 26.x, the current LTS line (`nvm use`, see `.nvmrc`), npm and Docker for the database.
 
 ```bash
 npm install
