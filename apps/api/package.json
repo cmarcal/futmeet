@@ -19,7 +19,8 @@
     "db:fresh": "npm run db:reset && npm run db:seed",
     "db:status": "node --env-file=.env --import tsx/esm src/scripts/db.ts migrate:status",
     "docker:dev": "docker compose --profile dev up -d",
-    "docker:deploy": "docker compose --profile deploy up -d",
+    "docker:migrate": "docker compose --profile deploy run --rm --build migrate",
+    "docker:deploy": "npm run docker:migrate && docker compose --profile deploy up -d",
     "docker:down": "docker compose --profile deploy down",
     "db:check": "node --env-file-if-exists=.env --import tsx/esm src/scripts/db.ts migrate:latest && node --env-file-if-exists=.env --import tsx/esm src/scripts/db.ts migrate:rollback --all && node --env-file-if-exists=.env --import tsx/esm src/scripts/db.ts migrate:latest"
   },

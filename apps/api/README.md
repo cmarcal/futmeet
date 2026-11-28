@@ -172,6 +172,8 @@ Interactive API docs are available at **http://localhost:3001/docs**.
 
 Production uses a managed Postgres, not the compose `db` (which is dev only). `DATABASE_URL` comes from GitHub Secrets (`production` environment) and must end in `?sslmode=require`. With `NODE_ENV=production` the API and `db:migrate` refuse a default password or a URL without `sslmode`. Backups and the restore drill: [runbook](../../docs/runbooks/database-backup-restore.md); decision: [ADR 005](../../src/docs/adr/20260406-005-managed-postgres-in-production.md).
 
+Migrations are a one-shot release step: `npm run docker:deploy` migrates first and stops if it fails; rollback and lock handling are in the [migrations runbook](../../docs/runbooks/database-migrations.md).
+
 ---
 
 ## Database scripts

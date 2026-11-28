@@ -26,7 +26,8 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
-    restart: on-failure
+    # One-shot release step: a failed migration exits non-zero and stops the release, never retries (ADR 20260406-008).
+    restart: "no"
 
   api:
     build:
