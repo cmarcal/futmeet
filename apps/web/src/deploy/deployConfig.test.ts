@@ -29,6 +29,11 @@ describe('web production hosting contract', () => {
     expect(nginx).toMatch(/location \/ \{[^}]*Cache-Control "no-cache"/);
   });
 
+  it('compresses text assets', () => {
+    expect(nginx).toContain('gzip on;');
+    expect(nginx).toMatch(/gzip_types [^;]*application\/javascript/);
+  });
+
   it('builds the SPA and serves it from the nginx templates entrypoint', () => {
     expect(dockerfile).toContain('npm run build');
     expect(dockerfile).toContain('/etc/nginx/templates/default.conf.template');

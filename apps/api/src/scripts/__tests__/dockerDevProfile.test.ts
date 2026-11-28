@@ -23,6 +23,11 @@ describe('docker dev profile smoke contract', () => {
     expect(compose).toContain('pg_isready');
   });
 
+  it('does not hard-require API_KEY, so dev commands run without it', () => {
+    expect(compose).toContain('API_KEY: ${API_KEY:-}');
+    expect(compose).not.toContain('${API_KEY:?');
+  });
+
   it('docker:dev brings up the dev profile', () => {
     expect(pkg.scripts['docker:dev']).toBe('docker compose --profile dev up -d');
   });

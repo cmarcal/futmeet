@@ -15,6 +15,10 @@ server {
         proxy_set_header Host $host;
     }
 
+    gzip on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
     # Hashed build assets never change under the same name.
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable";

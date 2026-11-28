@@ -2,7 +2,7 @@
 
 * Status: accepted
 * Date: 2026-11-28
-* Branch/PR: chore/fm-65 (closes #65)
+* Branch/PR: chore/fm-65 (refs #65; the ticket's build-time API URL item is intentionally dropped, see below)
 
 ## Context and Problem Statement
 

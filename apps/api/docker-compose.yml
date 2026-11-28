@@ -50,8 +50,8 @@ services:
     profiles: [deploy]
     environment:
       API_UPSTREAM: http://api:3001
-      # Must equal API_KEY in .env; compose reads it from the shell or a sibling .env.
-      API_KEY: ${API_KEY:?set API_KEY, same value as in apps/api/.env}
+      # Must equal API_KEY in .env; compose reads it from the shell or the sibling .env. Empty makes the API reject proxied calls (401); not required, so dev commands run without it.
+      API_KEY: ${API_KEY:-}
     ports:
       - "8080:80"
     depends_on:
