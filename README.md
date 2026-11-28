@@ -35,11 +35,15 @@ cp apps/web/.env.example apps/web/.env   # set API_KEY to the value in apps/api/
 npm run dev:web    # http://localhost:5173
 ```
 
-The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api-key` header from `API_KEY` in `apps/web/.env`. The variable has no `VITE_` prefix, so it never ships in the bundle. In production a same-origin reverse proxy adds the key and the API rate limits per client IP (set `TRUST_PROXY=true` behind it); see [ADR 003](src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md).
+The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api-key` header from `API_KEY` in `apps/web/.env`. The variable has no `VITE_` prefix, so it never ships in the bundle. In production the browser has no key: it gets an `HttpOnly` session cookie from `POST /api/v1/session`; see [ADR 011](src/docs/adr/20260406-011-static-web-with-api-issued-session-cookie.md).
 
 ### Production
 
-`docker compose --profile deploy up -d` in `apps/api` starts migrate, api and a `web` nginx image (port 8080); the database is a managed Postgres reached through `DATABASE_URL` (with `sslmode=require`, from GitHub Secrets, see [ADR 005](src/docs/adr/20260406-005-managed-postgres-in-production.md) and the [backup and restore runbook](docs/runbooks/database-backup-restore.md)); the compose `db` is dev only. The `web` image serves the SPA with a deep-link fallback and proxies `/api` with the key (see [ADR 004](src/docs/adr/20260406-004-nginx-image-hosts-the-web-app.md)). Set in `apps/api/.env`: `ALLOWED_ORIGINS` to the public origin, `TRUST_PROXY=true`, and keep `API_KEY` there (compose passes the same value to the `web` service). Put TLS in front of port 8080. The web bundle calls the relative `/api/v1`, so there is no API URL build variable.
+The API and the web app deploy separately.
+
+**API.** `docker compose --profile deploy up -d` in `apps/api` starts migrate and api; the database is a managed Postgres reached through `DATABASE_URL` (with `sslmode=require`, from GitHub Secrets, see [ADR 005](src/docs/adr/20260406-005-managed-postgres-in-production.md) and the [backup and restore runbook](docs/runbooks/database-backup-restore.md)); the compose `db` is dev only. Set in `apps/api/.env`: `ALLOWED_ORIGINS` to the public site origin, `TRUST_PROXY=true` behind a proxy that overwrites `X-Forwarded-For`, `API_KEY`, `SESSION_SECRET` (at least 32 random characters, server-only), and optionally `SESSION_TTL_SECONDS` (default 30 days) and `RATE_LIMIT_SESSION_MAX` (default 10 per minute per IP for `POST /api/v1/session`).
+
+**Web.** `.github/workflows/deploy-web.yml` builds `apps/web` and uploads `dist/` to a static bucket (`s3` or `gcs` adapter in `scripts/deploy-web/`). The build bakes `VITE_API_URL`, the absolute API origin. The site and the API must share a registrable domain so the cookie is first-party. Setup, rollout order and rollback are in the [static deploy runbook](docs/runbooks/web-static-deploy.md); the design is in [ADR 011](src/docs/adr/20260406-011-static-web-with-api-issued-session-cookie.md).
 
 | Script | Description |
 |---|---|

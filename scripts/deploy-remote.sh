@@ -5,12 +5,10 @@ set -euo pipefail
 
 api="$IMAGE_PREFIX-api:$IMAGE_TAG"
 migrate="$IMAGE_PREFIX-migrate:$IMAGE_TAG"
-web="$IMAGE_PREFIX-web:$IMAGE_TAG"
 
 printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
 docker pull "$api"
 docker pull "$migrate"
-docker pull "$web"
 docker network inspect futmeet >/dev/null 2>&1 || docker network create futmeet
 
 # One-shot migration: a non-zero exit stops the script before the running containers are touched (ADR 20260406-008).
@@ -31,7 +29,3 @@ if [ "$status" != healthy ]; then
   docker logs --tail 50 futmeet-api >&2 || true
   exit 1
 fi
-
-docker rm -f futmeet-web >/dev/null 2>&1 || true
-docker run -d --name futmeet-web --network futmeet --restart unless-stopped \
-  -e API_UPSTREAM=http://api:3001 -e API_KEY -p 8080:80 "$web"

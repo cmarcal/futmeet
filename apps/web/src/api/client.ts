@@ -1,4 +1,4 @@
-const BASE_PATH = '/api/v1';
+const BASE_PATH = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')}/api/v1`;
 
 export class ApiError extends Error {
   readonly status: number;
@@ -36,20 +36,55 @@ const readError = async (response: Response): Promise<ApiError> => {
   return fallback;
 };
 
+const send = async (path: string, init: RequestInit): Promise<Response> => {
+  try {
+    return await fetch(`${BASE_PATH}${path}`, { ...init, credentials: 'include' });
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Network request failed');
+  }
+};
+
+let sessionPromise: Promise<void> | null = null;
+
+const createSession = async (): Promise<void> => {
+  const response = await send('/session', { method: 'POST' });
+  if (!response.ok) throw await readError(response);
+};
+
+// One session per page load, shared by concurrent calls. A failure is not cached.
+const ensureSession = (): Promise<void> => {
+  if (sessionPromise) return sessionPromise;
+  const pending = createSession().catch((error: unknown) => {
+    if (sessionPromise === pending) sessionPromise = null;
+    throw error;
+  });
+  sessionPromise = pending;
+  return pending;
+};
+
+// Concurrent 401s share one refresh: only the call holding the current promise resets it.
+const refreshSession = (stale: Promise<void>): Promise<void> => {
+  if (sessionPromise === stale) sessionPromise = null;
+  return ensureSession();
+};
+
 export const request = async <T>(
   path: string,
   init: { method?: string; body?: unknown } = {}
 ): Promise<T> => {
   const hasBody = init.body !== undefined;
-  let response: Response;
-  try {
-    response = await fetch(`${BASE_PATH}${path}`, {
-      method: init.method ?? 'GET',
-      headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
-      body: hasBody ? JSON.stringify(init.body) : undefined,
-    });
-  } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Network request failed');
+  const requestInit: RequestInit = {
+    method: init.method ?? 'GET',
+    headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+    body: hasBody ? JSON.stringify(init.body) : undefined,
+  };
+
+  const session = ensureSession();
+  await session;
+  let response = await send(path, requestInit);
+  if (response.status === 401) {
+    await refreshSession(session);
+    response = await send(path, requestInit);
   }
 
   if (!response.ok) throw await readError(response);

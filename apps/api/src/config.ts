@@ -14,11 +14,17 @@ const positiveIntEnv = (name: string, fallback: number): number => {
 const nodeEnv = process.env['NODE_ENV'] ?? 'development';
 const databaseUrl = requireEnv('DATABASE_URL');
 assertProductionDatabaseUrl(databaseUrl, nodeEnv);
+const sessionSecret = requireEnv('SESSION_SECRET');
+if (sessionSecret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters');
 
 export const config = {
   // Requests per minute per client IP: every route except /health, and creation routes.
   rateLimitMax: positiveIntEnv('RATE_LIMIT_MAX', 120),
   rateLimitCreateMax: positiveIntEnv('RATE_LIMIT_CREATE_MAX', 10),
+  // Requests per minute per client IP for POST /session, the only unauthenticated write.
+  rateLimitSessionMax: positiveIntEnv('RATE_LIMIT_SESSION_MAX', 10),
+  sessionSecret,
+  sessionTtlSeconds: positiveIntEnv('SESSION_TTL_SECONDS', 2592000),
   port: parseInt(process.env['PORT'] ?? '3001', 10),
   nodeEnv,
   databaseUrl,

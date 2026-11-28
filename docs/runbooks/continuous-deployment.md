@@ -7,7 +7,7 @@ Design: [ADR 010](../../src/docs/adr/20260406-010-tag-triggered-cd-with-gated-ss
 1. Settings > Environments > `production`: add required reviewers, and restrict deployment to `v*` tags (or `main`).
 2. Add these environment secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key), `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan <host>`), `DATABASE_URL`, `API_KEY`, `ALLOWED_ORIGINS`.
 3. The host needs Docker and a user in the `docker` group. Without these secrets the deploy job skips and only images are pushed.
-4. After the first push, set the three GHCR packages (`-api`, `-migrate`, `-web`) to allow this repository access.
+4. After the first push, set the two GHCR packages (`-api`, `-migrate`) to allow this repository access.
 
 ## Release
 
@@ -17,7 +17,9 @@ Push a tag, or run the CD workflow manually:
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-The workflow pushes images tagged with the commit SHA, waits for approval on `production`, runs migrations once, replaces the API container, waits for it to be healthy, then replaces the web container.
+The workflow pushes images tagged with the commit SHA, waits for approval on `production`, runs migrations once, replaces the API container, and waits for it to be healthy.
+
+The web app is not part of this workflow. It ships as static files through `deploy-web.yml`; see [web static deploy](web-static-deploy.md).
 
 ## Deploy on merge to main (deferred)
 
