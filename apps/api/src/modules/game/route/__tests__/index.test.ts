@@ -1,199 +1,85 @@
 import { describe, it, expect, vi } from 'vitest';
-import Fastify from 'fastify';
-import ajvFormats from 'ajv-formats';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
+import type { AppEnv } from '@core/http/index.js';
 import { gameRoutes } from '../index.js';
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function buildMockController() {
-  return {
-    createGame: vi.fn(async (_req: unknown, reply: any) => reply.status(201).send({})),
-    getGame: vi.fn(async (_req: unknown, reply: any) => reply.status(200).send({})),
-    addPlayer: vi.fn(async (_req: unknown, reply: any) => reply.status(201).send({})),
-    togglePriority: vi.fn(async (_req: unknown, reply: any) => reply.status(200).send({})),
-    removePlayer: vi.fn(async (_req: unknown, reply: any) => reply.status(204).send()),
-    reorderPlayers: vi.fn(async (_req: unknown, reply: any) => reply.status(200).send({})),
-    setTeamCount: vi.fn(async (_req: unknown, reply: any) => reply.status(200).send({})),
-    sortTeams: vi.fn(async (_req: unknown, reply: any) => reply.status(200).send({})),
-  };
-}
-
-async function buildApp() {
-  const fastify = Fastify({ logger: false, ajv: { plugins: [ajvFormats as never] } });
-  await fastify.register(gameRoutes(buildMockController() as never), { prefix: '/games' });
-  await fastify.ready();
-  return fastify;
-}
-
 const VALID_UUID = '550e8400-e29b-41d4-a716-446655440000';
-const VALID_GAME_ID = 'a'.repeat(21);
-const TOO_LONG_ID = 'a'.repeat(22);
-const WRONG_FORMAT_ID = 'short';
+const GAME = 'g'.repeat(21);
+const TOO_LONG = 'g'.repeat(22);
 
-// ---------------------------------------------------------------------------
-// GET /games/:gameId
-// ---------------------------------------------------------------------------
+const ok = (status: 200 | 201 = 200) => vi.fn(async (c: Context) => c.json({}, status));
 
-describe('GET /games/:gameId param validation', () => {
-  it('returns 400 when gameId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'GET', url: `/games/${TOO_LONG_ID}` });
-    expect(res.statusCode).toBe(400);
+const buildController = () => ({
+  createGame: ok(201),
+  getGame: ok(),
+  addPlayer: ok(201),
+  togglePriority: ok(),
+  removePlayer: vi.fn(async (c: Context) => c.body(null, 204)),
+  reorderPlayers: ok(),
+  setTeamCount: ok(),
+  sortTeams: ok(),
+});
+
+const build = () => {
+  const controller = buildController();
+  const app = new Hono<AppEnv>();
+  app.route('/games', gameRoutes(controller as never));
+  return { app, controller };
+};
+
+const send = (app: Hono<AppEnv>, method: string, path: string, body?: unknown) =>
+  app.request(path, {
+    method,
+    ...(body === undefined
+      ? {}
+      : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   });
 
-  it('returns 400 when gameId does not match alphanumeric pattern', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'GET', url: `/games/${WRONG_FORMAT_ID}` });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes when gameId is a valid 21-char alphanumeric id', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'GET', url: `/games/${VALID_GAME_ID}` });
-    expect(res.statusCode).not.toBe(400);
+describe('game routes: valid requests reach the controller', () => {
+  it.each([
+    ['POST', '/games', undefined, 'createGame', 201],
+    ['GET', `/games/${GAME}`, undefined, 'getGame', 200],
+    ['POST', `/games/${GAME}/players`, { name: 'Bob' }, 'addPlayer', 201],
+    ['PATCH', `/games/${GAME}/players/${VALID_UUID}`, undefined, 'togglePriority', 200],
+    ['DELETE', `/games/${GAME}/players/${VALID_UUID}`, undefined, 'removePlayer', 204],
+    ['POST', `/games/${GAME}/players/reorder`, { fromIndex: 0, toIndex: 1 }, 'reorderPlayers', 200],
+    ['PATCH', `/games/${GAME}`, { teamCount: 2 }, 'setTeamCount', 200],
+    ['PATCH', `/games/${GAME}`, { teamCount: 10 }, 'setTeamCount', 200],
+    ['POST', `/games/${GAME}/sort`, undefined, 'sortTeams', 200],
+  ] as const)('%s %s calls %s', async (method, path, body, handler, status) => {
+    const { app, controller } = build();
+    const res = await send(app, method, path, body);
+    expect(res.status).toBe(status);
+    expect(controller[handler]).toHaveBeenCalledOnce();
   });
 });
 
-// ---------------------------------------------------------------------------
-// POST /games/:gameId/players
-// ---------------------------------------------------------------------------
-
-describe('POST /games/:gameId/players param validation', () => {
-  it('returns 400 when gameId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'POST',
-      url: `/games/${TOO_LONG_ID}/players`,
-      headers: { 'content-type': 'application/json' },
-      payload: { name: 'Alice' },
-    });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('returns 400 when gameId does not match alphanumeric pattern', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'POST',
-      url: `/games/${WRONG_FORMAT_ID}/players`,
-      headers: { 'content-type': 'application/json' },
-      payload: { name: 'Alice' },
-    });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes with a valid gameId and required body', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'POST',
-      url: `/games/${VALID_GAME_ID}/players`,
-      headers: { 'content-type': 'application/json' },
-      payload: { name: 'Alice' },
-    });
-    expect(res.statusCode).not.toBe(400);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// PATCH /games/:gameId/players/:playerId
-// ---------------------------------------------------------------------------
-
-describe('PATCH /games/:gameId/players/:playerId param validation', () => {
-  it('returns 400 when playerId is not a valid UUID', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'PATCH',
-      url: `/games/${VALID_GAME_ID}/players/not-a-uuid`,
-    });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes when playerId is a valid UUID', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'PATCH',
-      url: `/games/${VALID_GAME_ID}/players/${VALID_UUID}`,
-    });
-    expect(res.statusCode).not.toBe(400);
-  });
-
-  it('returns 400 when gameId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'PATCH',
-      url: `/games/${TOO_LONG_ID}/players/${VALID_UUID}`,
-    });
-    expect(res.statusCode).toBe(400);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// DELETE /games/:gameId/players/:playerId
-// ---------------------------------------------------------------------------
-
-describe('DELETE /games/:gameId/players/:playerId param validation', () => {
-  it('returns 400 when playerId is not a valid UUID', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'DELETE',
-      url: `/games/${VALID_GAME_ID}/players/not-a-uuid`,
-    });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes when playerId is a valid UUID', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'DELETE',
-      url: `/games/${VALID_GAME_ID}/players/${VALID_UUID}`,
-    });
-    expect(res.statusCode).not.toBe(400);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// PATCH /games/:gameId
-// ---------------------------------------------------------------------------
-
-describe('PATCH /games/:gameId param validation', () => {
-  it('returns 400 when gameId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'PATCH',
-      url: `/games/${TOO_LONG_ID}`,
-      headers: { 'content-type': 'application/json' },
-      payload: { teamCount: 2 },
-    });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes with a valid gameId and teamCount', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'PATCH',
-      url: `/games/${VALID_GAME_ID}`,
-      headers: { 'content-type': 'application/json' },
-      payload: { teamCount: 2 },
-    });
-    expect(res.statusCode).not.toBe(400);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// POST /games/:gameId/sort
-// ---------------------------------------------------------------------------
-
-describe('POST /games/:gameId/sort param validation', () => {
-  it('returns 400 when gameId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'POST', url: `/games/${TOO_LONG_ID}/sort` });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes with a valid gameId', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'POST', url: `/games/${VALID_GAME_ID}/sort` });
-    expect(res.statusCode).not.toBe(400);
+describe('game routes: validation answers 400 VALIDATION_ERROR and skips the controller', () => {
+  it.each([
+    ['GET', `/games/${TOO_LONG}`, undefined],
+    ['GET', '/games/short', undefined],
+    ['POST', `/games/${TOO_LONG}/players`, { name: 'Bob' }],
+    ['POST', `/games/${GAME}/players`, {}],
+    ['POST', `/games/${GAME}/players`, { name: '' }],
+    ['POST', `/games/${GAME}/players`, { name: 'a'.repeat(51) }],
+    ['POST', `/games/${GAME}/players`, { name: 'a', notes: 'n'.repeat(501) }],
+    ['PATCH', `/games/${GAME}/players/not-a-uuid`, undefined],
+    ['DELETE', `/games/${GAME}/players/not-a-uuid`, undefined],
+    ['DELETE', `/games/${TOO_LONG}/players/${VALID_UUID}`, undefined],
+    ['POST', `/games/${GAME}/players/reorder`, { fromIndex: 0 }],
+    ['POST', `/games/${GAME}/players/reorder`, { fromIndex: -1, toIndex: 0 }],
+    ['PATCH', `/games/${GAME}`, {}],
+    ['PATCH', `/games/${GAME}`, { teamCount: 1 }],
+    ['PATCH', `/games/${GAME}`, { teamCount: 11 }],
+    ['PATCH', `/games/${GAME}`, { teamCount: 2.5 }],
+    ['PATCH', `/games/${TOO_LONG}`, { teamCount: 2 }],
+    ['POST', `/games/${TOO_LONG}/sort`, undefined],
+  ])('%s %s with %j', async (method, path, body) => {
+    const { app, controller } = build();
+    const res = await send(app, method, path, body);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as Record<string, unknown>).code).toBe('VALIDATION_ERROR');
+    for (const handler of Object.values(controller)) expect(handler).not.toHaveBeenCalled();
   });
 });

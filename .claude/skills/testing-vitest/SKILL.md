@@ -20,11 +20,11 @@ description: Use when writing, modifying, or reviewing any code file in apps/api
 
 | Layer | Test | How |
 |---|---|---|
-| Route | Invalid params/body return 400; valid input passes | `Fastify().inject()` with a mock controller, `ajvFormats as never` |
+| Route | Invalid params/body return 400; valid input passes | `app.request()` on a Hono app mounting the routes with a mock controller |
 | Controller | Calls the right service method; maps result to HTTP status/body | Mock the service, call the handler directly |
 | Service | Business rules and error branches | Mock the repository |
 | Repository | Correct SQL runs; rows map to domain types | Mock the `queryFactory` |
-| Core plugin | Registration; hook/handler behaviour | Mock Fastify with `vi.fn()`, extract the registered hook |
+| Core middleware | Header, status and body behaviour | Mount it on a tiny `new Hono()` and call `app.request()` |
 | Framework utility | Constructor args; return value | `vi.hoisted()` + `vi.mock()` |
 | Web component | Rendering and interaction | React Testing Library + `userEvent` |
 
@@ -41,17 +41,15 @@ description: Use when writing, modifying, or reviewing any code file in apps/api
 ## Route test skeleton
 
 ```ts
-const buildApp = async () => {
-  const fastify = Fastify({ logger: false, ajv: { plugins: [ajvFormats as never] } });
-  await fastify.register(myRoutes(buildMockController() as never), { prefix: '/items' });
-  await fastify.ready();
-  return fastify;
+const buildApp = () => {
+  const app = new Hono<AppEnv>();
+  app.route('/items', myRoutes(buildMockController() as never));
+  return app;
 };
 
 it('returns 400 when id exceeds max length', async () => {
-  const app = await buildApp();
-  const res = await app.inject({ method: 'GET', url: '/items/' + 'a'.repeat(22) });
-  expect(res.statusCode).toBe(400);
+  const res = await buildApp().request('/items/' + 'a'.repeat(22));
+  expect(res.status).toBe(400);
 });
 ```
 

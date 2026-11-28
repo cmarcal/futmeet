@@ -4,46 +4,49 @@
 
 ```ts
 const buildMockController = () => ({
-  getItem: vi.fn(async (_req: unknown, reply: any) => reply.status(200).send({})),
+  getItem: vi.fn(async (c: Context) => c.json({})),
 });
 
+const app = new Hono<AppEnv>();
+app.route('/items', itemRoutes(buildMockController() as never));
+
 it('returns 400 when playerId is not a UUID', async () => {
-  const app = await buildApp();
-  const res = await app.inject({ method: 'PATCH', url: '/items/id123/members/not-a-uuid' });
-  expect(res.statusCode).toBe(400);
+  const res = await app.request('/items/id123/members/not-a-uuid', { method: 'PATCH' });
+  expect(res.status).toBe(400);
 });
 ```
 
-`ajvFormats` is required for `format: 'uuid'`.
+Validation is zod (`validate()` from `@core/validation`), so no extra format plugins are needed.
 
 ## Controller: service delegation and HTTP mapping
 
 ```ts
 const mockService = { getItem: vi.fn() };
-const controller = new MyController(mockService as any);
+const controller = new MyController(mockService as never);
+const app = new Hono();
+app.get('/items/:id', controller.getItem);
 
 it('calls service and replies 200', async () => {
   const item = { id: '1' };
   mockService.getItem.mockResolvedValue(item);
-  const reply = { status: vi.fn().mockReturnThis(), send: vi.fn() };
-  await controller.getItem({ params: { id: '1' } } as any, reply as any);
-  expect(reply.status).toHaveBeenCalledWith(200);
-  expect(reply.send).toHaveBeenCalledWith(item);
+  const res = await app.request('/items/1');
+  expect(mockService.getItem).toHaveBeenCalledWith('1');
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual(item);
 });
 ```
 
-## Core plugin: hook behaviour
+## Core middleware: behaviour
 
 ```ts
-const mockFastify = {
-  register: vi.fn().mockResolvedValue(undefined),
-  addHook: vi.fn(),
-};
-await registerMyPlugin(mockFastify as never);
-const [, handler] = mockFastify.addHook.mock.calls.find(([name]) => name === 'onRequest');
-const reply = { status: vi.fn().mockReturnThis(), send: vi.fn() };
-await handler({ url: '/some-path', headers: {} }, reply);
-expect(reply.status).toHaveBeenCalledWith(401);
+const app = new Hono<AppEnv>();
+app.use('*', myMiddleware(config));
+app.get('/some-path', (c) => c.text('ok'));
+
+it('answers 401 without credentials', async () => {
+  const res = await app.request('/some-path');
+  expect(res.status).toBe(401);
+});
 ```
 
 ## Framework utility: constructor args

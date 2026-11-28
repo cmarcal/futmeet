@@ -1,14 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { Hono } from 'hono';
 import { RoomController } from '../index.js';
-
-const makeReply = () =>
-  ({
-    status: vi.fn().mockReturnThis(),
-    send: vi.fn().mockReturnThis(),
-  }) as any;
-
-const makeRequest = (overrides: Record<string, unknown> = {}) =>
-  ({ params: {}, body: {}, ...overrides }) as any;
 
 const mockService = {
   createRoom: vi.fn(),
@@ -21,137 +13,118 @@ const mockService = {
   startGame: vi.fn(),
 };
 
-const controller = new RoomController(mockService as any);
+const controller = new RoomController(mockService as never);
+
+const app = new Hono();
+app.post('/rooms', controller.createRoom);
+app.get('/rooms/:roomId', controller.getRoom);
+app.post('/rooms/:roomId/players', controller.addPlayer);
+app.patch('/rooms/:roomId/players/:playerId', controller.togglePriority);
+app.delete('/rooms/:roomId/players/:playerId', controller.removePlayer);
+app.post('/rooms/:roomId/players/reorder', controller.reorderPlayers);
+app.delete('/rooms/:roomId/players', controller.clearPlayers);
+app.post('/rooms/:roomId/start', controller.startGame);
+
+const json = (body: unknown) => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 describe('RoomController.createRoom', () => {
-  it('calls service.createRoom and replies with status 201 and roomId', async () => {
-    const room = { id: 'room-abc', players: [], createdAt: new Date() };
-    mockService.createRoom.mockResolvedValue(room);
-
-    const req = makeRequest();
-    const reply = makeReply();
-
-    await controller.createRoom(req, reply);
-
-    expect(mockService.createRoom).toHaveBeenCalledTimes(1);
-    expect(reply.status).toHaveBeenCalledWith(201);
-    expect(reply.send).toHaveBeenCalledWith({ roomId: room.id });
+  it('calls service.createRoom and replies 201 with { roomId }', async () => {
+    mockService.createRoom.mockResolvedValue({ id: 'room-abc', players: [] });
+    const res = await app.request('/rooms', { method: 'POST' });
+    expect(mockService.createRoom).toHaveBeenCalledOnce();
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ roomId: 'room-abc' });
   });
 });
 
 describe('RoomController.getRoom', () => {
-  it('calls service.getRoom with params.roomId and replies with room', async () => {
-    const room = { id: 'room-abc', players: [], createdAt: new Date() };
+  it('calls service.getRoom with the roomId param and replies 200 with the room', async () => {
+    const room = { id: 'room-abc', players: [] };
     mockService.getRoom.mockResolvedValue(room);
-
-    const req = makeRequest({ params: { roomId: 'room-abc' } });
-    const reply = makeReply();
-
-    await controller.getRoom(req, reply);
-
+    const res = await app.request('/rooms/room-abc');
     expect(mockService.getRoom).toHaveBeenCalledWith('room-abc');
-    expect(reply.send).toHaveBeenCalledWith(room);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(room);
   });
 });
 
 describe('RoomController.addPlayer', () => {
-  it('calls service.addPlayer with roomId, name, and notes; replies with status 201 and player', async () => {
-    const player = { id: 'player-1', name: 'Alice', priority: false, timestamp: new Date() };
+  it('passes roomId, name and notes to the service and replies 201 with the player', async () => {
+    const player = { id: 'p1', name: 'Alice' };
     mockService.addPlayer.mockResolvedValue(player);
+    const res = await app.request('/rooms/room-abc/players', json({ name: 'Alice', notes: 'GK' }));
+    expect(mockService.addPlayer).toHaveBeenCalledWith('room-abc', 'Alice', 'GK');
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual(player);
+  });
 
-    const req = makeRequest({
-      params: { roomId: 'room-abc' },
-      body: { name: 'Alice', notes: 'goalie' },
-    });
-    const reply = makeReply();
-
-    await controller.addPlayer(req, reply);
-
-    expect(mockService.addPlayer).toHaveBeenCalledWith('room-abc', 'Alice', 'goalie');
-    expect(reply.status).toHaveBeenCalledWith(201);
-    expect(reply.send).toHaveBeenCalledWith(player);
+  it('passes undefined notes when the body has none', async () => {
+    mockService.addPlayer.mockResolvedValue({});
+    await app.request('/rooms/room-abc/players', json({ name: 'Alice' }));
+    expect(mockService.addPlayer).toHaveBeenCalledWith('room-abc', 'Alice', undefined);
   });
 });
 
 describe('RoomController.removePlayer', () => {
-  it('calls service.removePlayer with roomId and playerId; replies with status 204', async () => {
+  it('calls service.removePlayer with (roomId, playerId) and replies 204 with no body', async () => {
     mockService.removePlayer.mockResolvedValue(undefined);
-
-    const req = makeRequest({ params: { roomId: 'room-abc', playerId: 'player-1' } });
-    const reply = makeReply();
-
-    await controller.removePlayer(req, reply);
-
-    expect(mockService.removePlayer).toHaveBeenCalledWith('room-abc', 'player-1');
-    expect(reply.status).toHaveBeenCalledWith(204);
-    expect(reply.send).toHaveBeenCalledWith();
+    const res = await app.request('/rooms/room-abc/players/p1', { method: 'DELETE' });
+    expect(mockService.removePlayer).toHaveBeenCalledWith('room-abc', 'p1');
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe('');
   });
 });
 
 describe('RoomController.togglePriority', () => {
-  it('calls service.togglePriority with roomId and playerId; replies with updated player', async () => {
-    const player = { id: 'player-1', name: 'Alice', priority: true, timestamp: new Date() };
+  it('calls service.togglePriority with (roomId, playerId) and replies with the player', async () => {
+    const player = { id: 'p1', priority: true };
     mockService.togglePriority.mockResolvedValue(player);
-
-    const req = makeRequest({ params: { roomId: 'room-abc', playerId: 'player-1' } });
-    const reply = makeReply();
-
-    await controller.togglePriority(req, reply);
-
-    expect(mockService.togglePriority).toHaveBeenCalledWith('room-abc', 'player-1');
-    expect(reply.send).toHaveBeenCalledWith(player);
+    const res = await app.request('/rooms/room-abc/players/p1', { method: 'PATCH' });
+    expect(mockService.togglePriority).toHaveBeenCalledWith('room-abc', 'p1');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(player);
   });
 });
 
 describe('RoomController.reorderPlayers', () => {
-  it('calls service.reorderPlayers with roomId, fromIndex, and toIndex; replies with updated room', async () => {
-    const room = { id: 'room-abc', players: [], createdAt: new Date() };
+  it('calls service.reorderPlayers with (roomId, from, to) and replies with the room', async () => {
+    const room = { id: 'room-abc', players: [] };
     mockService.reorderPlayers.mockResolvedValue(room);
-
-    const req = makeRequest({
-      params: { roomId: 'room-abc' },
-      body: { fromIndex: 0, toIndex: 2 },
-    });
-    const reply = makeReply();
-
-    await controller.reorderPlayers(req, reply);
-
+    const res = await app.request(
+      '/rooms/room-abc/players/reorder',
+      json({ fromIndex: 0, toIndex: 2 })
+    );
     expect(mockService.reorderPlayers).toHaveBeenCalledWith('room-abc', 0, 2);
-    expect(reply.send).toHaveBeenCalledWith(room);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(room);
   });
 });
 
 describe('RoomController.clearPlayers', () => {
-  it('calls service.clearPlayers with roomId and replies with status 204', async () => {
+  it('calls service.clearPlayers with the roomId and replies 204 with no body', async () => {
     mockService.clearPlayers.mockResolvedValue(undefined);
-
-    const req = makeRequest({ params: { roomId: 'room-abc' } });
-    const reply = makeReply();
-
-    await controller.clearPlayers(req, reply);
-
+    const res = await app.request('/rooms/room-abc/players', { method: 'DELETE' });
     expect(mockService.clearPlayers).toHaveBeenCalledWith('room-abc');
-    expect(reply.status).toHaveBeenCalledWith(204);
-    expect(reply.send).toHaveBeenCalledWith();
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe('');
   });
 });
 
 describe('RoomController.startGame', () => {
-  it('calls service.startGame with roomId and replies with status 201 and game', async () => {
-    const game = { id: 'game-001', roomId: 'room-abc', players: [] };
+  it('calls service.startGame with the roomId and replies 201 with the game', async () => {
+    const game = { id: 'game-1' };
     mockService.startGame.mockResolvedValue(game);
-
-    const req = makeRequest({ params: { roomId: 'room-abc' } });
-    const reply = makeReply();
-
-    await controller.startGame(req, reply);
-
+    const res = await app.request('/rooms/room-abc/start', { method: 'POST' });
     expect(mockService.startGame).toHaveBeenCalledWith('room-abc');
-    expect(reply.status).toHaveBeenCalledWith(201);
-    expect(reply.send).toHaveBeenCalledWith(game);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual(game);
   });
 });

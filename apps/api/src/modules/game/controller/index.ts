@@ -1,74 +1,69 @@
-import type { FastifyRequest, FastifyReply } from 'fastify';
+import type { Context } from 'hono';
 import type { GameService } from '@modules/game/service/index.js';
 
-interface GameParams { gameId: string }
-interface PlayerParams { gameId: string; playerId: string }
-interface AddPlayerBody { name: string; notes?: string }
-interface ReorderBody { fromIndex: number; toIndex: number }
-interface SetTeamCountBody { teamCount: number }
+interface AddPlayerBody {
+  name: string;
+  notes?: string;
+}
+interface ReorderBody {
+  fromIndex: number;
+  toIndex: number;
+}
+interface SetTeamCountBody {
+  teamCount: number;
+}
 
+// Routes validate params and body (zod) before these run.
 export class GameController {
   constructor(private readonly service: GameService) {}
 
-  createGame = async (_req: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  createGame = async (c: Context): Promise<Response> => {
     const game = await this.service.createGame();
-    reply.status(201).send({ gameId: game.id });
+    return c.json({ gameId: game.id }, 201);
   };
 
-  getGame = async (req: FastifyRequest<{ Params: GameParams }>, reply: FastifyReply): Promise<void> => {
-    const game = await this.service.getGame(req.params.gameId);
-    reply.send(game);
+  getGame = async (c: Context): Promise<Response> => {
+    const game = await this.service.getGame(c.req.param('gameId') ?? '');
+    return c.json(game);
   };
 
-  addPlayer = async (
-    req: FastifyRequest<{ Params: GameParams; Body: AddPlayerBody }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const player = await this.service.addPlayer(req.params.gameId, req.body.name, req.body.notes);
-    reply.status(201).send(player);
+  addPlayer = async (c: Context): Promise<Response> => {
+    const body = await c.req.json<AddPlayerBody>();
+    const player = await this.service.addPlayer(c.req.param('gameId') ?? '', body.name, body.notes);
+    return c.json(player, 201);
   };
 
-  removePlayer = async (
-    req: FastifyRequest<{ Params: PlayerParams }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    await this.service.removePlayer(req.params.gameId, req.params.playerId);
-    reply.status(204).send();
+  removePlayer = async (c: Context): Promise<Response> => {
+    await this.service.removePlayer(c.req.param('gameId') ?? '', c.req.param('playerId') ?? '');
+    return c.body(null, 204);
   };
 
-  togglePriority = async (
-    req: FastifyRequest<{ Params: PlayerParams }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const player = await this.service.togglePriority(req.params.gameId, req.params.playerId);
-    reply.send(player);
-  };
-
-  reorderPlayers = async (
-    req: FastifyRequest<{ Params: GameParams; Body: ReorderBody }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const game = await this.service.reorderPlayers(
-      req.params.gameId,
-      req.body.fromIndex,
-      req.body.toIndex
+  togglePriority = async (c: Context): Promise<Response> => {
+    const player = await this.service.togglePriority(
+      c.req.param('gameId') ?? '',
+      c.req.param('playerId') ?? ''
     );
-    reply.send(game);
+    return c.json(player);
   };
 
-  setTeamCount = async (
-    req: FastifyRequest<{ Params: GameParams; Body: SetTeamCountBody }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const game = await this.service.setTeamCount(req.params.gameId, req.body.teamCount);
-    reply.send(game);
+  reorderPlayers = async (c: Context): Promise<Response> => {
+    const body = await c.req.json<ReorderBody>();
+    const game = await this.service.reorderPlayers(
+      c.req.param('gameId') ?? '',
+      body.fromIndex,
+      body.toIndex
+    );
+    return c.json(game);
   };
 
-  sortTeams = async (
-    req: FastifyRequest<{ Params: GameParams }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const game = await this.service.sortTeams(req.params.gameId);
-    reply.send(game);
+  setTeamCount = async (c: Context): Promise<Response> => {
+    const body = await c.req.json<SetTeamCountBody>();
+    const game = await this.service.setTeamCount(c.req.param('gameId') ?? '', body.teamCount);
+    return c.json(game);
+  };
+
+  sortTeams = async (c: Context): Promise<Response> => {
+    const game = await this.service.sortTeams(c.req.param('gameId') ?? '');
+    return c.json(game);
   };
 }

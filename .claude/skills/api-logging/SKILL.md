@@ -1,36 +1,20 @@
 ---
 name: api-logging
-description: Use when adding log statements to the API, choosing the right log level, understanding when to use fastify.log vs the imported logger, or configuring logging for dev vs production.
+description: Use when adding log statements to the API, choosing the right log level, or configuring logging for dev vs production.
 ---
 
-# API Logging with Pino
+# API Logging
 
 ## Overview
-The API uses **Pino** as its logger, wired directly into Fastify. In development it uses `pino-pretty` for colorized human-readable output; in production it emits structured JSON. Fastify automatically logs every request/response — manual logging is only needed for business events and errors.
+The API uses a small JSON logger (`src/core/logger/index.ts`, `createLogger(level)`): one JSON line per entry, no worker threads or transports, so it runs unchanged on Node and on Cloudflare Workers. Pino and pino-pretty were removed with Fastify (ADR 20261128-015). The `requestContext` middleware logs one `request completed` line per request with `reqId`, method, path, status and response time, so manual logging is only needed for business events and errors.
 
-## Setup (`src/core/logger/index.ts`)
-```typescript
-import pino from 'pino';
-
-export const logger = pino({
-  level: process.env['LOG_LEVEL'] ?? 'info',
-  transport:
-    process.env['NODE_ENV'] !== 'production'
-      ? { target: 'pino-pretty', options: { colorize: true } }
-      : undefined,
-});
-```
-Passed to Fastify at startup: `Fastify({ logger })`.
-
-## fastify.log vs. imported logger
+## Where the logger comes from
+The entry (`src/server.ts` or `src/worker.ts`) calls `createLogger(LOG_LEVEL)` and passes it into `createApp({ logger, ... })`. Core middleware receives it as a parameter; there is no global logger to import.
 
 | Context | Use |
 |---|---|
-| Inside a route, plugin, or hook | `fastify.log.info(...)` — request-scoped, includes `reqId` automatically |
-| Outside Fastify (standalone script, migration) | `import { logger } from '@core/logger/index.js'` |
-| Error handler | `fastify.log.error(error)` |
-
-Never import the logger inside a Fastify route/plugin — use `fastify.log` so Pino can correlate logs to the request.
+| Middleware or core handler | The `logger` argument it was built with; include `reqId: c.get('requestId')` |
+| Standalone script (migration) | `console` or `createLogger()` from `@core/logger/index.js` |
 
 ## Log Levels
 | Level | When to use |
@@ -38,27 +22,19 @@ Never import the logger inside a Fastify route/plugin — use `fastify.log` so P
 | `error` | Unexpected failures caught by the error handler |
 | `warn` | Degraded state that doesn't stop the request |
 | `info` | Business events worth tracking in production (e.g. game started) |
-| `debug` | Developer detail — noisy, filtered out in production |
+| `debug` | Developer detail, filtered out in production (written with `console.log`) |
 
-Default level is `info`. Override with `LOG_LEVEL=debug` env var.
-
-## What Fastify Logs Automatically
-- Incoming request: method, url, `reqId`
-- Response: status code, response time
-- Plugin registration errors
-
-You don't need to log these manually.
+Default level is `info`. Override with `LOG_LEVEL=debug`.
 
 ## Adding a Manual Log
 ```typescript
-// Inside a controller or plugin (has fastify context)
-fastify.log.info({ roomId }, 'game started');
-
-// Inside a service — pass logger explicitly if needed, or leave it to the controller layer
+logger.info({ reqId: c.get('requestId'), roomId }, 'game started');
+logger.error({ err, reqId: c.get('requestId') }, 'Readiness check failed');
 ```
+`err` values that are `Error` instances are serialized to `{ name, message, stack }`.
 
 ## Common Mistakes
-- **`console.log` instead of `fastify.log`** — bypasses Pino, loses structured format and `reqId`
-- **Importing `logger` inside a route handler** — works but loses request correlation; use `fastify.log` instead
-- **Logging at `info` in a hot path** — use `debug` for high-frequency events to avoid log noise in production
-- **Logging sensitive data** — never log passwords, tokens, or PII; Pino has no automatic redaction here
+- **`console.log` in request code**: loses the structured format and `reqId`
+- **Logging at `info` in a hot path**: use `debug` for high-frequency events
+- **Logging sensitive data**: never log passwords, tokens, cookies or PII; there is no automatic redaction
+- **Top-level I/O in the logger module**: it must stay side-effect free for Workers

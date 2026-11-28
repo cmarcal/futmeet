@@ -1,240 +1,130 @@
 import { describe, it, expect, vi } from 'vitest';
-import Fastify from 'fastify';
-import ajvFormats from 'ajv-formats';
-import fastifyRateLimit from '@fastify/rate-limit';
-import { registerErrorHandler } from '@core/error/index.js';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
+import type { AppEnv } from '@core/http/index.js';
 import { roomRoutes } from '../index.js';
 
-vi.mock('@/config.js', () => ({ config: { rateLimitMax: 120, rateLimitCreateMax: 10 } }));
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function buildMockController() {
-  return {
-    createRoom: vi.fn(async (_req: unknown, reply: any) => reply.status(201).send({})),
-    getRoom: vi.fn(async (_req: unknown, reply: any) => reply.status(200).send({})),
-    addPlayer: vi.fn(async (_req: unknown, reply: any) => reply.status(201).send({})),
-    togglePriority: vi.fn(async (_req: unknown, reply: any) => reply.status(200).send({})),
-    removePlayer: vi.fn(async (_req: unknown, reply: any) => reply.status(204).send()),
-    reorderPlayers: vi.fn(async (_req: unknown, reply: any) => reply.status(200).send({})),
-    clearPlayers: vi.fn(async (_req: unknown, reply: any) => reply.status(204).send()),
-    startGame: vi.fn(async (_req: unknown, reply: any) => reply.status(201).send({})),
-  };
-}
-
-async function buildApp() {
-  const fastify = Fastify({ logger: false, ajv: { plugins: [ajvFormats as never] } });
-  await fastify.register(roomRoutes(buildMockController() as never), { prefix: '/rooms' });
-  await fastify.ready();
-  return fastify;
-}
-
 const VALID_UUID = '550e8400-e29b-41d4-a716-446655440000';
-const VALID_ROOM_ID = 'a'.repeat(21);
-const TOO_LONG_ID = 'a'.repeat(22);
-const WRONG_FORMAT_ID = 'short';
+const ROOM = 'a'.repeat(21);
 
-// ---------------------------------------------------------------------------
-// Rate limiting on creation routes
-// ---------------------------------------------------------------------------
+const ok = (status: 200 | 201 = 200) => vi.fn(async (c: Context) => c.json({}, status));
+const empty = () => vi.fn(async (c: Context) => c.body(null, 204));
 
-describe('creation route rate limiting', () => {
-  const buildLimitedApp = async () => {
-    const fastify = Fastify({ logger: false, ajv: { plugins: [ajvFormats as never] } });
-    registerErrorHandler(fastify);
-    await fastify.register(fastifyRateLimit, { max: 1000, timeWindow: 60_000 });
-    await fastify.register(roomRoutes(buildMockController() as never), { prefix: '/rooms' });
-    await fastify.ready();
-    return fastify;
-  };
+const buildController = () => ({
+  createRoom: ok(201),
+  getRoom: ok(),
+  addPlayer: ok(201),
+  togglePriority: ok(),
+  removePlayer: empty(),
+  reorderPlayers: ok(),
+  clearPlayers: empty(),
+  startGame: ok(201),
+});
 
-  it('returns 429 on POST /rooms once the create budget is exhausted', async () => {
-    const app = await buildLimitedApp();
-    const { createRateLimit } = await import('@core/security/rate-limit.js');
-    for (let i = 0; i < createRateLimit.max; i++) {
-      const res = await app.inject({ method: 'POST', url: '/rooms' });
-      expect(res.statusCode).toBe(201);
-    }
-    const blocked = await app.inject({ method: 'POST', url: '/rooms' });
-    expect(blocked.statusCode).toBe(429);
-    expect(blocked.json().code).toBe('RATE_LIMITED');
+const build = (createLimit?: ReturnType<typeof vi.fn>) => {
+  const controller = buildController();
+  const limit = createLimit ?? vi.fn(async (_c: Context, next: () => Promise<void>) => next());
+  const app = new Hono<AppEnv>();
+  app.route('/rooms', roomRoutes(controller as never, limit as never));
+  return { app, controller, limit };
+};
+
+const send = (
+  app: Hono<AppEnv>,
+  method: string,
+  path: string,
+  body?: unknown
+): Response | Promise<Response> =>
+  app.request(path, {
+    method,
+    ...(body === undefined
+      ? {}
+      : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
   });
 
-  it('returns 429 on POST /rooms/:roomId/start once the create budget is exhausted', async () => {
-    const app = await buildLimitedApp();
-    const { createRateLimit } = await import('@core/security/rate-limit.js');
-    const url = `/rooms/${VALID_ROOM_ID}/start`;
-    for (let i = 0; i < createRateLimit.max; i++) {
-      await app.inject({ method: 'POST', url });
-    }
-    const blocked = await app.inject({ method: 'POST', url });
-    expect(blocked.statusCode).toBe(429);
-  });
-
-  it('does not limit read routes at the create budget', async () => {
-    const app = await buildLimitedApp();
-    const { createRateLimit } = await import('@core/security/rate-limit.js');
-    for (let i = 0; i < createRateLimit.max + 2; i++) {
-      const res = await app.inject({ method: 'GET', url: `/rooms/${VALID_ROOM_ID}` });
-      expect(res.statusCode).toBe(200);
-    }
+describe('room routes: valid requests reach the controller', () => {
+  it.each([
+    ['POST', '/rooms', undefined, 'createRoom', 201],
+    ['GET', `/rooms/${ROOM}`, undefined, 'getRoom', 200],
+    ['POST', `/rooms/${ROOM}/players`, { name: 'Alice' }, 'addPlayer', 201],
+    ['PATCH', `/rooms/${ROOM}/players/${VALID_UUID}`, undefined, 'togglePriority', 200],
+    ['DELETE', `/rooms/${ROOM}/players/${VALID_UUID}`, undefined, 'removePlayer', 204],
+    ['POST', `/rooms/${ROOM}/players/reorder`, { fromIndex: 0, toIndex: 1 }, 'reorderPlayers', 200],
+    ['DELETE', `/rooms/${ROOM}/players`, undefined, 'clearPlayers', 204],
+    ['POST', `/rooms/${ROOM}/start`, undefined, 'startGame', 201],
+  ] as const)('%s %s calls %s', async (method, path, body, handler, status) => {
+    const { app, controller } = build();
+    const res = await send(app, method, path, body);
+    expect(res.status).toBe(status);
+    expect(controller[handler]).toHaveBeenCalledOnce();
   });
 });
 
-// ---------------------------------------------------------------------------
-// GET /rooms/:roomId
-// ---------------------------------------------------------------------------
+describe('room routes: param validation', () => {
+  const tooLong = 'a'.repeat(22);
 
-describe('GET /rooms/:roomId param validation', () => {
-  it('returns 400 when roomId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'GET', url: `/rooms/${TOO_LONG_ID}` });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('returns 400 when roomId does not match alphanumeric pattern', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'GET', url: `/rooms/${WRONG_FORMAT_ID}` });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes when roomId is a valid 21-char alphanumeric id', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'GET', url: `/rooms/${VALID_ROOM_ID}` });
-    expect(res.statusCode).not.toBe(400);
+  it.each([
+    ['GET', `/rooms/${tooLong}`],
+    ['GET', '/rooms/short'],
+    ['PATCH', `/rooms/${tooLong}/players/${VALID_UUID}`],
+    ['PATCH', `/rooms/${ROOM}/players/not-a-uuid`],
+    ['DELETE', `/rooms/${ROOM}/players/not-a-uuid`],
+    ['DELETE', `/rooms/${tooLong}/players`],
+    ['POST', `/rooms/${tooLong}/start`],
+  ])('%s %s answers 400 VALIDATION_ERROR and skips the controller', async (method, path) => {
+    const { app, controller } = build();
+    const res = await send(app, method, path);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as Record<string, unknown>).code).toBe('VALIDATION_ERROR');
+    for (const handler of Object.values(controller)) expect(handler).not.toHaveBeenCalled();
   });
 });
 
-// ---------------------------------------------------------------------------
-// POST /rooms/:roomId/players
-// ---------------------------------------------------------------------------
-
-describe('POST /rooms/:roomId/players param validation', () => {
-  it('returns 400 when roomId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'POST',
-      url: `/rooms/${TOO_LONG_ID}/players`,
-      headers: { 'content-type': 'application/json' },
-      payload: { name: 'Alice' },
-    });
-    expect(res.statusCode).toBe(400);
+describe('room routes: body validation', () => {
+  it.each([
+    ['POST', `/rooms/${'a'.repeat(22)}/players`, { name: 'Alice' }],
+    ['POST', `/rooms/${ROOM}/players`, {}],
+    ['POST', `/rooms/${ROOM}/players`, { name: '' }],
+    ['POST', `/rooms/${ROOM}/players`, { name: 'a'.repeat(51) }],
+    ['POST', `/rooms/${ROOM}/players`, { name: 'a', notes: 'n'.repeat(501) }],
+    ['POST', `/rooms/${ROOM}/players/reorder`, { fromIndex: 0 }],
+    ['POST', `/rooms/${ROOM}/players/reorder`, { fromIndex: -1, toIndex: 0 }],
+    ['POST', `/rooms/${ROOM}/players/reorder`, { fromIndex: 0.5, toIndex: 1 }],
+  ])('%s %s with %j answers 400', async (method, path, body) => {
+    const { app, controller } = build();
+    const res = await send(app, method, path, body);
+    expect(res.status).toBe(400);
+    expect(controller.addPlayer).not.toHaveBeenCalled();
+    expect(controller.reorderPlayers).not.toHaveBeenCalled();
   });
 
-  it('returns 400 when roomId does not match alphanumeric pattern', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'POST',
-      url: `/rooms/${WRONG_FORMAT_ID}/players`,
-      headers: { 'content-type': 'application/json' },
-      payload: { name: 'Alice' },
+  it('accepts the maximum name and notes lengths', async () => {
+    const { app, controller } = build();
+    const res = await send(app, 'POST', `/rooms/${ROOM}/players`, {
+      name: 'a'.repeat(50),
+      notes: 'n'.repeat(500),
     });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes with a valid roomId and required body', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'POST',
-      url: `/rooms/${VALID_ROOM_ID}/players`,
-      headers: { 'content-type': 'application/json' },
-      payload: { name: 'Alice' },
-    });
-    expect(res.statusCode).not.toBe(400);
+    expect(res.status).toBe(201);
+    expect(controller.addPlayer).toHaveBeenCalledOnce();
   });
 });
 
-// ---------------------------------------------------------------------------
-// PATCH /rooms/:roomId/players/:playerId
-// ---------------------------------------------------------------------------
-
-describe('PATCH /rooms/:roomId/players/:playerId param validation', () => {
-  it('returns 400 when playerId is not a valid UUID', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'PATCH',
-      url: `/rooms/${VALID_ROOM_ID}/players/not-a-uuid`,
-    });
-    expect(res.statusCode).toBe(400);
+describe('room routes: create limiter', () => {
+  it('runs on POST /rooms and POST /rooms/:roomId/start only', async () => {
+    const { app, limit } = build();
+    await send(app, 'POST', '/rooms');
+    await send(app, 'POST', `/rooms/${ROOM}/start`);
+    expect(limit).toHaveBeenCalledTimes(2);
+    await send(app, 'GET', `/rooms/${ROOM}`);
+    await send(app, 'POST', `/rooms/${ROOM}/players`, { name: 'A' });
+    expect(limit).toHaveBeenCalledTimes(2);
   });
 
-  it('passes when playerId is a valid UUID', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'PATCH',
-      url: `/rooms/${VALID_ROOM_ID}/players/${VALID_UUID}`,
-    });
-    expect(res.statusCode).not.toBe(400);
-  });
-
-  it('returns 400 when roomId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'PATCH',
-      url: `/rooms/${TOO_LONG_ID}/players/${VALID_UUID}`,
-    });
-    expect(res.statusCode).toBe(400);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// DELETE /rooms/:roomId/players/:playerId
-// ---------------------------------------------------------------------------
-
-describe('DELETE /rooms/:roomId/players/:playerId param validation', () => {
-  it('returns 400 when playerId is not a valid UUID', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'DELETE',
-      url: `/rooms/${VALID_ROOM_ID}/players/not-a-uuid`,
-    });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes when playerId is a valid UUID', async () => {
-    const app = await buildApp();
-    const res = await app.inject({
-      method: 'DELETE',
-      url: `/rooms/${VALID_ROOM_ID}/players/${VALID_UUID}`,
-    });
-    expect(res.statusCode).not.toBe(400);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// DELETE /rooms/:roomId/players
-// ---------------------------------------------------------------------------
-
-describe('DELETE /rooms/:roomId/players param validation', () => {
-  it('returns 400 when roomId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'DELETE', url: `/rooms/${TOO_LONG_ID}/players` });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes with a valid roomId', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'DELETE', url: `/rooms/${VALID_ROOM_ID}/players` });
-    expect(res.statusCode).not.toBe(400);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// POST /rooms/:roomId/start
-// ---------------------------------------------------------------------------
-
-describe('POST /rooms/:roomId/start param validation', () => {
-  it('returns 400 when roomId exceeds 21 characters', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'POST', url: `/rooms/${TOO_LONG_ID}/start` });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('passes with a valid roomId', async () => {
-    const app = await buildApp();
-    const res = await app.inject({ method: 'POST', url: `/rooms/${VALID_ROOM_ID}/start` });
-    expect(res.statusCode).not.toBe(400);
+  it('stops the request when the limiter rejects', async () => {
+    const limit = vi.fn(async (c: Context) => c.json({ code: 'RATE_LIMITED' }, 429));
+    const { app, controller } = build(limit);
+    const res = await send(app, 'POST', '/rooms');
+    expect(res.status).toBe(429);
+    expect(controller.createRoom).not.toHaveBeenCalled();
   });
 });

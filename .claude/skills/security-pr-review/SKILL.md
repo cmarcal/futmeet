@@ -56,5 +56,5 @@ Submit one review: inline comments per finding, `REQUEST_CHANGES` when findings 
 
 - Raw SQL via `pg` with no ORM: scrutinize every query for string concatenation
 - Write paths use `SELECT FOR UPDATE` (`api-pg-transaction-lock`): verify the lock is present
-- Fastify routes with a body carry a JSON schema (`api-fastify-module`)
+- Hono routes with params or a body carry a zod `validate` middleware (`api-fastify-module`)
 - IDs come from `nanoid` or `crypto.randomUUID()`; flag anything else

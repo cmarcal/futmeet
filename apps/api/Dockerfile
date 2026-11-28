@@ -7,7 +7,7 @@ COPY packages/shared/package.json ./packages/shared/
 COPY packages/tsconfig/package.json ./packages/tsconfig/
 COPY packages/oxlint-config/package.json ./packages/oxlint-config/
 COPY apps/api/package.json ./apps/api/
-RUN npm ci --ignore-scripts
+RUN npm ci --ignore-scripts && mkdir -p apps/api/node_modules
 
 # ---- Stage 1b: Production-only dependencies for the runtime image ----
 FROM node:26.13-alpine AS prod-deps
@@ -18,7 +18,7 @@ COPY packages/tsconfig/package.json ./packages/tsconfig/
 COPY packages/oxlint-config/package.json ./packages/oxlint-config/
 COPY apps/api/package.json ./apps/api/
 # --omit=dev drops vitest, tsx, typescript, oxlint; the @futmeet/shared workspace symlink is kept
-RUN npm ci --omit=dev --ignore-scripts
+RUN npm ci --omit=dev --ignore-scripts && mkdir -p apps/api/node_modules
 
 # ---- Stage 2: Build shared + API ----
 FROM node:26.13-alpine AS build
@@ -64,4 +64,4 @@ EXPOSE 3001
 # Readiness: /ready runs SELECT 1 and returns 503 when Postgres is unreachable (keyless, like /health)
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["node", "dist/index.js"]
+CMD ["node", "dist/server.js"]

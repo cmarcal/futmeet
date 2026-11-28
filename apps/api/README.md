@@ -6,12 +6,12 @@ REST API for Futmeet — manages rooms, players, games and team sorting for casu
 
 ## Architecture
 
-The API follows a **layered architecture** with manual dependency injection wired at the composition root (`src/index.ts`).
+The API follows a **layered architecture** with manual dependency injection wired at the composition root (`src/composition.ts`, `src/app.ts`).
 
 ```
 HTTP Request
     ↓
-Route         — endpoint definitions, JSON schemas, request validation
+Route         — endpoint definitions, zod request validation
     ↓
 Controller    — parses request, calls service, formats response
     ↓
@@ -28,7 +28,7 @@ Each module owns its full vertical slice. Dependencies flow downward — service
 
 ### Key design decisions
 
-- **Composition root** — all dependencies are wired manually in `src/index.ts`. No DI container.
+- **Composition root** — all dependencies are wired manually in `src/composition.ts` and `src/app.ts`. No DI container.
 - **Pessimistic locking** — write operations use `SELECT ... FOR UPDATE` inside a transaction to prevent TOCTOU race conditions (e.g. two concurrent `startGame` calls).
 - **WriteResult\<T\>** — repository write methods return a discriminated union `{ ok: true, data: T } | { ok: false, reason: string }` instead of throwing, keeping control flow explicit.
 - **Query/Repository split** — `query/` holds raw SQL and row mapping; `repository/` owns transactions and guards. This makes each layer independently testable.
@@ -39,15 +39,21 @@ Each module owns its full vertical slice. Dependencies flow downward — service
 
 ```
 src/
-├── index.ts              # Entry point: boots Fastify, wires dependencies, starts server
+├── app.ts                # createApp(deps): the Hono app, no I/O and no listen
+├── composition.ts        # Wires repositories → services → controllers
+├── server.ts             # Node entry (@hono/node-server): pool, listen, graceful shutdown
+├── worker.ts             # Cloudflare Worker entry: builds the app lazily from bindings
 ├── config.ts             # Reads and validates environment variables
 │
 ├── core/
-│   ├── decorator/        # Attaches pg Pool to Fastify instance (fastify.db)
-│   ├── documentation/    # Swagger/OpenAPI setup — served at /docs
+│   ├── config/           # buildConfig(env): shared by Node (process.env) and Worker (bindings)
+│   ├── http/             # Hono env types, client IP resolution
 │   ├── error/            # AppError base class and global error handler
 │   ├── framework/        # pg Pool factory, DbPool and DbClient types
-│   └── logger/           # Pino logger (pretty in dev, JSON in prod)
+│   ├── logger/           # JSON-line logger (Node and Workers)
+│   ├── request-id/       # Request id + one log line per request
+│   ├── security/         # Secure headers, CORS, rate limits, origin check, session/API-key auth
+│   └── validation/       # zod schemas and the validate() middleware
 │
 ├── modules/
 │   ├── room/             # Room module (see Modules section)
@@ -67,7 +73,7 @@ Manages rooms — waiting areas where players are collected before a game starts
 
 | Layer | Responsibility |
 |---|---|
-| `route/` | Registers 8 Fastify routes under `/api/v1/rooms` |
+| `route/` | Registers 8 Hono routes under `/api/v1/rooms` |
 | `controller/` | HTTP handlers — parse params/body, call service, set status codes |
 | `service/` | Business rules: room must exist, room must not have started, player must exist |
 | `repository/` | Transactions with `SELECT FOR UPDATE` lock; returns `WriteResult<T>` |
@@ -84,7 +90,7 @@ Manages games — created from a room or standalone, tracks players and team ass
 
 | Layer | Responsibility |
 |---|---|
-| `route/` | Registers 8 Fastify routes under `/api/v1/games` |
+| `route/` | Registers 8 Hono routes under `/api/v1/games` |
 | `controller/` | HTTP handlers |
 | `service/` | Business rules: game must exist, team count must be 2–10 |
 | `repository/` | Transactions; `createFromRoom` locks the room row to prevent duplicate games |
@@ -98,12 +104,12 @@ Manages games — created from a room or standalone, tracks players and team ass
 
 | Library | Purpose |
 |---|---|
-| **fastify** | HTTP framework — fast, schema-based, low overhead |
-| **@fastify/cors** | CORS middleware |
-| **@fastify/swagger** + **@fastify/swagger-ui** | OpenAPI spec generation; interactive docs at `/docs` |
+| **hono** | HTTP framework on Web-standard Request/Response; runs on Node and Cloudflare Workers |
+| **@hono/node-server** | Node adapter used by `src/server.ts` |
+| **zod** + **@hono/zod-validator** | Request params/body validation |
 | **pg** | PostgreSQL client — connection pooling, parameterized queries |
 | **knex** | Migration runner and schema builder — used only for `db:*` scripts |
-| **pino** + **pino-pretty** | Structured logging — JSON in production, pretty-printed in development |
+| **wrangler** | Runs the Worker entry locally in workerd (`npm run dev:worker`) |
 | **@futmeet/shared** | Internal monorepo package — domain types (`Room`, `Player`, `Game`, `Team`) and utilities (`generateGameId`, `generatePlayerId`, `sortTeams`) |
 | **tsx** | Runs TypeScript files directly — used by migration/seed scripts and `dev` watch |
 | **vitest** | Unit testing framework |
@@ -156,7 +162,16 @@ npm run db:fresh    # rollback all → migrate → seed
 npm run dev         # hot reload at http://localhost:3001
 ```
 
-Interactive API docs are available at **http://localhost:3001/docs**.
+There is no Swagger UI any more (it was removed with Fastify); the module tables above list the routes.
+
+### 5. Run the Worker entry locally (optional)
+
+```bash
+cp .dev.vars.example .dev.vars   # secrets for wrangler dev, gitignored
+npm run dev:worker               # wrangler dev (workerd) at http://localhost:8787
+```
+
+`wrangler dev` needs Node 22.12 or newer and runs fully local: no Cloudflare account, no deploy. While Postgres is still the database, the Worker serves `/health`, `/api/v1/session` and the validation and auth layers; routes that touch data need the D1 migration issues. Config comes from `wrangler.toml` `[vars]` plus `.dev.vars`.
 
 ---
 
@@ -173,7 +188,7 @@ Kept in sync with `.env.example` by a test (`src/__tests__/envDocs.test.ts`). Pr
 | `API_KEY` | yes | yes | Shared key the web proxy sends in `x-api-key`; in production it must not be a placeholder and needs at least 24 characters | `<output of openssl rand -hex 32>` |
 | `SESSION_SECRET` | yes | yes | Signs the `fm_session` cookie; at least 32 random characters, and in production not a placeholder | `<output of openssl rand -base64 48>` |
 | `SESSION_TTL_SECONDS` | no | no | Session cookie lifetime in seconds (default 2592000, 30 days) | `2592000` |
-| `LOG_LEVEL` | no | no | Pino log level (default `info`) | `info` |
+| `LOG_LEVEL` | no | no | Log level: debug, info, warn or error (default `info`) | `info` |
 | `RATE_LIMIT_MAX` | no | no | Requests per minute per client IP for all routes (default 120) | `120` |
 | `RATE_LIMIT_CREATE_MAX` | no | no | Requests per minute per client IP for room and game creation (default 10) | `10` |
 | `RATE_LIMIT_SESSION_MAX` | no | no | Requests per minute per client IP for `POST /api/v1/session` (default 10) | `10` |

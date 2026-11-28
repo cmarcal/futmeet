@@ -13,7 +13,7 @@ TypeScript monorepo on npm workspaces, orchestrated by Turbo.
 
 | Path | What it is |
 |---|---|
-| `apps/api` | Fastify 5 REST API on PostgreSQL 16 (`room` and `game` modules) |
+| `apps/api` | Hono REST API (Node and Cloudflare Worker entries) on PostgreSQL 16 (`room` and `game` modules) |
 | `apps/web` | React 19 + Vite single-page app |
 | `packages/shared` | Domain types and utils shared by both apps (`@futmeet/shared`) |
 | `packages/sensors` | The quality checks behind `npm run verify` (see below) |

@@ -1,18 +1,18 @@
 ---
 name: api-fastify-module
-description: Use when creating a module in apps/api, adding routes, or wiring a feature into the Fastify composition root.
+description: Use when creating a module in apps/api, adding routes, or wiring a feature into the Hono composition root (the skill keeps its old name until the migration epic's docs issue renames it).
 ---
 
-# Fastify Module Architecture
+# Hono Module Architecture
 
-Each feature is a vertical slice: Route → Controller → Service → Repository → Query. Dependencies flow downward; all wiring happens at the composition root (`src/index.ts`).
+The API runs on Hono (Fastify was removed, ADR 20261128-015). Each feature is a vertical slice: Route → Controller → Service → Repository → Query. Dependencies flow downward. Wiring happens by hand in `src/composition.ts` (repositories → services → controllers) and `src/app.ts` (`createApp(deps)`, no I/O, no listen). Entries: `src/server.ts` (Node, `@hono/node-server`) and `src/worker.ts` (Cloudflare Worker).
 
 ## File Layout
 
 ```
 src/modules/<name>/
-  route/index.ts       Fastify plugin, JSON schema body validation
-  controller/index.ts  Request parsing, HTTP status, calls service
+  route/index.ts       Hono sub-app, zod validators
+  controller/index.ts  Reads params/body from the Hono context, calls service, sets HTTP status
   service/index.ts     Business rules, throws AppError
   repository/index.ts  Transactions, locking, returns WriteResult<T>
   query/index.ts       Raw SQL, row → domain type mapping
@@ -24,9 +24,10 @@ Every file ships with tests (`testing-vitest` skill).
 
 ## Layer Rules
 
-- **Route**: higher-order plugin `(controller) => async (fastify) => {...}`; controller injected by closure. Inline JSON schema only on routes with a request body.
-- **Controller**: arrow-function properties (`getThing = async (...) => {}`) so `this` survives being passed as a handler. Param/body interfaces at the top of the file. Sets only non-200 statuses explicitly; never catches.
+- **Route**: `(controller, ...middleware) => Hono<AppEnv>`; build with `new Hono<AppEnv>()`, mount with `app.route(prefix, sub)` in `createApp`. Validate with `validate('param' | 'json', zodSchema)` from `@core/validation/index.js` on every route with params or a body. Handlers are `(c) => controller.method(c)`.
+- **Controller**: arrow-function properties taking `c: Context` and returning `Promise<Response>` (`c.json(body, status)`, `c.body(null, 204)`). Reads `c.req.param(...)` and `await c.req.json<Body>()` (already validated). Never catches.
 - **Service**: business rules only. Throws typed module errors (`api-error-handling`), never returns null to callers, has no try/catch, does no pre-read before writes (the repository locks, see `api-pg-transaction-lock` and `api-write-result-pattern`).
+- **No top-level I/O and no `new Function`/`eval`** anywhere the Worker bundle reaches: the Workers runtime forbids both.
 - **Imports**: across modules use `@modules/room/...`, never `../../room/...`.
 
 ## HTTP Status
@@ -41,14 +42,16 @@ Every file ships with tests (`testing-vitest` skill).
 ## Wiring
 
 ```typescript
+// src/composition.ts
 const thingRepository = new ThingRepository(db);
 const thingService    = new ThingService(thingRepository);
 const thingController = new ThingController(thingService);
 
-await fastify.register(thingRoutes(thingController), { prefix: '/api/v1/things' });
+// src/app.ts
+app.route('/api/v1/things', thingRoutes(deps.thingController));
 ```
 
-Order: repository → service → controller, then register routes with a prefix.
+Order: repository → service → controller, then mount routes with a prefix. Security middleware (`registerSecurity`) is registered before any route.
 
 ## References
 

@@ -3,7 +3,7 @@
 FutMeet is a TypeScript monorepo (npm workspaces + Turbo) for organizing casual football pickup games.
 
 ```
-apps/api               Fastify REST API + PostgreSQL
+apps/api               Hono REST API (Node entry + Cloudflare Worker entry) + PostgreSQL
 apps/web               React 19 + Vite SPA
 packages/shared        Shared types and utils (@futmeet/shared)
 packages/tsconfig      Reusable TypeScript configs
@@ -41,7 +41,7 @@ Load the matching skill from `.claude/skills/` before working in its area.
 
 ## Conventions not found in config
 
-**API** — layers run `Route → Controller → Service → Repository → Query`, wired by hand in `apps/api/src/index.ts`. Services contain no try/catch and do no pre-check reads; repositories lock with `SELECT ... FOR UPDATE`.
+**API** — layers run `Route → Controller → Service → Repository → Query`, wired by hand in `apps/api/src/composition.ts` and `apps/api/src/app.ts`. Services contain no try/catch and do no pre-check reads; repositories lock with `SELECT ... FOR UPDATE`.
 
 Path aliases (API): `@/*` → `src/*`, `@core/*` → `src/core/*`, `@modules/*` → `src/modules/*`.
 

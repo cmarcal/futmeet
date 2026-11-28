@@ -73,3 +73,7 @@ PHASE_*.md
 
 # Claude Code
 .claude/worktrees/
+
+# Cloudflare Workers local state and secrets
+.wrangler/
+.dev.vars

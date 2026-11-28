@@ -1,0 +1,12 @@
+# Local `wrangler dev` only for now: no account, no deploy (the Cloudflare deploy issue adds that).
+name = "futmeet-api"
+main = "src/worker.ts"
+compatibility_date = "2026-08-10"
+compatibility_flags = ["nodejs_compat"]
+
+# Non-secret settings. Secrets (DATABASE_URL, SESSION_SECRET, API_KEY) come from .dev.vars locally.
+[vars]
+NODE_ENV = "development"
+ALLOWED_ORIGINS = "http://localhost:5173"
+# Cloudflare sets cf-connecting-ip and clients cannot spoof it.
+TRUST_PROXY = "true"
