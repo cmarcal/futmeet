@@ -24,7 +24,6 @@ describe('docker dev profile smoke contract', () => {
     expect(compose).toContain('pg_isready');
   });
 
-
   it('docker:dev brings up the dev profile', () => {
     expect(pkg.scripts['docker:dev']).toBe('docker compose --profile dev up -d');
   });
