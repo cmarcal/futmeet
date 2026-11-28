@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { read, serviceBlock as findServiceBlock } from './composeFixture';
+import {
+  read,
+  serviceBlock as findServiceBlock,
+  servicesOnProfile as findServicesOnProfile,
+} from './composeFixture';
 
 const compose = read('docker-compose.yml');
 const dockerfile = read('Dockerfile');
@@ -17,10 +21,17 @@ describe('docker deploy profile smoke contract', () => {
     expect(pkg.scripts['docker:down']).toBe('docker compose --profile deploy down');
   });
 
-  it('starts migrate only after db is healthy', () => {
-    const migrate = serviceBlock('migrate');
-    expect(migrate).toMatch(/depends_on:\s*\n\s*db:\s*\n\s*condition: service_healthy/);
-    expect(serviceBlock('db')).toContain('healthcheck:');
+  it('keeps the database out of the deploy profile (managed Postgres, no db dependency)', () => {
+    expect(serviceBlock('migrate')).not.toContain('db:');
+    expect(serviceBlock('migrate')).not.toContain('service_healthy');
+    expect(serviceBlock('api')).not.toMatch(/depends_on:\s*\n\s*db:/);
+    expect(findServicesOnProfile(compose, 'deploy')).not.toContain('db');
+    expect(serviceBlock('db')).toContain('profiles: [dev]');
+  });
+
+  it('forces NODE_ENV=production on migrate and api so the database URL guard runs', () => {
+    expect(serviceBlock('migrate')).toMatch(/environment:\s*\n\s*NODE_ENV: production/);
+    expect(serviceBlock('api')).toMatch(/environment:\s*\n\s*NODE_ENV: production/);
   });
 
   it('starts api only after migrate exits successfully', () => {
@@ -52,9 +63,10 @@ describe('docker deploy profile smoke contract', () => {
     expect(indexSource).toContain("host: '0.0.0.0'");
   });
 
-  it('.env.example documents switching DATABASE_URL to the db host for deploy', () => {
+  it('.env.example documents the managed production DATABASE_URL with TLS', () => {
     const env = read('.env.example');
-    expect(env).toContain('Docker deploy (API in container): change to "db"');
+    expect(env).toContain('sslmode=require');
+    expect(env).toContain('GitHub Secrets');
     expect(env).toContain('@localhost:5432/futmeet');
   });
 });

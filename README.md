@@ -39,7 +39,7 @@ The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api
 
 ### Production
 
-`docker compose --profile deploy up -d` in `apps/api` starts db, migrate, api and a `web` nginx image (port 8080) that serves the SPA with a deep-link fallback and proxies `/api` with the key (see [ADR 004](src/docs/adr/20260406-004-nginx-image-hosts-the-web-app.md)). Set in `apps/api/.env`: `ALLOWED_ORIGINS` to the public origin, `TRUST_PROXY=true`, and keep `API_KEY` there (compose passes the same value to the `web` service). Put TLS in front of port 8080. The web bundle calls the relative `/api/v1`, so there is no API URL build variable.
+`docker compose --profile deploy up -d` in `apps/api` starts migrate, api and a `web` nginx image (port 8080); the database is a managed Postgres reached through `DATABASE_URL` (with `sslmode=require`, from GitHub Secrets, see [ADR 005](src/docs/adr/20260406-005-managed-postgres-in-production.md) and the [backup and restore runbook](docs/runbooks/database-backup-restore.md)); the compose `db` is dev only. The `web` image serves the SPA with a deep-link fallback and proxies `/api` with the key (see [ADR 004](src/docs/adr/20260406-004-nginx-image-hosts-the-web-app.md)). Set in `apps/api/.env`: `ALLOWED_ORIGINS` to the public origin, `TRUST_PROXY=true`, and keep `API_KEY` there (compose passes the same value to the `web` service). Put TLS in front of port 8080. The web bundle calls the relative `/api/v1`, so there is no API URL build variable.
 
 | Script | Description |
 |---|---|
