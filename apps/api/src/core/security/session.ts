@@ -54,5 +54,9 @@ export const parseCookies = (header: string | undefined): Record<string, string>
   return cookies;
 };
 
+/** Secure everywhere except local development and test (plain http on localhost). */
+export const isSecureCookieEnv = (nodeEnv: string): boolean =>
+  nodeEnv !== 'development' && nodeEnv !== 'test';
+
 export const buildSetCookie = (value: string, ttlSeconds: number, secure: boolean): string =>
   `${SESSION_COOKIE}=${value}; HttpOnly; ${secure ? 'Secure; ' : ''}SameSite=Lax; Path=/; Max-Age=${ttlSeconds}`;

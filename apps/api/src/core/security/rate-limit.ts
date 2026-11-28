@@ -12,10 +12,14 @@ export const globalRateLimit = {
   timeWindow: WINDOW_MS,
 };
 
-/** Tighter budget for routes that create rows (rooms, games). */
+/**
+ * Tighter budget for routes that create rows (rooms, games). Keyed by IP, not by session:
+ * a client can mint any number of sessions, so a session key would not bound creation.
+ */
 export const createRateLimit = {
   max: config.rateLimitCreateMax,
   timeWindow: WINDOW_MS,
+  keyGenerator: (request: FastifyRequest): string => request.ip,
 };
 
 const pathnameOf = (url: string): string => url.split('?', 1)[0] ?? '';
@@ -23,6 +27,12 @@ const pathnameOf = (url: string): string => url.split('?', 1)[0] ?? '';
 export const isHealthPath = (url: string): boolean => {
   const pathname = pathnameOf(url);
   return pathname === '/health' || pathname === '/health/';
+};
+
+/** Readiness probe: keyless, but still rate limited because each call runs a DB query. */
+export const isReadyPath = (url: string): boolean => {
+  const pathname = pathnameOf(url);
+  return pathname === '/ready' || pathname === '/ready/';
 };
 
 export const isSessionPath = (url: string): boolean => {

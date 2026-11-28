@@ -13,7 +13,7 @@ const indexSource = read('src/index.ts');
 const serviceBlock = (name: string): string => findServiceBlock(compose, name);
 
 describe('docker deploy profile smoke contract', () => {
-  it('has no web service, the front is deployed as static files (ADR 20260406-009)', () => {
+  it('has no web service, the front is deployed as static files (ADR 20260406-010)', () => {
     expect(compose).not.toMatch(/^ {2}web:/m);
     expect(compose).not.toContain('apps/web/Dockerfile');
     expect(compose).not.toContain('API_UPSTREAM');
@@ -78,8 +78,17 @@ describe('docker deploy profile smoke contract', () => {
   });
 
   it('serves /health returning status ok and listens on 0.0.0.0', () => {
-    expect(indexSource).toContain("fastify.get('/health', async () => ({ status: 'ok' }))");
+    expect(indexSource).toContain('registerHealthRoutes(fastify, db)');
+    expect(read('src/core/health/index.ts')).toContain(
+      "fastify.get('/health', async () => ({ status: 'ok' }))"
+    );
     expect(indexSource).toContain("host: '0.0.0.0'");
+  });
+
+  it('runs a HEALTHCHECK against /ready in the runtime stage only', () => {
+    const runtime = dockerfile.replace(/\r\n/g, '\n').split('AS runtime')[1] ?? '';
+    expect(runtime).toMatch(/HEALTHCHECK [^\n]*\\\n\s*CMD node -e .*\/ready/);
+    expect(dockerfile.match(/HEALTHCHECK/g)).toHaveLength(1);
   });
 
   it('.env.example documents the managed production DATABASE_URL with TLS', () => {

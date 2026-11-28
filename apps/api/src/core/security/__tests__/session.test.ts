@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   SESSION_COOKIE,
   buildSetCookie,
+  isSecureCookieEnv,
   createSessionCookieValue,
   parseCookies,
   safeEqual,
@@ -96,6 +97,16 @@ describe('parseCookies', () => {
 
   it('keeps the first occurrence of a repeated name', () => {
     expect(parseCookies('a=1; a=2')).toEqual({ a: '1' });
+  });
+});
+
+describe('isSecureCookieEnv', () => {
+  it.each(['production', 'staging', 'preview'])('is Secure in %s', (env) => {
+    expect(isSecureCookieEnv(env)).toBe(true);
+  });
+
+  it.each(['development', 'test'])('is relaxed in %s', (env) => {
+    expect(isSecureCookieEnv(env)).toBe(false);
   });
 });
 

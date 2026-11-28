@@ -7,6 +7,7 @@ import {
   SESSION_PATH,
   globalRateLimit,
   isHealthPath,
+  isReadyPath,
   isSessionPath,
   rateLimitKey,
   sessionRateLimit,
@@ -15,6 +16,7 @@ import {
   SESSION_COOKIE,
   buildSetCookie,
   createSessionCookieValue,
+  isSecureCookieEnv,
   parseCookies,
   safeEqual,
   verifySessionCookie,
@@ -40,6 +42,7 @@ export const registerSecurity = async (fastify: FastifyInstance): Promise<void> 
     origin: config.corsOrigins,
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     credentials: true,
+    maxAge: 600,
   });
   // Registered before the auth hook so unauthenticated floods are throttled too.
   await fastify.register(fastifyRateLimit, {
@@ -56,7 +59,7 @@ export const registerSecurity = async (fastify: FastifyInstance): Promise<void> 
       return reply
         .header(
           'set-cookie',
-          buildSetCookie(value, config.sessionTtlSeconds, config.nodeEnv === 'production')
+          buildSetCookie(value, config.sessionTtlSeconds, isSecureCookieEnv(config.nodeEnv))
         )
         .status(204)
         .send();
@@ -72,7 +75,7 @@ export const registerSecurity = async (fastify: FastifyInstance): Promise<void> 
   });
 
   fastify.addHook('onRequest', async (request, reply) => {
-    if (isHealthPath(request.url) || isSessionPath(request.url)) return;
+    if (isHealthPath(request.url) || isReadyPath(request.url) || isSessionPath(request.url)) return;
     if (hasValidSession(request) || hasValidApiKey(request)) return;
     return reply
       .status(401)

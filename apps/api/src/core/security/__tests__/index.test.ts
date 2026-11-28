@@ -22,6 +22,7 @@ const build = async (): Promise<FastifyInstance> => {
   const app = Fastify({ logger: false });
   await registerSecurity(app);
   app.get('/health', async () => ({ status: 'ok' }));
+  app.get('/ready', async () => ({ status: 'ready' }));
   app.get('/api/v1/rooms/abc', async () => ({ ok: true }));
   app.post('/api/v1/rooms', async () => ({ created: true }));
   await app.ready();
@@ -50,11 +51,18 @@ describe('registerSecurity', () => {
       );
     });
 
-    it('marks the cookie Secure in production only', async () => {
-      mockConfig.nodeEnv = 'production';
-      const prod = await build();
-      const res = await prod.inject({ method: 'POST', url: '/api/v1/session' });
+    it.each(['production', 'staging'])('marks the cookie Secure in %s', async (env) => {
+      mockConfig.nodeEnv = env;
+      const secured = await build();
+      const res = await secured.inject({ method: 'POST', url: '/api/v1/session' });
       expect(String(res.headers['set-cookie'])).toContain('; Secure;');
+    });
+
+    it.each(['development', 'test'])('leaves the cookie without Secure in %s', async (env) => {
+      mockConfig.nodeEnv = env;
+      const relaxed = await build();
+      const res = await relaxed.inject({ method: 'POST', url: '/api/v1/session' });
+      expect(String(res.headers['set-cookie'])).not.toContain('Secure');
     });
 
     it('is limited to the configured budget per IP', async () => {
@@ -70,6 +78,10 @@ describe('registerSecurity', () => {
   describe('auth', () => {
     it('serves /health without credentials', async () => {
       expect((await app.inject({ url: '/health' })).statusCode).toBe(200);
+    });
+
+    it('serves /ready without credentials', async () => {
+      expect((await app.inject({ url: '/ready' })).statusCode).toBe(200);
     });
 
     it('passes with a valid session cookie and no api key', async () => {
@@ -133,6 +145,34 @@ describe('registerSecurity', () => {
     });
   });
 
+  describe('creation budget', () => {
+    it('is shared by two sessions behind one IP while the global limit stays per session', async () => {
+      mockConfig.rateLimitCreateMax = 2;
+      vi.resetModules();
+      const { registerSecurity: register } = await import('../index.js');
+      const { createRateLimit } = await import('../rate-limit.js');
+      const limited = Fastify({ logger: false });
+      await register(limited);
+      limited.post('/api/v1/rooms', { config: { rateLimit: createRateLimit } }, async () => ({
+        created: true,
+      }));
+      limited.get('/api/v1/rooms/abc', async () => ({ ok: true }));
+      await limited.ready();
+      mockConfig.rateLimitCreateMax = 10;
+
+      const a = await sessionCookie(limited);
+      const b = await sessionCookie(limited);
+      const create = (cookie: string) =>
+        limited.inject({ method: 'POST', url: '/api/v1/rooms', headers: { cookie } });
+      expect((await create(a)).statusCode).toBe(200);
+      expect((await create(b)).statusCode).toBe(200);
+      expect((await create(a)).statusCode).toBe(429);
+      expect((await create(b)).statusCode).toBe(429);
+      const read = await limited.inject({ url: '/api/v1/rooms/abc', headers: { cookie: a } });
+      expect(read.statusCode).toBe(200);
+    });
+  });
+
   describe('CORS', () => {
     const preflight = (origin: string) =>
       app.inject({
@@ -145,6 +185,11 @@ describe('registerSecurity', () => {
       const res = await preflight(ORIGIN);
       expect(res.headers['access-control-allow-origin']).toBe(ORIGIN);
       expect(res.headers['access-control-allow-credentials']).toBe('true');
+    });
+
+    it('caches the preflight for ten minutes', async () => {
+      const res = await preflight(ORIGIN);
+      expect(res.headers['access-control-max-age']).toBe('600');
     });
 
     it('sends no allow-origin for a foreign origin', async () => {

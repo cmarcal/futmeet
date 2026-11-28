@@ -14,6 +14,7 @@ import {
   createRateLimit,
   sessionRateLimit,
   isHealthPath,
+  isReadyPath,
   isSessionPath,
   rateLimitKey,
 } from '../rate-limit.js';
@@ -28,7 +29,8 @@ describe('rate-limit budgets', () => {
   });
 
   it('takes the creation budget from config with a one minute window', () => {
-    expect(createRateLimit).toEqual({ max: 3, timeWindow: 60_000 });
+    expect(createRateLimit).toMatchObject({ max: 3, timeWindow: 60_000 });
+    expect(createRateLimit.keyGenerator(requestWith('fm_session=x', '8.8.8.8'))).toBe('8.8.8.8');
   });
 
   it('takes the session budget from config and keys on the IP', () => {
@@ -64,6 +66,19 @@ describe('isHealthPath', () => {
   it('rejects other paths', () => {
     expect(isHealthPath('/api/v1/rooms')).toBe(false);
     expect(isHealthPath('/healthz')).toBe(false);
+  });
+});
+
+describe('isReadyPath', () => {
+  it('matches /ready variants', () => {
+    expect(isReadyPath('/ready')).toBe(true);
+    expect(isReadyPath('/ready/')).toBe(true);
+    expect(isReadyPath('/ready?x=1')).toBe(true);
+  });
+
+  it('rejects other paths', () => {
+    expect(isReadyPath('/readyz')).toBe(false);
+    expect(isReadyPath('/health')).toBe(false);
   });
 });
 

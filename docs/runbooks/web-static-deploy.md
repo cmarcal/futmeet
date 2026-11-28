@@ -1,6 +1,6 @@
 # Web static deploy
 
-The web app is plain files from `apps/web/dist`. `.github/workflows/deploy-web.yml` builds it and uploads it to a static bucket through an adapter in `scripts/deploy-web/`. Design: ADR 20260406-009.
+The web app is plain files from `apps/web/dist`. `.github/workflows/deploy-web.yml` builds it and uploads it to a static bucket through an adapter in `scripts/deploy-web/`. Design: ADR 20260406-010.
 
 ## Host requirements
 
@@ -36,6 +36,8 @@ In the API environment: `ALLOWED_ORIGINS` set to the site origin (exact, with sc
 ## Caching
 
 `assets/*` is uploaded with `Cache-Control: public, max-age=31536000, immutable` (hashed file names). `index.html` is uploaded last with `no-cache`. Other root files get `max-age=3600`. The adapters never delete objects, so a tab holding the previous `index.html` still finds its assets. Clear old assets from the bucket by hand or with a lifecycle rule.
+
+The `s3` adapter invalidates `/index.html` when `CLOUDFRONT_DISTRIBUTION_ID` is set. The `gcs` adapter has no invalidation step: it relies on `Cache-Control: no-cache` on `index.html`, so browsers revalidate it on every load. If a CDN sits in front of the bucket, purge `/index.html` there by hand after a deploy (for Cloud CDN, `gcloud compute url-maps invalidate-cdn-cache <url-map> --path /index.html`).
 
 ## Rollout order
 
