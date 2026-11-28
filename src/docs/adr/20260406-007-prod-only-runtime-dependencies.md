@@ -8,6 +8,13 @@
 
 The `runtime` stage of `apps/api/Dockerfile` copied the whole `node_modules` from the `deps` stage, so the production image carried vitest, tsx, typescript and oxlint. How do we ship only what the API needs at runtime without breaking the `@futmeet/shared` workspace link?
 
+## Decision Drivers
+
+* A smaller production image with no test or build tooling in it
+* `build` and `migrate` still need dev dependencies (typescript, tsx)
+* Keep the `@futmeet/shared` workspace symlink resolving at runtime
+* Layer caching keyed on the lockfile
+
 ## Considered Options
 
 * Option 1 - New `prod-deps` stage running `npm ci --omit=dev`, copied into `runtime`
@@ -24,7 +31,7 @@ Chosen option: **Option 1**. It is what the issue asks for, keeps `deps` (used b
 
 ### Size comparison
 
-Measured without Docker by running `npm ci --ignore-scripts` over the same manifests: full install 212 MB of `node_modules`, `--omit=dev` about 35 MB. The `docker build` and `/health` check were not run locally because no Docker daemon was available; CI and the deploy smoke test cover the build.
+Measured without Docker by running `npm ci --ignore-scripts` over the same manifests: full install 212 MB of `node_modules`, `--omit=dev` about 35 MB. The `docker build`, the container start, the `/health` check and an end-to-end image size comparison were not run because no Docker daemon was available. CI does not build the image, so these remain unverified until someone builds it with `npm run docker:deploy` in `apps/api` and compares `docker image ls` before and after. `dockerDeployProfile.test.ts` only pins the Dockerfile layout.
 
 ### Negative Consequences
 
