@@ -1,0 +1,113 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor, act } from '@testing-library/react';
+import { createQueryWrapper } from '../test/queryWrapper';
+import * as gamesApi from '../api/games';
+import { useGame } from './useGame';
+import type { Game, Player } from '../types';
+
+vi.mock('../api/games');
+
+const GAME_ID = 'V1StGXR8_Z5jdHi6B-myT';
+
+const makePlayer = (id: string): Player => ({ id, name: id, timestamp: new Date(0), priority: false });
+const makeGame = (overrides: Partial<Game> = {}): Game => ({
+  id: GAME_ID,
+  roomId: null,
+  players: [makePlayer('a'), makePlayer('b')],
+  teamCount: 3,
+  gameStatus: 'setup',
+  teams: [],
+  ...overrides,
+});
+
+const renderUseGame = async (game: Game = makeGame()) => {
+  vi.mocked(gamesApi.getGame).mockResolvedValue(game);
+  const hook = renderHook(() => useGame(GAME_ID), { wrapper: createQueryWrapper() });
+  await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
+  return hook;
+};
+
+describe('useGame', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('starts loading with defaults', () => {
+    vi.mocked(gamesApi.getGame).mockReturnValue(new Promise(() => undefined));
+    const { result } = renderHook(() => useGame(GAME_ID), { wrapper: createQueryWrapper() });
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.players).toEqual([]);
+    expect(result.current.teams).toEqual([]);
+    expect(result.current.teamCount).toBe(2);
+    expect(result.current.gameStatus).toBe('setup');
+  });
+
+  it('returns the game data in the existing shape', async () => {
+    const { result } = await renderUseGame();
+    expect(result.current.players.map((p) => p.id)).toEqual(['a', 'b']);
+    expect(result.current.teamCount).toBe(3);
+    expect(result.current.gameStatus).toBe('setup');
+    for (const action of ['addPlayer', 'removePlayer', 'togglePriority', 'reorderPlayers', 'setTeamCount', 'sortTeams']) {
+      expect(typeof result.current[action as keyof typeof result.current]).toBe('function');
+    }
+  });
+
+  it('exposes the query error', async () => {
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new Error('gone'));
+    const { result } = renderHook(() => useGame(GAME_ID), { wrapper: createQueryWrapper() });
+    await waitFor(() => expect(result.current.error?.message).toBe('gone'));
+  });
+
+  it('calls the API with the right ids', async () => {
+    vi.mocked(gamesApi.addGamePlayer).mockResolvedValue(makePlayer('c'));
+    vi.mocked(gamesApi.removeGamePlayer).mockResolvedValue(undefined);
+    vi.mocked(gamesApi.toggleGamePriority).mockResolvedValue(makePlayer('a'));
+    vi.mocked(gamesApi.reorderGamePlayers).mockResolvedValue(makeGame());
+    vi.mocked(gamesApi.setTeamCount).mockResolvedValue(makeGame());
+    const { result } = await renderUseGame();
+
+    act(() => {
+      result.current.addPlayer('Ana');
+      result.current.removePlayer('a');
+      result.current.togglePriority('b');
+      result.current.reorderPlayers(0, 1);
+      result.current.setTeamCount(4);
+    });
+
+    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(GAME_ID, 4));
+    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(GAME_ID, 'Ana');
+    expect(gamesApi.removeGamePlayer).toHaveBeenCalledWith(GAME_ID, 'a');
+    expect(gamesApi.toggleGamePriority).toHaveBeenCalledWith(GAME_ID, 'b');
+    expect(gamesApi.reorderGamePlayers).toHaveBeenCalledWith(GAME_ID, 0, 1);
+  });
+
+  it('reports sorting while the sort is pending and complete afterwards', async () => {
+    let resolveSort: (game: Game) => void = () => undefined;
+    vi.mocked(gamesApi.sortTeams).mockReturnValue(new Promise<Game>((r) => (resolveSort = r)));
+    const { result } = await renderUseGame();
+    expect(result.current.gameStatus).toBe('setup');
+
+    let sortPromise: Promise<void> = Promise.resolve();
+    act(() => {
+      sortPromise = result.current.sortTeams();
+    });
+    await waitFor(() => expect(result.current.gameStatus).toBe('sorting'));
+
+    vi.mocked(gamesApi.getGame).mockResolvedValue(makeGame({ gameStatus: 'complete' }));
+    await act(async () => {
+      resolveSort(makeGame({ gameStatus: 'complete' }));
+      await sortPromise;
+    });
+    await waitFor(() => expect(result.current.gameStatus).toBe('complete'));
+    expect(gamesApi.sortTeams).toHaveBeenCalledWith(GAME_ID);
+  });
+
+  it('exposes action errors and rejects sortTeams on failure', async () => {
+    vi.mocked(gamesApi.sortTeams).mockRejectedValue(new Error('sort failed'));
+    const { result } = await renderUseGame();
+    await act(async () => {
+      await expect(result.current.sortTeams()).rejects.toThrow('sort failed');
+    });
+    await waitFor(() => expect(result.current.actionError?.message).toBe('sort failed'));
+  });
+});

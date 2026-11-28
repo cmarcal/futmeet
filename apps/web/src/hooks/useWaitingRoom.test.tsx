@@ -1,0 +1,98 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor, act } from '@testing-library/react';
+import { createQueryWrapper } from '../test/queryWrapper';
+import * as roomsApi from '../api/rooms';
+import { useWaitingRoom } from './useWaitingRoom';
+import type { Player, Room } from '../types';
+
+vi.mock('../api/rooms');
+
+const ROOM_ID = 'V1StGXR8_Z5jdHi6B-myT';
+
+const makePlayer = (id: string): Player => ({ id, name: id, timestamp: new Date(0), priority: false });
+const makeRoom = (ids: string[] = ['a', 'b']): Room => ({ id: ROOM_ID, players: ids.map(makePlayer) });
+
+const renderUseWaitingRoom = async () => {
+  vi.mocked(roomsApi.getRoom).mockResolvedValue(makeRoom());
+  const hook = renderHook(() => useWaitingRoom(ROOM_ID), { wrapper: createQueryWrapper() });
+  await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
+  return hook;
+};
+
+describe('useWaitingRoom', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('starts loading with no players', () => {
+    vi.mocked(roomsApi.getRoom).mockReturnValue(new Promise(() => undefined));
+    const { result } = renderHook(() => useWaitingRoom(ROOM_ID), { wrapper: createQueryWrapper() });
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.players).toEqual([]);
+  });
+
+  it('returns players in server order and all actions', async () => {
+    vi.mocked(roomsApi.getRoom).mockResolvedValue(makeRoom(['z', 'a']));
+    const { result } = renderHook(() => useWaitingRoom(ROOM_ID), { wrapper: createQueryWrapper() });
+    await waitFor(() => expect(result.current.players.map((p) => p.id)).toEqual(['z', 'a']));
+    for (const action of [
+      'addPlayer',
+      'removePlayer',
+      'togglePriority',
+      'reorderPlayers',
+      'clearWaitingRoom',
+      'startGame',
+    ]) {
+      expect(typeof result.current[action as keyof typeof result.current]).toBe('function');
+    }
+  });
+
+  it('exposes the query error', async () => {
+    vi.mocked(roomsApi.getRoom).mockRejectedValue(new Error('gone'));
+    const { result } = renderHook(() => useWaitingRoom(ROOM_ID), { wrapper: createQueryWrapper() });
+    await waitFor(() => expect(result.current.error?.message).toBe('gone'));
+  });
+
+  it('calls the API with the right ids', async () => {
+    vi.mocked(roomsApi.addRoomPlayer).mockResolvedValue(makePlayer('c'));
+    vi.mocked(roomsApi.removeRoomPlayer).mockResolvedValue(undefined);
+    vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(makePlayer('a'));
+    vi.mocked(roomsApi.reorderRoomPlayers).mockResolvedValue(makeRoom());
+    vi.mocked(roomsApi.clearRoomPlayers).mockResolvedValue(undefined);
+    const { result } = await renderUseWaitingRoom();
+
+    act(() => {
+      result.current.addPlayer('Ana');
+      result.current.removePlayer('a');
+      result.current.togglePriority('b');
+      result.current.reorderPlayers(1, 0);
+      result.current.clearWaitingRoom();
+    });
+
+    await waitFor(() => expect(roomsApi.clearRoomPlayers).toHaveBeenCalledWith(ROOM_ID));
+    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(ROOM_ID, 'Ana');
+    expect(roomsApi.removeRoomPlayer).toHaveBeenCalledWith(ROOM_ID, 'a');
+    expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(ROOM_ID, 'b');
+    expect(roomsApi.reorderRoomPlayers).toHaveBeenCalledWith(ROOM_ID, 1, 0);
+  });
+
+  it('startGame resolves with the new game id', async () => {
+    vi.mocked(roomsApi.startGame).mockResolvedValue('new-game');
+    const { result } = await renderUseWaitingRoom();
+    let id = '';
+    await act(async () => {
+      id = await result.current.startGame();
+    });
+    expect(id).toBe('new-game');
+    expect(roomsApi.startGame).toHaveBeenCalledWith(ROOM_ID);
+  });
+
+  it('exposes action errors', async () => {
+    vi.mocked(roomsApi.startGame).mockRejectedValue(new Error('start failed'));
+    const { result } = await renderUseWaitingRoom();
+    await act(async () => {
+      await expect(result.current.startGame()).rejects.toThrow('start failed');
+    });
+    await waitFor(() => expect(result.current.actionError?.message).toBe('start failed'));
+  });
+});

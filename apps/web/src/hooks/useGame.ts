@@ -1,41 +1,59 @@
-import { useEffect } from 'react';
-import { useGameStore, initialGameData } from '../stores/gameStore';
-import type { Team, GameStatus, PlayerListActions } from '../types';
+import {
+  useGameQuery,
+  useAddGamePlayer,
+  useRemoveGamePlayer,
+  useToggleGamePriority,
+  useReorderGamePlayers,
+  useSetTeamCount,
+  useSortTeams,
+} from './api/gameHooks';
+import type { Player, Team, GameStatus, PlayerListActions } from '../types';
 
 interface UseGameReturn extends PlayerListActions {
   teams: Team[];
   teamCount: number;
   gameStatus: GameStatus;
+  isLoading: boolean;
+  error: Error | null;
+  actionError: Error | null;
   setTeamCount: (count: number) => void;
-  sortTeams: () => void;
+  sortTeams: () => Promise<void>;
 }
 
+const EMPTY_PLAYERS: Player[] = [];
+const EMPTY_TEAMS: Team[] = [];
+const DEFAULT_TEAM_COUNT = 2;
+
 export const useGame = (gameId: string): UseGameReturn => {
-  const gameData = useGameStore((state) => state.games[gameId]);
-  const initGame = useGameStore((state) => state.initGame);
-  const addPlayerAction = useGameStore((state) => state.addPlayer);
-  const removePlayerAction = useGameStore((state) => state.removePlayer);
-  const togglePriorityAction = useGameStore((state) => state.togglePriority);
-  const reorderPlayersAction = useGameStore((state) => state.reorderPlayers);
-  const setTeamCountAction = useGameStore((state) => state.setTeamCount);
-  const sortTeamsAction = useGameStore((state) => state.sortTeams);
+  const query = useGameQuery(gameId);
+  const addPlayer = useAddGamePlayer(gameId);
+  const removePlayer = useRemoveGamePlayer(gameId);
+  const togglePriority = useToggleGamePriority(gameId);
+  const reorderPlayers = useReorderGamePlayers(gameId);
+  const setTeamCount = useSetTeamCount(gameId);
+  const sortTeams = useSortTeams(gameId);
 
-  useEffect(() => {
-    initGame(gameId);
-  }, [gameId, initGame]);
-
-  const data = gameData ?? initialGameData;
+  const game = query.data;
+  const gameStatus: GameStatus = sortTeams.isPending ? 'sorting' : (game?.gameStatus ?? 'setup');
+  const actionError =
+    [addPlayer, removePlayer, togglePriority, reorderPlayers, setTeamCount, sortTeams].find((m) => m.error)?.error ??
+    null;
 
   return {
-    players: data.players,
-    teams: data.teams,
-    teamCount: data.teamCount,
-    gameStatus: data.gameStatus,
-    addPlayer: (name: string) => addPlayerAction(gameId, name),
-    removePlayer: (playerId: string) => removePlayerAction(gameId, playerId),
-    togglePriority: (playerId: string) => togglePriorityAction(gameId, playerId),
-    reorderPlayers: (fromIndex: number, toIndex: number) => reorderPlayersAction(gameId, fromIndex, toIndex),
-    setTeamCount: (count: number) => setTeamCountAction(gameId, count),
-    sortTeams: () => sortTeamsAction(gameId),
+    players: game?.players ?? EMPTY_PLAYERS,
+    teams: game?.teams ?? EMPTY_TEAMS,
+    teamCount: game?.teamCount ?? DEFAULT_TEAM_COUNT,
+    gameStatus,
+    isLoading: query.isPending,
+    error: query.error,
+    actionError,
+    addPlayer: (name: string) => addPlayer.mutate(name),
+    removePlayer: (playerId: string) => removePlayer.mutate(playerId),
+    togglePriority: (playerId: string) => togglePriority.mutate(playerId),
+    reorderPlayers: (fromIndex: number, toIndex: number) => reorderPlayers.mutate({ fromIndex, toIndex }),
+    setTeamCount: (count: number) => setTeamCount.mutate(count),
+    sortTeams: async () => {
+      await sortTeams.mutateAsync();
+    },
   };
 };
