@@ -14,7 +14,19 @@ const serviceBlock = (name: string): string => findServiceBlock(compose, name);
 
 describe('docker deploy profile smoke contract', () => {
   it('docker:deploy brings up the deploy profile detached', () => {
-    expect(pkg.scripts['docker:deploy']).toBe('docker compose --profile deploy up -d');
+    expect(pkg.scripts['docker:deploy']).toContain('docker compose --profile deploy up -d');
+  });
+
+  it('docker:deploy runs the one-shot migration first and stops if it fails', () => {
+    expect(pkg.scripts['docker:migrate']).toBe(
+      'docker compose --profile deploy run --rm --build migrate'
+    );
+    expect(pkg.scripts['docker:deploy']).toMatch(/^npm run docker:migrate && /);
+  });
+
+  it('never restarts the migrate service, so a broken migration cannot loop', () => {
+    expect(serviceBlock('migrate')).toContain('restart: "no"');
+    expect(serviceBlock('migrate')).not.toContain('on-failure');
   });
 
   it('docker:down tears down the deploy profile', () => {
