@@ -70,3 +70,40 @@ describe('docker deploy profile smoke contract', () => {
     expect(env).toContain('@localhost:5432/futmeet');
   });
 });
+
+describe('runtime image ships production dependencies only', () => {
+  const stage = (name: string): string => {
+    const match = dockerfile
+      .replace(/\r\n/g, '\n')
+      .match(new RegExp(`FROM [^\\n]* AS ${name}\\n([\\s\\S]*?)(?=\\n# ---- Stage|$)`));
+    return match?.[1] ?? '';
+  };
+
+  it('has a prod-deps stage that runs npm ci --omit=dev', () => {
+    expect(dockerfile).toMatch(/FROM .* AS prod-deps/);
+    expect(stage('prod-deps')).toContain('RUN npm ci --omit=dev');
+  });
+
+  it('copies every workspace manifest into prod-deps so the @futmeet/shared symlink resolves', () => {
+    const block = stage('prod-deps');
+    expect(block).toContain('COPY packages/shared/package.json ./packages/shared/');
+    expect(block).toContain('COPY apps/api/package.json ./apps/api/');
+  });
+
+  it('copies runtime node_modules from prod-deps, not from the full deps stage', () => {
+    const block = stage('runtime');
+    expect(block).toContain('COPY --from=prod-deps /app/node_modules ./node_modules');
+    expect(block).not.toContain('--from=deps');
+  });
+
+  it('still provides the shared package target the symlink points at', () => {
+    const block = stage('runtime');
+    expect(block).toContain('/app/packages/shared/package.json');
+    expect(block).toContain('/app/packages/shared/dist');
+  });
+
+  it('keeps full dev dependencies for build and migrate stages', () => {
+    expect(stage('build')).toContain('--from=deps');
+    expect(stage('migrate')).toContain('--from=deps');
+  });
+});
