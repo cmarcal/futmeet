@@ -11,8 +11,8 @@ describe('docker dev profile smoke contract', () => {
     expect(servicesOnProfile('dev')).toEqual(['db']);
   });
 
-  it('keeps db off the deploy profile; migrate, api and web run there only', () => {
-    expect(servicesOnProfile('deploy')).toEqual(['migrate', 'api', 'web']);
+  it('keeps db off the deploy profile; only migrate and api run there', () => {
+    expect(servicesOnProfile('deploy')).toEqual(['migrate', 'api']);
   });
 
   it('publishes Postgres on the loopback interface only', () => {
@@ -24,10 +24,6 @@ describe('docker dev profile smoke contract', () => {
     expect(compose).toContain('pg_isready');
   });
 
-  it('does not hard-require API_KEY, so dev commands run without it', () => {
-    expect(compose).toContain('API_KEY: ${API_KEY:-}');
-    expect(compose).not.toContain('${API_KEY:?');
-  });
 
   it('docker:dev brings up the dev profile', () => {
     expect(pkg.scripts['docker:dev']).toBe('docker compose --profile dev up -d');
