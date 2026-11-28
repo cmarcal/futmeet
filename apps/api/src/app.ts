@@ -1,0 +1,41 @@
+import { Hono } from 'hono';
+import type { AppConfig } from '@core/config/index.js';
+import { createErrorHandler, notFoundHandler } from '@core/error/index.js';
+import { registerHealthRoutes } from '@core/health/index.js';
+import type { AppEnv } from '@core/http/index.js';
+import type { Logger } from '@core/logger/index.js';
+import { requestContext } from '@core/request-id/index.js';
+import { registerSecurity } from '@core/security/index.js';
+import { createRateLimiters } from '@core/security/rate-limit.js';
+import { roomRoutes } from '@modules/room/route/index.js';
+import { gameRoutes } from '@modules/game/route/index.js';
+import type { RoomController } from '@modules/room/controller/index.js';
+import type { GameController } from '@modules/game/controller/index.js';
+
+export interface AppDeps {
+  config: AppConfig;
+  logger: Logger;
+  roomController: RoomController;
+  gameController: GameController;
+  /** Resolves when the database answers; backs GET /ready. */
+  checkReady: () => Promise<unknown>;
+}
+
+/** Builds the HTTP app. No I/O, no listening, no process signals: the Node and Worker entries own those. */
+export const createApp = (deps: AppDeps): Hono<AppEnv> => {
+  const app = new Hono<AppEnv>();
+  const limiters = createRateLimiters(deps.config);
+
+  app.use('*', requestContext(deps.logger));
+  app.onError(createErrorHandler(deps.logger));
+  app.notFound(notFoundHandler);
+  registerSecurity(app, deps.config, limiters);
+
+  // /health liveness, /ready readiness
+  registerHealthRoutes(app, deps.checkReady, deps.logger);
+
+  app.route('/api/v1/rooms', roomRoutes(deps.roomController, limiters.create));
+  app.route('/api/v1/games', gameRoutes(deps.gameController));
+
+  return app;
+};

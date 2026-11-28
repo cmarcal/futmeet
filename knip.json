@@ -13,9 +13,9 @@
       "ignoreDependencies": ["@secretlint/secretlint-rule-preset-recommend"]
     },
     "apps/api": {
-      "entry": ["src/index.ts", "src/scripts/db.ts", "src/migrations/*.ts", "src/seeds/*.ts"],
+      "entry": ["src/server.ts", "src/scripts/db.ts", "src/migrations/*.ts", "src/seeds/*.ts"],
       "project": ["src/**/*.ts"],
-      "ignoreDependencies": ["oxlint", "pino-pretty"]
+      "ignoreDependencies": ["oxlint"]
     },
     "apps/web": {
       "project": ["src/**/*.{ts,tsx}"],

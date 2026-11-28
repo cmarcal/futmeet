@@ -1,74 +1,77 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import Fastify, { type FastifyInstance } from 'fastify';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { Hono } from 'hono';
+import type { AppConfig } from '@core/config/index.js';
+import { createErrorHandler } from '@core/error/index.js';
+import type { AppEnv } from '@core/http/index.js';
+import { createLogger } from '@core/logger/index.js';
+import { registerSecurity } from '../index.js';
+import { createRateLimiters } from '../rate-limit.js';
+import { createSessionCookieValue } from '../session.js';
 
-const mockConfig = vi.hoisted(() => ({
+const ORIGIN = 'http://localhost:5173';
+
+const baseConfig = {
   nodeEnv: 'development',
-  corsOrigins: ['http://localhost:5173'],
+  corsOrigins: [ORIGIN],
   apiKey: 'test-api-key',
   sessionSecret: 's'.repeat(32),
   sessionTtlSeconds: 3600,
   rateLimitMax: 120,
   rateLimitCreateMax: 10,
   rateLimitSessionMax: 10,
-}));
-vi.mock('@/config.js', () => ({ config: mockConfig }));
+  trustProxy: false,
+} as unknown as AppConfig;
 
-import { registerSecurity } from '../index.js';
-import { createSessionCookieValue } from '../session.js';
+const silent = createLogger('error', { error: () => undefined } as unknown as Console);
 
-const ORIGIN = 'http://localhost:5173';
-
-const build = async (): Promise<FastifyInstance> => {
-  const app = Fastify({ logger: false });
-  await registerSecurity(app);
-  app.get('/health', async () => ({ status: 'ok' }));
-  app.get('/ready', async () => ({ status: 'ready' }));
-  app.get('/api/v1/rooms/abc', async () => ({ ok: true }));
-  app.post('/api/v1/rooms', async () => ({ created: true }));
-  await app.ready();
+const build = (overrides: Partial<Record<keyof AppConfig, unknown>> = {}): Hono<AppEnv> => {
+  const config = { ...baseConfig, ...overrides } as AppConfig;
+  const limiters = createRateLimiters(config);
+  const app = new Hono<AppEnv>();
+  app.onError(createErrorHandler(silent));
+  registerSecurity(app, config, limiters);
+  app.get('/health', (c) => c.json({ status: 'ok' }));
+  app.get('/ready', (c) => c.json({ status: 'ready' }));
+  app.get('/api/v1/rooms/abc', (c) => c.json({ ok: true }));
+  app.post('/api/v1/rooms', limiters.create, (c) => c.json({ created: true }));
   return app;
 };
 
-const sessionCookie = async (app: FastifyInstance): Promise<string> => {
-  const res = await app.inject({ method: 'POST', url: '/api/v1/session' });
-  return String(res.headers['set-cookie']).split(';')[0]!;
+const sessionCookie = async (app: Hono<AppEnv>): Promise<string> => {
+  const res = await app.request('/api/v1/session', { method: 'POST' });
+  return (res.headers.get('set-cookie') ?? '').split(';')[0]!;
 };
 
 describe('registerSecurity', () => {
-  let app: FastifyInstance;
+  let app: Hono<AppEnv>;
 
-  beforeEach(async () => {
-    mockConfig.nodeEnv = 'development';
-    app = await build();
+  beforeEach(() => {
+    app = build();
   });
 
   describe('POST /api/v1/session', () => {
     it('answers 204 with an HttpOnly SameSite=Lax cookie and no auth', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/v1/session' });
-      expect(res.statusCode).toBe(204);
-      expect(String(res.headers['set-cookie'])).toMatch(
+      const res = await app.request('/api/v1/session', { method: 'POST' });
+      expect(res.status).toBe(204);
+      expect(res.headers.get('set-cookie')).toMatch(
         /^fm_session=[^;]+\.[^;]+\.[^;]+; HttpOnly; SameSite=Lax; Path=\/; Max-Age=3600$/
       );
     });
 
     it.each(['production', 'staging'])('marks the cookie Secure in %s', async (env) => {
-      mockConfig.nodeEnv = env;
-      const secured = await build();
-      const res = await secured.inject({ method: 'POST', url: '/api/v1/session' });
-      expect(String(res.headers['set-cookie'])).toContain('; Secure;');
+      const res = await build({ nodeEnv: env }).request('/api/v1/session', { method: 'POST' });
+      expect(res.headers.get('set-cookie')).toContain('; Secure;');
     });
 
     it.each(['development', 'test'])('leaves the cookie without Secure in %s', async (env) => {
-      mockConfig.nodeEnv = env;
-      const relaxed = await build();
-      const res = await relaxed.inject({ method: 'POST', url: '/api/v1/session' });
-      expect(String(res.headers['set-cookie'])).not.toContain('Secure');
+      const res = await build({ nodeEnv: env }).request('/api/v1/session', { method: 'POST' });
+      expect(res.headers.get('set-cookie')).not.toContain('Secure');
     });
 
     it('is limited to the configured budget per IP', async () => {
       const statuses: number[] = [];
       for (let i = 0; i < 11; i++) {
-        statuses.push((await app.inject({ method: 'POST', url: '/api/v1/session' })).statusCode);
+        statuses.push((await app.request('/api/v1/session', { method: 'POST' })).status);
       }
       expect(statuses.slice(0, 10).every((s) => s === 204)).toBe(true);
       expect(statuses[10]).toBe(429);
@@ -77,124 +80,117 @@ describe('registerSecurity', () => {
 
   describe('auth', () => {
     it('serves /health without credentials', async () => {
-      expect((await app.inject({ url: '/health' })).statusCode).toBe(200);
+      expect((await app.request('/health')).status).toBe(200);
     });
 
     it('serves /ready without credentials', async () => {
-      expect((await app.inject({ url: '/ready' })).statusCode).toBe(200);
+      expect((await app.request('/ready')).status).toBe(200);
     });
 
     it('passes with a valid session cookie and no api key', async () => {
       const cookie = await sessionCookie(app);
-      const res = await app.inject({ url: '/api/v1/rooms/abc', headers: { cookie } });
-      expect(res.statusCode).toBe(200);
+      const res = await app.request('/api/v1/rooms/abc', { headers: { cookie } });
+      expect(res.status).toBe(200);
     });
 
     it('passes with a valid api key', async () => {
-      const res = await app.inject({
-        url: '/api/v1/rooms/abc',
+      const res = await app.request('/api/v1/rooms/abc', {
         headers: { 'x-api-key': 'test-api-key' },
       });
-      expect(res.statusCode).toBe(200);
+      expect(res.status).toBe(200);
     });
 
     it('returns 401 with neither, and with a wrong key', async () => {
-      const none = await app.inject({ url: '/api/v1/rooms/abc' });
-      expect(none.statusCode).toBe(401);
-      expect(none.json()).toMatchObject({ code: 'UNAUTHORIZED' });
-      const wrong = await app.inject({
-        url: '/api/v1/rooms/abc',
-        headers: { 'x-api-key': 'nope' },
+      const none = await app.request('/api/v1/rooms/abc');
+      expect(none.status).toBe(401);
+      expect(await none.json()).toEqual({
+        code: 'UNAUTHORIZED',
+        message: 'Invalid or missing session or API key',
       });
-      expect(wrong.statusCode).toBe(401);
+      const wrong = await app.request('/api/v1/rooms/abc', { headers: { 'x-api-key': 'nope' } });
+      expect(wrong.status).toBe(401);
     });
 
     it('returns 401 for a tampered cookie', async () => {
       const cookie = `${await sessionCookie(app)}x`;
-      const res = await app.inject({ url: '/api/v1/rooms/abc', headers: { cookie } });
-      expect(res.statusCode).toBe(401);
+      const res = await app.request('/api/v1/rooms/abc', { headers: { cookie } });
+      expect(res.status).toBe(401);
     });
 
     it('returns 401 for an expired cookie', async () => {
-      const value = createSessionCookieValue(mockConfig.sessionSecret, 10, Date.now() - 60_000);
-      const res = await app.inject({
-        url: '/api/v1/rooms/abc',
+      const value = createSessionCookieValue(baseConfig.sessionSecret, 10, Date.now() - 60_000);
+      const res = await app.request('/api/v1/rooms/abc', {
         headers: { cookie: `fm_session=${value}` },
       });
-      expect(res.statusCode).toBe(401);
+      expect(res.status).toBe(401);
     });
 
     it('gives two sessions behind one IP separate global budgets', async () => {
-      mockConfig.rateLimitMax = 2;
-      vi.resetModules();
-      const { registerSecurity: register } = await import('../index.js');
-      const limited = Fastify({ logger: false });
-      await register(limited);
-      limited.get('/api/v1/rooms/abc', async () => ({ ok: true }));
-      await limited.ready();
-      mockConfig.rateLimitMax = 120;
-
+      const limited = build({ rateLimitMax: 2 });
       const a = await sessionCookie(limited);
       const b = await sessionCookie(limited);
-      const get = (cookie: string) =>
-        limited.inject({ url: '/api/v1/rooms/abc', headers: { cookie } });
-      expect((await get(a)).statusCode).toBe(200);
-      expect((await get(a)).statusCode).toBe(200);
-      expect((await get(a)).statusCode).toBe(429);
-      expect((await get(b)).statusCode).toBe(200);
+      const get = (cookie: string) => limited.request('/api/v1/rooms/abc', { headers: { cookie } });
+      expect((await get(a)).status).toBe(200);
+      expect((await get(a)).status).toBe(200);
+      expect((await get(a)).status).toBe(429);
+      expect((await get(b)).status).toBe(200);
+    });
+
+    it('does not count /health against the global budget', async () => {
+      const limited = build({ rateLimitMax: 1 });
+      for (let i = 0; i < 3; i++) expect((await limited.request('/health')).status).toBe(200);
     });
   });
 
   describe('creation budget', () => {
     it('is shared by two sessions behind one IP while the global limit stays per session', async () => {
-      mockConfig.rateLimitCreateMax = 2;
-      vi.resetModules();
-      const { registerSecurity: register } = await import('../index.js');
-      const { createRateLimit } = await import('../rate-limit.js');
-      const limited = Fastify({ logger: false });
-      await register(limited);
-      limited.post('/api/v1/rooms', { config: { rateLimit: createRateLimit } }, async () => ({
-        created: true,
-      }));
-      limited.get('/api/v1/rooms/abc', async () => ({ ok: true }));
-      await limited.ready();
-      mockConfig.rateLimitCreateMax = 10;
-
+      const limited = build({ rateLimitCreateMax: 2 });
       const a = await sessionCookie(limited);
       const b = await sessionCookie(limited);
       const create = (cookie: string) =>
-        limited.inject({ method: 'POST', url: '/api/v1/rooms', headers: { cookie } });
-      expect((await create(a)).statusCode).toBe(200);
-      expect((await create(b)).statusCode).toBe(200);
-      expect((await create(a)).statusCode).toBe(429);
-      expect((await create(b)).statusCode).toBe(429);
-      const read = await limited.inject({ url: '/api/v1/rooms/abc', headers: { cookie: a } });
-      expect(read.statusCode).toBe(200);
+        limited.request('/api/v1/rooms', { method: 'POST', headers: { cookie } });
+      expect((await create(a)).status).toBe(200);
+      expect((await create(b)).status).toBe(200);
+      const blocked = await create(a);
+      expect(blocked.status).toBe(429);
+      expect(await blocked.json()).toMatchObject({ code: 'RATE_LIMITED' });
+      expect((await create(b)).status).toBe(429);
+      const read = await limited.request('/api/v1/rooms/abc', { headers: { cookie: a } });
+      expect(read.status).toBe(200);
     });
   });
 
   describe('CORS', () => {
     const preflight = (origin: string) =>
-      app.inject({
+      app.request('/api/v1/rooms', {
         method: 'OPTIONS',
-        url: '/api/v1/rooms',
         headers: { origin, 'access-control-request-method': 'POST' },
       });
 
     it('allows credentials for an allowed origin', async () => {
       const res = await preflight(ORIGIN);
-      expect(res.headers['access-control-allow-origin']).toBe(ORIGIN);
-      expect(res.headers['access-control-allow-credentials']).toBe('true');
+      expect(res.headers.get('access-control-allow-origin')).toBe(ORIGIN);
+      expect(res.headers.get('access-control-allow-credentials')).toBe('true');
     });
 
     it('caches the preflight for ten minutes', async () => {
       const res = await preflight(ORIGIN);
-      expect(res.headers['access-control-max-age']).toBe('600');
+      expect(res.headers.get('access-control-max-age')).toBe('600');
     });
 
     it('sends no allow-origin for a foreign origin', async () => {
       const res = await preflight('https://evil.example');
-      expect(res.headers['access-control-allow-origin']).toBeUndefined();
+      expect(res.headers.get('access-control-allow-origin')).toBeNull();
+    });
+  });
+
+  describe('security headers', () => {
+    it('sets nosniff and, only in production, a content security policy', async () => {
+      const dev = await app.request('/health');
+      expect(dev.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(dev.headers.get('content-security-policy')).toBeNull();
+      const prod = await build({ nodeEnv: 'production' }).request('/health');
+      expect(prod.headers.get('content-security-policy')).toContain("default-src 'none'");
     });
   });
 
@@ -205,44 +201,37 @@ describe('registerSecurity', () => {
     });
 
     it('rejects a write from a foreign origin with 403', async () => {
-      const res = await app.inject({
+      const res = await app.request('/api/v1/rooms', {
         method: 'POST',
-        url: '/api/v1/rooms',
         headers: headers('https://evil.example'),
       });
-      expect(res.statusCode).toBe(403);
-      expect(res.json()).toMatchObject({ code: 'FORBIDDEN_ORIGIN' });
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ code: 'FORBIDDEN_ORIGIN', message: 'Origin not allowed' });
     });
 
     it('allows a write from an allowed origin', async () => {
-      const res = await app.inject({
-        method: 'POST',
-        url: '/api/v1/rooms',
-        headers: headers(ORIGIN),
-      });
-      expect(res.statusCode).toBe(200);
+      const res = await app.request('/api/v1/rooms', { method: 'POST', headers: headers(ORIGIN) });
+      expect(res.status).toBe(200);
     });
 
     it('allows a write without an Origin header', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/v1/rooms', headers: headers() });
-      expect(res.statusCode).toBe(200);
+      const res = await app.request('/api/v1/rooms', { method: 'POST', headers: headers() });
+      expect(res.status).toBe(200);
     });
 
     it('does not apply to reads', async () => {
-      const res = await app.inject({
-        url: '/api/v1/rooms/abc',
+      const res = await app.request('/api/v1/rooms/abc', {
         headers: headers('https://evil.example'),
       });
-      expect(res.statusCode).toBe(200);
+      expect(res.status).toBe(200);
     });
 
     it('also guards session creation', async () => {
-      const res = await app.inject({
+      const res = await app.request('/api/v1/session', {
         method: 'POST',
-        url: '/api/v1/session',
         headers: { origin: 'https://evil.example' },
       });
-      expect(res.statusCode).toBe(403);
+      expect(res.status).toBe(403);
     });
   });
 });

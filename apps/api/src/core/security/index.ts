@@ -1,16 +1,14 @@
-import fastifyCors from '@fastify/cors';
-import fastifyHelmet from '@fastify/helmet';
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import fastifyRateLimit from '@fastify/rate-limit';
-import { config } from '@/config.js';
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
+import type { AppConfig } from '@core/config/index.js';
+import type { AppContext, AppEnv } from '@core/http/index.js';
 import {
   SESSION_PATH,
-  globalRateLimit,
   isHealthPath,
   isReadyPath,
   isSessionPath,
-  rateLimitKey,
-  sessionRateLimit,
+  type RateLimiters,
 } from './rate-limit.js';
 import {
   SESSION_COOKIE,
@@ -24,61 +22,64 @@ import {
 
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'DELETE']);
 
-const hasValidSession = (request: FastifyRequest): boolean => {
-  const value = parseCookies(request.headers.cookie)[SESSION_COOKIE];
+const hasValidSession = (c: AppContext, config: AppConfig): boolean => {
+  const value = parseCookies(c.req.header('cookie'))[SESSION_COOKIE];
   return value !== undefined && verifySessionCookie(value, config.sessionSecret) !== null;
 };
 
-const hasValidApiKey = (request: FastifyRequest): boolean => {
-  const key = request.headers['x-api-key'];
+const hasValidApiKey = (c: AppContext, config: AppConfig): boolean => {
+  const key = c.req.header('x-api-key');
   return typeof key === 'string' && safeEqual(key, config.apiKey);
 };
 
-export const registerSecurity = async (fastify: FastifyInstance): Promise<void> => {
-  await fastify.register(fastifyHelmet, {
-    contentSecurityPolicy: config.nodeEnv === 'production',
-  });
-  await fastify.register(fastifyCors, {
-    origin: config.corsOrigins,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-    credentials: true,
-    maxAge: 600,
-  });
-  // Registered before the auth hook so unauthenticated floods are throttled too.
-  await fastify.register(fastifyRateLimit, {
-    ...globalRateLimit,
-    keyGenerator: rateLimitKey,
-    allowList: (request) => isHealthPath(request.url),
-  });
-
-  fastify.post(
-    SESSION_PATH,
-    { config: { rateLimit: sessionRateLimit } },
-    async (_request, reply) => {
-      const value = createSessionCookieValue(config.sessionSecret, config.sessionTtlSeconds);
-      return reply
-        .header(
-          'set-cookie',
-          buildSetCookie(value, config.sessionTtlSeconds, isSecureCookieEnv(config.nodeEnv))
-        )
-        .status(204)
-        .send();
-    }
+/** Security headers, CORS, rate limits, origin check and session/API-key auth. Call before any route is registered. */
+export const registerSecurity = (
+  app: Hono<AppEnv>,
+  config: AppConfig,
+  limiters: RateLimiters
+): void => {
+  app.use(
+    '*',
+    secureHeaders(
+      config.nodeEnv === 'production'
+        ? { contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }
+        : {}
+    )
   );
+  app.use(
+    '*',
+    cors({
+      origin: config.corsOrigins,
+      allowMethods: ['GET', 'POST', 'PATCH', 'DELETE'],
+      credentials: true,
+      maxAge: 600,
+    })
+  );
+  // Before the auth check so unauthenticated floods are throttled too.
+  app.use('*', limiters.global);
 
   // Defense in depth next to SameSite=Lax. Requests without Origin (curl, server-to-server) pass.
-  fastify.addHook('onRequest', async (request, reply) => {
-    const origin = request.headers.origin;
-    if (!origin || !WRITE_METHODS.has(request.method)) return;
-    if (config.corsOrigins.includes(origin)) return;
-    return reply.status(403).send({ code: 'FORBIDDEN_ORIGIN', message: 'Origin not allowed' });
+  app.use('*', async (c, next) => {
+    const origin = c.req.header('origin');
+    if (!origin || !WRITE_METHODS.has(c.req.method) || config.corsOrigins.includes(origin)) {
+      return next();
+    }
+    return c.json({ code: 'FORBIDDEN_ORIGIN', message: 'Origin not allowed' }, 403);
   });
 
-  fastify.addHook('onRequest', async (request, reply) => {
-    if (isHealthPath(request.url) || isReadyPath(request.url) || isSessionPath(request.url)) return;
-    if (hasValidSession(request) || hasValidApiKey(request)) return;
-    return reply
-      .status(401)
-      .send({ code: 'UNAUTHORIZED', message: 'Invalid or missing session or API key' });
+  app.use('*', async (c, next) => {
+    const { path } = c.req;
+    if (isHealthPath(path) || isReadyPath(path) || isSessionPath(path)) return next();
+    if (hasValidSession(c, config) || hasValidApiKey(c, config)) return next();
+    return c.json({ code: 'UNAUTHORIZED', message: 'Invalid or missing session or API key' }, 401);
+  });
+
+  app.post(SESSION_PATH, limiters.session, (c) => {
+    const value = createSessionCookieValue(config.sessionSecret, config.sessionTtlSeconds);
+    c.header(
+      'set-cookie',
+      buildSetCookie(value, config.sessionTtlSeconds, isSecureCookieEnv(config.nodeEnv))
+    );
+    return c.body(null, 204);
   });
 };

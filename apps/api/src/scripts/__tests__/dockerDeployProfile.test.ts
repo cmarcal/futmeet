@@ -8,7 +8,7 @@ import {
 const compose = read('docker-compose.yml');
 const dockerfile = read('Dockerfile');
 const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
-const indexSource = read('src/index.ts');
+const serverSource = read('src/server.ts');
 
 const serviceBlock = (name: string): string => findServiceBlock(compose, name);
 
@@ -78,11 +78,11 @@ describe('docker deploy profile smoke contract', () => {
   });
 
   it('serves /health returning status ok and listens on 0.0.0.0', () => {
-    expect(indexSource).toContain('registerHealthRoutes(fastify, db)');
+    expect(read('src/app.ts')).toContain('registerHealthRoutes(app, deps.checkReady, deps.logger)');
     expect(read('src/core/health/index.ts')).toContain(
-      "fastify.get('/health', async () => ({ status: 'ok' }))"
+      "app.get('/health', (c) => c.json({ status: 'ok' }))"
     );
-    expect(indexSource).toContain("host: '0.0.0.0'");
+    expect(serverSource).toContain("hostname: '0.0.0.0'");
   });
 
   it('runs a HEALTHCHECK against /ready in the runtime stage only', () => {

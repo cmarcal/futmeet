@@ -1,73 +1,65 @@
-import type { FastifyRequest, FastifyReply } from 'fastify';
+import type { Context } from 'hono';
 import type { RoomService } from '@modules/room/service/index.js';
 
-interface RoomParams { roomId: string }
-interface PlayerParams { roomId: string; playerId: string }
-interface AddPlayerBody { name: string; notes?: string }
-interface ReorderBody { fromIndex: number; toIndex: number }
+interface AddPlayerBody {
+  name: string;
+  notes?: string;
+}
+interface ReorderBody {
+  fromIndex: number;
+  toIndex: number;
+}
 
+// Routes validate params and body (zod) before these run.
 export class RoomController {
   constructor(private readonly service: RoomService) {}
 
-  createRoom = async (_req: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  createRoom = async (c: Context): Promise<Response> => {
     const room = await this.service.createRoom();
-    reply.status(201).send({ roomId: room.id });
+    return c.json({ roomId: room.id }, 201);
   };
 
-  getRoom = async (req: FastifyRequest<{ Params: RoomParams }>, reply: FastifyReply): Promise<void> => {
-    const room = await this.service.getRoom(req.params.roomId);
-    reply.send(room);
+  getRoom = async (c: Context): Promise<Response> => {
+    const room = await this.service.getRoom(c.req.param('roomId') ?? '');
+    return c.json(room);
   };
 
-  addPlayer = async (
-    req: FastifyRequest<{ Params: RoomParams; Body: AddPlayerBody }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const player = await this.service.addPlayer(req.params.roomId, req.body.name, req.body.notes);
-    reply.status(201).send(player);
+  addPlayer = async (c: Context): Promise<Response> => {
+    const body = await c.req.json<AddPlayerBody>();
+    const player = await this.service.addPlayer(c.req.param('roomId') ?? '', body.name, body.notes);
+    return c.json(player, 201);
   };
 
-  removePlayer = async (
-    req: FastifyRequest<{ Params: PlayerParams }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    await this.service.removePlayer(req.params.roomId, req.params.playerId);
-    reply.status(204).send();
+  removePlayer = async (c: Context): Promise<Response> => {
+    await this.service.removePlayer(c.req.param('roomId') ?? '', c.req.param('playerId') ?? '');
+    return c.body(null, 204);
   };
 
-  togglePriority = async (
-    req: FastifyRequest<{ Params: PlayerParams }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const player = await this.service.togglePriority(req.params.roomId, req.params.playerId);
-    reply.send(player);
-  };
-
-  reorderPlayers = async (
-    req: FastifyRequest<{ Params: RoomParams; Body: ReorderBody }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const room = await this.service.reorderPlayers(
-      req.params.roomId,
-      req.body.fromIndex,
-      req.body.toIndex
+  togglePriority = async (c: Context): Promise<Response> => {
+    const player = await this.service.togglePriority(
+      c.req.param('roomId') ?? '',
+      c.req.param('playerId') ?? ''
     );
-    reply.send(room);
+    return c.json(player);
   };
 
-  clearPlayers = async (
-    req: FastifyRequest<{ Params: RoomParams }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    await this.service.clearPlayers(req.params.roomId);
-    reply.status(204).send();
+  reorderPlayers = async (c: Context): Promise<Response> => {
+    const body = await c.req.json<ReorderBody>();
+    const room = await this.service.reorderPlayers(
+      c.req.param('roomId') ?? '',
+      body.fromIndex,
+      body.toIndex
+    );
+    return c.json(room);
   };
 
-  startGame = async (
-    req: FastifyRequest<{ Params: RoomParams }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const game = await this.service.startGame(req.params.roomId);
-    reply.status(201).send(game);
+  clearPlayers = async (c: Context): Promise<Response> => {
+    await this.service.clearPlayers(c.req.param('roomId') ?? '');
+    return c.body(null, 204);
+  };
+
+  startGame = async (c: Context): Promise<Response> => {
+    const game = await this.service.startGame(c.req.param('roomId') ?? '');
+    return c.json(game, 201);
   };
 }

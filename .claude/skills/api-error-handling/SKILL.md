@@ -6,7 +6,7 @@ description: Use when creating module-specific errors, adding a new error class,
 # API Error Handling
 
 ## Overview
-Errors are thrown once (in the service layer) and caught once (by Fastify's centralized error handler). No try/catch in controllers or services — AppErrors bubble up automatically and are serialized to typed JSON.
+Errors are thrown once (in the service layer) and caught once (by Hono's centralized `onError` handler). No try/catch in controllers or services — AppErrors bubble up automatically and are serialized to typed JSON.
 
 ## AppError Base Class (`src/core/error/index.ts`)
 ```typescript
@@ -43,10 +43,10 @@ export class ThingConflict extends AppError {
 - Code is `MODULE_REASON` in SCREAMING_SNAKE_CASE
 - Status code owned by the error class — never set in the controller
 
-## Fastify Error Handler (registered once at startup)
+## Hono Error Handler (`createErrorHandler`, registered once with `app.onError`)
 Handles three cases automatically:
-1. `AppError` → `reply.status(error.statusCode).send({ code, message, details? })`
-2. Fastify validation error (status 400) → `{ code: 'VALIDATION_ERROR', message }`
+1. `AppError` → `c.json({ code, message, details? }, error.statusCode)`
+2. Malformed JSON (400 `HTTPException`) → `{ code: 'VALIDATION_ERROR', message }`; zod validation failures answer the same shape from the `validate` helper before the controller runs
 3. Anything else → log + `{ code: 'INTERNAL_ERROR', message: 'Internal server error' }` (500)
 
 ## Why No try/catch in Service or Controller
@@ -55,9 +55,9 @@ Handles three cases automatically:
 Controller → calls service
 Service    → throws ThingNotFound (AppError)
                ↓ bubbles up automatically
-Fastify    → setErrorHandler catches it
+Hono       → onError handler catches it
                ↓
-           reply.status(404).send({ code: 'THING_NOT_FOUND', message: '...' })
+           c.json({ code: 'THING_NOT_FOUND', message: '...' }, 404)
 ```
 
 Adding try/catch in the service forces you to either re-throw (pointless boilerplate) or swallow the error (dangerous — hides bugs, returns 500 silently). The only valid catch is in `withTransaction` — and it immediately re-throws after rollback.
@@ -65,7 +65,7 @@ Adding try/catch in the service forces you to either re-throw (pointless boilerp
 ## HTTP Status Code Reference
 | Status | When |
 |--------|------|
-| 400 | Invalid input (Fastify schema validation handles this automatically) |
+| 400 | Invalid input (the zod `validate` helper handles this automatically) |
 | 404 | Resource not found |
 | 409 | Conflict — resource exists or state prevents the operation |
 | 500 | Unexpected — never throw this explicitly; let the handler catch unknown errors |

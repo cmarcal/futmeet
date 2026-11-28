@@ -1,17 +1,25 @@
-import type { FastifyInstance } from 'fastify';
-import type { DbPool } from '@core/framework/postgres/index.js';
+import type { Hono } from 'hono';
+import type { AppEnv } from '@core/http/index.js';
+import type { Logger } from '@core/logger/index.js';
 
-/** /health is liveness (process is up); /ready is readiness (database reachable). */
-export const registerHealthRoutes = (fastify: FastifyInstance, db: DbPool): void => {
-  fastify.get('/health', async () => ({ status: 'ok' }));
+/** /health is liveness (the app is up); /ready is readiness (`checkReady` resolves when the database answers). */
+export const registerHealthRoutes = (
+  app: Hono<AppEnv>,
+  checkReady: () => Promise<unknown>,
+  logger: Logger
+): void => {
+  app.get('/health', (c) => c.json({ status: 'ok' }));
 
-  fastify.get('/ready', async (request, reply) => {
+  app.get('/ready', async (c) => {
     try {
-      await db.query('SELECT 1');
-      return { status: 'ready' };
+      await checkReady();
+      return c.json({ status: 'ready' });
     } catch (err) {
-      request.log.error({ err }, 'Readiness check failed: database unreachable');
-      return reply.status(503).send({ status: 'unavailable' });
+      logger.error(
+        { err, reqId: c.get('requestId') },
+        'Readiness check failed: database unreachable'
+      );
+      return c.json({ status: 'unavailable' }, 503);
     }
   });
 };

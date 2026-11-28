@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `npm run dev:worker`. Dev placeholders only; .dev.vars is gitignored.
+DATABASE_URL=postgresql://postgres:password@localhost:5432/futmeet
+API_KEY=change-me-in-production
+SESSION_SECRET=change-me-to-at-least-32-random-characters

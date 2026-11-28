@@ -3,49 +3,36 @@
 ## Route
 
 ```typescript
-export const thingRoutes =
-  (controller: ThingController) =>
-  async (fastify: FastifyInstance, _opts: FastifyPluginOptions): Promise<void> => {
-    fastify.get('/:thingId', controller.getThing);
-    fastify.post(
-      '/',
-      {
-        schema: {
-          body: {
-            type: 'object',
-            required: ['name'],
-            properties: { name: { type: 'string', minLength: 1, maxLength: 50 } },
-          },
-        },
-      },
-      controller.createThing
-    );
-  };
+const thingIdParam = validate('param', z.object({ thingId: idSchema }));
+const createBody = validate('json', z.object({ name: z.string().min(1).max(50) }));
+
+export const thingRoutes = (controller: ThingController): Hono<AppEnv> => {
+  const app = new Hono<AppEnv>();
+  app.get('/:thingId', thingIdParam, (c) => controller.getThing(c));
+  app.post('/', createBody, (c) => controller.createThing(c));
+  return app;
+};
 ```
+
+Invalid input answers `400 { code: 'VALIDATION_ERROR', message }` before the controller runs.
 
 ## Controller
 
 ```typescript
-interface ThingParams { thingId: string }
-interface CreateBody  { name: string }
+interface CreateBody { name: string }
 
 export class ThingController {
   constructor(private readonly service: ThingService) {}
 
-  getThing = async (
-    req: FastifyRequest<{ Params: ThingParams }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const thing = await this.service.getThing(req.params.thingId);
-    reply.send(thing);
+  getThing = async (c: Context): Promise<Response> => {
+    const thing = await this.service.getThing(c.req.param('thingId') ?? '');
+    return c.json(thing);
   };
 
-  createThing = async (
-    req: FastifyRequest<{ Body: CreateBody }>,
-    reply: FastifyReply
-  ): Promise<void> => {
-    const thing = await this.service.createThing(req.body.name);
-    reply.status(201).send(thing);
+  createThing = async (c: Context): Promise<Response> => {
+    const body = await c.req.json<CreateBody>();
+    const thing = await this.service.createThing(body.name);
+    return c.json(thing, 201);
   };
 }
 ```
@@ -66,6 +53,7 @@ export class ThingService {
 
 ## Common mistakes
 
-- **Method declarations instead of arrow functions**: `getThing() {}` loses `this` when Fastify calls it as a handler.
-- **Try/catch in the service**: AppErrors and unexpected errors both bubble to `registerErrorHandler`. The only valid catch is in `withTransaction` for ROLLBACK, and it re-throws.
+- **Method declarations instead of arrow functions**: `getThing() {}` loses `this` when the controller method is passed around as a handler.
+- **Try/catch in the service**: AppErrors and unexpected errors both bubble to the Hono `onError` handler (`createErrorHandler`). The only valid catch is in `withTransaction` for ROLLBACK, and it re-throws.
 - **Status codes for errors in controllers**: AppError subclasses own the error status.
+- **I/O at module top level**: build pools and apps inside the entry's request or start path, never at import time.

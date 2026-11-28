@@ -64,4 +64,4 @@ EXPOSE 3001
 # Readiness: /ready runs SELECT 1 and returns 503 when Postgres is unreachable (keyless, like /health)
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["node", "dist/index.js"]
+CMD ["node", "dist/server.js"]
