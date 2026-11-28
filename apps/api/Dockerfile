@@ -24,6 +24,7 @@ RUN npm ci --omit=dev --ignore-scripts
 FROM node:26.13-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
 # Copy shared package (source + tsconfig)
 COPY packages/shared ./packages/shared
 COPY packages/tsconfig ./packages/tsconfig
@@ -38,6 +39,7 @@ RUN cd apps/api && npm run build
 FROM node:26.13-alpine AS migrate
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY packages/shared ./packages/shared
 COPY packages/tsconfig ./packages/tsconfig
 COPY apps/api ./apps/api
@@ -49,6 +51,7 @@ FROM node:26.13-alpine AS runtime
 WORKDIR /app
 # node_modules (prod only) contains @futmeet/shared symlink → /app/packages/shared
 COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=prod-deps /app/apps/api/node_modules ./apps/api/node_modules
 # Make symlink target available: package.json (exports map) + compiled dist
 COPY --from=build /app/packages/shared/package.json ./packages/shared/package.json
 COPY --from=build /app/packages/shared/dist ./packages/shared/dist

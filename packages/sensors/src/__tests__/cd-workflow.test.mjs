@@ -123,6 +123,20 @@ describe('Dockerfile installs', () => {
   });
 });
 
+describe('api Dockerfile nested dependencies', () => {
+  it('copies apps/api/node_modules wherever the root node_modules is copied', () => {
+    const dockerfile = read('apps/api/Dockerfile');
+    for (const stage of ['deps', 'prod-deps']) {
+      const root =
+        dockerfile.match(new RegExp(`COPY --from=${stage} /app/node_modules `, 'g')) ?? [];
+      const nested =
+        dockerfile.match(new RegExp(`COPY --from=${stage} /app/apps/api/node_modules `, 'g')) ?? [];
+      expect(root.length).toBeGreaterThan(0);
+      expect(nested).toHaveLength(root.length);
+    }
+  });
+});
+
 describe('deploy-remote.sh', () => {
   it('fails fast', () => {
     expect(script).toContain('set -euo pipefail');
