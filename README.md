@@ -35,7 +35,11 @@ cp apps/web/.env.example apps/web/.env   # set API_KEY to the value in apps/api/
 npm run dev:web    # http://localhost:5173
 ```
 
-The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api-key` header from `API_KEY` in `apps/web/.env`. The variable has no `VITE_` prefix, so it never ships in the bundle. In production a same-origin reverse proxy adds the key and the API rate limits per client IP (set `TRUST_PROXY=true` behind it); see [ADR 003](src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md). Hosting is tracked in #65.
+The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api-key` header from `API_KEY` in `apps/web/.env`. The variable has no `VITE_` prefix, so it never ships in the bundle. In production a same-origin reverse proxy adds the key and the API rate limits per client IP (set `TRUST_PROXY=true` behind it); see [ADR 003](src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md).
+
+### Production
+
+`docker compose --profile deploy up -d` in `apps/api` starts db, migrate, api and a `web` nginx image (port 8080) that serves the SPA with a deep-link fallback and proxies `/api` with the key (see [ADR 004](src/docs/adr/20260406-004-nginx-image-hosts-the-web-app.md)). Set in `apps/api/.env`: `ALLOWED_ORIGINS` to the public origin, `TRUST_PROXY=true`, and keep `API_KEY` there (compose passes the same value to the `web` service). Put TLS in front of port 8080. The web bundle calls the relative `/api/v1`, so there is no API URL build variable.
 
 | Script | Description |
 |---|---|

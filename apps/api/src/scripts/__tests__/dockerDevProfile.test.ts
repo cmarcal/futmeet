@@ -12,7 +12,7 @@ describe('docker dev profile smoke contract', () => {
   });
 
   it('keeps migrate and api on the deploy profile only', () => {
-    expect(servicesOnProfile('deploy')).toEqual(['db', 'migrate', 'api']);
+    expect(servicesOnProfile('deploy')).toEqual(['db', 'migrate', 'api', 'web']);
   });
 
   it('publishes Postgres on localhost:5432', () => {
@@ -21,6 +21,11 @@ describe('docker dev profile smoke contract', () => {
 
   it('defines a healthcheck on db', () => {
     expect(compose).toContain('pg_isready');
+  });
+
+  it('does not hard-require API_KEY, so dev commands run without it', () => {
+    expect(compose).toContain('API_KEY: ${API_KEY:-}');
+    expect(compose).not.toContain('${API_KEY:?');
   });
 
   it('docker:dev brings up the dev profile', () => {
