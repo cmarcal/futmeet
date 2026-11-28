@@ -21,3 +21,19 @@ export interface PlayerListActions {
   togglePriority: (playerId: string) => void
   reorderPlayers: (fromIndex: number, toIndex: number) => void
 }
+
+export type ServerGameStatus = 'setup' | 'complete'
+
+export interface Game {
+  id: string
+  roomId: string | null
+  players: Player[]
+  teamCount: number
+  gameStatus: ServerGameStatus
+  teams: Team[]
+}
+
+export interface Room {
+  id: string
+  players: Player[]
+}
