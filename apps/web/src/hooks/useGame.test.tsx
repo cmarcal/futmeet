@@ -9,7 +9,12 @@ vi.mock('../api/games');
 
 const GAME_ID = 'V1StGXR8_Z5jdHi6B-myT';
 
-const makePlayer = (id: string): Player => ({ id, name: id, timestamp: new Date(0), priority: false });
+const makePlayer = (id: string): Player => ({
+  id,
+  name: id,
+  timestamp: new Date(0),
+  priority: false,
+});
 const makeGame = (overrides: Partial<Game> = {}): Game => ({
   id: GAME_ID,
   roomId: null,
@@ -47,7 +52,14 @@ describe('useGame', () => {
     expect(result.current.players.map((p) => p.id)).toEqual(['a', 'b']);
     expect(result.current.teamCount).toBe(3);
     expect(result.current.gameStatus).toBe('setup');
-    for (const action of ['addPlayer', 'removePlayer', 'togglePriority', 'reorderPlayers', 'setTeamCount', 'sortTeams']) {
+    for (const action of [
+      'addPlayer',
+      'removePlayer',
+      'togglePriority',
+      'reorderPlayers',
+      'setTeamCount',
+      'sortTeams',
+    ]) {
       expect(typeof result.current[action as keyof typeof result.current]).toBe('function');
     }
   });

@@ -9,8 +9,16 @@ vi.mock('../api/rooms');
 
 const ROOM_ID = 'V1StGXR8_Z5jdHi6B-myT';
 
-const makePlayer = (id: string): Player => ({ id, name: id, timestamp: new Date(0), priority: false });
-const makeRoom = (ids: string[] = ['a', 'b']): Room => ({ id: ROOM_ID, players: ids.map(makePlayer) });
+const makePlayer = (id: string): Player => ({
+  id,
+  name: id,
+  timestamp: new Date(0),
+  priority: false,
+});
+const makeRoom = (ids: string[] = ['a', 'b']): Room => ({
+  id: ROOM_ID,
+  players: ids.map(makePlayer),
+});
 
 const renderUseWaitingRoom = async () => {
   vi.mocked(roomsApi.getRoom).mockResolvedValue(makeRoom());

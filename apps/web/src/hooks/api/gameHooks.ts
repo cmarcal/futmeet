@@ -69,7 +69,8 @@ export const useReorderGamePlayers = (gameId: string) => {
   const key = gameKey(gameId);
 
   return useMutation({
-    mutationFn: ({ fromIndex, toIndex }: ReorderVariables) => reorderGamePlayers(gameId, fromIndex, toIndex),
+    mutationFn: ({ fromIndex, toIndex }: ReorderVariables) =>
+      reorderGamePlayers(gameId, fromIndex, toIndex),
     onMutate: async ({ fromIndex, toIndex }) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<Game>(key);

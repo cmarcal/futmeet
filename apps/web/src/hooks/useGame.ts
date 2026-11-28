@@ -36,8 +36,9 @@ export const useGame = (gameId: string): UseGameReturn => {
   const game = query.data;
   const gameStatus: GameStatus = sortTeams.isPending ? 'sorting' : (game?.gameStatus ?? 'setup');
   const actionError =
-    [addPlayer, removePlayer, togglePriority, reorderPlayers, setTeamCount, sortTeams].find((m) => m.error)?.error ??
-    null;
+    [addPlayer, removePlayer, togglePriority, reorderPlayers, setTeamCount, sortTeams].find(
+      (m) => m.error
+    )?.error ?? null;
 
   return {
     players: game?.players ?? EMPTY_PLAYERS,
@@ -50,7 +51,8 @@ export const useGame = (gameId: string): UseGameReturn => {
     addPlayer: (name: string) => addPlayer.mutate(name),
     removePlayer: (playerId: string) => removePlayer.mutate(playerId),
     togglePriority: (playerId: string) => togglePriority.mutate(playerId),
-    reorderPlayers: (fromIndex: number, toIndex: number) => reorderPlayers.mutate({ fromIndex, toIndex }),
+    reorderPlayers: (fromIndex: number, toIndex: number) =>
+      reorderPlayers.mutate({ fromIndex, toIndex }),
     setTeamCount: (count: number) => setTeamCount.mutate(count),
     sortTeams: async () => {
       await sortTeams.mutateAsync();

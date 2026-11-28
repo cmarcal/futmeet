@@ -18,7 +18,12 @@ import type { Player, Room } from '../../types';
 
 vi.mock('../../api/rooms');
 
-const makePlayer = (id: string): Player => ({ id, name: id, timestamp: new Date(0), priority: false });
+const makePlayer = (id: string): Player => ({
+  id,
+  name: id,
+  timestamp: new Date(0),
+  priority: false,
+});
 const makeRoom = (ids: string[]): Room => ({ id: 'r1', players: ids.map(makePlayer) });
 
 describe('room hooks', () => {
@@ -31,7 +36,9 @@ describe('room hooks', () => {
       const room = makeRoom(['c', 'a', 'b']);
       vi.mocked(roomsApi.getRoom).mockResolvedValue(room);
       const client = createTestQueryClient();
-      const { result } = renderHook(() => useRoomQuery('r1'), { wrapper: createQueryWrapper(client) });
+      const { result } = renderHook(() => useRoomQuery('r1'), {
+        wrapper: createQueryWrapper(client),
+      });
       await waitFor(() => expect(result.current.data).toEqual(room));
       expect(client.getQueryData(roomKey('r1'))).toEqual(room);
       expect(roomsApi.getRoom).toHaveBeenCalledWith('r1');
@@ -42,7 +49,9 @@ describe('room hooks', () => {
       const client = createTestQueryClient();
       renderHook(() => useRoomQuery('r1'), { wrapper: createQueryWrapper(client) });
       const query = client.getQueryCache().find({ queryKey: roomKey('r1') });
-      expect((query?.observers[0].options as { refetchInterval?: number }).refetchInterval).toBe(POLL_INTERVAL_MS);
+      expect((query!.observers[0].options as { refetchInterval?: number }).refetchInterval).toBe(
+        POLL_INTERVAL_MS
+      );
     });
 
     it('surfaces errors', async () => {
@@ -111,15 +120,23 @@ describe('room hooks', () => {
   describe('useReorderRoomPlayers', () => {
     it('updates the cache optimistically', async () => {
       let resolve: (room: Room) => void = () => undefined;
-      vi.mocked(roomsApi.reorderRoomPlayers).mockReturnValue(new Promise<Room>((r) => (resolve = r)));
+      vi.mocked(roomsApi.reorderRoomPlayers).mockReturnValue(
+        new Promise<Room>((r) => (resolve = r))
+      );
       const client = createTestQueryClient();
       client.setQueryData(roomKey('r1'), makeRoom(['a', 'b', 'c']));
-      const { result } = renderHook(() => useReorderRoomPlayers('r1'), { wrapper: createQueryWrapper(client) });
+      const { result } = renderHook(() => useReorderRoomPlayers('r1'), {
+        wrapper: createQueryWrapper(client),
+      });
       act(() => {
         result.current.mutate({ fromIndex: 2, toIndex: 0 });
       });
       await waitFor(() =>
-        expect(client.getQueryData<Room>(roomKey('r1'))?.players.map((p) => p.id)).toEqual(['c', 'a', 'b'])
+        expect(client.getQueryData<Room>(roomKey('r1'))?.players.map((p) => p.id)).toEqual([
+          'c',
+          'a',
+          'b',
+        ])
       );
       expect(roomsApi.reorderRoomPlayers).toHaveBeenCalledWith('r1', 2, 0);
       await act(async () => {
@@ -131,17 +148,25 @@ describe('room hooks', () => {
       vi.mocked(roomsApi.reorderRoomPlayers).mockRejectedValue(new Error('fail'));
       const client = createTestQueryClient();
       client.setQueryData(roomKey('r1'), makeRoom(['a', 'b', 'c']));
-      const { result } = renderHook(() => useReorderRoomPlayers('r1'), { wrapper: createQueryWrapper(client) });
+      const { result } = renderHook(() => useReorderRoomPlayers('r1'), {
+        wrapper: createQueryWrapper(client),
+      });
       await act(async () => {
         await result.current.mutateAsync({ fromIndex: 2, toIndex: 0 }).catch(() => undefined);
       });
-      expect(client.getQueryData<Room>(roomKey('r1'))?.players.map((p) => p.id)).toEqual(['a', 'b', 'c']);
+      expect(client.getQueryData<Room>(roomKey('r1'))?.players.map((p) => p.id)).toEqual([
+        'a',
+        'b',
+        'c',
+      ]);
     });
 
     it('leaves the cache empty when the room is not loaded', async () => {
       vi.mocked(roomsApi.reorderRoomPlayers).mockResolvedValue(makeRoom([]));
       const client = createTestQueryClient();
-      const { result } = renderHook(() => useReorderRoomPlayers('r1'), { wrapper: createQueryWrapper(client) });
+      const { result } = renderHook(() => useReorderRoomPlayers('r1'), {
+        wrapper: createQueryWrapper(client),
+      });
       await act(async () => {
         await result.current.mutateAsync({ fromIndex: 0, toIndex: 1 });
       });

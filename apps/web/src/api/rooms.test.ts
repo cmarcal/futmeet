@@ -32,7 +32,10 @@ describe('rooms api', () => {
 
   it('addRoomPlayer posts the name', async () => {
     await addRoomPlayer('r1', 'Ana');
-    expect(requestMock).toHaveBeenCalledWith('/rooms/r1/players', { method: 'POST', body: { name: 'Ana' } });
+    expect(requestMock).toHaveBeenCalledWith('/rooms/r1/players', {
+      method: 'POST',
+      body: { name: 'Ana' },
+    });
   });
 
   it('removeRoomPlayer deletes the player', async () => {

@@ -52,7 +52,8 @@ export const useClearRoomPlayers = (roomId: string) =>
     onSuccess: useInvalidateRoom(roomId),
   });
 
-export const useStartGame = (roomId: string) => useMutation({ mutationFn: () => startGame(roomId) });
+export const useStartGame = (roomId: string) =>
+  useMutation({ mutationFn: () => startGame(roomId) });
 
 interface ReorderVariables {
   fromIndex: number;
@@ -64,7 +65,8 @@ export const useReorderRoomPlayers = (roomId: string) => {
   const key = roomKey(roomId);
 
   return useMutation({
-    mutationFn: ({ fromIndex, toIndex }: ReorderVariables) => reorderRoomPlayers(roomId, fromIndex, toIndex),
+    mutationFn: ({ fromIndex, toIndex }: ReorderVariables) =>
+      reorderRoomPlayers(roomId, fromIndex, toIndex),
     onMutate: async ({ fromIndex, toIndex }) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<Room>(key);

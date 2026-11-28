@@ -19,8 +19,15 @@ export const removeGamePlayer = (gameId: string, playerId: string): Promise<void
 export const toggleGamePriority = (gameId: string, playerId: string): Promise<Player> =>
   request<Player>(`${base(gameId)}/players/${playerId}`, { method: 'PATCH' });
 
-export const reorderGamePlayers = (gameId: string, fromIndex: number, toIndex: number): Promise<Game> =>
-  request<Game>(`${base(gameId)}/players/reorder`, { method: 'POST', body: { fromIndex, toIndex } });
+export const reorderGamePlayers = (
+  gameId: string,
+  fromIndex: number,
+  toIndex: number
+): Promise<Game> =>
+  request<Game>(`${base(gameId)}/players/reorder`, {
+    method: 'POST',
+    body: { fromIndex, toIndex },
+  });
 
 export const setTeamCount = (gameId: string, teamCount: number): Promise<Game> =>
   request<Game>(base(gameId), { method: 'PATCH', body: { teamCount } });

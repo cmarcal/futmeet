@@ -2,8 +2,12 @@ import { useNavigate, useParams, Navigate } from 'react-router-dom';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { TeamList } from '../../components/TeamList';
+import { PageState } from '../../components/PageState';
+import { Alert } from '../../components/Alert';
 import { useGame } from '../../hooks/useGame';
-import { generateGameId, isValidGameId } from '../../utils/gameId';
+import { useCreateGame } from '../../hooks/api/gameHooks';
+import { getApiErrorMessage } from '../../utils/apiErrors';
+import { isValidGameId } from '../../utils/gameId';
 import styles from './ResultsPage.module.css';
 
 const ResultsPage = () => {
@@ -22,24 +26,30 @@ interface ResultsPageContentProps {
 
 const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
   const navigate = useNavigate();
-  const { teams, players } = useGame(gameId);
+  const { teams, players, isLoading, error } = useGame(gameId);
+  const createGame = useCreateGame();
 
   const handleNewGame = () => {
-    const newGameId = generateGameId();
-    navigate(`/game/${newGameId}`);
+    createGame.mutate(undefined, { onSuccess: (newGameId) => navigate(`/game/${newGameId}`) });
   };
 
   const handleBackToGame = () => {
     navigate(`/game/${gameId}`);
   };
 
+  if (isLoading || error) {
+    return <PageState isLoading={isLoading} error={error} />;
+  }
+
   return (
     <Layout>
       <div className={styles.container}>
+        {createGame.error && <Alert variant="error">{getApiErrorMessage(createGame.error)}</Alert>}
         <header className={styles.header}>
           <h1 className={styles.title}>Resultado dos Times</h1>
           <p className={styles.subtitle}>
-            {players.length} jogador{players.length === 1 ? '' : 'es'} sorteados em {teams.length} time
+            {players.length} jogador{players.length === 1 ? '' : 'es'} sorteados em {teams.length}{' '}
+            time
             {teams.length === 1 ? '' : 's'}
           </p>
         </header>
@@ -55,10 +65,21 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
         </section>
 
         <div className={styles.actions}>
-          <Button variant="primary" size="small" onClick={handleNewGame} className={styles.button}>
+          <Button
+            variant="primary"
+            size="small"
+            onClick={handleNewGame}
+            disabled={createGame.isPending}
+            className={styles.button}
+          >
             Nova Partida
           </Button>
-          <Button variant="secondary" size="small" onClick={handleBackToGame} className={styles.button}>
+          <Button
+            variant="secondary"
+            size="small"
+            onClick={handleBackToGame}
+            className={styles.button}
+          >
             Voltar ao Jogo
           </Button>
         </div>
@@ -68,4 +89,3 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
 };
 
 export default ResultsPage;
-

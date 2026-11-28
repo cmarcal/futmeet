@@ -19,7 +19,11 @@ const reviver = (key: string, value: unknown): unknown => {
 };
 
 const readError = async (response: Response): Promise<ApiError> => {
-  const fallback = new ApiError(response.status, 'UNKNOWN_ERROR', `Request failed with status ${response.status}`);
+  const fallback = new ApiError(
+    response.status,
+    'UNKNOWN_ERROR',
+    `Request failed with status ${response.status}`
+  );
   const text = await response.text().catch(() => '');
   try {
     const body = JSON.parse(text) as { code?: unknown; message?: unknown };
@@ -32,7 +36,10 @@ const readError = async (response: Response): Promise<ApiError> => {
   return fallback;
 };
 
-export const request = async <T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> => {
+export const request = async <T>(
+  path: string,
+  init: { method?: string; body?: unknown } = {}
+): Promise<T> => {
   const hasBody = init.body !== undefined;
   let response: Response;
   try {

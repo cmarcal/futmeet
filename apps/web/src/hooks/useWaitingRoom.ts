@@ -30,7 +30,9 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
   const start = useStartGame(roomId);
 
   const actionError =
-    [addPlayer, removePlayer, togglePriority, reorderPlayers, clearPlayers, start].find((m) => m.error)?.error ?? null;
+    [addPlayer, removePlayer, togglePriority, reorderPlayers, clearPlayers, start].find(
+      (m) => m.error
+    )?.error ?? null;
 
   return {
     players: query.data?.players ?? EMPTY_PLAYERS,
@@ -41,7 +43,8 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
     addPlayer: (name: string) => addPlayer.mutate(name),
     removePlayer: (playerId: string) => removePlayer.mutate(playerId),
     togglePriority: (playerId: string) => togglePriority.mutate(playerId),
-    reorderPlayers: (fromIndex: number, toIndex: number) => reorderPlayers.mutate({ fromIndex, toIndex }),
+    reorderPlayers: (fromIndex: number, toIndex: number) =>
+      reorderPlayers.mutate({ fromIndex, toIndex }),
     clearWaitingRoom: () => clearPlayers.mutate(),
     startGame: () => start.mutateAsync(),
   };

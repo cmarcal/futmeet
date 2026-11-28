@@ -18,7 +18,12 @@ import type { Game, Player } from '../../types';
 
 vi.mock('../../api/games');
 
-const makePlayer = (id: string): Player => ({ id, name: id, timestamp: new Date(0), priority: false });
+const makePlayer = (id: string): Player => ({
+  id,
+  name: id,
+  timestamp: new Date(0),
+  priority: false,
+});
 const makeGame = (ids: string[]): Game => ({
   id: 'g1',
   roomId: null,
@@ -38,7 +43,9 @@ describe('game hooks', () => {
       const game = makeGame(['c', 'a', 'b']);
       vi.mocked(gamesApi.getGame).mockResolvedValue(game);
       const client = createTestQueryClient();
-      const { result } = renderHook(() => useGameQuery('g1'), { wrapper: createQueryWrapper(client) });
+      const { result } = renderHook(() => useGameQuery('g1'), {
+        wrapper: createQueryWrapper(client),
+      });
       await waitFor(() => expect(result.current.data).toEqual(game));
       expect(result.current.data?.players.map((p) => p.id)).toEqual(['c', 'a', 'b']);
       expect(client.getQueryData(gameKey('g1'))).toEqual(game);
@@ -50,7 +57,9 @@ describe('game hooks', () => {
       const client = createTestQueryClient();
       renderHook(() => useGameQuery('g1'), { wrapper: createQueryWrapper(client) });
       const query = client.getQueryCache().find({ queryKey: gameKey('g1') });
-      expect((query?.observers[0].options as { refetchInterval?: number }).refetchInterval).toBe(POLL_INTERVAL_MS);
+      expect((query!.observers[0].options as { refetchInterval?: number }).refetchInterval).toBe(
+        POLL_INTERVAL_MS
+      );
     });
 
     it('surfaces errors', async () => {
@@ -139,15 +148,23 @@ describe('game hooks', () => {
   describe('useReorderGamePlayers', () => {
     it('updates the cache optimistically', async () => {
       let resolve: (game: Game) => void = () => undefined;
-      vi.mocked(gamesApi.reorderGamePlayers).mockReturnValue(new Promise<Game>((r) => (resolve = r)));
+      vi.mocked(gamesApi.reorderGamePlayers).mockReturnValue(
+        new Promise<Game>((r) => (resolve = r))
+      );
       const client = createTestQueryClient();
       client.setQueryData(gameKey('g1'), makeGame(['a', 'b', 'c']));
-      const { result } = renderHook(() => useReorderGamePlayers('g1'), { wrapper: createQueryWrapper(client) });
+      const { result } = renderHook(() => useReorderGamePlayers('g1'), {
+        wrapper: createQueryWrapper(client),
+      });
       act(() => {
         result.current.mutate({ fromIndex: 0, toIndex: 2 });
       });
       await waitFor(() =>
-        expect(client.getQueryData<Game>(gameKey('g1'))?.players.map((p) => p.id)).toEqual(['b', 'c', 'a'])
+        expect(client.getQueryData<Game>(gameKey('g1'))?.players.map((p) => p.id)).toEqual([
+          'b',
+          'c',
+          'a',
+        ])
       );
       expect(gamesApi.reorderGamePlayers).toHaveBeenCalledWith('g1', 0, 2);
       await act(async () => {
@@ -159,17 +176,25 @@ describe('game hooks', () => {
       vi.mocked(gamesApi.reorderGamePlayers).mockRejectedValue(new Error('fail'));
       const client = createTestQueryClient();
       client.setQueryData(gameKey('g1'), makeGame(['a', 'b', 'c']));
-      const { result } = renderHook(() => useReorderGamePlayers('g1'), { wrapper: createQueryWrapper(client) });
+      const { result } = renderHook(() => useReorderGamePlayers('g1'), {
+        wrapper: createQueryWrapper(client),
+      });
       await act(async () => {
         await result.current.mutateAsync({ fromIndex: 0, toIndex: 2 }).catch(() => undefined);
       });
-      expect(client.getQueryData<Game>(gameKey('g1'))?.players.map((p) => p.id)).toEqual(['a', 'b', 'c']);
+      expect(client.getQueryData<Game>(gameKey('g1'))?.players.map((p) => p.id)).toEqual([
+        'a',
+        'b',
+        'c',
+      ]);
     });
 
     it('leaves the cache empty when the game is not loaded', async () => {
       vi.mocked(gamesApi.reorderGamePlayers).mockResolvedValue(makeGame([]));
       const client = createTestQueryClient();
-      const { result } = renderHook(() => useReorderGamePlayers('g1'), { wrapper: createQueryWrapper(client) });
+      const { result } = renderHook(() => useReorderGamePlayers('g1'), {
+        wrapper: createQueryWrapper(client),
+      });
       await act(async () => {
         await result.current.mutateAsync({ fromIndex: 0, toIndex: 1 });
       });

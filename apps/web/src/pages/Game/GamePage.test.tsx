@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { useGameStore } from '../../stores/gameStore';
+import { createQueryWrapper } from '../../test/queryWrapper';
+import { ApiError } from '../../api/client';
+import * as gamesApi from '../../api/games';
 import GamePage from './GamePage';
+import type { Game, Player } from '../../types';
+
+vi.mock('../../api/games');
 
 const VALID_GAME_ID = 'V1StGXR8_Z5jdHi6B-myT';
 
@@ -17,68 +22,188 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+const makePlayer = (name: string): Player => ({
+  id: name,
+  name,
+  timestamp: new Date(0),
+  priority: false,
+});
+
+let game: Game;
+
 const renderGamePage = (gameId = VALID_GAME_ID) => {
+  const Wrapper = createQueryWrapper();
   return render(
-    <MemoryRouter initialEntries={[`/game/${gameId}`]}>
-      <Routes>
-        <Route path="/game/:gameId" element={<GamePage />} />
-        <Route path="/" element={<div>Home</div>} />
-      </Routes>
-    </MemoryRouter>
+    <Wrapper>
+      <MemoryRouter initialEntries={[`/game/${gameId}`]}>
+        <Routes>
+          <Route path="/game/:gameId" element={<GamePage />} />
+          <Route path="/" element={<div>Home</div>} />
+        </Routes>
+      </MemoryRouter>
+    </Wrapper>
   );
 };
 
 describe('GamePage', () => {
   beforeEach(() => {
-    mockNavigate.mockClear();
-    useGameStore.setState({ games: {} });
+    vi.resetAllMocks();
+    game = {
+      id: VALID_GAME_ID,
+      roomId: null,
+      players: [],
+      teamCount: 2,
+      gameStatus: 'setup',
+      teams: [],
+    };
+    vi.mocked(gamesApi.getGame).mockImplementation(async () => ({
+      ...game,
+      players: [...game.players],
+    }));
+    vi.mocked(gamesApi.addGamePlayer).mockImplementation(async (_id, name) => {
+      const player = makePlayer(name);
+      game.players = [...game.players, player];
+      return player;
+    });
   });
 
-  it('should render page title and subtitle', () => {
+  it('should show a loading state first', () => {
+    vi.mocked(gamesApi.getGame).mockReturnValue(new Promise(() => undefined));
     renderGamePage();
 
-    expect(screen.getByRole('heading', { name: 'Jogadores' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+
+  it('should render page title, sections and a disabled sort button', async () => {
+    renderGamePage();
+
+    expect(await screen.findByRole('heading', { name: 'Jogadores' })).toBeInTheDocument();
     expect(screen.getByText('Gerencie sua lista de jogadores')).toBeInTheDocument();
-  });
-
-  it('should render New Game button', () => {
-    renderGamePage();
-
-    expect(screen.getByRole('button', { name: 'Nova Partida' })).toBeInTheDocument();
-  });
-
-  it('should render Add New Player section', () => {
-    renderGamePage();
-
     expect(screen.getByRole('heading', { name: 'Adicionar Novo Jogador' })).toBeInTheDocument();
-  });
-
-  it('should render Player List section', () => {
-    renderGamePage();
-
     expect(screen.getByRole('heading', { name: 'Lista de Jogadores' })).toBeInTheDocument();
-    expect(screen.getByText('Ordem de chegada')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
   });
 
-  it('should render Sort Teams button disabled when not enough players', () => {
+  it('should show an error state when the request fails', async () => {
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
     renderGamePage();
 
-    const sortButton = screen.getByRole('button', { name: 'Sortear Times' });
-    expect(sortButton).toBeDisabled();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
-  it('should navigate to a new game URL when New Game is clicked', async () => {
-    const user = userEvent.setup();
+  it('should redirect to / when the game does not exist', async () => {
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(404, 'GAME_NOT_FOUND', 'nope'));
     renderGamePage();
 
-    await user.click(screen.getByRole('button', { name: 'Nova Partida' }));
-
-    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/game\/[A-Za-z0-9]{21}$/));
+    expect(await screen.findByText('Home')).toBeInTheDocument();
   });
 
-  it('should redirect to / when gameId is invalid', () => {
+  it('should redirect to / when gameId is invalid without calling the API', () => {
     renderGamePage('invalid-id');
 
     expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(gamesApi.getGame).not.toHaveBeenCalled();
+  });
+
+  it('should add a player through the API and show it', async () => {
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.type(await screen.findByPlaceholderText('Digite o nome do jogador...'), 'Alice');
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument();
+    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice');
+  });
+
+  it('should reject a name over 50 characters before calling the API', async () => {
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.type(
+      await screen.findByPlaceholderText('Digite o nome do jogador...'),
+      'a'.repeat(51)
+    );
+    await user.keyboard('{Enter}');
+
+    expect(await screen.findByText(/50/)).toBeInTheDocument();
+    expect(gamesApi.addGamePlayer).not.toHaveBeenCalled();
+  });
+
+  it('should keep the order the server returns', async () => {
+    game.players = [makePlayer('Zed'), makePlayer('Amy'), makePlayer('Mia')];
+    renderGamePage();
+
+    await screen.findByText('Zed');
+    const text = document.body.textContent ?? '';
+    expect(text.indexOf('Zed')).toBeLessThan(text.indexOf('Amy'));
+    expect(text.indexOf('Amy')).toBeLessThan(text.indexOf('Mia'));
+  });
+
+  it('should sort through the API and navigate to results', async () => {
+    game.players = [makePlayer('Alice'), makePlayer('Bob')];
+    vi.mocked(gamesApi.sortTeams).mockResolvedValue({ ...game, gameStatus: 'complete' });
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.click(await screen.findByRole('button', { name: 'Sortear Times' }));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(`/results/${VALID_GAME_ID}`));
+    expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID);
+  });
+
+  it('should disable sort when there are fewer players than teams', async () => {
+    game.players = [makePlayer('Alice')];
+    renderGamePage();
+
+    expect(await screen.findByRole('button', { name: 'Sortear Times' })).toBeDisabled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('should disable inputs and the sort button while sorting', async () => {
+    game.players = [makePlayer('Alice'), makePlayer('Bob')];
+    vi.mocked(gamesApi.sortTeams).mockReturnValue(new Promise(() => undefined));
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.click(await screen.findByRole('button', { name: 'Sortear Times' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled()
+    );
+    expect(screen.getByPlaceholderText('Digite o nome do jogador...')).toBeDisabled();
+  });
+
+  it('should show an alert and not navigate when sorting fails', async () => {
+    game.players = [makePlayer('Alice'), makePlayer('Bob')];
+    vi.mocked(gamesApi.sortTeams).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.click(await screen.findByRole('button', { name: 'Sortear Times' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('should create a game and navigate to it when New Game is clicked', async () => {
+    vi.mocked(gamesApi.createGame).mockResolvedValue('freshGameId');
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.click(await screen.findByRole('button', { name: 'Nova Partida' }));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/game/freshGameId'));
+  });
+
+  it('should show an alert when creating a new game fails', async () => {
+    vi.mocked(gamesApi.createGame).mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'down'));
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.click(await screen.findByRole('button', { name: 'Nova Partida' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 });

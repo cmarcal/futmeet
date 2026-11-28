@@ -19,7 +19,7 @@ TypeScript monorepo on npm workspaces, orchestrated by Turbo.
 | `packages/sensors` | The quality checks behind `npm run verify` (see below) |
 | `packages/tsconfig`, `packages/oxlint-config` | Shared TypeScript and oxlint configuration |
 
-**Stack**: Zustand, React Hook Form + Zod, React Router 7, CSS Modules, Lucide icons, Knex migrations with a raw `pg` pool at runtime, Vitest, oxlint, GitHub Actions.
+**Stack**: TanStack Query, React Hook Form + Zod, React Router 7, CSS Modules, Lucide icons, Knex migrations with a raw `pg` pool at runtime, Vitest, oxlint, GitHub Actions.
 
 ## Getting started
 
@@ -31,8 +31,11 @@ cp apps/api/.env.example apps/api/.env
 npm run db:up -w @futmeet/api
 npm run db:migrate -w @futmeet/api
 npm run dev:api    # http://localhost:3001
+cp apps/web/.env.example apps/web/.env   # set API_KEY to the value in apps/api/.env
 npm run dev:web    # http://localhost:5173
 ```
+
+The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api-key` header from `API_KEY` in `apps/web/.env`. The variable has no `VITE_` prefix, so it never ships in the bundle. Production auth and hosting are tracked in #64 and #65.
 
 | Script | Description |
 |---|---|

@@ -1,11 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { useGameStore } from '../../stores/gameStore';
+import { createQueryWrapper } from '../../test/queryWrapper';
+import { ApiError } from '../../api/client';
+import * as roomsApi from '../../api/rooms';
 import WaitingRoomPage from './WaitingRoomPage';
+import type { Player, Room } from '../../types';
+
+vi.mock('../../api/rooms');
 
 const VALID_ROOM_ID = 'V1StGXR8_Z5jdHi6B-myT';
+const START_LABEL = 'Criar partida com os jogadores da sala de espera';
 
 const mockNavigate = vi.fn();
 const mockOpen = vi.fn();
@@ -19,11 +25,30 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+const makePlayer = (name: string, priority = false): Player => ({
+  id: name,
+  name,
+  timestamp: new Date(0),
+  priority,
+});
+
+let room: Room;
+
 beforeEach(() => {
-  mockNavigate.mockClear();
-  mockOpen.mockClear();
-  mockShare.mockClear();
-  useGameStore.setState({ waitingRooms: {}, games: {} });
+  vi.resetAllMocks();
+  room = { id: VALID_ROOM_ID, players: [] };
+  vi.mocked(roomsApi.getRoom).mockImplementation(async () => ({
+    ...room,
+    players: [...room.players],
+  }));
+  vi.mocked(roomsApi.addRoomPlayer).mockImplementation(async (_id, name) => {
+    const player = makePlayer(name);
+    room.players = [...room.players, player];
+    return player;
+  });
+  vi.mocked(roomsApi.removeRoomPlayer).mockResolvedValue(undefined);
+  vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(makePlayer('x'));
+  vi.mocked(roomsApi.clearRoomPlayers).mockResolvedValue(undefined);
   Object.defineProperty(globalThis, 'open', { value: mockOpen, writable: true });
   Object.defineProperty(globalThis.navigator, 'share', {
     value: mockShare,
@@ -33,106 +58,182 @@ beforeEach(() => {
 });
 
 const renderWaitingRoomPage = (roomId = VALID_ROOM_ID) => {
+  const Wrapper = createQueryWrapper();
   return render(
-    <MemoryRouter initialEntries={[`/waiting-room/${roomId}`]}>
-      <Routes>
-        <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
-        <Route path="/" element={<div>Home</div>} />
-      </Routes>
-    </MemoryRouter>
+    <Wrapper>
+      <MemoryRouter initialEntries={[`/waiting-room/${roomId}`]}>
+        <Routes>
+          <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
+          <Route path="/" element={<div>Home</div>} />
+        </Routes>
+      </MemoryRouter>
+    </Wrapper>
   );
 };
 
 describe('WaitingRoomPage', () => {
-  it('should render page title and subtitle', () => {
+  it('should show a loading state first', () => {
+    vi.mocked(roomsApi.getRoom).mockReturnValue(new Promise(() => undefined));
     renderWaitingRoomPage();
 
-    expect(screen.getByRole('heading', { name: 'Sala de Espera' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
+  });
+
+  it('should render title, sections and a disabled start button', async () => {
+    renderWaitingRoomPage();
+
+    expect(await screen.findByRole('heading', { name: 'Sala de Espera' })).toBeInTheDocument();
     expect(screen.getByText('Adicione jogadores antes do dia do jogo')).toBeInTheDocument();
-  });
-
-  it('should render Início back button', () => {
-    renderWaitingRoomPage();
-
-    expect(screen.getByRole('button', { name: 'Voltar para página inicial' })).toBeInTheDocument();
-  });
-
-  it('should render Add New Player section', () => {
-    renderWaitingRoomPage();
-
     expect(screen.getByRole('heading', { name: 'Adicionar Jogador' })).toBeInTheDocument();
-  });
-
-  it('should render Player List section', () => {
-    renderWaitingRoomPage();
-
-    expect(screen.getByRole('heading', { name: 'Lista de Jogadores' })).toBeInTheDocument();
     expect(screen.getByText('Nenhum jogador ainda. Adicione o primeiro!')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: START_LABEL })).toBeDisabled();
   });
 
-  it('should render Share on WhatsApp and Create Game buttons', () => {
+  it('should show an error state when the request fails', async () => {
+    vi.mocked(roomsApi.getRoom).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
     renderWaitingRoomPage();
 
-    expect(screen.getByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Criar partida com os jogadores da sala de espera' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
-  it('should have Create Game button disabled when fewer than 2 players', () => {
+  it('should redirect to / when the room does not exist', async () => {
+    vi.mocked(roomsApi.getRoom).mockRejectedValue(new ApiError(404, 'ROOM_NOT_FOUND', 'nope'));
     renderWaitingRoomPage();
 
-    const createButton = screen.getByRole('button', { name: 'Criar partida com os jogadores da sala de espera' });
-    expect(createButton).toBeDisabled();
+    expect(await screen.findByText('Home')).toBeInTheDocument();
   });
 
-  it('should add a player and show it in the list', async () => {
+  it('should redirect to / when roomId is invalid without calling the API', () => {
+    renderWaitingRoomPage('invalid-id');
+
+    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(roomsApi.getRoom).not.toHaveBeenCalled();
+  });
+
+  it('should render players from the query in server order', async () => {
+    room.players = [makePlayer('Zed'), makePlayer('Amy')];
+    renderWaitingRoomPage();
+
+    await screen.findByText('Zed');
+    const text = document.body.textContent ?? '';
+    expect(text.indexOf('Zed')).toBeLessThan(text.indexOf('Amy'));
+  });
+
+  it('should add a player through the API and show it', async () => {
     const user = userEvent.setup();
     renderWaitingRoomPage();
 
-    const input = screen.getByPlaceholderText('Nome do jogador...');
-    await user.type(input, 'Alice');
+    await user.type(await screen.findByPlaceholderText('Nome do jogador...'), 'Alice');
     await user.keyboard('{Enter}');
 
-    expect(screen.getByText('Alice')).toBeInTheDocument();
+    expect(await screen.findByText('Alice')).toBeInTheDocument();
+    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice');
   });
 
-  it('should persist player to store', async () => {
+  it('should reject a name over 50 characters before calling the API', async () => {
     const user = userEvent.setup();
     renderWaitingRoomPage();
 
-    const input = screen.getByPlaceholderText('Nome do jogador...');
-    await user.type(input, 'Bob');
+    await user.type(await screen.findByPlaceholderText('Nome do jogador...'), 'a'.repeat(51));
     await user.keyboard('{Enter}');
 
-    const players = useGameStore.getState().waitingRooms[VALID_ROOM_ID];
-    expect(players?.some((p) => p.name === 'Bob')).toBe(true);
+    expect(await screen.findByText(/50/)).toBeInTheDocument();
+    expect(roomsApi.addRoomPlayer).not.toHaveBeenCalled();
+  });
+
+  it('should toggle priority and remove a player through the API', async () => {
+    room.players = [makePlayer('Alice'), makePlayer('Bob')];
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await screen.findByText('Alice');
+    const buttons = screen.getAllByRole('button');
+    const priorityButton = buttons.find((b) => /priorid/i.test(b.getAttribute('aria-label') ?? ''));
+    const removeButton = buttons.find((b) => /remover/i.test(b.getAttribute('aria-label') ?? ''));
+    expect(priorityButton).toBeDefined();
+    expect(removeButton).toBeDefined();
+
+    await user.click(priorityButton as HTMLElement);
+    await waitFor(() =>
+      expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
+    );
+
+    await user.click(removeButton as HTMLElement);
+    await waitFor(() =>
+      expect(roomsApi.removeRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
+    );
+  });
+
+  it('should clear the list through the API after confirmation', async () => {
+    room.players = [makePlayer('Alice'), makePlayer('Bob')];
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Limpar lista de jogadores' }));
+    await user.click(screen.getByRole('button', { name: 'Remover todos' }));
+
+    await waitFor(() => expect(roomsApi.clearRoomPlayers).toHaveBeenCalledWith(VALID_ROOM_ID));
   });
 
   it('should navigate to home when Início is clicked', async () => {
     const user = userEvent.setup();
     renderWaitingRoomPage();
 
-    await user.click(screen.getByRole('button', { name: 'Voltar para página inicial' }));
+    await user.click(await screen.findByRole('button', { name: 'Voltar para página inicial' }));
 
     expect(mockNavigate).toHaveBeenCalledWith('/');
   });
 
-  it('should navigate to game when Create Game is clicked with enough players', async () => {
+  it('should start the game and navigate to the new game id', async () => {
+    room.players = [makePlayer('Alice'), makePlayer('Bob')];
+    vi.mocked(roomsApi.startGame).mockResolvedValue('newGameId');
     const user = userEvent.setup();
-    useGameStore.getState().initWaitingRoom(VALID_ROOM_ID);
-    useGameStore.getState().addWaitingRoomPlayer(VALID_ROOM_ID, 'Alice');
-    useGameStore.getState().addWaitingRoomPlayer(VALID_ROOM_ID, 'Bob');
     renderWaitingRoomPage();
 
-    await user.click(screen.getByRole('button', { name: 'Criar partida com os jogadores da sala de espera' }));
+    await user.click(await screen.findByRole('button', { name: START_LABEL }));
 
-    expect(mockNavigate).toHaveBeenCalledWith(`/game/${VALID_ROOM_ID}`);
-    const game = useGameStore.getState().games[VALID_ROOM_ID];
-    expect(game?.players).toHaveLength(2);
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/game/newGameId'));
+    expect(roomsApi.startGame).toHaveBeenCalledWith(VALID_ROOM_ID);
   });
 
-  it('should redirect to / when roomId is invalid', () => {
-    renderWaitingRoomPage('invalid-id');
+  it('should not start with fewer than 2 players', async () => {
+    room.players = [makePlayer('Alice')];
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
 
-    expect(screen.getByText('Home')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: START_LABEL }));
+
+    expect(roomsApi.startGame).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('should show an alert and not navigate when starting fails', async () => {
+    room.players = [makePlayer('Alice'), makePlayer('Bob')];
+    vi.mocked(roomsApi.startGame).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: START_LABEL }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('should share the current location through WhatsApp on desktop', async () => {
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' })
+    );
+
+    expect(mockOpen).toHaveBeenCalledWith(
+      expect.stringContaining('https://wa.me/?text='),
+      '_blank',
+      'noopener,noreferrer'
+    );
   });
 });

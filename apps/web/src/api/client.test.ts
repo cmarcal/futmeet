@@ -37,7 +37,9 @@ describe('api client', () => {
   });
 
   it('throws ApiError with status and code from the error body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ code: 'GAME_NOT_FOUND', message: 'Game not found' }, 404));
+    fetchMock.mockResolvedValue(
+      jsonResponse({ code: 'GAME_NOT_FOUND', message: 'Game not found' }, 404)
+    );
     const error = await request('/games/x').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 404, code: 'GAME_NOT_FOUND', message: 'Game not found' });
@@ -46,7 +48,11 @@ describe('api client', () => {
   it('falls back to a generic message for a non-JSON error body', async () => {
     fetchMock.mockResolvedValue(new Response('<html>bad gateway</html>', { status: 502 }));
     const error = await request('/x').catch((e: unknown) => e);
-    expect(error).toMatchObject({ status: 502, code: 'UNKNOWN_ERROR', message: 'Request failed with status 502' });
+    expect(error).toMatchObject({
+      status: 502,
+      code: 'UNKNOWN_ERROR',
+      message: 'Request failed with status 502',
+    });
   });
 
   it('falls back when the JSON error body lacks code and message', async () => {

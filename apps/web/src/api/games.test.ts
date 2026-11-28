@@ -32,7 +32,10 @@ describe('games api', () => {
 
   it('addGamePlayer posts the name', async () => {
     await addGamePlayer('g1', 'Ana');
-    expect(requestMock).toHaveBeenCalledWith('/games/g1/players', { method: 'POST', body: { name: 'Ana' } });
+    expect(requestMock).toHaveBeenCalledWith('/games/g1/players', {
+      method: 'POST',
+      body: { name: 'Ana' },
+    });
   });
 
   it('removeGamePlayer deletes the player', async () => {
@@ -55,7 +58,10 @@ describe('games api', () => {
 
   it('setTeamCount patches the game', async () => {
     await setTeamCount('g1', 3);
-    expect(requestMock).toHaveBeenCalledWith('/games/g1', { method: 'PATCH', body: { teamCount: 3 } });
+    expect(requestMock).toHaveBeenCalledWith('/games/g1', {
+      method: 'PATCH',
+      body: { teamCount: 3 },
+    });
   });
 
   it('sortTeams posts to sort', async () => {

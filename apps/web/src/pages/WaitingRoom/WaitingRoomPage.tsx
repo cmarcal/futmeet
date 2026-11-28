@@ -7,6 +7,8 @@ import { PlayerInput } from '../../components/PlayerInput';
 import { PlayerList } from '../../components/PlayerList';
 import { PlayerStatistics } from '../../components/PlayerStatistics';
 import { Alert } from '../../components/Alert';
+import { PageState } from '../../components/PageState';
+import { getApiErrorMessage } from '../../utils/apiErrors';
 import { useWaitingRoom } from '../../hooks/useWaitingRoom';
 import { isValidGameId } from '../../utils/gameId';
 import styles from './WaitingRoomPage.module.css';
@@ -27,18 +29,29 @@ interface WaitingRoomContentProps {
 
 const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
   const navigate = useNavigate();
-  const { players, addPlayer, removePlayer, togglePriority, reorderPlayers, clearWaitingRoom, createGameFromWaitingRoom } =
-    useWaitingRoom(roomId);
+  const {
+    players,
+    isLoading,
+    error,
+    actionError,
+    isStarting,
+    addPlayer,
+    removePlayer,
+    togglePriority,
+    reorderPlayers,
+    clearWaitingRoom,
+    startGame,
+  } = useWaitingRoom(roomId);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const handleAddPlayer = (name: string) => {
     addPlayer(name);
   };
 
-  const handleStartGame = () => {
-    if (players.length < 2) return;
-    createGameFromWaitingRoom();
-    navigate(`/game/${roomId}`);
+  const handleStartGame = async () => {
+    if (players.length < 2 || isStarting) return;
+    const gameId = await startGame().catch(() => null);
+    if (gameId) navigate(`/game/${gameId}`);
   };
 
   const handleShareWhatsApp = async () => {
@@ -65,7 +78,11 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
       if (shared) return;
     }
 
-    globalThis.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener,noreferrer');
+    globalThis.open(
+      `https://wa.me/?text=${encodeURIComponent(shareText)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   const handleClearRequest = () => {
@@ -85,9 +102,14 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     navigate('/');
   };
 
+  if (isLoading || error) {
+    return <PageState isLoading={isLoading} error={error} />;
+  }
+
   return (
     <Layout>
       <div className={styles.container}>
+        {actionError && <Alert variant="error">{getApiErrorMessage(actionError)}</Alert>}
         <header className={styles.header}>
           <div className={styles.headerContent}>
             <h1 className={styles.title}>Sala de Espera</h1>
@@ -188,7 +210,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               variant="primary"
               size="small"
               onClick={handleStartGame}
-              disabled={players.length < 2}
+              disabled={players.length < 2 || isStarting}
               className={styles.startGameButton}
               aria-label="Criar partida com os jogadores da sala de espera"
             >
