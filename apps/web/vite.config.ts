@@ -1,4 +1,5 @@
 /// <reference types="vitest" />
+import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import postcssNesting from 'postcss-nesting';
@@ -37,6 +38,12 @@ export default defineConfig(({ mode }) => {
       },
     },
     test: {
+      // Tests read shared source so they do not need a prior `@futmeet/shared` build.
+      alias: {
+        '@futmeet/shared/types': fileURLToPath(
+          new URL('../../packages/shared/src/types/index.ts', import.meta.url)
+        ),
+      },
       globals: true,
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],

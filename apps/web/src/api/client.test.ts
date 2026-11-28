@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { Room } from '../types';
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -106,6 +107,13 @@ describe('api client', () => {
     expect(result.players[0].timestamp.toISOString()).toBe('2026-01-02T03:04:05.000Z');
     expect(result.players[0].notes).toBeUndefined();
     expect(result.players[1].notes).toBeUndefined();
+  });
+
+  it('revives createdAt into Date', async () => {
+    route(() => jsonResponse({ id: 'r1', players: [], createdAt: '2026-01-02T03:04:05.000Z' }));
+    const result = await request<Room>('/x');
+    expect(result.createdAt).toBeInstanceOf(Date);
+    expect(result.createdAt.toISOString()).toBe('2026-01-02T03:04:05.000Z');
   });
 
   it('prefixes the path, sends a JSON body and includes credentials', async () => {

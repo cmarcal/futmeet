@@ -39,6 +39,7 @@ const sortedGame: Game = {
     { id: 't1', name: 'Time 1', players: [makePlayer('Alice')] },
     { id: 't2', name: 'Time 2', players: [makePlayer('Bob')] },
   ],
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
 };
 
 const renderResultsPage = (gameId = VALID_GAME_ID) => {

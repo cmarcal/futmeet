@@ -22,6 +22,7 @@ const makeGame = (overrides: Partial<Game> = {}): Game => ({
   teamCount: 3,
   gameStatus: 'setup',
   teams: [],
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
   ...overrides,
 });
 

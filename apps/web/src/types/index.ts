@@ -1,18 +1,6 @@
-export interface Player {
-  id: string;
-  name: string;
-  timestamp: Date;
-  priority: boolean;
-  notes?: string;
-}
+import type { Player } from '@futmeet/shared/types';
 
-export interface Team {
-  id: string;
-  name: string;
-  players: Player[];
-}
-
-export type GameStatus = 'setup' | 'sorting' | 'complete';
+export type { Game, GameStatus, Player, Room, ServerGameStatus, Team } from '@futmeet/shared/types';
 
 export interface PlayerListActions {
   players: Player[];
@@ -20,20 +8,4 @@ export interface PlayerListActions {
   removePlayer: (playerId: string) => void;
   togglePriority: (playerId: string) => void;
   reorderPlayers: (fromIndex: number, toIndex: number) => void;
-}
-
-export type ServerGameStatus = 'setup' | 'complete';
-
-export interface Game {
-  id: string;
-  roomId: string | null;
-  players: Player[];
-  teamCount: number;
-  gameStatus: ServerGameStatus;
-  teams: Team[];
-}
-
-export interface Room {
-  id: string;
-  players: Player[];
 }

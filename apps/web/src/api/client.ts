@@ -13,7 +13,8 @@ export class ApiError extends Error {
 }
 
 const reviver = (key: string, value: unknown): unknown => {
-  if (key === 'timestamp' && typeof value === 'string') return new Date(value);
+  if ((key === 'timestamp' || key === 'createdAt') && typeof value === 'string')
+    return new Date(value);
   if (key === 'notes' && value === null) return undefined;
   return value;
 };

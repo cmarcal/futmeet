@@ -28,7 +28,7 @@ const makePlayer = (name: string): Player => ({
 });
 
 const installFakeApi = () => {
-  room = { id: ROOM_ID, players: [] };
+  room = { id: ROOM_ID, players: [], createdAt: new Date('2026-01-01T00:00:00.000Z') };
   game = {
     id: GAME_ID,
     roomId: ROOM_ID,
@@ -36,6 +36,7 @@ const installFakeApi = () => {
     teamCount: 2,
     gameStatus: 'setup',
     teams: [],
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
   };
 
   vi.mocked(roomsApi.createRoom).mockResolvedValue(ROOM_ID);
