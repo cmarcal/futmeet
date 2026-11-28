@@ -118,6 +118,11 @@ describe('runtime image ships production dependencies only', () => {
     expect(block).toContain('COPY apps/api/package.json ./apps/api/');
   });
 
+  it('creates apps/api/node_modules after install, since hoisting can leave it absent', () => {
+    expect(stage('deps')).toContain('npm ci --ignore-scripts && mkdir -p apps/api/node_modules');
+    expect(stage('prod-deps')).toContain('&& mkdir -p apps/api/node_modules');
+  });
+
   it('copies runtime node_modules from prod-deps, not from the full deps stage', () => {
     const block = stage('runtime');
     expect(block).toContain('COPY --from=prod-deps /app/node_modules ./node_modules');
