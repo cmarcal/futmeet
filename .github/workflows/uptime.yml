@@ -1,0 +1,29 @@
+name: Uptime
+
+# Scheduled readiness probe. A failed run is the alert: GitHub emails the person who last edited
+# this schedule, and repository watchers can subscribe to failed workflow runs.
+# Skips when the UPTIME_URL repository variable is not set (ADR 20260406-013).
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe /ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      UPTIME_URL: ${{ vars.UPTIME_URL }}
+    steps:
+      - name: Probe readiness
+        run: |
+          if [ -z "$UPTIME_URL" ]; then
+            echo "::notice::Uptime probe skipped, UPTIME_URL repository variable not set"
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 15 --retry 2 --retry-delay 5 --retry-all-errors \
+            "${UPTIME_URL%/}/ready"
