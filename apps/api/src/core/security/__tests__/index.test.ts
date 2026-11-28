@@ -72,6 +72,7 @@ describe('registerSecurity', () => {
     expect(opts.max).toBeGreaterThan(0);
     expect(opts.timeWindow).toBe(60_000);
     expect(opts.allowList({ url: '/health' })).toBe(true);
+    expect(opts.allowList({ url: '/ready' })).toBe(false);
     expect(opts.allowList({ url: '/api/v1/rooms' })).toBe(false);
   });
 
@@ -111,6 +112,15 @@ describe('onRequest hook — /health bypass', () => {
     const handler = await getOnRequestHandler(mockFastify);
 
     await handler({ url: '/health?probe=1' }, mockReply);
+
+    expect(mockReply.status).not.toHaveBeenCalled();
+  });
+
+  it('does not check API key for GET /ready', async () => {
+    const { mockFastify, mockReply } = buildMocks();
+    const handler = await getOnRequestHandler(mockFastify);
+
+    await handler({ url: '/ready' }, mockReply);
 
     expect(mockReply.status).not.toHaveBeenCalled();
   });

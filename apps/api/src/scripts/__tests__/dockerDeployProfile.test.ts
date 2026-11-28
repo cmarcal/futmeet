@@ -71,8 +71,17 @@ describe('docker deploy profile smoke contract', () => {
   });
 
   it('serves /health returning status ok and listens on 0.0.0.0', () => {
-    expect(indexSource).toContain("fastify.get('/health', async () => ({ status: 'ok' }))");
+    expect(indexSource).toContain('registerHealthRoutes(fastify, db)');
+    expect(read('src/core/health/index.ts')).toContain(
+      "fastify.get('/health', async () => ({ status: 'ok' }))"
+    );
     expect(indexSource).toContain("host: '0.0.0.0'");
+  });
+
+  it('runs a HEALTHCHECK against /ready in the runtime stage only', () => {
+    const runtime = dockerfile.replace(/\r\n/g, '\n').split('AS runtime')[1] ?? '';
+    expect(runtime).toMatch(/HEALTHCHECK [^\n]*\\\n\s*CMD node -e .*\/ready/);
+    expect(dockerfile.match(/HEALTHCHECK/g)).toHaveLength(1);
   });
 
   it('.env.example documents the managed production DATABASE_URL with TLS', () => {
