@@ -165,6 +165,13 @@ describe('uptime.yml', () => {
     expect(uptime).not.toContain('secrets.');
     expect(uptime).toMatch(/\npermissions:\n {2}contents: read\n/);
   });
+
+  it('opens or updates an alert issue only when the probe fails', () => {
+    expect(uptime).toContain('if: failure()');
+    expect(uptime).toContain('issues: write');
+    expect(uptime).toContain('gh issue create');
+    expect(uptime).toContain('gh issue comment');
+  });
 });
 
 describe('observability runbook', () => {

@@ -14,7 +14,7 @@ If the smoke job is red, the new container is already serving. Decide between fi
 
 ## Uptime monitoring and alerts
 
-`.github/workflows/uptime.yml` calls `GET <UPTIME_URL>/ready` every 15 minutes (`/ready` also proves the database is reachable) and fails on any non-2xx after 2 retries. A failed run emails the person who last edited the workflow schedule; others can opt in under Watch > Custom > Workflows. Set the `UPTIME_URL` repository variable to enable it. GitHub may delay scheduled runs by several minutes under load and disables schedules after 60 days without repository activity, so treat this as the free baseline.
+`.github/workflows/uptime.yml` calls `GET <UPTIME_URL>/ready` every 15 minutes (`/ready` also proves the database is reachable) and fails on any non-2xx after 2 retries. A failed run opens an issue titled "Uptime alert: /ready is failing" (or comments on the open one), which notifies repository watchers and assignees, and also emails the person who last edited the schedule. Recovery is not detected automatically: close the issue by hand. Set the `UPTIME_URL` repository variable to enable it. GitHub may delay scheduled runs by several minutes under load and disables schedules after 60 days without repository activity, so treat this as the free baseline.
 
 For faster or independent alerting, point any external monitor at the same URL (UptimeRobot, Better Stack, Healthchecks, Grafana Synthetic Monitoring, cloud provider checks). Vendor-neutral settings:
 
@@ -64,6 +64,10 @@ sinks:
 ```
 
 Pino redaction is not configured; the API never logs request bodies, headers or secrets, and `/ready` failures log the error to the server log only. Review any new log statement against [secrets](secrets.md) before shipping logs off the host.
+
+## Status against issue #73
+
+Delivered: smoke test in the deploy workflow, an uptime probe with an issue-based alert, request IDs. Only partly delivered: log shipping is a documented example, not a running collector, and the alert channel is GitHub notifications until an external monitor is set up. Both need owner decisions and vendor accounts.
 
 ## Error tracking (deferred)
 
