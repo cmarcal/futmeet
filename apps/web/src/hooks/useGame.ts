@@ -39,6 +39,8 @@ export const useGame = (gameId: string): UseGameReturn => {
     [addPlayer, removePlayer, togglePriority, reorderPlayers, setTeamCount, sortTeams].find(
       (m) => m.error
     )?.error ?? null;
+  // A failed background poll keeps the cached game on screen; surface it as a non-blocking error.
+  const pollError = game ? query.error : null;
 
   return {
     players: game?.players ?? EMPTY_PLAYERS,
@@ -46,8 +48,8 @@ export const useGame = (gameId: string): UseGameReturn => {
     teamCount: game?.teamCount ?? DEFAULT_TEAM_COUNT,
     gameStatus,
     isLoading: query.isPending,
-    error: query.error,
-    actionError,
+    error: game ? null : query.error,
+    actionError: actionError ?? pollError,
     addPlayer: (name: string) => addPlayer.mutate(name),
     removePlayer: (playerId: string) => removePlayer.mutate(playerId),
     togglePriority: (playerId: string) => togglePriority.mutate(playerId),

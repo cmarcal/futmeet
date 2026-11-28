@@ -11,6 +11,7 @@ import {
 } from '../../api/rooms';
 import type { Room } from '../../types';
 import { POLL_INTERVAL_MS } from './gameHooks';
+import { useReorderMutation } from './reorderMutation';
 
 export const roomKey = (roomId: string) => ['room', roomId] as const;
 
@@ -55,32 +56,8 @@ export const useClearRoomPlayers = (roomId: string) =>
 export const useStartGame = (roomId: string) =>
   useMutation({ mutationFn: () => startGame(roomId) });
 
-interface ReorderVariables {
-  fromIndex: number;
-  toIndex: number;
-}
-
-export const useReorderRoomPlayers = (roomId: string) => {
-  const queryClient = useQueryClient();
-  const key = roomKey(roomId);
-
-  return useMutation({
-    mutationFn: ({ fromIndex, toIndex }: ReorderVariables) =>
-      reorderRoomPlayers(roomId, fromIndex, toIndex),
-    onMutate: async ({ fromIndex, toIndex }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<Room>(key);
-      if (previous) {
-        const players = [...previous.players];
-        const [moved] = players.splice(fromIndex, 1);
-        if (moved) players.splice(toIndex, 0, moved);
-        queryClient.setQueryData<Room>(key, { ...previous, players });
-      }
-      return { previous };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+export const useReorderRoomPlayers = (roomId: string) =>
+  useReorderMutation<Room>({
+    queryKey: roomKey(roomId),
+    reorder: (fromIndex, toIndex) => reorderRoomPlayers(roomId, fromIndex, toIndex),
   });
-};

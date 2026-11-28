@@ -10,6 +10,7 @@ import {
   toggleGamePriority,
 } from '../../api/games';
 import type { Game } from '../../types';
+import { useReorderMutation } from './reorderMutation';
 
 export const POLL_INTERVAL_MS = 5000;
 
@@ -59,32 +60,8 @@ export const useSortTeams = (gameId: string) =>
     onSuccess: useInvalidateGame(gameId),
   });
 
-interface ReorderVariables {
-  fromIndex: number;
-  toIndex: number;
-}
-
-export const useReorderGamePlayers = (gameId: string) => {
-  const queryClient = useQueryClient();
-  const key = gameKey(gameId);
-
-  return useMutation({
-    mutationFn: ({ fromIndex, toIndex }: ReorderVariables) =>
-      reorderGamePlayers(gameId, fromIndex, toIndex),
-    onMutate: async ({ fromIndex, toIndex }) => {
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<Game>(key);
-      if (previous) {
-        const players = [...previous.players];
-        const [moved] = players.splice(fromIndex, 1);
-        if (moved) players.splice(toIndex, 0, moved);
-        queryClient.setQueryData<Game>(key, { ...previous, players });
-      }
-      return { previous };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
+export const useReorderGamePlayers = (gameId: string) =>
+  useReorderMutation<Game>({
+    queryKey: gameKey(gameId),
+    reorder: (fromIndex, toIndex) => reorderGamePlayers(gameId, fromIndex, toIndex),
   });
-};

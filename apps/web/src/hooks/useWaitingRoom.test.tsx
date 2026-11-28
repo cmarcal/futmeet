@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import { createQueryWrapper } from '../test/queryWrapper';
+import { createQueryWrapper, createTestQueryClient } from '../test/queryWrapper';
 import * as roomsApi from '../api/rooms';
 import { useWaitingRoom } from './useWaitingRoom';
 import type { Player, Room } from '../types';
@@ -59,6 +59,22 @@ describe('useWaitingRoom', () => {
     vi.mocked(roomsApi.getRoom).mockRejectedValue(new Error('gone'));
     const { result } = renderHook(() => useWaitingRoom(ROOM_ID), { wrapper: createQueryWrapper() });
     await waitFor(() => expect(result.current.error?.message).toBe('gone'));
+  });
+
+  it('keeps the cached room and reports a failed poll as a non-blocking error', async () => {
+    vi.mocked(roomsApi.getRoom).mockResolvedValueOnce(makeRoom());
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => useWaitingRoom(ROOM_ID), {
+      wrapper: createQueryWrapper(client),
+    });
+    await waitFor(() => expect(result.current.players).toHaveLength(2));
+    vi.mocked(roomsApi.getRoom).mockRejectedValue(new Error('blip'));
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    await waitFor(() => expect(result.current.actionError?.message).toBe('blip'));
+    expect(result.current.error).toBeNull();
+    expect(result.current.players).toHaveLength(2);
   });
 
   it('calls the API with the right ids', async () => {

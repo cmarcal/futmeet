@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
-import { createQueryWrapper } from '../test/queryWrapper';
+import { createQueryWrapper, createTestQueryClient } from '../test/queryWrapper';
 import * as gamesApi from '../api/games';
 import { useGame } from './useGame';
 import type { Game, Player } from '../types';
@@ -68,6 +68,20 @@ describe('useGame', () => {
     vi.mocked(gamesApi.getGame).mockRejectedValue(new Error('gone'));
     const { result } = renderHook(() => useGame(GAME_ID), { wrapper: createQueryWrapper() });
     await waitFor(() => expect(result.current.error?.message).toBe('gone'));
+  });
+
+  it('keeps the cached game and reports a failed poll as a non-blocking error', async () => {
+    vi.mocked(gamesApi.getGame).mockResolvedValueOnce(makeGame());
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => useGame(GAME_ID), { wrapper: createQueryWrapper(client) });
+    await waitFor(() => expect(result.current.players).toHaveLength(2));
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new Error('blip'));
+    await act(async () => {
+      await client.refetchQueries();
+    });
+    await waitFor(() => expect(result.current.actionError?.message).toBe('blip'));
+    expect(result.current.error).toBeNull();
+    expect(result.current.players).toHaveLength(2);
   });
 
   it('calls the API with the right ids', async () => {

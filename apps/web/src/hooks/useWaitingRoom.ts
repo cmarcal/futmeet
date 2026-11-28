@@ -33,12 +33,14 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
     [addPlayer, removePlayer, togglePriority, reorderPlayers, clearPlayers, start].find(
       (m) => m.error
     )?.error ?? null;
+  // A failed background poll keeps the cached room on screen; surface it as a non-blocking error.
+  const pollError = query.data ? query.error : null;
 
   return {
     players: query.data?.players ?? EMPTY_PLAYERS,
     isLoading: query.isPending,
-    error: query.error,
-    actionError,
+    error: query.data ? null : query.error,
+    actionError: actionError ?? pollError,
     isStarting: start.isPending,
     addPlayer: (name: string) => addPlayer.mutate(name),
     removePlayer: (playerId: string) => removePlayer.mutate(playerId),

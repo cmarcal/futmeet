@@ -17,11 +17,15 @@ const createMockDragEvent = (clientY: number, currentTarget?: HTMLElement): Reac
   } as unknown as React.DragEvent;
 };
 
-const createMockTouchEvent = (clientY: number, target: HTMLElement = document.createElement('div')): React.TouchEvent => ({
-  touches: [{ clientY, clientX: 0 } as Touch],
-  target,
-  preventDefault: vi.fn(),
-} as unknown as React.TouchEvent);
+const createMockTouchEvent = (
+  clientY: number,
+  target: HTMLElement = document.createElement('div')
+): React.TouchEvent =>
+  ({
+    touches: [{ clientY, clientX: 0 } as Touch],
+    target,
+    preventDefault: vi.fn(),
+  }) as unknown as React.TouchEvent;
 
 describe('useDragAndDrop', () => {
   const defaultOptions = {
@@ -80,9 +84,7 @@ describe('useDragAndDrop', () => {
     });
 
     it('should not set draggedIndex when enabled is false', () => {
-      const { result } = renderHook(() =>
-        useDragAndDrop({ ...defaultOptions, enabled: false })
-      );
+      const { result } = renderHook(() => useDragAndDrop({ ...defaultOptions, enabled: false }));
       const e = createMockDragEvent(100);
 
       act(() => {
@@ -113,7 +115,7 @@ describe('useDragAndDrop', () => {
       const { result } = renderHook(() => useDragAndDrop(defaultOptions));
       const startE = createMockDragEvent(100);
       const el = document.createElement('li');
-      el.getBoundingClientRect = () => ({ top: 0, height: 40, bottom: 40 } as DOMRect);
+      el.getBoundingClientRect = () => ({ top: 0, height: 40, bottom: 40 }) as DOMRect;
       const overE = createMockDragEvent(50, el);
 
       act(() => {
@@ -133,9 +135,7 @@ describe('useDragAndDrop', () => {
 
     it('should call onReorder with fromIndex and toIndex on handleDrop when indices differ', () => {
       const onReorder = vi.fn();
-      const { result } = renderHook(() =>
-        useDragAndDrop({ ...defaultOptions, onReorder })
-      );
+      const { result } = renderHook(() => useDragAndDrop({ ...defaultOptions, onReorder }));
       const startE = createMockDragEvent(100);
 
       act(() => {
@@ -154,9 +154,7 @@ describe('useDragAndDrop', () => {
 
     it('should not call onReorder when drop index equals dragged index', () => {
       const onReorder = vi.fn();
-      const { result } = renderHook(() =>
-        useDragAndDrop({ ...defaultOptions, onReorder })
-      );
+      const { result } = renderHook(() => useDragAndDrop({ ...defaultOptions, onReorder }));
       const startE = createMockDragEvent(100);
 
       act(() => {
@@ -209,7 +207,7 @@ describe('useDragAndDrop', () => {
       const { result } = renderHook(() => useDragAndDrop(defaultOptions));
       const startE = createMockDragEvent(100);
       const el = document.createElement('li');
-      el.getBoundingClientRect = () => ({ top: 0, height: 40, bottom: 40 } as DOMRect);
+      el.getBoundingClientRect = () => ({ top: 0, height: 40, bottom: 40 }) as DOMRect;
       const overE = createMockDragEvent(20, el);
 
       act(() => {
@@ -260,9 +258,7 @@ describe('useDragAndDrop', () => {
     });
 
     it('should not set touch state when enabled is false', () => {
-      const { result } = renderHook(() =>
-        useDragAndDrop({ ...defaultOptions, enabled: false })
-      );
+      const { result } = renderHook(() => useDragAndDrop({ ...defaultOptions, enabled: false }));
       const e = createMockTouchEvent(100);
 
       act(() => {
@@ -294,9 +290,7 @@ describe('useDragAndDrop', () => {
 
     it('should call onReorder on handleTouchEnd when dragOverIndex differs from touchStartIndex', () => {
       const onReorder = vi.fn();
-      const { result } = renderHook(() =>
-        useDragAndDrop({ ...defaultOptions, onReorder })
-      );
+      const { result } = renderHook(() => useDragAndDrop({ ...defaultOptions, onReorder }));
       const startE = createMockTouchEvent(100);
 
       act(() => {
@@ -305,7 +299,7 @@ describe('useDragAndDrop', () => {
 
       // Set dragOverIndex to 2 via handleDragOver (clientY 50, rect top=0 height=40 -> targetIndex 2)
       const overEl = document.createElement('li');
-      overEl.getBoundingClientRect = () => ({ top: 0, height: 40, bottom: 40 } as DOMRect);
+      overEl.getBoundingClientRect = () => ({ top: 0, height: 40, bottom: 40 }) as DOMRect;
       const overE = createMockDragEvent(50, overEl);
       act(() => {
         result.current.handleDragOver(overE, 2);
