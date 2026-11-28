@@ -14,7 +14,16 @@ export const createRateLimit = {
   timeWindow: WINDOW_MS,
 };
 
-const PROBE_PATHS = new Set(['/health', '/health/', '/ready', '/ready/']);
+const pathOf = (url: string): string => url.split('?', 1)[0] ?? '';
 
-/** Keyless, unthrottled infrastructure probes: /health (liveness) and /ready (readiness). */
-export const isHealthPath = (url: string): boolean => PROBE_PATHS.has(url.split('?', 1)[0] ?? '');
+/** Liveness probe: keyless and unthrottled (it never touches the database). */
+export const isHealthPath = (url: string): boolean => {
+  const pathname = pathOf(url);
+  return pathname === '/health' || pathname === '/health/';
+};
+
+/** Readiness probe: keyless, but still rate limited because each call runs a DB query. */
+export const isReadyPath = (url: string): boolean => {
+  const pathname = pathOf(url);
+  return pathname === '/ready' || pathname === '/ready/';
+};

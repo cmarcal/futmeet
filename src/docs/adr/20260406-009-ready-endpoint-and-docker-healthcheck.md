@@ -12,7 +12,7 @@
 
 * `GET /ready` runs `SELECT 1` on the pool and returns 200 `{status:"ready"}`, or 503 `{status:"unavailable"}` when the query fails. The error is logged, not returned. The pool's 5s `connectionTimeoutMillis` bounds the check.
 * `/health` stays a pure liveness check, so stopping Postgres makes `/ready` fail while `/health` stays ok.
-* `/ready` is treated like `/health`: no API key and no rate limit (`isHealthPath` now covers both). The endpoint reveals only up or down.
+* `/ready` needs no API key (like `/health`) but stays under the global rate limit, because each call costs a database query. `/health` remains exempt from both. The endpoint reveals only up or down. The Docker healthcheck (one call per 15s) is far below the default budget.
 * The runtime stage has a `HEALTHCHECK` that fetches `/ready` with Node's built-in `fetch` (no curl or wget dependency; honours `PORT`). `--start-period=20s` covers boot.
 * Hosts should use `/ready` as the readiness probe and `/health` for liveness; restarting the API does not fix a database outage, so liveness must not depend on the DB.
 
@@ -22,4 +22,4 @@ The live behaviour with a stopped Postgres container was not run against Docker 
 
 ### Negative Consequences
 
-* An unauthenticated, unthrottled endpoint issues a DB query per call; the pool limit (10) and 5s timeout bound the cost.
+* An unauthenticated endpoint issues a DB query per call; the per-IP rate limit, the pool limit (10) and the 5s timeout bound the cost. An external probe polling faster than the rate limit would get 429s and must be tuned.

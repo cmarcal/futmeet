@@ -3,7 +3,7 @@ import fastifyHelmet from '@fastify/helmet';
 import type { FastifyInstance } from 'fastify';
 import fastifyRateLimit from '@fastify/rate-limit';
 import { config } from '@/config.js';
-import { globalRateLimit, isHealthPath } from './rate-limit.js';
+import { globalRateLimit, isHealthPath, isReadyPath } from './rate-limit.js';
 
 export const registerSecurity = async (fastify: FastifyInstance): Promise<void> => {
   await fastify.register(fastifyHelmet, {
@@ -19,7 +19,7 @@ export const registerSecurity = async (fastify: FastifyInstance): Promise<void> 
     allowList: (request) => isHealthPath(request.url),
   });
   fastify.addHook('onRequest', async (request, reply) => {
-    if (isHealthPath(request.url)) return;
+    if (isHealthPath(request.url) || isReadyPath(request.url)) return;
     if (request.headers['x-api-key'] !== config.apiKey) {
       return reply
         .status(401)

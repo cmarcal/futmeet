@@ -72,6 +72,7 @@ describe('registerSecurity', () => {
     expect(opts.max).toBeGreaterThan(0);
     expect(opts.timeWindow).toBe(60_000);
     expect(opts.allowList({ url: '/health' })).toBe(true);
+    expect(opts.allowList({ url: '/ready' })).toBe(false);
     expect(opts.allowList({ url: '/api/v1/rooms' })).toBe(false);
   });
 
