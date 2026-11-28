@@ -113,6 +113,16 @@ describe('ci.yml docker job', () => {
   });
 });
 
+describe('Dockerfile installs', () => {
+  it('skip the root prepare script, which needs git and the hooks directory', () => {
+    for (const path of ['apps/api/Dockerfile', 'apps/web/Dockerfile']) {
+      const installs = read(path).match(/^RUN npm ci.*$/gm) ?? [];
+      expect(installs.length).toBeGreaterThan(0);
+      installs.forEach((line) => expect(line).toContain('--ignore-scripts'));
+    }
+  });
+});
+
 describe('deploy-remote.sh', () => {
   it('fails fast', () => {
     expect(script).toContain('set -euo pipefail');
