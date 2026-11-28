@@ -8,6 +8,7 @@ const load = async () => {
 beforeEach(() => {
   vi.stubEnv('DATABASE_URL', 'postgresql://x');
   vi.stubEnv('API_KEY', 'k');
+  vi.stubEnv('SESSION_SECRET', 's'.repeat(32));
 });
 
 afterEach(() => {
@@ -18,6 +19,35 @@ describe('config', () => {
   it('throws when a required variable is missing', async () => {
     vi.stubEnv('API_KEY', '');
     await expect(load()).rejects.toThrow('Missing required environment variable: API_KEY');
+  });
+
+  it('throws when SESSION_SECRET is missing or shorter than 32 characters', async () => {
+    vi.stubEnv('SESSION_SECRET', '');
+    await expect(load()).rejects.toThrow('Missing required environment variable: SESSION_SECRET');
+    vi.stubEnv('SESSION_SECRET', 'x'.repeat(31));
+    await expect(load()).rejects.toThrow('SESSION_SECRET must be at least 32 characters');
+  });
+
+  it('reads the session settings and applies defaults', async () => {
+    vi.stubEnv('SESSION_TTL_SECONDS', undefined);
+    vi.stubEnv('RATE_LIMIT_SESSION_MAX', undefined);
+    const defaults = await load();
+    expect(defaults.sessionSecret).toBe('s'.repeat(32));
+    expect(defaults.sessionTtlSeconds).toBe(2592000);
+    expect(defaults.rateLimitSessionMax).toBe(10);
+    vi.stubEnv('SESSION_TTL_SECONDS', '60');
+    vi.stubEnv('RATE_LIMIT_SESSION_MAX', '3');
+    const custom = await load();
+    expect(custom.sessionTtlSeconds).toBe(60);
+    expect(custom.rateLimitSessionMax).toBe(3);
+  });
+
+  it('falls back on invalid session numbers', async () => {
+    vi.stubEnv('SESSION_TTL_SECONDS', 'abc');
+    vi.stubEnv('RATE_LIMIT_SESSION_MAX', '-1');
+    const config = await load();
+    expect(config.sessionTtlSeconds).toBe(2592000);
+    expect(config.rateLimitSessionMax).toBe(10);
   });
 
   it('refuses the placeholder API_KEY when NODE_ENV=production', async () => {

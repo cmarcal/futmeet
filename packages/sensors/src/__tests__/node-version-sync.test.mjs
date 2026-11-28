@@ -7,7 +7,7 @@ const MINOR = /^(\d+)\.(\d+)$/;
 const pinned = read('.nvmrc').trim();
 const [, major, minor] = pinned.match(/^(\d+)(?:\.(\d+))?/);
 
-const dockerBases = ['apps/api/Dockerfile', 'apps/web/Dockerfile'].flatMap((path) =>
+const dockerBases = ['apps/api/Dockerfile'].flatMap((path) =>
   [...read(path).matchAll(/^FROM node:(\S+?)-alpine/gm)].map(([, tag]) => ({ path, tag }))
 );
 const ciVersions = [...read('.github/workflows/ci.yml').matchAll(/node-version: '([^']+)'/g)].map(

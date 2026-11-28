@@ -36,16 +36,15 @@ describe('cd.yml triggers', () => {
 describe('cd.yml images job', () => {
   const images = jobBlock(cd, 'images');
 
-  it('pushes api, migrate and web images tagged with the commit SHA', () => {
+  it('pushes api and migrate images tagged with the commit SHA', () => {
     for (const [name, target] of [
       ['api', 'runtime'],
       ['migrate', 'migrate'],
-      ['web', 'runtime'],
     ]) {
       expect(images).toContain(`-${name}:\${{ github.sha }}`);
       expect(images).toContain(`target: ${target}`);
     }
-    expect(images.match(/push: true/g)).toHaveLength(3);
+    expect(images.match(/push: true/g)).toHaveLength(2);
   });
 
   it('is the only job with packages write', () => {
@@ -80,6 +79,7 @@ describe('cd.yml deploy job', () => {
       'DEPLOY_KNOWN_HOSTS',
       'DATABASE_URL',
       'API_KEY',
+      'SESSION_SECRET',
       'ALLOWED_ORIGINS',
     ]) {
       expect(deploy).toContain(`${name}: \${{ secrets.${name} }}`);
@@ -88,6 +88,15 @@ describe('cd.yml deploy job', () => {
 
   it('checks the host key strictly', () => {
     expect(deploy).toContain('StrictHostKeyChecking=yes');
+  });
+});
+
+describe('web image removal (static deploy)', () => {
+  it('has no web image or apps/web/Dockerfile reference in cd.yml and deploy-remote.sh', () => {
+    for (const text of [cd, script]) {
+      expect(text).not.toContain('apps/web/Dockerfile');
+      expect(text).not.toMatch(/-web:|futmeet-web|web=/);
+    }
   });
 });
 
@@ -100,10 +109,10 @@ describe('cd.yml secrets hygiene', () => {
 describe('ci.yml docker job', () => {
   const docker = jobBlock(ci, 'docker');
 
-  it('builds the three targets without pushing', () => {
+  it('builds the api and migrate targets without pushing', () => {
     expect(docker).toContain('apps/api/Dockerfile');
-    expect(docker).toContain('apps/web/Dockerfile');
-    expect(docker.match(/push: false/g)).toHaveLength(3);
+    expect(docker).not.toContain('apps/web/Dockerfile');
+    expect(docker.match(/push: false/g)).toHaveLength(2);
     expect(docker).not.toContain('push: true');
     expect(docker).not.toContain('docker/login-action');
   });
@@ -115,7 +124,7 @@ describe('ci.yml docker job', () => {
 
 describe('Dockerfile installs', () => {
   it('skip the root prepare script, which needs git and the hooks directory', () => {
-    for (const path of ['apps/api/Dockerfile', 'apps/web/Dockerfile']) {
+    for (const path of ['apps/api/Dockerfile']) {
       const installs = read(path).match(/^RUN npm ci.*$/gm) ?? [];
       expect(installs.length).toBeGreaterThan(0);
       installs.forEach((line) => expect(line).toContain('--ignore-scripts'));
@@ -159,15 +168,13 @@ describe('deploy-remote.sh', () => {
     expect(script).toContain('set -euo pipefail');
   });
 
-  it('migrates before replacing the API, and the API before the web', () => {
+  it('migrates before replacing the API, and waits for it to be healthy', () => {
     const migrate = script.indexOf('"$migrate"');
     const apiRun = script.indexOf('--name futmeet-api');
     const health = script.indexOf('healthy');
-    const webRun = script.indexOf('--name futmeet-web');
     expect(migrate).toBeGreaterThan(-1);
     expect(migrate).toBeLessThan(apiRun);
     expect(apiRun).toBeLessThan(health);
-    expect(health).toBeLessThan(webRun);
   });
 
   it('aborts when the API never becomes healthy', () => {
@@ -177,7 +184,8 @@ describe('deploy-remote.sh', () => {
   it('passes secrets by name, never by value on a command line', () => {
     expect(script).toMatch(/-e DATABASE_URL\b(?!=)/);
     expect(script).toMatch(/-e API_KEY\b(?!=)/);
-    expect(script).not.toMatch(/-e (DATABASE_URL|API_KEY|ALLOWED_ORIGINS)=/);
+    expect(script).toMatch(/-e SESSION_SECRET\b(?!=)/);
+    expect(script).not.toMatch(/-e (DATABASE_URL|API_KEY|SESSION_SECRET|ALLOWED_ORIGINS)=/);
     expect(script).toContain('--password-stdin');
   });
 });

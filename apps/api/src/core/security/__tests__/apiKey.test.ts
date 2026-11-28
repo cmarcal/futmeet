@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertProductionApiKey } from '../apiKey.js';
+import { assertProductionApiKey, assertProductionSecret } from '../apiKey.js';
 
 const good = 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg';
 
@@ -26,5 +26,31 @@ describe('assertProductionApiKey', () => {
 
   it.each(['development', 'test'])('does not check %s', (env) => {
     expect(() => assertProductionApiKey('change-me-in-production', env)).not.toThrow();
+  });
+});
+
+describe('assertProductionSecret', () => {
+  it('names the variable in the error', () => {
+    expect(() => assertProductionSecret('SESSION_SECRET', 'short', 'production', 32)).toThrow(
+      'SESSION_SECRET is too short'
+    );
+  });
+
+  it('rejects the SESSION_SECRET placeholder in production', () => {
+    expect(() =>
+      assertProductionSecret(
+        'SESSION_SECRET',
+        'change-me-to-at-least-32-random-characters',
+        'production',
+        32
+      )
+    ).toThrow('SESSION_SECRET is still a placeholder');
+  });
+
+  it('accepts a long random value and skips other environments', () => {
+    expect(() =>
+      assertProductionSecret('SESSION_SECRET', good + good, 'production', 32)
+    ).not.toThrow();
+    expect(() => assertProductionSecret('SESSION_SECRET', 'x', 'development', 32)).not.toThrow();
   });
 });

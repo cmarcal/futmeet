@@ -1,6 +1,6 @@
 # Production secrets runbook
 
-Design: [ADR 011](../../src/docs/adr/20260406-011-github-secrets-as-production-vault.md). Variable reference: [API README](../../apps/api/README.md#environment-variables).
+Design: [ADR 012](../../src/docs/adr/20260406-012-github-secrets-as-production-vault.md). Variable reference: [API README](../../apps/api/README.md#environment-variables).
 
 GitHub Secrets is the single source of truth for production secrets. They are environment secrets on the protected `production` environment of this repository (Settings > Environments > `production`). No `.env` file, compose file, image layer or repository file holds a production value. This document names secrets and procedures only, never values.
 
@@ -10,6 +10,7 @@ GitHub Secrets is the single source of truth for production secrets. They are en
 |---|---|---|
 | `API_KEY` | Shared key the web proxy sends to the API (`x-api-key`) | API container, web container |
 | `DATABASE_URL` | Managed Postgres connection string, `sslmode=require` | migration step, API container |
+| `SESSION_SECRET` | Signs the session cookie (at least 32 random characters). Rotation: [web static deploy](web-static-deploy.md#rotating-session_secret) | API container |
 | `ALLOWED_ORIGINS` | Public site origin(s) for CORS | API container |
 | `DEPLOY_HOST`, `DEPLOY_USER` | SSH target | deploy job only |
 | `DEPLOY_SSH_KEY` | Private key for the deploy user | deploy job only |
@@ -19,7 +20,7 @@ GitHub Secrets is the single source of truth for production secrets. They are en
 
 ## Guards
 
-- With `NODE_ENV=production` the API refuses to start when `API_KEY` is a placeholder (for example `change-me-in-production`) or shorter than 24 characters.
+- With `NODE_ENV=production` the API refuses to start when `SESSION_SECRET` is a placeholder, and when `API_KEY` is a placeholder (for example `change-me-in-production`) or shorter than 24 characters.
 - With `NODE_ENV=production` the API and `db:migrate` refuse a default database password or a URL without `sslmode`.
 - The deploy job skips, with a notice naming the missing secrets, when any secret above is unset.
 - `npm run secrets` (secretlint) scans the repository on every PR.

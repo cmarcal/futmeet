@@ -171,12 +171,15 @@ Kept in sync with `.env.example` by a test (`src/__tests__/envDocs.test.ts`). Pr
 | `DATABASE_URL` | yes | yes | Postgres connection string; in production it needs a real password and `sslmode=require` | `postgresql://USER:PASSWORD@HOST/futmeet?sslmode=require` |
 | `ALLOWED_ORIGINS` | production | no | Comma-separated browser origins allowed by CORS (default `http://localhost:5173`) | `https://futmeet.example.com` |
 | `API_KEY` | yes | yes | Shared key the web proxy sends in `x-api-key`; in production it must not be a placeholder and needs at least 24 characters | `<output of openssl rand -hex 32>` |
+| `SESSION_SECRET` | yes | yes | Signs the `fm_session` cookie; at least 32 random characters, and in production not a placeholder | `<output of openssl rand -base64 48>` |
+| `SESSION_TTL_SECONDS` | no | no | Session cookie lifetime in seconds (default 2592000, 30 days) | `2592000` |
 | `LOG_LEVEL` | no | no | Pino log level (default `info`) | `info` |
 | `RATE_LIMIT_MAX` | no | no | Requests per minute per client IP for all routes (default 120) | `120` |
 | `RATE_LIMIT_CREATE_MAX` | no | no | Requests per minute per client IP for room and game creation (default 10) | `10` |
+| `RATE_LIMIT_SESSION_MAX` | no | no | Requests per minute per client IP for `POST /api/v1/session` (default 10) | `10` |
 | `TRUST_PROXY` | no | no | `true` only behind a reverse proxy that sets `X-Forwarded-For` | `false` |
 
-With `NODE_ENV=production` the API exits at startup if `API_KEY` is a placeholder (contains `change-me`, `secret`, `password` and similar) or shorter than 24 characters, and if `DATABASE_URL` has a default password or no `sslmode`.
+With `NODE_ENV=production` the API exits at startup if `SESSION_SECRET` is a placeholder, or if `API_KEY` is a placeholder (contains `change-me`, `secret`, `password` and similar) or shorter than 24 characters, and if `DATABASE_URL` has a default password or no `sslmode`.
 
 ## Production database
 

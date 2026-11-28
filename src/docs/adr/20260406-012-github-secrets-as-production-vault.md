@@ -24,7 +24,7 @@
 
 Chosen option: **Option 1**.
 
-* `API_KEY`, `DATABASE_URL` and `ALLOWED_ORIGINS` are environment secrets on `production`, next to the `DEPLOY_*` secrets. `DATABASE_URL` stays one secret instead of `DB_USER`, `DB_PASSWORD`, `DB_HOST` and `DB_NAME`, because the existing guard and deploy script already take the whole URL.
+* `API_KEY`, `SESSION_SECRET` (added by ADR 011, static web), `DATABASE_URL` and `ALLOWED_ORIGINS` are environment secrets on `production`, next to the `DEPLOY_*` secrets. `DATABASE_URL` stays one secret instead of `DB_USER`, `DB_PASSWORD`, `DB_HOST` and `DB_NAME`, because the existing guard and deploy script already take the whole URL.
 * `config.ts` calls `assertProductionApiKey`: with `NODE_ENV=production` it throws on a placeholder-looking key or one under 24 characters, without printing it. This joins the existing `assertProductionDatabaseUrl` guard.
 * Every variable is documented in a table in the API README. A test fails when the table and `.env.example` drift apart, so a new variable cannot ship undocumented. A sensor test checks that the runbook names every secret the CD workflow reads.
 * The [secrets runbook](../../../docs/runbooks/secrets.md) holds the secret list, setup and rotation steps.
