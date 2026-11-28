@@ -13,7 +13,7 @@ const indexSource = read('src/index.ts');
 const serviceBlock = (name: string): string => findServiceBlock(compose, name);
 
 describe('docker deploy profile smoke contract', () => {
-  it('has no web service, the front is deployed as static files (ADR 20260406-010)', () => {
+  it('has no web service, the front is deployed as static files (ADR 20260406-011)', () => {
     expect(compose).not.toMatch(/^ {2}web:/m);
     expect(compose).not.toContain('apps/web/Dockerfile');
     expect(compose).not.toContain('API_UPSTREAM');

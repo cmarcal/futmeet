@@ -87,3 +87,5 @@ How it works:
 * Session lifetime: 30 days (`SESSION_TTL_SECONDS`), with no renewal. After expiry the API answers `401` and the client fetches a new session and retries once.
 * `x-api-key` stays accepted next to the cookie, for server-to-server callers, smoke tests and the Vite dev proxy. Removing it is a separate change.
 * Static host: the workflow ships `s3` (AWS S3, Cloudflare R2 and other S3-compatible hosts) and `gcs` adapters, selected by the `WEB_DEPLOY_PROVIDER` repository variable. The first host is the owner's choice and is not decided here.
+
+* The CD workflow (ADR 20260406-010) no longer builds, pushes or deploys a web container. It ships the api and migrate images only; the web app goes out through `deploy-web.yml`.

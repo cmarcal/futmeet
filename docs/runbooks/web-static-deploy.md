@@ -1,6 +1,6 @@
 # Web static deploy
 
-The web app is plain files from `apps/web/dist`. `.github/workflows/deploy-web.yml` builds it and uploads it to a static bucket through an adapter in `scripts/deploy-web/`. Design: ADR 20260406-010.
+The web app is plain files from `apps/web/dist`. `.github/workflows/deploy-web.yml` builds it and uploads it to a static bucket through an adapter in `scripts/deploy-web/`. Design: ADR 20260406-011.
 
 ## Host requirements
 

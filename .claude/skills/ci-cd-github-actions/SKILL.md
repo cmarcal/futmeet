@@ -17,6 +17,12 @@ The CI workflow (`.github/workflows/ci.yml`) runs on all PRs targeting `main` an
 
 `.github/workflows/deploy-web.yml` is separate from CI: it builds `apps/web` and uploads `dist/` to a static host on pushes to `main` that touch the web inputs, or by `workflow_dispatch`. It needs the `production` environment, the repository variables `WEB_DEPLOY_PROVIDER` and `VITE_API_URL`, and the provider secrets (see `docs/runbooks/web-static-deploy.md`).
 
+The `docker` job builds the api and migrate image targets on every PR without pushing.
+
+## CD workflow
+
+`.github/workflows/cd.yml` runs only on `v*` tags and `workflow_dispatch`, never on merge to `main`. It pushes SHA-tagged images to GHCR, then a deploy job gated by the `production` environment migrates and deploys over SSH, skipping cleanly when its secrets are missing. See `docs/runbooks/continuous-deployment.md` and ADR 010 (the web ships through `deploy-web.yml`, not CD). Never add a `push: branches` trigger to it.
+
 ## Local Verification (Always Run Before Pushing)
 
 ```bash
