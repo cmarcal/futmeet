@@ -19,6 +19,8 @@ git tag v1.0.0 && git push origin v1.0.0
 
 The workflow pushes images tagged with the commit SHA, waits for approval on `production`, runs migrations once, replaces the API container, and waits for it to be healthy.
 
+After the deploy, the `smoke` job runs `scripts/smoke-test.sh` when the `SMOKE_BASE_URL` variable is set; a failure fails the run. Setup, uptime alerts and log shipping: [observability](observability.md).
+
 The web app is not part of this workflow. It ships as static files through `deploy-web.yml`; see [web static deploy](web-static-deploy.md).
 
 ## Deploy on merge to main (deferred)

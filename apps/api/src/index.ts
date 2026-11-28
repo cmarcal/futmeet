@@ -6,6 +6,7 @@ import { createPool } from '@core/framework/postgres/index.js';
 import { registerDbDecorator } from '@core/decorator/index.js';
 import { registerErrorHandler } from '@core/error/index.js';
 import { registerHealthRoutes } from '@core/health/index.js';
+import { registerRequestId } from '@core/request-id/index.js';
 import { registerSecurity } from '@core/security/index.js';
 import { registerSwagger } from '@core/documentation/swagger/index.js';
 import { roomRoutes } from '@modules/room/route/index.js';
@@ -30,6 +31,7 @@ const start = async (): Promise<void> => {
   // Core
   registerDbDecorator(fastify, db);
   registerErrorHandler(fastify);
+  registerRequestId(fastify);
   await registerSecurity(fastify);
   if (config.nodeEnv !== 'production') await registerSwagger(fastify);
 

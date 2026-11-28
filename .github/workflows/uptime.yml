@@ -1,0 +1,46 @@
+name: Uptime
+
+# Scheduled readiness probe. A failed run opens (or comments on) a GitHub issue titled "Uptime alert",
+# which notifies watchers and assignees, and the failed run itself emails the person who last edited
+# this schedule. Skips when the UPTIME_URL repository variable is not set (ADR 20260406-013).
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe /ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      UPTIME_URL: ${{ vars.UPTIME_URL }}
+    steps:
+      - name: Probe readiness
+        run: |
+          if [ -z "$UPTIME_URL" ]; then
+            echo "::notice::Uptime probe skipped, UPTIME_URL repository variable not set"
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 15 --retry 2 --retry-delay 5 --retry-all-errors \
+            "${UPTIME_URL%/}/ready"
+
+      - name: Open or update the alert issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          existing="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search 'Uptime alert in:title' --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Probe still failing: $RUN_URL"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "Uptime alert: /ready is failing" \
+              --body "The scheduled probe of /ready failed: $RUN_URL. Close this issue when the service recovers."
+          fi

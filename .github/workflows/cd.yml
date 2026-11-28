@@ -70,6 +70,8 @@ jobs:
     permissions:
       contents: read
       packages: read
+    outputs:
+      configured: ${{ steps.gate.outputs.configured }}
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -121,3 +123,20 @@ jobs:
             cat scripts/deploy-remote.sh
           } | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s'
+
+  smoke:
+    name: Smoke test
+    needs: deploy
+    # A real deploy happened and a public URL is configured. A failure here fails the run (runbook: continuous-deployment.md).
+    if: needs.deploy.outputs.configured == 'true' && vars.SMOKE_BASE_URL != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run smoke test
+        env:
+          SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+        run: bash scripts/smoke-test.sh

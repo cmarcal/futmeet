@@ -27,6 +27,7 @@ vi.mock('@core/framework/postgres/index.js', () => ({
 }));
 vi.mock('@core/decorator/index.js', () => ({ registerDbDecorator: vi.fn() }));
 vi.mock('@core/error/index.js', () => ({ registerErrorHandler: vi.fn() }));
+vi.mock('@core/request-id/index.js', () => ({ registerRequestId: vi.fn() }));
 vi.mock('@core/security/index.js', () => ({ registerSecurity: vi.fn() }));
 vi.mock('@core/documentation/swagger/index.js', () => ({ registerSwagger: vi.fn() }));
 vi.mock('@modules/room/route/index.js', () => ({ roomRoutes: vi.fn(() => 'room-routes') }));
