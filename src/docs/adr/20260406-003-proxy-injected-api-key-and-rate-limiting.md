@@ -3,6 +3,7 @@
 * Status: accepted
 * Date: 2026-11-28
 * Branch/PR: docs/fm-64 (refs #64)
+* Note: the browser mechanism ("proxy injects the key") is replaced by an API-issued session cookie, see ADR-007 (20260406-007-static-web-with-api-issued-session-cookie). The rate limiting and `TRUST_PROXY` parts still apply.
 
 ## Context and Problem Statement
 

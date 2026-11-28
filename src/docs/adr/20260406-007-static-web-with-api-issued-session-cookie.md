@@ -1,8 +1,8 @@
 # Deploy the web app as static files and authenticate browsers with an API-issued session cookie
 
-* Status: proposed
+* Status: accepted
 * Date: 2026-11-28
-* Branch/PR: docs/static-web-session-cookie
+* Branch/PR: feat/fm-84 (closes #84)
 
 ## Context and Problem Statement
 
@@ -80,8 +80,8 @@ How it works:
 * Bad, because there is no gate besides per-IP limits and a breaking change for the current key check
 * Bad, because per-IP limits are weaker without a proxy-controlled client IP
 
-## Open Questions
+## Resolved Questions
 
-* Session lifetime and renewal (proposal: 30 days, refreshed when under half remains)
-* Whether to keep `x-api-key` after the cutover or remove it once the proxy path is gone
-* Which static host to start on; the workflow adapter keeps this reversible
+* Session lifetime: 30 days (`SESSION_TTL_SECONDS`), with no renewal. After expiry the API answers `401` and the client fetches a new session and retries once.
+* `x-api-key` stays accepted next to the cookie, for server-to-server callers, smoke tests and the Vite dev proxy. Removing it is a separate change.
+* Static host: the workflow ships `s3` (AWS S3, Cloudflare R2 and other S3-compatible hosts) and `gcs` adapters, selected by the `WEB_DEPLOY_PROVIDER` repository variable. The first host is the owner's choice and is not decided here.

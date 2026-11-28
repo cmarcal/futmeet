@@ -15,6 +15,8 @@ The CI workflow (`.github/workflows/ci.yml`) runs on all PRs targeting `main` an
 | `test` | Vitest tests | Yes |
 | `build` | Build (depends on lint & test) | Yes |
 
+`.github/workflows/deploy-web.yml` is separate from CI: it builds `apps/web` and uploads `dist/` to a static host on pushes to `main` that touch the web inputs, or by `workflow_dispatch`. It needs the `production` environment, the repository variables `WEB_DEPLOY_PROVIDER` and `VITE_API_URL`, and the provider secrets (see `docs/runbooks/web-static-deploy.md`).
+
 ## Local Verification (Always Run Before Pushing)
 
 ```bash

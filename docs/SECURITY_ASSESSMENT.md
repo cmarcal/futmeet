@@ -61,10 +61,10 @@ This document summarizes a **cybersecurity review** focused on XSS, injection, a
 | Concern | Status |
 |---------|--------|
 | **API key in the web bundle** | **Mitigated** – the key has no `VITE_` prefix. The dev server and the production reverse proxy add `x-api-key` server-side, so the browser never holds it. |
-| **Room/game creation abuse** | **Mitigated (partially)** – `@fastify/rate-limit` caps `POST /rooms` and `POST /rooms/:roomId/start` at 10 per minute per IP and all other routes at 120 per minute (`RATE_LIMIT_CREATE_MAX`, `RATE_LIMIT_MAX`). |
-| **Residual risk** | The key proves "came through our proxy", not user identity. Distributed callers with many IPs are not stopped; counters are in memory per instance; `TRUST_PROXY=true` must only be set behind a proxy that overwrites `X-Forwarded-For`. |
+| **Room/game creation abuse** | **Mitigated (partially)** – `@fastify/rate-limit` caps `POST /rooms` and `POST /rooms/:roomId/start` at 10 per minute per IP and all other routes at 120 per minute, per session cookie when present and per IP otherwise; `POST /session` is capped at 10 per minute per IP (`RATE_LIMIT_CREATE_MAX`, `RATE_LIMIT_MAX`, `RATE_LIMIT_SESSION_MAX`). Writes from an `Origin` outside `ALLOWED_ORIGINS` get 403. |
+| **Residual risk** | The cookie proves "this browser called `/session`", not user identity; a script can do the same within the `/session` budget, and each new session gets its own budget. Distributed callers with many IPs are not stopped; counters are in memory per instance; `TRUST_PROXY=true` must only be set behind a proxy that overwrites `X-Forwarded-For`. |
 
-Decision and alternatives: `src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md`. The proxy itself is deployed under #65 and was not run or verified here.
+Decision and alternatives: `src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md`. Superseded for browsers by `src/docs/adr/20260406-007-static-web-with-api-issued-session-cookie.md`.
 
 ---
 
