@@ -53,6 +53,20 @@ describe('config', () => {
     expect(config.rateLimitCreateMax).toBe(10);
   });
 
+  it('rejects a default-password or non-TLS DATABASE_URL in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('DATABASE_URL', 'postgresql://postgres:password@db/futmeet?sslmode=require');
+    await expect(load()).rejects.toThrow('default password');
+    vi.stubEnv('DATABASE_URL', 'postgresql://app:x9y8z7@db/futmeet');
+    await expect(load()).rejects.toThrow('sslmode');
+  });
+
+  it('accepts a managed DATABASE_URL in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('DATABASE_URL', 'postgresql://app:x9y8z7@db/futmeet?sslmode=require');
+    expect((await load()).nodeEnv).toBe('production');
+  });
+
   it('splits and trims allowed origins', async () => {
     vi.stubEnv('ALLOWED_ORIGINS', ' https://a.com , ,https://b.com');
     expect((await load()).corsOrigins).toEqual(['https://a.com', 'https://b.com']);

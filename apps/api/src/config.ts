@@ -1,3 +1,5 @@
+import { assertProductionDatabaseUrl } from '@core/framework/postgres/databaseUrl.js';
+
 const requireEnv = (name: string): string => {
   const value = process.env[name];
   if (!value) throw new Error(`Missing required environment variable: ${name}`);
@@ -9,13 +11,17 @@ const positiveIntEnv = (name: string, fallback: number): number => {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
+const nodeEnv = process.env['NODE_ENV'] ?? 'development';
+const databaseUrl = requireEnv('DATABASE_URL');
+assertProductionDatabaseUrl(databaseUrl, nodeEnv);
+
 export const config = {
   // Requests per minute per client IP: every route except /health, and creation routes.
   rateLimitMax: positiveIntEnv('RATE_LIMIT_MAX', 120),
   rateLimitCreateMax: positiveIntEnv('RATE_LIMIT_CREATE_MAX', 10),
   port: parseInt(process.env['PORT'] ?? '3001', 10),
-  nodeEnv: process.env['NODE_ENV'] ?? 'development',
-  databaseUrl: requireEnv('DATABASE_URL'),
+  nodeEnv,
+  databaseUrl,
   corsOrigins: (process.env['ALLOWED_ORIGINS'] ?? 'http://localhost:5173')
     .split(',')
     .map((origin) => origin.trim())

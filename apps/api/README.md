@@ -137,7 +137,7 @@ LOG_LEVEL=info
 ### 2. Start the database
 
 ```bash
-npm run db:up       # starts postgres:16 on port 5432
+npm run db:up       # starts postgres:16 on 127.0.0.1:5432 (dev only)
 ```
 
 ### 3. Run migrations
@@ -165,6 +165,12 @@ npm run dev         # hot reload at http://localhost:3001
 ```
 
 Interactive API docs are available at **http://localhost:3001/docs**.
+
+---
+
+## Production database
+
+Production uses a managed Postgres, not the compose `db` (which is dev only). `DATABASE_URL` comes from GitHub Secrets (`production` environment) and must end in `?sslmode=require`. With `NODE_ENV=production` the API and `db:migrate` refuse a default password or a URL without `sslmode`. Backups and the restore drill: [runbook](../../docs/runbooks/database-backup-restore.md); decision: [ADR 005](../../src/docs/adr/20260406-005-managed-postgres-in-production.md).
 
 ---
 

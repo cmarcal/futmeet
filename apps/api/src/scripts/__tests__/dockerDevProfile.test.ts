@@ -11,12 +11,13 @@ describe('docker dev profile smoke contract', () => {
     expect(servicesOnProfile('dev')).toEqual(['db']);
   });
 
-  it('keeps migrate and api on the deploy profile only', () => {
-    expect(servicesOnProfile('deploy')).toEqual(['db', 'migrate', 'api', 'web']);
+  it('keeps db off the deploy profile; migrate, api and web run there only', () => {
+    expect(servicesOnProfile('deploy')).toEqual(['migrate', 'api', 'web']);
   });
 
-  it('publishes Postgres on localhost:5432', () => {
-    expect(compose).toMatch(/ports:\s*\n\s*- "5432:5432"/);
+  it('publishes Postgres on the loopback interface only', () => {
+    expect(compose).toMatch(/ports:\s*\n\s*- "127\.0\.0\.1:5432:5432"/);
+    expect(compose).not.toMatch(/- "5432:5432"/);
   });
 
   it('defines a healthcheck on db', () => {
@@ -46,7 +47,7 @@ describe('docker dev profile smoke contract', () => {
     expect(read('.env.example')).toContain(
       'DATABASE_URL=postgresql://postgres:password@localhost:5432/futmeet'
     );
-    expect(compose).toContain('POSTGRES_PASSWORD: password');
+    expect(compose).toContain('POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}');
     expect(compose).toContain('POSTGRES_DB: futmeet');
   });
 });

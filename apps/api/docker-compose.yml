@@ -1,13 +1,14 @@
 services:
   db:
     image: postgres:16-alpine
-    profiles: [dev, deploy]
+    # Local dev only. Production uses a managed Postgres via DATABASE_URL (ADR 20260406-005).
+    profiles: [dev]
     environment:
       POSTGRES_DB: futmeet
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,9 +24,6 @@ services:
       target: migrate
     profiles: [deploy]
     env_file: .env
-    depends_on:
-      db:
-        condition: service_healthy
     restart: on-failure
 
   api:
