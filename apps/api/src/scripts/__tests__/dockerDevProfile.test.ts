@@ -1,20 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const apiRoot = resolve(import.meta.dirname, '../../..');
-const read = (file: string): string => readFileSync(resolve(apiRoot, file), 'utf8');
+import { read, servicesOnProfile as findServicesOnProfile } from './composeFixture';
 
 const compose = read('docker-compose.yml');
 const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
 
-const servicesOnProfile = (profile: string): string[] => {
-  const servicesBlock = compose.split(/^services:\s*$/m)[1]?.split(/^volumes:/m)[0] ?? '';
-  return servicesBlock
-    .split(/^ {2}(?=[a-z]+:\s*$)/m)
-    .filter((block) => new RegExp(`profiles:\\s*\\[[^\\]]*\\b${profile}\\b`).test(block))
-    .map((block) => block.split(':')[0] as string);
-};
+const servicesOnProfile = (profile: string): string[] => findServicesOnProfile(compose, profile);
 
 describe('docker dev profile smoke contract', () => {
   it('starts only the db service on the dev profile', () => {

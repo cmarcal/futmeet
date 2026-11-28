@@ -1,20 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const apiRoot = resolve(import.meta.dirname, '../../..');
-const read = (file: string): string => readFileSync(resolve(apiRoot, file), 'utf8');
+import { read, serviceBlock as findServiceBlock } from './composeFixture';
 
 const compose = read('docker-compose.yml');
 const dockerfile = read('Dockerfile');
 const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
 const indexSource = read('src/index.ts');
 
-const serviceBlock = (name: string): string => {
-  const servicesBlock = compose.split(/^services:\s*$/m)[1]?.split(/^volumes:/m)[0] ?? '';
-  const blocks = servicesBlock.split(/^ {2}(?=[a-z]+:\s*$)/m);
-  return blocks.find((block) => block.startsWith(`${name}:`)) ?? '';
-};
+const serviceBlock = (name: string): string => findServiceBlock(compose, name);
 
 describe('docker deploy profile smoke contract', () => {
   it('docker:deploy brings up the deploy profile detached', () => {
