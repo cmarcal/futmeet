@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import type { AppConfig } from '@core/config/index.js';
 import { createErrorHandler, notFoundHandler } from '@core/error/index.js';
 import { registerHealthRoutes } from '@core/health/index.js';
@@ -11,6 +12,8 @@ import { roomRoutes } from '@modules/room/route/index.js';
 import { gameRoutes } from '@modules/game/route/index.js';
 import type { RoomController } from '@modules/room/controller/index.js';
 import type { GameController } from '@modules/game/controller/index.js';
+
+const MAX_BODY_BYTES = 1024 * 1024;
 
 export interface AppDeps {
   config: AppConfig;
@@ -30,6 +33,14 @@ export const createApp = (deps: AppDeps): Hono<AppEnv> => {
   app.onError(createErrorHandler(deps.logger));
   app.notFound(notFoundHandler);
   registerSecurity(app, deps.config, limiters);
+  // Fastify capped bodies at 1 MiB by default; keep that cap so oversized JSON is rejected before it is buffered.
+  app.use(
+    '*',
+    bodyLimit({
+      maxSize: MAX_BODY_BYTES,
+      onError: (c) => c.json({ code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' }, 413),
+    })
+  );
 
   // /health liveness, /ready readiness
   registerHealthRoutes(app, deps.checkReady, deps.logger);

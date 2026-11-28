@@ -39,12 +39,14 @@ interface Window {
 export const rateLimit = (options: LimiterOptions): MiddlewareHandler<AppEnv> => {
   const windows = new Map<string, Window>();
   const sweepAt = options.sweepAt ?? SWEEP_AT;
+  let nextSweepAt = 0;
 
   return async (c, next) => {
     if (options.skip?.(c)) return next();
 
     const now = Date.now();
-    if (windows.size >= sweepAt) {
+    if (windows.size >= sweepAt && now >= nextSweepAt) {
+      nextSweepAt = now + options.windowMs;
       for (const [key, entry] of windows) if (entry.resetAt <= now) windows.delete(key);
     }
 

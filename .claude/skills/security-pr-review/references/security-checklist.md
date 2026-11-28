@@ -108,11 +108,11 @@ Look for:
 
 ### Missing auth checks
 ```typescript
-// Missing: route has no auth middleware/hook
-fastify.get('/admin/users', async (req, reply) => { ... });
+// Missing: route is mounted outside the auth middleware (registerSecurity runs before routes)
+app.get('/admin/users', (c) => { ... });
 
-// Check if preHandler or onRequest hook validates token
-fastify.get('/admin/users', { preHandler: [authenticate] }, async (req, reply) => { ... });
+// Check that a middleware validates the session or API key before the handler
+app.get('/admin/users', authenticate, (c) => { ... });
 ```
 
 ### IDOR (Insecure Direct Object Reference)
@@ -140,33 +140,22 @@ Look for: repository queries that use `req.params.id` / `req.query.id` without v
 
 ## 5. Input Validation
 
-This codebase uses Fastify JSON schema validation on routes. Check:
+This codebase validates routes with zod through the `validate()` helper (`@core/validation`). Check:
 
-- Every `POST`/`PUT`/`PATCH` route has a schema with `body` definition
-- `additionalProperties: false` on body schemas (prevents mass assignment)
-- `req.params` and `req.query` have schema definitions
-- Numeric fields have `minimum`/`maximum` bounds
-- String fields have `maxLength` to prevent DoS via large payloads
+- Every `POST`/`PUT`/`PATCH` route with a body has `validate('json', schema)`
+- Params have `validate('param', schema)`
+- Object schemas drop unknown keys (zod default); flag `.passthrough()` (mass assignment)
+- Numeric fields have `.min()`/`.max()` bounds
+- String fields have `.max()` to prevent DoS via large payloads (the app also caps bodies at 1 MiB)
 
 ```typescript
-// BAD: no schema
-fastify.post('/rooms', async (req, reply) => {
-  const room = await roomService.create(req.body);
+// BAD: no validation
+app.post('/rooms', async (c) => {
+  const room = await roomService.create(await c.req.json());
 });
 
 // GOOD
-fastify.post('/rooms', {
-  schema: {
-    body: {
-      type: 'object',
-      required: ['name'],
-      additionalProperties: false,
-      properties: {
-        name: { type: 'string', minLength: 1, maxLength: 50 }
-      }
-    }
-  }
-}, async (req, reply) => { ... });
+app.post('/rooms', validate('json', z.object({ name: z.string().min(1).max(50) })), (c) => { ... });
 ```
 
 **ReDoS** — regex patterns applied to user input that could cause catastrophic backtracking:

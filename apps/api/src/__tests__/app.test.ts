@@ -29,6 +29,13 @@ const build = () => {
 
 const auth = { 'x-api-key': 'k' };
 
+const postBytes = (app: ReturnType<typeof build>['app'], bytes: number) =>
+  app.request('/api/v1/rooms', {
+    method: 'POST',
+    headers: { ...auth, 'content-type': 'application/json', 'content-length': String(bytes) },
+    body: 'x'.repeat(bytes),
+  });
+
 describe('createApp', () => {
   it('mounts the room routes under /api/v1/rooms', async () => {
     const { app, roomController } = build();
@@ -61,6 +68,24 @@ describe('createApp', () => {
     expect(typeof app.fetch).toBe('function');
     expect(checkReady).not.toHaveBeenCalled();
     expect(logger.info).not.toHaveBeenCalled();
+  });
+
+  it('rejects a body over 1 MiB with 413 before it reaches the controller', async () => {
+    const { app, roomController } = build();
+    const res = await postBytes(app, 1024 * 1024 + 1);
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({
+      code: 'PAYLOAD_TOO_LARGE',
+      message: 'Request body too large',
+    });
+    expect(roomController.createRoom).not.toHaveBeenCalled();
+  });
+
+  it('accepts a body of exactly 1 MiB', async () => {
+    const { app, roomController } = build();
+    const res = await postBytes(app, 1024 * 1024);
+    expect(res.status).toBe(200);
+    expect(roomController.createRoom).toHaveBeenCalledOnce();
   });
 
   it('logs every request with its request id', async () => {

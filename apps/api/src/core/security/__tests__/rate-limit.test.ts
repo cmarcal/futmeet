@@ -88,6 +88,30 @@ describe('rateLimit', () => {
   });
 });
 
+describe('rateLimit sweep throttling', () => {
+  const iterationsDuring = async (sweepAt: number): Promise<number> => {
+    const app = appWith(
+      rateLimit({ max: 5, windowMs: 60_000, sweepAt, key: (c) => c.req.header('x-id') ?? '' })
+    );
+    const hit = (id: string) => app.request('/x', { headers: { 'x-id': id } });
+    await hit('a');
+    await hit('b');
+    const iterate = vi.spyOn(Map.prototype, Symbol.iterator as never);
+    await hit('c');
+    await hit('d');
+    await hit('e');
+    const calls = iterate.mock.calls.length;
+    iterate.mockRestore();
+    return calls;
+  };
+
+  it('does not rescan the store on later requests inside the same window', async () => {
+    const withoutSweeps = await iterationsDuring(1_000_000);
+    const throttled = await iterationsDuring(1);
+    expect(throttled).toBe(withoutSweeps);
+  });
+});
+
 describe('createRateLimiters', () => {
   const hit = (limiter: ReturnType<typeof rateLimit>, headers: Record<string, string> = {}) =>
     appWith(limiter).request('/x', { headers });
