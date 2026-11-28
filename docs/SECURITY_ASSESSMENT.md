@@ -64,7 +64,7 @@ This document summarizes a **cybersecurity review** focused on XSS, injection, a
 | **Room/game creation abuse** | **Mitigated (partially)** – `@fastify/rate-limit` caps `POST /rooms` and `POST /rooms/:roomId/start` at 10 per minute per IP and all other routes at 120 per minute, per session cookie when present and per IP otherwise; `POST /session` is capped at 10 per minute per IP (`RATE_LIMIT_CREATE_MAX`, `RATE_LIMIT_MAX`, `RATE_LIMIT_SESSION_MAX`). Writes from an `Origin` outside `ALLOWED_ORIGINS` get 403. |
 | **Residual risk** | The cookie proves "this browser called `/session`", not user identity; a script can do the same within the `/session` budget, and each new session gets its own budget. Distributed callers with many IPs are not stopped; counters are in memory per instance; `TRUST_PROXY=true` must only be set behind a proxy that overwrites `X-Forwarded-For`. |
 
-Decision and alternatives: `src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md`. Superseded for browsers by `src/docs/adr/20260406-007-static-web-with-api-issued-session-cookie.md`.
+Decision and alternatives: `src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md`. Superseded for browsers by `src/docs/adr/20260406-009-static-web-with-api-issued-session-cookie.md`.
 
 ---
 
