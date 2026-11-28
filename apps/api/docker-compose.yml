@@ -24,6 +24,8 @@ services:
       target: migrate
     profiles: [deploy]
     env_file: .env
+    environment:
+      NODE_ENV: production
     restart: on-failure
 
   api:
@@ -33,6 +35,8 @@ services:
       target: runtime
     profiles: [deploy]
     env_file: .env
+    environment:
+      NODE_ENV: production
     ports:
       - "3001:3001"
     depends_on:

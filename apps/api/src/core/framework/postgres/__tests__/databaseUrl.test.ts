@@ -35,6 +35,12 @@ describe('assertProductionDatabaseUrl', () => {
     }
   );
 
+  it('rejects a URL with no password in production', () => {
+    expect(() =>
+      assertProductionDatabaseUrl('postgresql://app@h/db?sslmode=require', 'production')
+    ).toThrow('no password');
+  });
+
   it('rejects a missing or weak sslmode in production', () => {
     expect(() => assertProductionDatabaseUrl('postgresql://u:x9y8z7@h/db', 'production')).toThrow(
       'sslmode'

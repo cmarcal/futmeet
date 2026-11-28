@@ -29,6 +29,11 @@ describe('docker deploy profile smoke contract', () => {
     expect(serviceBlock('db')).toContain('profiles: [dev]');
   });
 
+  it('forces NODE_ENV=production on migrate and api so the database URL guard runs', () => {
+    expect(serviceBlock('migrate')).toMatch(/environment:\s*\n\s*NODE_ENV: production/);
+    expect(serviceBlock('api')).toMatch(/environment:\s*\n\s*NODE_ENV: production/);
+  });
+
   it('starts api only after migrate exits successfully', () => {
     expect(serviceBlock('api')).toMatch(
       /depends_on:\s*\n\s*migrate:\s*\n\s*condition: service_completed_successfully/

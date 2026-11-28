@@ -29,7 +29,7 @@ Chosen option: **Option 1**, because the provider owns patching, storage, TLS an
 
 * The compose `db` service is on the `dev` profile only, publishes `127.0.0.1:5432` (never the LAN), and takes `POSTGRES_PASSWORD` from the shell with a dev-only default. The `deploy` profile no longer contains a database: `migrate` and `api` read `DATABASE_URL` from the environment.
 * `DATABASE_URL` for production comes from GitHub Secrets (`production` environment, #72) and is injected by the CD workflow. It must include `sslmode=require` (or `verify-full`).
-* Enforcement in code: with `NODE_ENV=production`, `config.ts` and `knexConfig.ts` call `assertProductionDatabaseUrl`, which throws on a default password (`password`, `postgres`, `changeme`, `change-me`) or a missing or weak `sslmode`. The error never prints the URL.
+* Enforcement in code: with `NODE_ENV=production`, `config.ts` and `knexConfig.ts` call `assertProductionDatabaseUrl`, which throws on an empty password, a default password (`password`, `postgres`, `changeme`, `change-me`) or a missing or weak `sslmode`. The error never prints the URL. The `deploy` compose services set `NODE_ENV: production` explicitly (overriding `.env`), so the guard always runs there.
 * Backups: the provider's automated backups with point-in-time recovery are the primary mechanism; a periodic logical `pg_dump` is the independent second copy. The procedure and restore drill are in `docs/runbooks/database-backup-restore.md`.
 * The provider choice is revisitable: any Postgres reachable by a TLS `DATABASE_URL` satisfies this ADR.
 

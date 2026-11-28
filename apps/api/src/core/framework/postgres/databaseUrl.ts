@@ -13,7 +13,11 @@ export const assertProductionDatabaseUrl = (databaseUrl: string, nodeEnv: string
     throw new Error('DATABASE_URL is not a valid URL');
   }
 
-  if (DEV_PASSWORDS.has(decodeURIComponent(url.password).toLowerCase())) {
+  const password = decodeURIComponent(url.password).toLowerCase();
+  if (password === '') {
+    throw new Error('DATABASE_URL has no password; set real credentials in production');
+  }
+  if (DEV_PASSWORDS.has(password)) {
     throw new Error('DATABASE_URL uses a default password; set real credentials in production');
   }
 
