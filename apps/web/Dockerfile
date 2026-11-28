@@ -1,5 +1,5 @@
 # ---- Stage 1: Build the SPA ----
-FROM node:26-alpine AS build
+FROM node:26.13-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/tsconfig/package.json ./packages/tsconfig/

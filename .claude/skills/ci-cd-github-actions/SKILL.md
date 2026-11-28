@@ -31,7 +31,7 @@ typecheck:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
       with:
-        node-version: '20'
+        node-version: '26.13'
         cache: 'npm'
     - run: npm ci
     - run: npx tsc --noEmit
