@@ -6,11 +6,14 @@ vi.mock('@/config.js', () => ({
     nodeEnv: 'development',
     corsOrigins: ['http://localhost:5173'],
     apiKey: 'test-api-key',
+    rateLimitMax: 120,
+    rateLimitCreateMax: 10,
   },
 }));
 
 vi.mock('@fastify/cors', () => ({ default: vi.fn() }));
 vi.mock('@fastify/helmet', () => ({ default: vi.fn() }));
+vi.mock('@fastify/rate-limit', () => ({ default: vi.fn() }));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -31,13 +34,12 @@ function buildMocks() {
   return { mockFastify, mockReply };
 }
 
-async function getOnRequestHandler(
-  mockFastify: ReturnType<typeof buildMocks>['mockFastify'],
-) {
+async function getOnRequestHandler(mockFastify: ReturnType<typeof buildMocks>['mockFastify']) {
   await registerSecurity(mockFastify as never);
-  const [, handler] = mockFastify.addHook.mock.calls.find(
-    ([name]) => name === 'onRequest',
-  ) as [string, (req: unknown, reply: unknown) => Promise<void>];
+  const [, handler] = mockFastify.addHook.mock.calls.find(([name]) => name === 'onRequest') as [
+    string,
+    (req: unknown, reply: unknown) => Promise<void>,
+  ];
   return handler;
 }
 
@@ -52,10 +54,25 @@ describe('registerSecurity', () => {
     expect(mockFastify.register).toHaveBeenCalled();
   });
 
-  it('registers cors', async () => {
+  it('registers cors and rate limit', async () => {
     const { mockFastify } = buildMocks();
     await registerSecurity(mockFastify as never);
-    expect(mockFastify.register).toHaveBeenCalledTimes(2);
+    expect(mockFastify.register).toHaveBeenCalledTimes(3);
+  });
+
+  it('configures rate limit with a /health allow list', async () => {
+    const { mockFastify } = buildMocks();
+    await registerSecurity(mockFastify as never);
+    const call = mockFastify.register.mock.calls.find(([, opts]) => opts && 'allowList' in opts);
+    const opts = call![1] as {
+      max: number;
+      timeWindow: number;
+      allowList: (r: { url: string }) => boolean;
+    };
+    expect(opts.max).toBeGreaterThan(0);
+    expect(opts.timeWindow).toBe(60_000);
+    expect(opts.allowList({ url: '/health' })).toBe(true);
+    expect(opts.allowList({ url: '/api/v1/rooms' })).toBe(false);
   });
 
   it('adds an onRequest hook', async () => {

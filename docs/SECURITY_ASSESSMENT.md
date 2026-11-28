@@ -56,6 +56,18 @@ This document summarizes a **cybersecurity review** focused on XSS, injection, a
 
 ---
 
+## 2.1 Browser authentication and abuse limits (API)
+
+| Concern | Status |
+|---------|--------|
+| **API key in the web bundle** | **Mitigated** – the key has no `VITE_` prefix. The dev server and the production reverse proxy add `x-api-key` server-side, so the browser never holds it. |
+| **Room/game creation abuse** | **Mitigated (partially)** – `@fastify/rate-limit` caps `POST /rooms` and `POST /rooms/:roomId/start` at 10 per minute per IP and all other routes at 120 per minute (`RATE_LIMIT_CREATE_MAX`, `RATE_LIMIT_MAX`). |
+| **Residual risk** | The key proves "came through our proxy", not user identity. Distributed callers with many IPs are not stopped; counters are in memory per instance; `TRUST_PROXY=true` must only be set behind a proxy that overwrites `X-Forwarded-For`. |
+
+Decision and alternatives: `src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md`. The proxy itself is deployed under #65 and was not run or verified here.
+
+---
+
 ## 3. Recommendations (now and when you add a backend)
 
 1. **Now (defense in depth)**  

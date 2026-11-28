@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify';
+import { createRateLimit } from '@core/security/rate-limit.js';
 import type { RoomController } from '@modules/room/controller/index.js';
 
 const ROOM_ID_SCHEMA = { type: 'string', pattern: '^[A-Za-z0-9]{21}$' } as const;
@@ -24,7 +25,7 @@ export const roomRoutes =
   (controller: RoomController) =>
   async (fastify: FastifyInstance, _opts: FastifyPluginOptions): Promise<void> => {
     // POST /api/v1/rooms — create room
-    fastify.post('/', controller.createRoom);
+    fastify.post('/', { config: { rateLimit: createRateLimit } }, controller.createRoom);
 
     // GET /api/v1/rooms/:roomId — get room
     fastify.get('/:roomId', { schema: { params: roomIdParam } }, controller.getRoom);
@@ -82,8 +83,16 @@ export const roomRoutes =
     );
 
     // DELETE /api/v1/rooms/:roomId/players — clear all players (room stays)
-    fastify.delete('/:roomId/players', { schema: { params: roomIdParam } }, controller.clearPlayers);
+    fastify.delete(
+      '/:roomId/players',
+      { schema: { params: roomIdParam } },
+      controller.clearPlayers
+    );
 
     // POST /api/v1/rooms/:roomId/start — create game from room
-    fastify.post('/:roomId/start', { schema: { params: roomIdParam } }, controller.startGame);
+    fastify.post(
+      '/:roomId/start',
+      { schema: { params: roomIdParam }, config: { rateLimit: createRateLimit } },
+      controller.startGame
+    );
   };

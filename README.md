@@ -35,7 +35,7 @@ cp apps/web/.env.example apps/web/.env   # set API_KEY to the value in apps/api/
 npm run dev:web    # http://localhost:5173
 ```
 
-The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api-key` header from `API_KEY` in `apps/web/.env`. The variable has no `VITE_` prefix, so it never ships in the bundle. Production auth and hosting are tracked in #64 and #65.
+The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api-key` header from `API_KEY` in `apps/web/.env`. The variable has no `VITE_` prefix, so it never ships in the bundle. In production a same-origin reverse proxy adds the key and the API rate limits per client IP (set `TRUST_PROXY=true` behind it); see [ADR 003](src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md). Hosting is tracked in #65.
 
 | Script | Description |
 |---|---|

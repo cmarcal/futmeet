@@ -4,7 +4,15 @@ const requireEnv = (name: string): string => {
   return value;
 };
 
+const positiveIntEnv = (name: string, fallback: number): number => {
+  const parsed = parseInt(process.env[name] ?? '', 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+};
+
 export const config = {
+  // Requests per minute per client IP: every route except /health, and creation routes.
+  rateLimitMax: positiveIntEnv('RATE_LIMIT_MAX', 120),
+  rateLimitCreateMax: positiveIntEnv('RATE_LIMIT_CREATE_MAX', 10),
   port: parseInt(process.env['PORT'] ?? '3001', 10),
   nodeEnv: process.env['NODE_ENV'] ?? 'development',
   databaseUrl: requireEnv('DATABASE_URL'),
@@ -12,5 +20,7 @@ export const config = {
     .split(',')
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0),
+  // true only behind a reverse proxy that overwrites X-Forwarded-For; otherwise clients can spoof their IP.
+  trustProxy: process.env['TRUST_PROXY'] === 'true',
   apiKey: requireEnv('API_KEY'),
 } as const;
