@@ -6,7 +6,7 @@ COPY packages/tsconfig/package.json ./packages/tsconfig/
 COPY packages/oxlint-config/package.json ./packages/oxlint-config/
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/web/package.json ./apps/web/
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY packages/tsconfig ./packages/tsconfig
 COPY apps/web ./apps/web
 # The bundle calls the relative /api/v1 path, so there is no API URL or key to bake in.

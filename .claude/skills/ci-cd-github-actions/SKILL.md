@@ -15,6 +15,12 @@ The CI workflow (`.github/workflows/ci.yml`) runs on all PRs targeting `main` an
 | `test` | Vitest tests | Yes |
 | `build` | Build (depends on lint & test) | Yes |
 
+The `docker` job builds the api, migrate and web image targets on every PR without pushing.
+
+## CD workflow
+
+`.github/workflows/cd.yml` runs only on `v*` tags and `workflow_dispatch`, never on merge to `main`. It pushes SHA-tagged images to GHCR, then a deploy job gated by the `production` environment migrates and deploys over SSH, skipping cleanly when its secrets are missing. See `docs/runbooks/continuous-deployment.md` and ADR 010. Never add a `push: branches` trigger to it.
+
 ## Local Verification (Always Run Before Pushing)
 
 ```bash
