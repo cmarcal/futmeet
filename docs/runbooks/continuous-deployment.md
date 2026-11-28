@@ -19,6 +19,10 @@ git tag v1.0.0 && git push origin v1.0.0
 
 The workflow pushes images tagged with the commit SHA, waits for approval on `production`, runs migrations once, replaces the API container, waits for it to be healthy, then replaces the web container.
 
+## Deploy on merge to main (deferred)
+
+Issue #71 asked for a deploy on merge to `main`. That trigger is intentionally deferred while no host or secrets exist. Once the host is configured and the `production` reviewers are set, add `branches: [main]` under `push:` in `.github/workflows/cd.yml`; the deploy job already skips without secrets and waits for environment approval. Update the trigger test in `packages/sensors/src/__tests__/cd-workflow.test.mjs` in the same change.
+
 ## Rollback
 
 Take a database backup first ([backup and restore](database-backup-restore.md)), roll back migrations if the release added any ([migrations](database-migrations.md)), then run the CD workflow manually from the commit of the previous release.
