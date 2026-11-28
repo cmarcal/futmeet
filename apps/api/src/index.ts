@@ -22,6 +22,7 @@ const start = async (): Promise<void> => {
   const fastify = Fastify({
     loggerInstance: logger as FastifyBaseLogger,
     ajv: { plugins: [ajvFormats as never] },
+    trustProxy: config.trustProxy,
     genReqId: () => crypto.randomUUID(),
   });
 

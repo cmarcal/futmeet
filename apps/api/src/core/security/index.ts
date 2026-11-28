@@ -1,7 +1,9 @@
 import fastifyCors from '@fastify/cors';
 import fastifyHelmet from '@fastify/helmet';
 import type { FastifyInstance } from 'fastify';
+import fastifyRateLimit from '@fastify/rate-limit';
 import { config } from '@/config.js';
+import { globalRateLimit, isHealthPath } from './rate-limit.js';
 
 export const registerSecurity = async (fastify: FastifyInstance): Promise<void> => {
   await fastify.register(fastifyHelmet, {
@@ -11,11 +13,17 @@ export const registerSecurity = async (fastify: FastifyInstance): Promise<void> 
     origin: config.corsOrigins,
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
   });
+  // Registered before the API key hook so unauthenticated floods are throttled too.
+  await fastify.register(fastifyRateLimit, {
+    ...globalRateLimit,
+    allowList: (request) => isHealthPath(request.url),
+  });
   fastify.addHook('onRequest', async (request, reply) => {
-    const pathname = request.url.split('?', 1)[0];
-    if (pathname === '/health' || pathname === '/health/') return;
+    if (isHealthPath(request.url)) return;
     if (request.headers['x-api-key'] !== config.apiKey) {
-      return reply.status(401).send({ code: 'UNAUTHORIZED', message: 'Invalid or missing API key' });
+      return reply
+        .status(401)
+        .send({ code: 'UNAUTHORIZED', message: 'Invalid or missing API key' });
     }
   });
 };

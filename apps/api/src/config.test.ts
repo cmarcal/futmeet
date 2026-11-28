@@ -1,0 +1,44 @@
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+
+const load = async () => {
+  vi.resetModules();
+  return (await import('./config.js')).config;
+};
+
+beforeEach(() => {
+  vi.stubEnv('DATABASE_URL', 'postgresql://x');
+  vi.stubEnv('API_KEY', 'k');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('config', () => {
+  it('throws when a required variable is missing', async () => {
+    vi.stubEnv('API_KEY', '');
+    await expect(load()).rejects.toThrow('Missing required environment variable: API_KEY');
+  });
+
+  it('applies defaults', async () => {
+    vi.stubEnv('PORT', undefined);
+    vi.stubEnv('ALLOWED_ORIGINS', undefined);
+    vi.stubEnv('TRUST_PROXY', undefined);
+    const config = await load();
+    expect(config.port).toBe(3001);
+    expect(config.corsOrigins).toEqual(['http://localhost:5173']);
+    expect(config.trustProxy).toBe(false);
+  });
+
+  it('enables trustProxy only for the exact value "true"', async () => {
+    vi.stubEnv('TRUST_PROXY', 'true');
+    expect((await load()).trustProxy).toBe(true);
+    vi.stubEnv('TRUST_PROXY', '1');
+    expect((await load()).trustProxy).toBe(false);
+  });
+
+  it('splits and trims allowed origins', async () => {
+    vi.stubEnv('ALLOWED_ORIGINS', ' https://a.com , ,https://b.com');
+    expect((await load()).corsOrigins).toEqual(['https://a.com', 'https://b.com']);
+  });
+});

@@ -12,5 +12,7 @@ export const config = {
     .split(',')
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0),
+  // true only behind a reverse proxy that overwrites X-Forwarded-For; otherwise clients can spoof their IP.
+  trustProxy: process.env['TRUST_PROXY'] === 'true',
   apiKey: requireEnv('API_KEY'),
 } as const;
