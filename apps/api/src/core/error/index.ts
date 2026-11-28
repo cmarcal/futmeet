@@ -35,15 +35,16 @@ export const registerErrorHandler = (fastify: FastifyInstance): void => {
 
       // Fastify validation errors
       if ('statusCode' in error && error.statusCode === 400) {
-        return reply
-          .status(400)
-          .send(toErrorBody('VALIDATION_ERROR', error.message));
+        return reply.status(400).send(toErrorBody('VALIDATION_ERROR', error.message));
+      }
+
+      // @fastify/rate-limit throws a plain Error with statusCode 429
+      if ('statusCode' in error && error.statusCode === 429) {
+        return reply.status(429).send(toErrorBody('RATE_LIMITED', error.message));
       }
 
       fastify.log.error(error);
-      return reply
-        .status(500)
-        .send(toErrorBody('INTERNAL_ERROR', 'Internal server error'));
+      return reply.status(500).send(toErrorBody('INTERNAL_ERROR', 'Internal server error'));
     }
   );
 };

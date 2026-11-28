@@ -6,6 +6,8 @@ vi.mock('@/config.js', () => ({
     nodeEnv: 'development',
     corsOrigins: ['http://localhost:5173'],
     apiKey: 'test-api-key',
+    rateLimitMax: 120,
+    rateLimitCreateMax: 10,
   },
 }));
 

@@ -140,6 +140,27 @@ describe('registerErrorHandler', () => {
     });
   });
 
+  describe('when the error is a rate limit error (statusCode 429)', () => {
+    it('replies 429 with RATE_LIMITED and does not log an error', () => {
+      const { mockFastify, mockReply, mockRequest } = buildMocks();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      registerErrorHandler(mockFastify as any);
+      const handler = getHandler(mockFastify);
+
+      const limitError = Object.assign(new Error('Rate limit exceeded, retry in 1 minute'), {
+        statusCode: 429,
+      });
+      handler(limitError, mockRequest, mockReply);
+
+      expect(mockReply.status).toHaveBeenCalledWith(429);
+      expect(mockReply.send).toHaveBeenCalledWith({
+        code: 'RATE_LIMITED',
+        message: 'Rate limit exceeded, retry in 1 minute',
+      });
+      expect(mockFastify.log.error).not.toHaveBeenCalled();
+    });
+  });
+
   describe('when the error is a Fastify validation error (statusCode 400)', () => {
     it('calls reply.status with 400', () => {
       const { mockFastify, mockReply, mockRequest } = buildMocks();

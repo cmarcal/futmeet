@@ -2,7 +2,10 @@ import { describe, it, expect, vi } from 'vitest';
 import Fastify from 'fastify';
 import ajvFormats from 'ajv-formats';
 import fastifyRateLimit from '@fastify/rate-limit';
+import { registerErrorHandler } from '@core/error/index.js';
 import { roomRoutes } from '../index.js';
+
+vi.mock('@/config.js', () => ({ config: { rateLimitMax: 120, rateLimitCreateMax: 10 } }));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -40,6 +43,7 @@ const WRONG_FORMAT_ID = 'short';
 describe('creation route rate limiting', () => {
   const buildLimitedApp = async () => {
     const fastify = Fastify({ logger: false, ajv: { plugins: [ajvFormats as never] } });
+    registerErrorHandler(fastify);
     await fastify.register(fastifyRateLimit, { max: 1000, timeWindow: 60_000 });
     await fastify.register(roomRoutes(buildMockController() as never), { prefix: '/rooms' });
     await fastify.ready();
@@ -55,6 +59,7 @@ describe('creation route rate limiting', () => {
     }
     const blocked = await app.inject({ method: 'POST', url: '/rooms' });
     expect(blocked.statusCode).toBe(429);
+    expect(blocked.json().code).toBe('RATE_LIMITED');
   });
 
   it('returns 429 on POST /rooms/:roomId/start once the create budget is exhausted', async () => {

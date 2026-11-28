@@ -37,6 +37,22 @@ describe('config', () => {
     expect((await load()).trustProxy).toBe(false);
   });
 
+  it('reads rate limit overrides and falls back on invalid values', async () => {
+    vi.stubEnv('RATE_LIMIT_MAX', '5');
+    vi.stubEnv('RATE_LIMIT_CREATE_MAX', '0');
+    const config = await load();
+    expect(config.rateLimitMax).toBe(5);
+    expect(config.rateLimitCreateMax).toBe(10);
+  });
+
+  it('uses rate limit defaults when unset', async () => {
+    vi.stubEnv('RATE_LIMIT_MAX', undefined);
+    vi.stubEnv('RATE_LIMIT_CREATE_MAX', undefined);
+    const config = await load();
+    expect(config.rateLimitMax).toBe(120);
+    expect(config.rateLimitCreateMax).toBe(10);
+  });
+
   it('splits and trims allowed origins', async () => {
     vi.stubEnv('ALLOWED_ORIGINS', ' https://a.com , ,https://b.com');
     expect((await load()).corsOrigins).toEqual(['https://a.com', 'https://b.com']);

@@ -1,19 +1,16 @@
-const readPositiveInt = (name: string, fallback: number): number => {
-  const parsed = parseInt(process.env[name] ?? '', 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
-};
+import { config } from '@/config.js';
 
 const WINDOW_MS = 60_000;
 
 /** Global budget per client IP for every route except /health. */
 export const globalRateLimit = {
-  max: readPositiveInt('RATE_LIMIT_MAX', 120),
+  max: config.rateLimitMax,
   timeWindow: WINDOW_MS,
 };
 
 /** Tighter budget for routes that create rows (rooms, games). */
 export const createRateLimit = {
-  max: readPositiveInt('RATE_LIMIT_CREATE_MAX', 10),
+  max: config.rateLimitCreateMax,
   timeWindow: WINDOW_MS,
 };
 
