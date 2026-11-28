@@ -79,6 +79,7 @@ describe('cd.yml deploy job', () => {
       'DEPLOY_KNOWN_HOSTS',
       'DATABASE_URL',
       'API_KEY',
+      'SESSION_SECRET',
       'ALLOWED_ORIGINS',
     ]) {
       expect(deploy).toContain(`${name}: \${{ secrets.${name} }}`);
@@ -145,6 +146,23 @@ describe('api Dockerfile nested dependencies', () => {
   });
 });
 
+describe('secrets runbook', () => {
+  const runbook = read('docs/runbooks/secrets.md');
+
+  it('names every production secret the workflow reads', () => {
+    const names = [...cd.matchAll(/secrets\.([A-Z_]+)/g)]
+      .map((match) => match[1])
+      .filter((name) => name !== 'GITHUB_TOKEN');
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) expect(runbook).toContain(`\`${name}\``);
+  });
+
+  it('documents rotation without containing a credential-looking value', () => {
+    expect(runbook).toContain('## Rotation');
+    expect(runbook).not.toMatch(/postgres(ql)?:\/\/[^\s:]+:(?!PASSWORD)[^\s@]+@/);
+  });
+});
+
 describe('deploy-remote.sh', () => {
   it('fails fast', () => {
     expect(script).toContain('set -euo pipefail');
@@ -166,7 +184,8 @@ describe('deploy-remote.sh', () => {
   it('passes secrets by name, never by value on a command line', () => {
     expect(script).toMatch(/-e DATABASE_URL\b(?!=)/);
     expect(script).toMatch(/-e API_KEY\b(?!=)/);
-    expect(script).not.toMatch(/-e (DATABASE_URL|API_KEY|ALLOWED_ORIGINS)=/);
+    expect(script).toMatch(/-e SESSION_SECRET\b(?!=)/);
+    expect(script).not.toMatch(/-e (DATABASE_URL|API_KEY|SESSION_SECRET|ALLOWED_ORIGINS)=/);
     expect(script).toContain('--password-stdin');
   });
 });

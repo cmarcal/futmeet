@@ -77,13 +77,14 @@ jobs:
       DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       API_KEY: ${{ secrets.API_KEY }}
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
       ALLOWED_ORIGINS: ${{ secrets.ALLOWED_ORIGINS }}
     steps:
       - name: Check production secrets
         id: gate
         run: |
           missing=""
-          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS DATABASE_URL API_KEY ALLOWED_ORIGINS; do
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS DATABASE_URL API_KEY SESSION_SECRET ALLOWED_ORIGINS; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -114,7 +115,7 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           {
-            for name in IMAGE_PREFIX IMAGE_TAG GHCR_USER GHCR_TOKEN DATABASE_URL API_KEY ALLOWED_ORIGINS; do
+            for name in IMAGE_PREFIX IMAGE_TAG GHCR_USER GHCR_TOKEN DATABASE_URL API_KEY SESSION_SECRET ALLOWED_ORIGINS; do
               printf 'export %s=%q\n' "$name" "${!name}"
             done
             cat scripts/deploy-remote.sh

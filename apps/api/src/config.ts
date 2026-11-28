@@ -1,4 +1,5 @@
 import { assertProductionDatabaseUrl } from '@core/framework/postgres/databaseUrl.js';
+import { assertProductionApiKey, assertProductionSecret } from '@core/security/apiKey.js';
 
 const requireEnv = (name: string): string => {
   const value = process.env[name];
@@ -16,6 +17,10 @@ const databaseUrl = requireEnv('DATABASE_URL');
 assertProductionDatabaseUrl(databaseUrl, nodeEnv);
 const sessionSecret = requireEnv('SESSION_SECRET');
 if (sessionSecret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters');
+assertProductionSecret('SESSION_SECRET', sessionSecret, nodeEnv, 32);
+
+const apiKey = requireEnv('API_KEY');
+assertProductionApiKey(apiKey, nodeEnv);
 
 export const config = {
   // Requests per minute per client IP: every route except /health, and creation routes.
@@ -34,5 +39,5 @@ export const config = {
     .filter((origin) => origin.length > 0),
   // true only behind a reverse proxy that overwrites X-Forwarded-For; otherwise clients can spoof their IP.
   trustProxy: process.env['TRUST_PROXY'] === 'true',
-  apiKey: requireEnv('API_KEY'),
+  apiKey,
 } as const;

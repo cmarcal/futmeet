@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs on the deploy host (piped over SSH by .github/workflows/cd.yml).
-# Expects IMAGE_PREFIX, IMAGE_TAG, GHCR_USER, GHCR_TOKEN, DATABASE_URL, API_KEY, ALLOWED_ORIGINS in the environment.
+# Expects IMAGE_PREFIX, IMAGE_TAG, GHCR_USER, GHCR_TOKEN, DATABASE_URL, API_KEY, SESSION_SECRET, ALLOWED_ORIGINS in the environment.
 set -euo pipefail
 
 api="$IMAGE_PREFIX-api:$IMAGE_TAG"
@@ -16,7 +16,7 @@ docker run --rm --network futmeet -e NODE_ENV=production -e DATABASE_URL "$migra
 
 docker rm -f futmeet-api >/dev/null 2>&1 || true
 docker run -d --name futmeet-api --network futmeet --network-alias api --restart unless-stopped \
-  -e NODE_ENV=production -e DATABASE_URL -e API_KEY -e ALLOWED_ORIGINS "$api"
+  -e NODE_ENV=production -e DATABASE_URL -e API_KEY -e SESSION_SECRET -e ALLOWED_ORIGINS "$api"
 
 status=starting
 for _ in $(seq 1 30); do

@@ -50,6 +50,26 @@ describe('config', () => {
     expect(config.rateLimitSessionMax).toBe(10);
   });
 
+  it('refuses the placeholder API_KEY when NODE_ENV=production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv(
+      'DATABASE_URL',
+      'postgresql://app:s3cr3t-Xk29@db.example.com/futmeet?sslmode=require'
+    );
+    vi.stubEnv('API_KEY', 'change-me-in-production');
+    await expect(load()).rejects.toThrow('API_KEY is still a placeholder');
+  });
+
+  it('accepts a real API_KEY when NODE_ENV=production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv(
+      'DATABASE_URL',
+      'postgresql://app:s3cr3t-Xk29@db.example.com/futmeet?sslmode=require'
+    );
+    vi.stubEnv('API_KEY', 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg');
+    expect((await load()).apiKey).toBe('k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg');
+  });
+
   it('applies defaults', async () => {
     vi.stubEnv('PORT', undefined);
     vi.stubEnv('ALLOWED_ORIGINS', undefined);
@@ -94,6 +114,7 @@ describe('config', () => {
   it('accepts a managed DATABASE_URL in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('DATABASE_URL', 'postgresql://app:x9y8z7@db/futmeet?sslmode=require');
+    vi.stubEnv('API_KEY', 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg');
     expect((await load()).nodeEnv).toBe('production');
   });
 
