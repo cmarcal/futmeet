@@ -12,7 +12,7 @@ describe('docker dev profile smoke contract', () => {
   });
 
   it('keeps migrate and api on the deploy profile only', () => {
-    expect(servicesOnProfile('deploy')).toEqual(['db', 'migrate', 'api']);
+    expect(servicesOnProfile('deploy')).toEqual(['db', 'migrate', 'api', 'web']);
   });
 
   it('publishes Postgres on localhost:5432', () => {

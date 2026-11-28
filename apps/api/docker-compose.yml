@@ -42,5 +42,21 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  web:
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      target: runtime
+    profiles: [deploy]
+    environment:
+      API_UPSTREAM: http://api:3001
+      # Must equal API_KEY in .env; compose reads it from the shell or a sibling .env.
+      API_KEY: ${API_KEY:?set API_KEY, same value as in apps/api/.env}
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
 volumes:
   pgdata:
