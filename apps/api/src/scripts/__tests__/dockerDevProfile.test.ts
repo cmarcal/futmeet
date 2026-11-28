@@ -38,7 +38,7 @@ describe('docker dev profile smoke contract', () => {
   });
 
   it('docker:down stops the db container', () => {
-    expect(pkg.scripts['docker:down']).toMatch(/docker compose --profile (dev|deploy) down/);
+    expect(pkg.scripts['docker:down']).toBe('docker compose --profile deploy down');
   });
 
   it('db:status and db:migrate use the db script with the env file', () => {
