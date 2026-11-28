@@ -124,15 +124,7 @@ Manages games — created from a room or standalone, tracks players and team ass
 cp .env.example .env
 ```
 
-Default values work out of the box with the Docker setup:
-
-```env
-PORT=3001
-NODE_ENV=development
-DATABASE_URL=postgresql://postgres:password@localhost:5432/futmeet
-CORS_ORIGIN=http://localhost:5173
-LOG_LEVEL=info
-```
+Default values work out of the box with the Docker setup. Every variable is listed in [Environment variables](#environment-variables).
 
 ### 2. Start the database
 
@@ -167,6 +159,24 @@ npm run dev         # hot reload at http://localhost:3001
 Interactive API docs are available at **http://localhost:3001/docs**.
 
 ---
+
+## Environment variables
+
+Kept in sync with `.env.example` by a test (`src/__tests__/envDocs.test.ts`). Production values live only in GitHub Secrets (`production` environment); see the [secrets runbook](../../docs/runbooks/secrets.md). Real values are never documented or committed.
+
+| Variable | Required | Secret | Purpose | Example |
+|---|---|---|---|---|
+| `PORT` | no | no | HTTP port (default 3001) | `3001` |
+| `NODE_ENV` | no | no | `production` turns on the startup guards for `API_KEY` and `DATABASE_URL` | `production` |
+| `DATABASE_URL` | yes | yes | Postgres connection string; in production it needs a real password and `sslmode=require` | `postgresql://USER:PASSWORD@HOST/futmeet?sslmode=require` |
+| `ALLOWED_ORIGINS` | production | no | Comma-separated browser origins allowed by CORS (default `http://localhost:5173`) | `https://futmeet.example.com` |
+| `API_KEY` | yes | yes | Shared key the web proxy sends in `x-api-key`; in production it must not be a placeholder and needs at least 24 characters | `<output of openssl rand -hex 32>` |
+| `LOG_LEVEL` | no | no | Pino log level (default `info`) | `info` |
+| `RATE_LIMIT_MAX` | no | no | Requests per minute per client IP for all routes (default 120) | `120` |
+| `RATE_LIMIT_CREATE_MAX` | no | no | Requests per minute per client IP for room and game creation (default 10) | `10` |
+| `TRUST_PROXY` | no | no | `true` only behind a reverse proxy that sets `X-Forwarded-For` | `false` |
+
+With `NODE_ENV=production` the API exits at startup if `API_KEY` is a placeholder (contains `change-me`, `secret`, `password` and similar) or shorter than 24 characters, and if `DATABASE_URL` has a default password or no `sslmode`.
 
 ## Production database
 

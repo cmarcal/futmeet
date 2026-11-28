@@ -5,7 +5,7 @@ Design: [ADR 010](../../src/docs/adr/20260406-010-tag-triggered-cd-with-gated-ss
 ## One-time owner setup
 
 1. Settings > Environments > `production`: add required reviewers, and restrict deployment to `v*` tags (or `main`).
-2. Add these environment secrets: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key), `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan <host>`), `DATABASE_URL`, `API_KEY`, `ALLOWED_ORIGINS`.
+2. Add these environment secrets (purpose, rotation and guards: [secrets runbook](secrets.md)): `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key), `DEPLOY_KNOWN_HOSTS` (output of `ssh-keyscan <host>`), `DATABASE_URL`, `API_KEY`, `ALLOWED_ORIGINS`.
 3. The host needs Docker and a user in the `docker` group. Without these secrets the deploy job skips and only images are pushed.
 4. After the first push, set the three GHCR packages (`-api`, `-migrate`, `-web`) to allow this repository access.
 

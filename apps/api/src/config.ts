@@ -1,4 +1,5 @@
 import { assertProductionDatabaseUrl } from '@core/framework/postgres/databaseUrl.js';
+import { assertProductionApiKey } from '@core/security/apiKey.js';
 
 const requireEnv = (name: string): string => {
   const value = process.env[name];
@@ -14,6 +15,8 @@ const positiveIntEnv = (name: string, fallback: number): number => {
 const nodeEnv = process.env['NODE_ENV'] ?? 'development';
 const databaseUrl = requireEnv('DATABASE_URL');
 assertProductionDatabaseUrl(databaseUrl, nodeEnv);
+const apiKey = requireEnv('API_KEY');
+assertProductionApiKey(apiKey, nodeEnv);
 
 export const config = {
   // Requests per minute per client IP: every route except /health, and creation routes.
@@ -28,5 +31,5 @@ export const config = {
     .filter((origin) => origin.length > 0),
   // true only behind a reverse proxy that overwrites X-Forwarded-For; otherwise clients can spoof their IP.
   trustProxy: process.env['TRUST_PROXY'] === 'true',
-  apiKey: requireEnv('API_KEY'),
+  apiKey,
 } as const;
