@@ -7,8 +7,11 @@ import { PlayerList } from '../../components/PlayerList';
 import { PlayerStatistics } from '../../components/PlayerStatistics';
 import { TeamSettings } from '../../components/TeamSettings';
 import { Alert } from '../../components/Alert';
+import { PageState } from '../../components/PageState';
 import { useGame } from '../../hooks/useGame';
-import { generateGameId, isValidGameId } from '../../utils/gameId';
+import { useCreateGame } from '../../hooks/api/gameHooks';
+import { getApiErrorMessage } from '../../utils/apiErrors';
+import { isValidGameId } from '../../utils/gameId';
 import styles from './GamePage.module.css';
 
 const GamePage = () => {
@@ -27,25 +30,40 @@ interface GamePageContentProps {
 
 const GamePageContent = ({ gameId }: GamePageContentProps) => {
   const navigate = useNavigate();
-  const { players, teamCount, gameStatus, addPlayer, removePlayer, togglePriority, reorderPlayers, setTeamCount, sortTeams } =
-    useGame(gameId);
+  const {
+    players,
+    teamCount,
+    gameStatus,
+    isLoading,
+    error,
+    actionError,
+    addPlayer,
+    removePlayer,
+    togglePriority,
+    reorderPlayers,
+    setTeamCount,
+    sortTeams,
+  } = useGame(gameId);
+  const createGame = useCreateGame();
   const [showMaxTeamsWarning, setShowMaxTeamsWarning] = useState(false);
 
   const handleAddPlayer = (name: string) => {
     addPlayer(name);
   };
 
-  const handleViewResults = () => {
+  const handleViewResults = async () => {
     if (players.length < teamCount) {
       return;
     }
-    sortTeams();
-    navigate(`/results/${gameId}`);
+    const sorted = await sortTeams().then(
+      () => true,
+      () => false
+    );
+    if (sorted) navigate(`/results/${gameId}`);
   };
 
   const handleNewGame = () => {
-    const newGameId = generateGameId();
-    navigate(`/game/${newGameId}`);
+    createGame.mutate(undefined, { onSuccess: (newGameId) => navigate(`/game/${newGameId}`) });
   };
 
   const handleMaxTeamsExceeded = () => {
@@ -54,16 +72,28 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   };
 
   const canSort = players.length >= teamCount && gameStatus !== 'sorting';
+  const shownError = actionError ?? createGame.error;
+
+  if (isLoading || error) {
+    return <PageState isLoading={isLoading} error={error} />;
+  }
 
   return (
     <Layout>
       <div className={styles.container}>
+        {shownError && <Alert variant="error">{getApiErrorMessage(shownError)}</Alert>}
         <header className={styles.header}>
           <div className={styles.headerContent}>
             <h1 className={styles.title}>Jogadores</h1>
             <p className={styles.subtitle}>Gerencie sua lista de jogadores</p>
           </div>
-          <Button variant="secondary" size="small" onClick={handleNewGame} className={styles.newGameButton}>
+          <Button
+            variant="secondary"
+            size="small"
+            onClick={handleNewGame}
+            disabled={createGame.isPending}
+            className={styles.newGameButton}
+          >
             Nova Partida
           </Button>
         </header>
@@ -71,7 +101,11 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
         <section className={styles.addPlayerSection}>
           <div className={styles.addPlayerCard}>
             <h2 className={styles.sectionTitle}>Adicionar Novo Jogador</h2>
-            <PlayerInput onSubmit={handleAddPlayer} disabled={gameStatus === 'sorting'} placeholder="Digite o nome do jogador..." />
+            <PlayerInput
+              onSubmit={handleAddPlayer}
+              disabled={gameStatus === 'sorting'}
+              placeholder="Digite o nome do jogador..."
+            />
           </div>
         </section>
 
@@ -134,4 +168,3 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
 };
 
 export default GamePage;
-

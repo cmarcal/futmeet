@@ -1,0 +1,36 @@
+import { request } from './client';
+import type { Game, Player } from '../types';
+
+const base = (gameId: string) => `/games/${gameId}`;
+
+export const createGame = async (): Promise<string> => {
+  const { gameId } = await request<{ gameId: string }>('/games', { method: 'POST' });
+  return gameId;
+};
+
+export const getGame = (gameId: string): Promise<Game> => request<Game>(base(gameId));
+
+export const addGamePlayer = (gameId: string, name: string): Promise<Player> =>
+  request<Player>(`${base(gameId)}/players`, { method: 'POST', body: { name } });
+
+export const removeGamePlayer = (gameId: string, playerId: string): Promise<void> =>
+  request<void>(`${base(gameId)}/players/${playerId}`, { method: 'DELETE' });
+
+export const toggleGamePriority = (gameId: string, playerId: string): Promise<Player> =>
+  request<Player>(`${base(gameId)}/players/${playerId}`, { method: 'PATCH' });
+
+export const reorderGamePlayers = (
+  gameId: string,
+  fromIndex: number,
+  toIndex: number
+): Promise<Game> =>
+  request<Game>(`${base(gameId)}/players/reorder`, {
+    method: 'POST',
+    body: { fromIndex, toIndex },
+  });
+
+export const setTeamCount = (gameId: string, teamCount: number): Promise<Game> =>
+  request<Game>(base(gameId), { method: 'PATCH', body: { teamCount } });
+
+export const sortTeams = (gameId: string): Promise<Game> =>
+  request<Game>(`${base(gameId)}/sort`, { method: 'POST' });

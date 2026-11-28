@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { useGameStore } from '../../stores/gameStore';
+import { createQueryWrapper } from '../../test/queryWrapper';
+import { ApiError } from '../../api/client';
+import * as gamesApi from '../../api/games';
 import ResultsPage from './ResultsPage';
+import type { Game, Player } from '../../types';
+
+vi.mock('../../api/games');
 
 const VALID_GAME_ID = 'V1StGXR8_Z5jdHi6B-myT';
 
@@ -17,79 +22,110 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+const makePlayer = (name: string): Player => ({
+  id: name,
+  name,
+  timestamp: new Date(0),
+  priority: false,
+});
+
+const sortedGame: Game = {
+  id: VALID_GAME_ID,
+  roomId: null,
+  players: [makePlayer('Alice'), makePlayer('Bob')],
+  teamCount: 2,
+  gameStatus: 'complete',
+  teams: [
+    { id: 't1', name: 'Time 1', players: [makePlayer('Alice')] },
+    { id: 't2', name: 'Time 2', players: [makePlayer('Bob')] },
+  ],
+};
+
 const renderResultsPage = (gameId = VALID_GAME_ID) => {
+  const Wrapper = createQueryWrapper();
   return render(
-    <MemoryRouter initialEntries={[`/results/${gameId}`]}>
-      <Routes>
-        <Route path="/results/:gameId" element={<ResultsPage />} />
-        <Route path="/" element={<div>Home</div>} />
-      </Routes>
-    </MemoryRouter>
+    <Wrapper>
+      <MemoryRouter initialEntries={[`/results/${gameId}`]}>
+        <Routes>
+          <Route path="/results/:gameId" element={<ResultsPage />} />
+          <Route path="/" element={<div>Home</div>} />
+        </Routes>
+      </MemoryRouter>
+    </Wrapper>
   );
 };
 
 describe('ResultsPage', () => {
   beforeEach(() => {
-    mockNavigate.mockClear();
-    useGameStore.setState({ games: {} });
+    vi.resetAllMocks();
+    vi.mocked(gamesApi.getGame).mockResolvedValue(sortedGame);
   });
 
-  it('should render page title', () => {
+  it('should show a loading state first', () => {
+    vi.mocked(gamesApi.getGame).mockReturnValue(new Promise(() => undefined));
     renderResultsPage();
 
-    expect(screen.getByRole('heading', { name: 'Resultado dos Times' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
-  it('should show 0 players and 0 teams when store is empty', () => {
+  it('should render the teams from the query', async () => {
     renderResultsPage();
 
-    expect(screen.getByText('0 jogadores sorteados em 0 times')).toBeInTheDocument();
-  });
-
-  it('should show player and team count after sort', () => {
-    useGameStore.getState().initGame(VALID_GAME_ID);
-    useGameStore.getState().addPlayer(VALID_GAME_ID, 'Alice');
-    useGameStore.getState().addPlayer(VALID_GAME_ID, 'Bob');
-    useGameStore.getState().sortTeams(VALID_GAME_ID);
-
-    renderResultsPage();
-
+    expect(await screen.findByRole('heading', { name: 'Resultado dos Times' })).toBeInTheDocument();
     expect(screen.getByText('2 jogadores sorteados em 2 times')).toBeInTheDocument();
+    expect(screen.getByText('Alice')).toBeInTheDocument();
+    expect(screen.getByText('Bob')).toBeInTheDocument();
+    expect(gamesApi.getGame).toHaveBeenCalledWith(VALID_GAME_ID);
   });
 
-  it('should render New Game button', () => {
+  it('should show an error state when the request fails', async () => {
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
     renderResultsPage();
 
-    expect(screen.getByRole('button', { name: 'Nova Partida' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
-  it('should render Back to Game button', () => {
+  it('should redirect to / when the game does not exist', async () => {
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(404, 'GAME_NOT_FOUND', 'nope'));
     renderResultsPage();
 
-    expect(screen.getByRole('button', { name: 'Voltar ao Jogo' })).toBeInTheDocument();
+    expect(await screen.findByText('Home')).toBeInTheDocument();
   });
 
-  it('should navigate to a new game URL when New Game is clicked', async () => {
+  it('should redirect to / when gameId is invalid without calling the API', () => {
+    renderResultsPage('invalid-id');
+
+    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(gamesApi.getGame).not.toHaveBeenCalled();
+  });
+
+  it('should create a game and navigate to it when New Game is clicked', async () => {
+    vi.mocked(gamesApi.createGame).mockResolvedValue('freshGameId');
     const user = userEvent.setup();
     renderResultsPage();
 
-    await user.click(screen.getByRole('button', { name: 'Nova Partida' }));
+    await user.click(await screen.findByRole('button', { name: 'Nova Partida' }));
 
-    expect(mockNavigate).toHaveBeenCalledWith(expect.stringMatching(/^\/game\/[A-Za-z0-9_-]{21}$/));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/game/freshGameId'));
+  });
+
+  it('should show an alert when creating a new game fails', async () => {
+    vi.mocked(gamesApi.createGame).mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'down'));
+    const user = userEvent.setup();
+    renderResultsPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Nova Partida' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('should navigate to /game/:gameId when Back to Game is clicked', async () => {
     const user = userEvent.setup();
     renderResultsPage();
 
-    await user.click(screen.getByRole('button', { name: 'Voltar ao Jogo' }));
+    await user.click(await screen.findByRole('button', { name: 'Voltar ao Jogo' }));
 
     expect(mockNavigate).toHaveBeenCalledWith(`/game/${VALID_GAME_ID}`);
-  });
-
-  it('should redirect to / when gameId is invalid', () => {
-    renderResultsPage('invalid-id');
-
-    expect(screen.getByText('Home')).toBeInTheDocument();
   });
 });

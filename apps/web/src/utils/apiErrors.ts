@@ -1,0 +1,15 @@
+import { ApiError } from '../api/client';
+import { ERROR_MESSAGES } from './errorMessages';
+
+// The API validates ids as 21 alphanumeric characters and answers 400 otherwise.
+export const isNotFoundError = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 404 || error.status === 400);
+
+export const getApiErrorMessage = (error: unknown): string => {
+  if (error instanceof ApiError) {
+    if (error.status === 0) return ERROR_MESSAGES.NETWORK_ERROR;
+    if (error.status === 404) return ERROR_MESSAGES.GAME_NOT_FOUND;
+    if (error.status === 400) return ERROR_MESSAGES.VALIDATION_ERROR;
+  }
+  return ERROR_MESSAGES.UNKNOWN_ERROR;
+};

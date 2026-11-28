@@ -1,5 +1,10 @@
 import { useReducer, useRef, useCallback } from 'react';
-import { calculateInsertIndex, calculateItemShift, getItemBounds, getItemHeightWithGap } from '../utils/dragAndDropUtils';
+import {
+  calculateInsertIndex,
+  calculateItemShift,
+  getItemBounds,
+  getItemHeightWithGap,
+} from '../utils/dragAndDropUtils';
 
 export interface UseDragAndDropOptions {
   itemCount: number;
@@ -155,7 +160,13 @@ export const useDragAndDrop = ({
       if (draggedIndex === null || draggedIndex === index || !enabled) return;
 
       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-      const targetIndex = calculateDesktopTargetIndex(e.clientY, rect, index, draggedIndex, itemCount);
+      const targetIndex = calculateDesktopTargetIndex(
+        e.clientY,
+        rect,
+        index,
+        draggedIndex,
+        itemCount
+      );
 
       if (targetIndex !== null) {
         dispatch({ type: 'DRAG_OVER', payload: { index: targetIndex } });
@@ -201,7 +212,12 @@ export const useDragAndDrop = ({
       const items = getItemBounds(itemRefs.current);
       const targetIndex = calculateInsertIndex(touch.clientY, items, touchStartIndex);
 
-      if (targetIndex !== null && targetIndex !== touchStartIndex && targetIndex >= 0 && targetIndex < itemCount) {
+      if (
+        targetIndex !== null &&
+        targetIndex !== touchStartIndex &&
+        targetIndex >= 0 &&
+        targetIndex < itemCount
+      ) {
         dispatch({ type: 'DRAG_OVER', payload: { index: targetIndex } });
       } else {
         dispatch({ type: 'DRAG_LEAVE' });

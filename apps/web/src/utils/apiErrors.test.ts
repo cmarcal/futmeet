@@ -1,0 +1,28 @@
+import { describe, it, expect } from 'vitest';
+import { ApiError } from '../api/client';
+import { isNotFoundError, getApiErrorMessage } from './apiErrors';
+import { ERROR_MESSAGES } from './errorMessages';
+
+describe('apiErrors', () => {
+  it('treats 404 and 400 as not found', () => {
+    expect(isNotFoundError(new ApiError(404, 'GAME_NOT_FOUND', 'x'))).toBe(true);
+    expect(isNotFoundError(new ApiError(400, 'BAD_REQUEST', 'x'))).toBe(true);
+  });
+
+  it('does not treat other errors as not found', () => {
+    expect(isNotFoundError(new ApiError(500, 'X', 'x'))).toBe(false);
+    expect(isNotFoundError(new ApiError(0, 'NETWORK_ERROR', 'x'))).toBe(false);
+    expect(isNotFoundError(new Error('x'))).toBe(false);
+    expect(isNotFoundError(null)).toBe(false);
+  });
+
+  it('maps errors to user messages', () => {
+    expect(getApiErrorMessage(new ApiError(0, 'NETWORK_ERROR', 'x'))).toBe(
+      ERROR_MESSAGES.NETWORK_ERROR
+    );
+    expect(getApiErrorMessage(new ApiError(404, 'X', 'x'))).toBe(ERROR_MESSAGES.GAME_NOT_FOUND);
+    expect(getApiErrorMessage(new ApiError(400, 'X', 'x'))).toBe(ERROR_MESSAGES.VALIDATION_ERROR);
+    expect(getApiErrorMessage(new ApiError(500, 'X', 'x'))).toBe(ERROR_MESSAGES.UNKNOWN_ERROR);
+    expect(getApiErrorMessage(new Error('x'))).toBe(ERROR_MESSAGES.UNKNOWN_ERROR);
+  });
+});
