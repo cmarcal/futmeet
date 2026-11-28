@@ -39,7 +39,7 @@ The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api
 
 ### Production
 
-The API and the web app deploy separately.
+The API and the web app deploy separately. Operating it (rollback, restore, incidents): [production runbook](docs/runbooks/README.md).
 
 **API.** `docker compose --profile deploy up -d` in `apps/api` starts migrate and api; the database is a managed Postgres reached through `DATABASE_URL` (with `sslmode=require`, from GitHub Secrets, see [ADR 005](src/docs/adr/20260406-005-managed-postgres-in-production.md) and the [backup and restore runbook](docs/runbooks/database-backup-restore.md)); the compose `db` is dev only. Set in `apps/api/.env`: `ALLOWED_ORIGINS` to the public site origin, `TRUST_PROXY=true` behind a proxy that overwrites `X-Forwarded-For`, `API_KEY`, `SESSION_SECRET` (at least 32 random characters, server-only), and optionally `SESSION_TTL_SECONDS` (default 30 days) and `RATE_LIMIT_SESSION_MAX` (default 10 per minute per IP for `POST /api/v1/session`).
 

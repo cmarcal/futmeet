@@ -29,4 +29,6 @@ Issue #71 asked for a deploy on merge to `main`. That trigger is intentionally d
 
 ## Rollback
 
+Full procedure and incident guide: [production runbook](README.md#roll-back-a-bad-release).
+
 Take a database backup first ([backup and restore](database-backup-restore.md)), roll back migrations if the release added any ([migrations](database-migrations.md)), then run the CD workflow manually from the commit of the previous release.
