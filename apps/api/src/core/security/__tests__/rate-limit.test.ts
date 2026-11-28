@@ -19,6 +19,10 @@ describe('isHealthPath', () => {
     expect(isHealthPath('/health')).toBe(true);
     expect(isHealthPath('/health/')).toBe(true);
     expect(isHealthPath('/health?x=1')).toBe(true);
+    expect(isHealthPath('/ready')).toBe(true);
+    expect(isHealthPath('/ready/')).toBe(true);
+    expect(isHealthPath('/ready?x=1')).toBe(true);
+    expect(isHealthPath('/readyz')).toBe(false);
   });
 
   it('rejects other paths', () => {

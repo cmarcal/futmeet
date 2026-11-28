@@ -114,6 +114,15 @@ describe('onRequest hook — /health bypass', () => {
 
     expect(mockReply.status).not.toHaveBeenCalled();
   });
+
+  it('does not check API key for GET /ready', async () => {
+    const { mockFastify, mockReply } = buildMocks();
+    const handler = await getOnRequestHandler(mockFastify);
+
+    await handler({ url: '/ready' }, mockReply);
+
+    expect(mockReply.status).not.toHaveBeenCalled();
+  });
 });
 
 // ---------------------------------------------------------------------------

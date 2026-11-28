@@ -5,6 +5,7 @@ import { logger } from '@core/logger/index.js';
 import { createPool } from '@core/framework/postgres/index.js';
 import { registerDbDecorator } from '@core/decorator/index.js';
 import { registerErrorHandler } from '@core/error/index.js';
+import { registerHealthRoutes } from '@core/health/index.js';
 import { registerSecurity } from '@core/security/index.js';
 import { registerSwagger } from '@core/documentation/swagger/index.js';
 import { roomRoutes } from '@modules/room/route/index.js';
@@ -32,8 +33,8 @@ const start = async (): Promise<void> => {
   await registerSecurity(fastify);
   if (config.nodeEnv !== 'production') await registerSwagger(fastify);
 
-  // Health
-  fastify.get('/health', async () => ({ status: 'ok' }));
+  // Health (/health liveness, /ready readiness)
+  registerHealthRoutes(fastify, db);
 
   // Composition root — wire repositories → services → controllers
   const roomRepository = new RoomRepository(db);

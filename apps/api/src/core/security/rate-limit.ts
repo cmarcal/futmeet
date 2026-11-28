@@ -14,7 +14,7 @@ export const createRateLimit = {
   timeWindow: WINDOW_MS,
 };
 
-export const isHealthPath = (url: string): boolean => {
-  const pathname = url.split('?', 1)[0];
-  return pathname === '/health' || pathname === '/health/';
-};
+const PROBE_PATHS = new Set(['/health', '/health/', '/ready', '/ready/']);
+
+/** Keyless, unthrottled infrastructure probes: /health (liveness) and /ready (readiness). */
+export const isHealthPath = (url: string): boolean => PROBE_PATHS.has(url.split('?', 1)[0] ?? '');
