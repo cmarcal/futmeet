@@ -114,3 +114,13 @@
   white-space: nowrap;
   border-width: 0;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .listItem {
+    transition: none;
+  }
+
+  .dropPlaceholder {
+    animation: none;
+  }
+}

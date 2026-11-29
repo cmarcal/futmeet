@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import css from './PlayerList.module.css?raw';
 import { DraggableListItem, type DraggableListItemProps } from './DraggableListItem';
 
 const buildProps = (overrides: Partial<DraggableListItemProps> = {}): DraggableListItemProps => ({
@@ -47,5 +48,30 @@ describe('DraggableListItem', () => {
       </ul>
     );
     expect(container.querySelector('li')).toHaveStyle({ transform: 'translateY(24px)' });
+  });
+
+  it('should leave the transform transition to the stylesheet so reduced motion can disable it', () => {
+    const { container } = render(
+      <ul>
+        <DraggableListItem {...buildProps()} />
+      </ul>
+    );
+    expect((container.querySelector('li') as HTMLElement).style.transition).toBe('');
+  });
+
+  it('should turn the transition off while the finger is dragging', () => {
+    const { container } = render(
+      <ul>
+        <DraggableListItem {...buildProps({ touchOffset: 4 })} />
+      </ul>
+    );
+    expect(container.querySelector('li')).toHaveStyle({ transition: 'none' });
+  });
+
+  it('should disable list motion under reduced motion', () => {
+    const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(block).toContain('.listItem');
+    expect(block).toContain('.dropPlaceholder');
+    expect(block).toContain('animation: none');
   });
 });

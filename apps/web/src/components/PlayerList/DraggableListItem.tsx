@@ -63,7 +63,7 @@ export const DraggableListItem = ({
       style={{
         transform,
         zIndex: isDragging ? 1000 : isShifting ? 1 : undefined,
-        transition: touchOffset !== null ? 'none' : 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        transition: touchOffset !== null ? 'none' : undefined,
       }}
     >
       {isDragOver && !isDragging && draggedIndex !== null && (
