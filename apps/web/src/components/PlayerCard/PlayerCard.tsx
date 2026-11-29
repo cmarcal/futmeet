@@ -16,6 +16,7 @@ export interface PlayerCardProps {
   onDragLeave?: (e: React.DragEvent) => void;
   onDrop?: (e: React.DragEvent) => void;
   onTouchStart?: (e: React.TouchEvent) => void;
+  onMove?: (direction: -1 | 1) => void;
   isDragging?: boolean;
 }
 
@@ -32,6 +33,7 @@ export const PlayerCard = memo(({
   onDragLeave,
   onDrop,
   onTouchStart,
+  onMove,
   isDragging = false,
 }: PlayerCardProps) => {
   const handleTogglePriority = (e: React.MouseEvent) => {
@@ -46,6 +48,13 @@ export const PlayerCard = memo(({
 
   const handleButtonMouseDown = (e: React.MouseEvent) => {
     e.stopPropagation();
+  };
+
+  const handleHandleKeyDown = (e: React.KeyboardEvent) => {
+    if (!onMove) return;
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    onMove(e.key === 'ArrowUp' ? -1 : 1);
   };
 
   const handleCardDragStart = (e: React.DragEvent) => {
@@ -67,16 +76,19 @@ export const PlayerCard = memo(({
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
-      onTouchStart={onTouchStart}
     >
       {showActions && (
         <button
           type="button"
           className={styles.reorderHandle}
           aria-label="Arrastar para reordenar jogador"
-          tabIndex={-1}
+          aria-keyshortcuts="ArrowUp ArrowDown"
+          data-drag-handle="true"
+          tabIndex={0}
           draggable={false}
           onMouseDown={handleButtonMouseDown}
+          onTouchStart={onTouchStart}
+          onKeyDown={handleHandleKeyDown}
         >
           <GripVertical size={20} aria-hidden="true" />
         </button>
@@ -138,5 +150,6 @@ export const PlayerCard = memo(({
   prev.onDragOver === next.onDragOver &&
   prev.onDragLeave === next.onDragLeave &&
   prev.onDrop === next.onDrop &&
-  prev.onTouchStart === next.onTouchStart
+  prev.onTouchStart === next.onTouchStart &&
+  prev.onMove === next.onMove
 );

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PlayerList } from './PlayerList';
 import type { Player } from '../../types';
@@ -62,5 +62,35 @@ describe('PlayerList', () => {
     const players = [createPlayer('1', 'Player 1')];
     const { container } = render(<PlayerList players={players} showActions={false} />);
     expect(container.querySelector('[aria-label*="prioridade"]')).not.toBeInTheDocument();
+  });
+
+  describe('keyboard reorder', () => {
+    const players = [createPlayer('1', 'Ana'), createPlayer('2', 'Bia'), createPlayer('3', 'Caio')];
+    const getHandles = () => screen.getAllByLabelText('Arrastar para reordenar jogador');
+
+    it('should reorder with ArrowDown and announce the new position', () => {
+      const onReorder = vi.fn();
+      render(<PlayerList players={players} onReorder={onReorder} />);
+      fireEvent.keyDown(getHandles()[0], { key: 'ArrowDown' });
+      expect(onReorder).toHaveBeenCalledWith(0, 1);
+      expect(screen.getByRole('status')).toHaveTextContent('Ana movido para a posição 2 de 3');
+    });
+
+    it('should reorder with ArrowUp', () => {
+      const onReorder = vi.fn();
+      render(<PlayerList players={players} onReorder={onReorder} />);
+      fireEvent.keyDown(getHandles()[2], { key: 'ArrowUp' });
+      expect(onReorder).toHaveBeenCalledWith(2, 1);
+      expect(screen.getByRole('status')).toHaveTextContent('Caio movido para a posição 2 de 3');
+    });
+
+    it('should do nothing at the list edges', () => {
+      const onReorder = vi.fn();
+      render(<PlayerList players={players} onReorder={onReorder} />);
+      fireEvent.keyDown(getHandles()[0], { key: 'ArrowUp' });
+      fireEvent.keyDown(getHandles()[2], { key: 'ArrowDown' });
+      expect(onReorder).not.toHaveBeenCalled();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
   });
 });

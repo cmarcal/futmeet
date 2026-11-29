@@ -22,6 +22,7 @@ export interface DraggableListItemProps {
   onDragLeave: (e: React.DragEvent) => void;
   onDrop: (e: React.DragEvent) => void;
   onTouchStart: (e: React.TouchEvent) => void;
+  onMove?: (direction: -1 | 1) => void;
   onItemRef: (el: HTMLLIElement | null) => void;
 }
 
@@ -45,6 +46,7 @@ export const DraggableListItem = ({
   onDragLeave,
   onDrop,
   onTouchStart,
+  onMove,
   onItemRef,
 }: DraggableListItemProps) => {
   const transform =
@@ -87,6 +89,7 @@ export const DraggableListItem = ({
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         onTouchStart={onTouchStart}
+        onMove={onMove}
         isDragging={isDragging}
       />
     </li>
