@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { createQueryWrapper } from '../../test/queryWrapper';
@@ -42,6 +42,41 @@ describe('HomePage', () => {
 
     expect(screen.getByRole('heading', { name: 'FutMeet' })).toBeInTheDocument();
     expect(screen.getByText('Organize suas peladas')).toBeInTheDocument();
+  });
+
+  it('should describe each flow in one line', () => {
+    renderHomePage();
+
+    expect(screen.getByRole('button', { name: 'Iniciar Partida' })).toHaveAccessibleDescription(
+      'Monte os times agora, direto no celular.'
+    );
+    expect(screen.getByRole('button', { name: 'Sala de Espera' })).toHaveAccessibleDescription(
+      'Crie uma sala e compartilhe o link com o grupo.'
+    );
+  });
+
+  it('should not use the hourglass emoji', () => {
+    renderHomePage();
+
+    expect(document.body.textContent).not.toContain('⏳');
+  });
+
+  it('should explain how it works in three ordered steps', () => {
+    renderHomePage();
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Como funciona' })).toBeInTheDocument();
+    const steps = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(steps).toHaveLength(3);
+    expect(steps[0]).toHaveTextContent('Adicione os jogadores');
+    expect(steps[1]).toHaveTextContent('Marque a prioridade');
+    expect(steps[2]).toHaveTextContent('Sorteie os times');
+  });
+
+  it('should keep the skip link and main landmark', () => {
+    renderHomePage();
+
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /pular/i })).toBeInTheDocument();
   });
 
   it('should render both entry buttons', () => {
