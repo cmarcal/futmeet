@@ -190,6 +190,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Build shared package
+        run: npx turbo run build --filter=@futmeet/shared
+
       - name: Prepare local config and D1
         working-directory: apps/api
         run: |
