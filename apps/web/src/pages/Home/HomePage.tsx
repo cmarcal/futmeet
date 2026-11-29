@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Goal, Link2, Play, Shuffle, Star, UserPlus } from 'lucide-react';
+import { ChevronRight, Link2, Play, Shuffle, Star, Trophy, UserPlus } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Alert } from '../../components/Alert';
 import { useCreateGame } from '../../hooks/api/gameHooks';
@@ -64,7 +64,7 @@ const HomePage = () => {
       <div className={styles.container}>
         <header className={styles.hero}>
           <span className={styles.mark} aria-hidden="true">
-            <Goal size={24} />
+            <Trophy size={24} />
           </span>
           <h1 className={styles.title}>FutMeet</h1>
           <p className={styles.subtitle}>Organize suas peladas</p>
