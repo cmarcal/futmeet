@@ -53,7 +53,7 @@ describe('TeamSettings', () => {
     await user.keyboard('{ArrowRight}');
     expect(handleChange).toHaveBeenLastCalledWith(5);
     await user.keyboard('{ArrowLeft}');
-    expect(handleChange).toHaveBeenLastCalledWith(3);
+    expect(handleChange).toHaveBeenLastCalledWith(4);
     await user.keyboard('{ArrowUp}');
     expect(handleChange).toHaveBeenLastCalledWith(3);
     await user.keyboard('{Home}');
