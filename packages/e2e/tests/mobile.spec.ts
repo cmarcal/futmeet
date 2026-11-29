@@ -16,7 +16,8 @@ import {
 // The statistics card has a label and a number; only the waiting room names the section, so go by the label text.
 // The statistics summary reads like '6 jogadores, 1 prioridade'.
 const prioritySummary = (page: Page) => page.getByText(/\d+ jogadores?, 1 prioridade/);
-const teamCount = (page: Page) => page.getByRole('spinbutton', { name: /Número de times/ });
+const teamsRadio = (page: Page, count: number) =>
+  page.getByRole('radio', { name: `${count} times` });
 const addButton = (page: Page) =>
   page.getByRole('button', { name: 'Adicionar jogador', exact: true });
 
@@ -86,13 +87,13 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
   });
 
   await test.step('change the team count from 2 to 3 and keep it after a reload', async () => {
-    await expect(teamCount(page)).toHaveValue('2');
-    await page.getByRole('button', { name: /Aumentar número de times/ }).click();
-    await expect(teamCount(page)).toHaveValue('3');
+    await expect(teamsRadio(page, 2)).toBeChecked();
+    await teamsRadio(page, 3).click();
+    await expect(teamsRadio(page, 3)).toBeChecked();
     // Let the save finish before reloading.
     await page.waitForLoadState('networkidle');
     await page.reload();
-    await expect(teamCount(page)).toHaveValue('3');
+    await expect(teamsRadio(page, 3)).toBeChecked();
     await expect(page.getByText('Gabi', { exact: true }).first()).toBeVisible();
   });
 
