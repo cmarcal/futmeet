@@ -48,7 +48,7 @@ PostCSS with `postcss-nesting` is active. Nest everything under the component cl
 .button {
   border-radius: var(--radius-md);
 
-  &:hover:not(:disabled) { background-color: var(--color-primary-dark); }
+  &:hover:not(:disabled) { background-color: var(--color-primary-hover); }
   &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
   &.primary { background-color: var(--color-primary); }
@@ -63,10 +63,10 @@ const classes = [styles.button, styles[variant], className].filter(Boolean).join
 
 ## Design Tokens
 
-Import tokens and use `var()` for every color, spacing and radius value. Token catalog: `design-tokens-strategy` skill.
+Use `var()` for every color, spacing, radius, shadow and type value (tokens load once from `global.css`). Import `media.css` only when the module uses `@media (--tablet)`. Token catalog: `design-tokens-strategy` skill.
 
 ```css
-@import '../../styles/tokens.css';
+@import '../../styles/media.css';
 ```
 
 ## References
