@@ -14,6 +14,7 @@ Honesty note: no live host, Docker daemon, provider account or `production` secr
 | Secret names, rotation, leak response | [Secrets](secrets.md) |
 | Smoke test, uptime alert, request IDs, logs | [Observability](observability.md) |
 | Static web deploy and rollback | [Web static deploy](web-static-deploy.md) |
+| Cloudflare first deploy, preview, `wrangler rollback`, D1 Time Travel | [Cloudflare first deploy](cloudflare-first-deploy.md) |
 | Free-plan limits, polling cost, what to do at the daily limit | [Capacity](capacity.md) |
 
 ## Facts you need first

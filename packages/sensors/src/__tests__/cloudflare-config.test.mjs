@@ -48,3 +48,31 @@ describe('web build for Cloudflare', () => {
     expect(headers).toContain('immutable');
   });
 });
+
+describe('first-deploy runbook', () => {
+  const runbook = read('docs/runbooks/cloudflare-first-deploy.md');
+
+  it('lists the account steps with their commands, in order', () => {
+    const commands = [
+      'wrangler d1 create futmeet-preview',
+      'wrangler d1 create futmeet-production',
+      'wrangler secret put SESSION_SECRET --env production',
+      'wrangler secret put API_KEY --env production',
+      'gh secret set CLOUDFLARE_API_TOKEN --env production',
+      'gh secret set CLOUDFLARE_ACCOUNT_ID --env production',
+      'gh variable set CLOUDFLARE_DEPLOY_ENABLED --body true',
+    ];
+    const positions = commands.map((command) => runbook.indexOf(command));
+    positions.forEach((position, i) => expect(position, commands[i]).toBeGreaterThan(-1));
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it('documents the rollback commands', () => {
+    expect(runbook).toContain('wrangler rollback --env production');
+    expect(runbook).toContain('wrangler d1 time-travel restore');
+  });
+
+  it('never contains a token-like value', () => {
+    expect(runbook).not.toMatch(/[A-Za-z0-9_-]{40,}/);
+  });
+});
