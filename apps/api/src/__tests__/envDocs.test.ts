@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { NAMES } from '../nodeEnv.js';
 
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (relative: string): string => readFileSync(resolve(apiRoot, relative), 'utf8');
@@ -108,6 +109,13 @@ describe('wrangler.toml vars', () => {
     const toml = read('wrangler.toml');
     expect(toml).toMatch(/\[env\.preview\.vars\][^[]*ENVIRONMENT = "preview"/);
     expect(toml).toMatch(/\[env\.production\.vars\][^[]*ENVIRONMENT = "production"/);
+  });
+});
+
+describe('Node env adapter', () => {
+  it('copies every Env variable (ENVIRONMENT is mapped from NODE_ENV separately) and PORT', () => {
+    const expected = envVars().filter((name) => name !== 'ENVIRONMENT');
+    expect([...NAMES].sort()).toEqual([...expected, ...NODE_ONLY].sort());
   });
 });
 

@@ -22,6 +22,13 @@ describe('knexConfig', () => {
     await expect(load()).rejects.toThrow('default password');
   });
 
+  it('lets ENVIRONMENT win over the legacy NODE_ENV', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('ENVIRONMENT', 'production');
+    vi.stubEnv('DATABASE_URL', 'postgresql://postgres:password@h/db?sslmode=require');
+    await expect(load()).rejects.toThrow('default password');
+  });
+
   it('refuses a URL without TLS in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('DATABASE_URL', 'postgresql://app:x9y8z7@h/db');

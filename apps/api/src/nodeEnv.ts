@@ -21,7 +21,7 @@ const loadDevVars = (): void => {
   }
 };
 
-const NAMES = [
+export const NAMES = [
   'SESSION_SECRET',
   'API_KEY',
   'DATABASE_URL',
