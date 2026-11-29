@@ -43,4 +43,34 @@ describe('TeamList', () => {
     const { container } = render(<TeamList teams={teams} />);
     expect(container.querySelectorAll('article')).toHaveLength(2);
   });
+
+  describe('team colors', () => {
+    const colorsFor = (count: number) => {
+      const teams = Array.from({ length: count }, (_, i) =>
+        createTeam(`5d2c-77e${i}`, `Time ${i + 1}`, 1)
+      );
+      const { container } = render(<TeamList teams={teams} />);
+      return [...container.querySelectorAll('article')].map((el) =>
+        el.style.getPropertyValue('--team-color')
+      );
+    };
+
+    it('gives the first three teams three different colors', () => {
+      expect(colorsFor(3)).toEqual([
+        'var(--team-color-1)',
+        'var(--team-color-2)',
+        'var(--team-color-3)',
+      ]);
+    });
+
+    it('wraps at the ninth team', () => {
+      const colors = colorsFor(9);
+      expect(colors[8]).toBe(colors[0]);
+    });
+
+    it('never gives two adjacent teams the same color', () => {
+      const colors = colorsFor(20);
+      colors.slice(1).forEach((color, i) => expect(color).not.toBe(colors[i]));
+    });
+  });
 });

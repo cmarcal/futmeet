@@ -5,14 +5,14 @@ import styles from './TeamCard.module.css';
 
 export interface TeamCardProps {
   team: Team;
-  teamColor?: string;
+  /** Position of the team in the list; picks the header color and wraps after 8. */
+  colorIndex?: number;
 }
 
 const teamColors = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--team-color-${n})`);
 
-export const TeamCard = memo(({ team, teamColor }: TeamCardProps) => {
-  const colorIndex = parseInt(team.id.replace(/\D/g, '')) || 0;
-  const cardColor = teamColor || teamColors[colorIndex % teamColors.length];
+export const TeamCard = memo(({ team, colorIndex = 0 }: TeamCardProps) => {
+  const cardColor = teamColors[colorIndex % teamColors.length];
 
   return (
     <article className={styles.card} style={{ '--team-color': cardColor } as React.CSSProperties}>

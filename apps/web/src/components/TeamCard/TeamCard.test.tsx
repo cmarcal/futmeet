@@ -64,25 +64,27 @@ describe('TeamCard', () => {
     expect(container.querySelector('section')).toBeInTheDocument();
   });
 
-  it('should use custom team color when provided', () => {
-    const team = createTeam('1', 'Team 1', 0);
-    const { container } = render(<TeamCard team={team} teamColor="#FF0000" />);
-    const article = container.querySelector('article');
-    expect(article).toHaveStyle({ '--team-color': '#FF0000' });
+  const colorOf = (colorIndex?: number) => {
+    const { container } = render(
+      <TeamCard team={createTeam('7f3a-4b21', 'Time', 0)} colorIndex={colorIndex} />
+    );
+    return container.querySelector('article')?.style.getPropertyValue('--team-color');
+  };
+
+  it('uses the first palette color when no index is given', () => {
+    expect(colorOf()).toBe('var(--team-color-1)');
   });
 
-  it('picks the team color from the token palette, never a raw hex', () => {
-    const { container } = render(<TeamCard team={createTeam('3', 'Team 3', 0)} />);
-    expect(container.querySelector('article')).toHaveStyle({
-      '--team-color': 'var(--team-color-4)',
-    });
+  it('picks the color from the position, not from the team id', () => {
+    expect(colorOf(0)).toBe('var(--team-color-1)');
+    expect(colorOf(1)).toBe('var(--team-color-2)');
+    expect(colorOf(2)).toBe('var(--team-color-3)');
   });
 
-  it('wraps around the palette for large team numbers', () => {
-    const { container } = render(<TeamCard team={createTeam('8', 'Team 8', 0)} />);
-    expect(container.querySelector('article')).toHaveStyle({
-      '--team-color': 'var(--team-color-1)',
-    });
+  it('wraps around the palette after 8 teams', () => {
+    expect(colorOf(7)).toBe('var(--team-color-8)');
+    expect(colorOf(8)).toBe('var(--team-color-1)');
+    expect(colorOf(9)).toBe('var(--team-color-2)');
   });
 
   it('lists players in order with their position', () => {

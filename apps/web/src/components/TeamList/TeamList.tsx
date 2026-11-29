@@ -24,9 +24,9 @@ export const TeamList = memo(
 
     return (
       <div className={styles.list} role="list">
-        {teams.map((team) => (
+        {teams.map((team, index) => (
           <div key={team.id} role="listitem" className={styles.item}>
-            <TeamCard team={team} />
+            <TeamCard team={team} colorIndex={index} />
           </div>
         ))}
       </div>

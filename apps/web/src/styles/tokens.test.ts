@@ -101,6 +101,47 @@ const TEXT_PAIRS: Array<[string, string]> = [
 
 const rel = (key: string) => key.replace('/src/', '');
 
+const TEAM_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--team-color-${n}`);
+
+const hue = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const delta = max - Math.min(r, g, b);
+  if (delta === 0) return 0;
+  const base =
+    max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  return (base * 60 + 360) % 360;
+};
+
+const distance = (a: string, b: string) =>
+  Math.hypot(
+    ...[1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16))
+  );
+
+describe('design tokens: team colors', () => {
+  it.each(TEAM_COLORS)('%s stands out from the white card (3:1)', (name) => {
+    expect(ratio(name, '--color-surface')).toBeGreaterThanOrEqual(3);
+  });
+
+  it('has 8 distinct team colors', () => {
+    expect(new Set(TEAM_COLORS.map((name) => resolve(name))).size).toBe(8);
+  });
+
+  it('keeps yellow for priority players only', () => {
+    TEAM_COLORS.forEach((name) => {
+      const h = hue(resolve(name));
+      expect(h < 40 || h > 75).toBe(true);
+    });
+  });
+
+  it('keeps neighbouring colors visibly apart, also across the wrap from 8 to 1', () => {
+    TEAM_COLORS.forEach((name, i) => {
+      const next = TEAM_COLORS[(i + 1) % TEAM_COLORS.length];
+      expect(distance(resolve(name), resolve(next))).toBeGreaterThan(60);
+    });
+  });
+});
+
 describe('design tokens: contrast', () => {
   it.each(TEXT_PAIRS)('%s on %s is at least 4.5:1', (fg, bg) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
