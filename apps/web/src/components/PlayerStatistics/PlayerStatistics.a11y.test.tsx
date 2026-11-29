@@ -2,16 +2,20 @@ import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { PlayerStatistics } from './PlayerStatistics';
-import type { Player } from '../../types';
 
-const players: Player[] = [
-  { id: '1', name: 'Ana', priority: true, timestamp: new Date('2024-01-01') },
-  { id: '2', name: 'Bia', priority: false, timestamp: new Date('2024-01-01') },
+const players = [
+  { id: '1', name: 'Ana', timestamp: new Date(0), priority: true },
+  { id: '2', name: 'Bia', timestamp: new Date(0), priority: false },
 ];
 
 describe('PlayerStatistics accessibility', () => {
-  it('should have no violations', async () => {
+  it('has no violations with players', async () => {
     const { container } = render(<PlayerStatistics players={players} />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('has no violations when empty', async () => {
+    const { container } = render(<PlayerStatistics players={[]} />);
     expect(await axe(container)).toHaveNoViolations();
   });
 });

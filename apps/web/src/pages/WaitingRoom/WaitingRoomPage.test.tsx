@@ -8,6 +8,7 @@ import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as roomsApi from '../../api/rooms';
 import WaitingRoomPage from './WaitingRoomPage';
+import css from './WaitingRoomPage.module.css?raw';
 import type { Player, Room } from '../../types';
 
 vi.mock('../../api/rooms');
@@ -91,8 +92,9 @@ describe('WaitingRoomPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Sala de Espera' })).toBeInTheDocument();
     expect(screen.getByText('Adicione jogadores antes do dia do jogo')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Adicionar Jogador' })).toBeInTheDocument();
-    expect(screen.getByText('Nenhum jogador ainda. Adicione o primeiro!')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Nome do jogador' })).toBeInTheDocument();
+    expect(screen.getByText('Digite um nome acima e aperte Enter.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copiar link da sala' })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' })
     ).toBeInTheDocument();
@@ -281,5 +283,59 @@ describe('WaitingRoomPage', () => {
     await waitFor(() =>
       expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
     );
+  });
+
+  it('should explain next to the start button why it is disabled and clear it with 2 players', async () => {
+    room.players = [makePlayer('Alice')];
+    renderWaitingRoomPage();
+
+    const start = await screen.findByRole('button', { name: START_LABEL });
+    expect(start).toBeDisabled();
+    expect(start).toHaveAccessibleDescription('Mínimo de 2 jogadores');
+    expect(screen.getByText('1 jogador')).toBeInTheDocument();
+  });
+
+  it('should enable the start button and summarize priorities with 2 players', async () => {
+    room.players = [makePlayer('Alice', true), makePlayer('Bob')];
+    renderWaitingRoomPage();
+
+    const start = await screen.findByRole('button', { name: START_LABEL });
+    expect(start).toBeEnabled();
+    expect(start).toHaveAccessibleDescription('2 jogadores prontos');
+    expect(screen.getByText('2 jogadores, 1 prioridade')).toBeInTheDocument();
+  });
+
+  it('should add several names with Enter only, keeping focus in the input', async () => {
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    const input = await screen.findByRole('textbox', { name: 'Nome do jogador' });
+    await user.type(input, 'Ana{Enter}Bia{Enter}Caio{Enter}');
+
+    await waitFor(() => {
+      expect(roomsApi.addRoomPlayer).toHaveBeenCalledTimes(3);
+    });
+    expect(input).toHaveFocus();
+  });
+
+  it('should copy the room link and confirm it', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    renderWaitingRoomPage(VALID_ROOM_ID, true);
+
+    await user.click(await screen.findByRole('button', { name: 'Copiar link da sala' }));
+
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('http'));
+    expect(await screen.findByText('Link copiado')).toBeInTheDocument();
+  });
+
+  it('keeps the clear button on one line next to the summary', () => {
+    const block = css.slice(css.indexOf('.clearButton {'), css.indexOf('.clearButton {') + 120);
+    expect(block).toContain('white-space: nowrap');
+    expect(block).toContain('flex-shrink: 0');
   });
 });
