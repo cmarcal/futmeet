@@ -1,6 +1,6 @@
 # Tag-triggered CD with a gated SSH deploy
 
-* Status: accepted (its web image is superseded by ADR 20260406-011: the web app ships as static files through `deploy-web.yml`)
+* Status: superseded by ADR-025 (20261129-025-cloudflare-deploy-pipeline): `cd.yml`, GHCR images and the SSH deploy were removed in fm-104
 * Date: 2026-11-28
 * Branch/PR: ci/fm-71 (closes #71; the ticket's "on merge to main" trigger is intentionally changed, see below)
 

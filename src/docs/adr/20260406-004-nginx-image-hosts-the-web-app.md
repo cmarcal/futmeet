@@ -1,6 +1,6 @@
 # Host the web app as an nginx image that also proxies the API
 
-* Status: superseded by ADR-011 (20260406-011-static-web-with-api-issued-session-cookie)
+* Status: superseded by ADR-011 (20260406-011-static-web-with-api-issued-session-cookie) and then by ADR-025 (20261129-025-cloudflare-deploy-pipeline): no nginx image exists
 * Date: 2026-11-28
 * Branch/PR: chore/fm-65 (refs #65; the ticket's build-time API URL item is intentionally dropped, see below)
 

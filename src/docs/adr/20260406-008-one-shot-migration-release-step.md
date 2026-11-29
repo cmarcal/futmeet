@@ -1,6 +1,6 @@
 # Run migrations as a one-shot release step
 
-* Status: accepted
+* Status: superseded by ADR-020 (20261129-020-d1-schema-and-migrations) and ADR-025: migrations are `wrangler d1 migrations apply`, run by `deploy.yml` before the Worker deploy
 * Date: 2026-11-28
 * Branch/PR: chore/fm-69 (closes #69)
 

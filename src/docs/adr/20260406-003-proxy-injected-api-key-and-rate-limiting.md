@@ -1,6 +1,6 @@
 # Authenticate browser clients through a same-origin proxy and rate limit the API
 
-* Status: accepted
+* Status: accepted for the API key and session model (its in-memory rate limiting and Fastify `TRUST_PROXY` parts are superseded by ADR-022, 20261129-022-workers-rate-limiting-binding)
 * Date: 2026-11-28
 * Branch/PR: docs/fm-64 (refs #64)
 * Note: the browser mechanism ("proxy injects the key") is replaced by an API-issued session cookie, see ADR-011 (20260406-011-static-web-with-api-issued-session-cookie). The rate limiting and `TRUST_PROXY` parts still apply.

@@ -63,7 +63,7 @@ No data is lost: refused writes were never applied, and everything works again a
 
 1. Confirm it is the limit: the Cloudflare dashboard (Workers and D1 usage) and a `503` with `SERVICE_UNAVAILABLE` in the logs (`requestId`, see [observability](observability.md)).
 2. Wait for 00:00 UTC, or move to a paid plan, which raises these limits.
-3. To spend less, raise `POLL_INTERVAL_MS` and `MAX_POLL_INTERVAL_MS` in `apps/web/src/lib/queryClient.ts` and deploy the web app ([web static deploy](web-static-deploy.md)).
+3. To spend less, raise `POLL_INTERVAL_MS` and `MAX_POLL_INTERVAL_MS` in `apps/web/src/lib/queryClient.ts` and deploy (the web build ships with the Worker, see [first deploy](cloudflare-first-deploy.md#what-the-workflow-does)).
 4. Caching in front of the GET routes and conditional requests (ETag) are not implemented. ETag needs a version column on `rooms` and `games`, because a 304 must not read the player rows. See the ADR.
 
 The uptime check in [observability](observability.md#uptime-monitoring-and-alerts) calls `/ready` every 15 minutes: about 96 requests a day and one `SELECT 1` each.

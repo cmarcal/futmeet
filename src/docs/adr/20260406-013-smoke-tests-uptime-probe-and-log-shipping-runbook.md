@@ -1,6 +1,6 @@
 # Smoke tests, a scheduled uptime probe and a log shipping runbook
 
-* Status: accepted
+* Status: accepted (the smoke test and uptime probe now run from `deploy.yml` and `uptime.yml`, see ADR-025)
 * Date: 2026-11-28
 * Branch/PR: feat/fm-73 (closes #73)
 
