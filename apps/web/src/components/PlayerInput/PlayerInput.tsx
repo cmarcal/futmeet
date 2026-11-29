@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
@@ -19,7 +19,6 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
     handleSubmit,
     formState: { errors },
     reset,
-    setFocus,
   } = useForm<AddPlayerInput>({
     resolver: zodResolver(addPlayerSchema),
     defaultValues: {
@@ -27,10 +26,13 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
     },
   });
 
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const { ref: registerRef, ...nameField } = register('name');
+
   const handleFormSubmit = (data: AddPlayerInput) => {
     onSubmit(data.name);
     reset();
-    setFocus('name');
+    inputRef.current?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -44,7 +46,11 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
     <form onSubmit={handleSubmit(handleFormSubmit)} className={styles.form} noValidate>
       <div className={styles.inputWrapper}>
         <Input
-          {...register('name')}
+          {...nameField}
+          ref={(node) => {
+            registerRef(node);
+            inputRef.current = node;
+          }}
           placeholder={placeholder}
           disabled={disabled}
           error={!!errors.name}
