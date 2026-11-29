@@ -7,7 +7,7 @@
     "nsTypes": "off",
     "duplicates": "off"
   },
-  "ignoreBinaries": ["cross-env"],
+  "ignoreBinaries": ["cross-env", "playwright"],
   "workspaces": {
     ".": {
       "ignoreDependencies": ["@secretlint/secretlint-rule-preset-recommend"]
@@ -33,6 +33,11 @@
     "packages/sensors": {
       "entry": ["src/*.mjs"],
       "project": ["src/**/*.mjs"],
+      "ignoreDependencies": ["oxlint"]
+    },
+    "packages/e2e": {
+      "entry": ["tests/*.spec.ts"],
+      "project": ["support/**/*.ts", "tests/**/*.ts"],
       "ignoreDependencies": ["oxlint"]
     }
   }

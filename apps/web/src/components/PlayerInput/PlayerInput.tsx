@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
@@ -13,11 +13,15 @@ export interface PlayerInputProps {
   placeholder?: string;
 }
 
-export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite o nome do jogador' }: PlayerInputProps) => {
+export const PlayerInput = ({
+  onSubmit,
+  disabled = false,
+  placeholder = 'Digite o nome do jogador',
+}: PlayerInputProps) => {
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
     reset,
   } = useForm<AddPlayerInput>({
     resolver: zodResolver(addPlayerSchema),
@@ -26,9 +30,13 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
     },
   });
 
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const { ref: registerRef, ...nameField } = register('name');
+
   const handleFormSubmit = (data: AddPlayerInput) => {
     onSubmit(data.name);
     reset();
+    inputRef.current?.focus();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -42,9 +50,13 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
     <form onSubmit={handleSubmit(handleFormSubmit)} className={styles.form} noValidate>
       <div className={styles.inputWrapper}>
         <Input
-          {...register('name')}
+          {...nameField}
+          ref={(node) => {
+            registerRef(node);
+            inputRef.current = node;
+          }}
           placeholder={placeholder}
-          disabled={disabled || isSubmitting}
+          disabled={disabled}
           error={!!errors.name}
           errorMessage={errors.name?.message}
           onKeyDown={handleKeyDown}
@@ -57,7 +69,7 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
         type="submit"
         variant="primary"
         size="medium"
-        disabled={disabled || isSubmitting}
+        disabled={disabled}
         className={styles.submitButton}
         aria-label="Adicionar jogador"
       >

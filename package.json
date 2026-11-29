@@ -21,6 +21,7 @@
     "verify": "node packages/sensors/src/verify.mjs",
     "format:check": "node packages/sensors/src/format-changed.mjs",
     "format": "node packages/sensors/src/format-changed.mjs --write",
+    "e2e": "npm run e2e -w @futmeet/e2e",
     "knip": "knip",
     "skills:lint": "node packages/sensors/src/skills-lint.mjs",
     "test:presence": "node packages/sensors/src/test-presence.mjs",

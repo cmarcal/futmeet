@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { ToastProvider, useToast, MAX_VISIBLE_TOASTS } from './ToastProvider';
 import type { ShowToastOptions } from './ToastProvider';
 import { TOAST_DURATION_MS } from './Toast';
@@ -95,5 +96,28 @@ describe('ToastProvider', () => {
     render(<Trigger options={{ message: 'Solto' }} />);
     fireEvent.click(screen.getByText('show Solto'));
     expect(screen.queryByText('Solto', { selector: 'p' })).not.toBeInTheDocument();
+  });
+
+  it('closes the toasts when the route changes', () => {
+    const GoElsewhere = () => {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate('/other')}>
+          go
+        </button>
+      );
+    };
+    render(
+      <MemoryRouter>
+        <ToastProvider>
+          <Trigger options={{ message: 'Removido', actionLabel: 'Desfazer' }} />
+          <GoElsewhere />
+        </ToastProvider>
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByText('show Removido'));
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('go'));
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
   });
 });

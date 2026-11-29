@@ -83,6 +83,8 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['--color-on-priority', '--color-priority'],
   ['--color-on-priority', '--color-priority-container'],
   ['--color-text', '--color-priority-container'],
+  ['--color-text-muted', '--color-priority-container'],
+  ['--color-error-hover', '--color-error-container'],
   ['--color-priority-ink', '--color-priority-container'],
   ['--color-priority-ink', '--color-priority-tint'],
   ['--color-priority-ink', '--color-surface'],
