@@ -5,6 +5,7 @@ import { createPool } from '@core/framework/postgres/index.js';
 import { createPgReadinessCheck } from '@core/health/index.js';
 import { createLogger } from '@core/logger/index.js';
 import { parseConfig } from '@core/config/index.js';
+import { createMemoryRateLimits } from '@core/security/memory-rate-limit.js';
 import { readNodeEnv } from './nodeEnv.js';
 
 // Thin Node entry for local dev, tests and the Docker image while Postgres is still the database.
@@ -23,6 +24,7 @@ const start = (): void => {
     logger,
     ...composeControllers(db),
     readiness: createPgReadinessCheck(db),
+    rateLimits: createMemoryRateLimits(),
   });
 
   const server = serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {

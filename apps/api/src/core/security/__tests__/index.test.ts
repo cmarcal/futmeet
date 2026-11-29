@@ -6,6 +6,7 @@ import type { AppEnv } from '@core/http/index.js';
 import { createLogger } from '@core/logger/index.js';
 import { registerSecurity } from '../index.js';
 import { createRateLimiters } from '../rate-limit.js';
+import { createMemoryRateLimit } from '../memory-rate-limit.js';
 import { createSessionCookieValue } from '../session.js';
 
 const ORIGIN = 'http://localhost:5173';
@@ -16,17 +17,34 @@ const baseConfig = {
   apiKey: 'test-api-key',
   sessionSecret: 's'.repeat(32),
   sessionTtlSeconds: 3600,
-  rateLimitMax: 120,
-  rateLimitCreateMax: 10,
-  rateLimitSessionMax: 10,
   trustProxy: false,
 } as unknown as AppConfig;
 
 const silent = createLogger('error', { error: () => undefined } as unknown as Console);
 
-const build = (overrides: Partial<Record<keyof AppConfig, unknown>> = {}): Hono<AppEnv> => {
+interface Budgets {
+  global: number;
+  create: number;
+  session: number;
+  ready: number;
+}
+
+const build = (
+  overrides: Partial<Record<keyof AppConfig, unknown>> = {},
+  budgets: Partial<Budgets> = {}
+): Hono<AppEnv> => {
+  const max: Budgets = { global: 120, create: 10, session: 10, ready: 30, ...budgets };
   const config = { ...baseConfig, ...overrides } as AppConfig;
-  const limiters = createRateLimiters(config);
+  const limiters = createRateLimiters(
+    config,
+    {
+      global: createMemoryRateLimit(max.global),
+      create: createMemoryRateLimit(max.create),
+      session: createMemoryRateLimit(max.session),
+      ready: createMemoryRateLimit(max.ready),
+    },
+    silent
+  );
   const app = new Hono<AppEnv>();
   app.onError(createErrorHandler(silent));
   registerSecurity(app, config, limiters);
@@ -134,7 +152,7 @@ describe('registerSecurity', () => {
     });
 
     it('gives two sessions behind one IP separate global budgets', async () => {
-      const limited = build({ rateLimitMax: 2 });
+      const limited = build({}, { global: 2 });
       const a = await sessionCookie(limited);
       const b = await sessionCookie(limited);
       const get = (cookie: string) => limited.request('/api/v1/rooms/abc', { headers: { cookie } });
@@ -145,14 +163,14 @@ describe('registerSecurity', () => {
     });
 
     it('does not count /health against the global budget', async () => {
-      const limited = build({ rateLimitMax: 1 });
+      const limited = build({}, { global: 1 });
       for (let i = 0; i < 3; i++) expect((await limited.request('/health')).status).toBe(200);
     });
   });
 
   describe('creation budget', () => {
     it('is shared by two sessions behind one IP while the global limit stays per session', async () => {
-      const limited = build({ rateLimitCreateMax: 2 });
+      const limited = build({}, { create: 2 });
       const a = await sessionCookie(limited);
       const b = await sessionCookie(limited);
       const create = (cookie: string) =>
@@ -165,6 +183,34 @@ describe('registerSecurity', () => {
       expect((await create(b)).status).toBe(429);
       const read = await limited.request('/api/v1/rooms/abc', { headers: { cookie: a } });
       expect(read.status).toBe(200);
+    });
+  });
+
+  describe('session budget', () => {
+    it('limits POST /session per IP and answers 429 RATE_LIMITED', async () => {
+      const limited = build({}, { session: 1 });
+      expect((await limited.request('/api/v1/session', { method: 'POST' })).status).toBe(204);
+      const blocked = await limited.request('/api/v1/session', { method: 'POST' });
+      expect(blocked.status).toBe(429);
+      expect(await blocked.json()).toMatchObject({ code: 'RATE_LIMITED' });
+    });
+  });
+
+  describe('ready budget', () => {
+    it('limits /ready with its own budget, separate from the global one', async () => {
+      const limited = build({}, { global: 1, ready: 2 });
+      const statuses: number[] = [];
+      for (let i = 0; i < 3; i++) statuses.push((await limited.request('/ready')).status);
+      expect(statuses).toEqual([200, 200, 429]);
+      expect(
+        (await limited.request('/api/v1/rooms/abc', { headers: { 'x-api-key': 'test-api-key' } }))
+          .status
+      ).toBe(200);
+    });
+
+    it('does not limit /health', async () => {
+      const limited = build({}, { ready: 1, global: 1 });
+      for (let i = 0; i < 3; i++) expect((await limited.request('/health')).status).toBe(200);
     });
   });
 

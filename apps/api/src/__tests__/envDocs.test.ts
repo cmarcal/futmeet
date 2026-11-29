@@ -8,7 +8,8 @@ const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (relative: string): string => readFileSync(resolve(apiRoot, relative), 'utf8');
 
 // Bindings are not variables: they cannot be set in .dev.vars or documented as env values.
-const BINDINGS = new Set(['DB', 'ASSETS']);
+const RATE_LIMIT_BINDINGS = ['RL_GLOBAL', 'RL_CREATE', 'RL_SESSION', 'RL_READY'];
+const BINDINGS = new Set(['DB', 'ASSETS', ...RATE_LIMIT_BINDINGS]);
 // Read only by the Node entry (src/nodeEnv.ts), so they are not part of the `Env` type.
 const NODE_ONLY = new Set(['PORT']);
 // Legacy name for ENVIRONMENT, still set by docker-compose and mapped by src/nodeEnv.ts.
@@ -109,6 +110,80 @@ describe('wrangler.toml vars', () => {
     const toml = read('wrangler.toml');
     expect(toml).toMatch(/\[env\.preview\.vars\][^[]*ENVIRONMENT = "preview"/);
     expect(toml).toMatch(/\[env\.production\.vars\][^[]*ENVIRONMENT = "production"/);
+  });
+});
+
+describe('wrangler.toml ratelimits', () => {
+  interface Binding {
+    name: string;
+    namespace: string;
+    limit: string;
+    period: string;
+  }
+
+  /** Bindings per section: `[[ratelimits]]` and `[[env.<name>.ratelimits]]`. */
+  const bindings = (): Record<string, Binding[]> => {
+    const sections: Record<string, Record<string, string>[]> = {};
+    let current: Record<string, string> | undefined;
+    for (const raw of read('wrangler.toml').split(/\r?\n/)) {
+      const line = raw.trim();
+      const header = /^\[\[((?:env\.[\w-]+\.)?ratelimits)\]\]$/.exec(line);
+      if (header) {
+        current = {};
+        (sections[header[1] as string] ??= []).push(current);
+        continue;
+      }
+      if (line.startsWith('[')) {
+        // The simple table belongs to the binding declared just before it.
+        if (!/^\[(?:env\.[\w-]+\.)?ratelimits\.simple\]$/.test(line)) current = undefined;
+        continue;
+      }
+      const pair = /^(\w+)\s*=\s*"?([^"\s]+)"?/.exec(line);
+      if (pair && current) current[pair[1] as string] = pair[2] as string;
+    }
+    return Object.fromEntries(
+      Object.entries(sections).map(([name, list]) => [
+        name,
+        list.map((b) => ({
+          name: b['name'] as string,
+          namespace: b['namespace_id'] as string,
+          limit: b['limit'] as string,
+          period: b['period'] as string,
+        })),
+      ])
+    );
+  };
+
+  it('declares the four bindings in the default, preview and production environments', () => {
+    const sections = bindings();
+    expect(Object.keys(sections).sort()).toEqual([
+      'env.preview.ratelimits',
+      'env.production.ratelimits',
+      'ratelimits',
+    ]);
+    for (const list of Object.values(sections)) {
+      expect(list.map((b) => b.name)).toEqual(RATE_LIMIT_BINDINGS);
+    }
+  });
+
+  it('uses 60 s windows and the same limits in every environment', () => {
+    const sections = bindings();
+    const limits = (key: string) => (sections[key] ?? []).map((b) => [b.name, b.limit, b.period]);
+    expect(limits('ratelimits')).toEqual([
+      ['RL_GLOBAL', '120', '60'],
+      ['RL_CREATE', '10', '60'],
+      ['RL_SESSION', '10', '60'],
+      ['RL_READY', '30', '60'],
+    ]);
+    expect(limits('env.preview.ratelimits')).toEqual(limits('ratelimits'));
+    expect(limits('env.production.ratelimits')).toEqual(limits('ratelimits'));
+  });
+
+  it('gives every binding a positive integer namespace_id, unique in the account', () => {
+    const ids = Object.values(bindings()).flatMap((list) => list.map((b) => b.namespace));
+    expect(ids).toHaveLength(12);
+    for (const id of ids) expect(id).toMatch(/^[1-9]\d*$/);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 

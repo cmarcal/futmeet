@@ -56,6 +56,7 @@ const build = (): Hono<AppEnv> =>
     roomController: new RoomController(new RoomService(roomRepo as never, gameRepo as never)),
     gameController: new GameController(new GameService(gameRepo as never)),
     readiness: { check: vi.fn().mockResolvedValue(undefined) },
+    rateLimits: {},
   });
 
 let app: Hono<AppEnv>;

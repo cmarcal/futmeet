@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Hono } from 'hono';
 import type { AppConfig } from '@core/config/index.js';
 import { createErrorHandler } from '@core/error/index.js';
@@ -10,18 +10,31 @@ import {
   isReadyPath,
   isSessionPath,
   rateLimit,
+  type RateLimitBinding,
 } from '../rate-limit.js';
 import { createSessionCookieValue } from '../session.js';
 
 const silent = createLogger('error', { error: () => undefined } as unknown as Console);
 
 const config = {
-  rateLimitMax: 7,
-  rateLimitCreateMax: 3,
-  rateLimitSessionMax: 5,
   sessionSecret: 's'.repeat(32),
   trustProxy: true,
 } as unknown as AppConfig;
+
+/** Succeeds until `max` calls per key, like the real binding; records every key it saw. */
+const fakeBinding = (max: number): RateLimitBinding & { keys: string[] } => {
+  const counts = new Map<string, number>();
+  const keys: string[] = [];
+  return {
+    keys,
+    limit: async ({ key }) => {
+      keys.push(key);
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      return { success: count <= max };
+    },
+  };
+};
 
 const appWith = (middleware: ReturnType<typeof rateLimit>): Hono<AppEnv> => {
   const app = new Hono<AppEnv>();
@@ -31,131 +44,131 @@ const appWith = (middleware: ReturnType<typeof rateLimit>): Hono<AppEnv> => {
   return app;
 };
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe('rateLimit', () => {
-  it('allows max requests, then answers 429 RATE_LIMITED with retry-after', async () => {
-    const app = appWith(rateLimit({ max: 2, windowMs: 60_000, key: () => 'k' }));
+  it('lets requests through until the binding reports no success, then answers 429 with retry-after', async () => {
+    const app = appWith(rateLimit({ binding: fakeBinding(2), key: () => 'k' }));
     expect((await app.request('/x')).status).toBe(200);
-    const second = await app.request('/x');
-    expect(second.status).toBe(200);
-    expect(second.headers.get('x-ratelimit-remaining')).toBe('0');
+    expect((await app.request('/x')).status).toBe(200);
     const blocked = await app.request('/x');
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get('retry-after')).toBe('60');
-    expect(blocked.headers.get('x-ratelimit-limit')).toBe('2');
     expect(await blocked.json()).toEqual({
       code: 'RATE_LIMITED',
       message: 'Rate limit exceeded, retry in 60 seconds',
     });
   });
 
-  it('starts a new window once the previous one expired', async () => {
-    vi.useFakeTimers();
-    const app = appWith(rateLimit({ max: 1, windowMs: 1_000, key: () => 'k' }));
-    expect((await app.request('/x')).status).toBe(200);
-    expect((await app.request('/x')).status).toBe(429);
-    vi.advanceTimersByTime(1_001);
-    expect((await app.request('/x')).status).toBe(200);
-  });
-
-  it('keeps separate counters per key', async () => {
-    const app = appWith(
-      rateLimit({ max: 1, windowMs: 60_000, key: (c) => c.req.header('x-id') ?? '' })
-    );
+  it('passes the key to the binding and keeps separate counters per key', async () => {
+    const binding = fakeBinding(1);
+    const app = appWith(rateLimit({ binding, key: (c) => c.req.header('x-id') ?? '' }));
     expect((await app.request('/x', { headers: { 'x-id': 'a' } })).status).toBe(200);
     expect((await app.request('/x', { headers: { 'x-id': 'b' } })).status).toBe(200);
     expect((await app.request('/x', { headers: { 'x-id': 'a' } })).status).toBe(429);
+    expect(binding.keys).toEqual(['a', 'b', 'a']);
   });
 
-  it('does not count requests the skip predicate matches', async () => {
-    const app = appWith(rateLimit({ max: 1, windowMs: 60_000, key: () => 'k', skip: () => true }));
+  it('does not call the binding for requests the skip predicate matches', async () => {
+    const binding = fakeBinding(0);
+    const app = appWith(rateLimit({ binding, key: () => 'k', skip: () => true }));
+    for (let i = 0; i < 3; i++) expect((await app.request('/x')).status).toBe(200);
+    expect(binding.keys).toEqual([]);
+  });
+
+  it('lets every request through when there is no binding', async () => {
+    const app = appWith(rateLimit({ binding: undefined, key: () => 'k' }));
     for (let i = 0; i < 3; i++) expect((await app.request('/x')).status).toBe(200);
   });
 
-  it('sweeps expired windows once the store reaches the sweep size', async () => {
-    vi.useFakeTimers();
-    const app = appWith(
-      rateLimit({ max: 1, windowMs: 1_000, sweepAt: 2, key: (c) => c.req.header('x-id') ?? '' })
-    );
-    await app.request('/x', { headers: { 'x-id': 'a' } });
-    await app.request('/x', { headers: { 'x-id': 'b' } });
-    vi.advanceTimersByTime(1_001);
-    expect((await app.request('/x', { headers: { 'x-id': 'a' } })).status).toBe(200);
-    expect((await app.request('/x', { headers: { 'x-id': 'a' } })).status).toBe(429);
-  });
-});
-
-describe('rateLimit sweep throttling', () => {
-  const iterationsDuring = async (sweepAt: number): Promise<number> => {
-    const app = appWith(
-      rateLimit({ max: 5, windowMs: 60_000, sweepAt, key: (c) => c.req.header('x-id') ?? '' })
-    );
-    const hit = (id: string) => app.request('/x', { headers: { 'x-id': id } });
-    await hit('a');
-    await hit('b');
-    const iterate = vi.spyOn(Map.prototype, Symbol.iterator as never);
-    await hit('c');
-    await hit('d');
-    await hit('e');
-    const calls = iterate.mock.calls.length;
-    iterate.mockRestore();
-    return calls;
-  };
-
-  it('does not rescan the store on later requests inside the same window', async () => {
-    const withoutSweeps = await iterationsDuring(1_000_000);
-    const throttled = await iterationsDuring(1);
-    expect(throttled).toBe(withoutSweeps);
+  it('sends no x-ratelimit headers', async () => {
+    const res = await appWith(rateLimit({ binding: fakeBinding(5), key: () => 'k' })).request('/x');
+    expect(res.headers.get('x-ratelimit-limit')).toBeNull();
+    expect(res.headers.get('x-ratelimit-remaining')).toBeNull();
   });
 });
 
 describe('createRateLimiters', () => {
-  const hit = (limiter: ReturnType<typeof rateLimit>, headers: Record<string, string> = {}) =>
-    appWith(limiter).request('/x', { headers });
+  const all = () => ({
+    global: fakeBinding(1),
+    create: fakeBinding(1),
+    session: fakeBinding(1),
+    ready: fakeBinding(1),
+  });
+  const ip = (address: string) => ({ 'cf-connecting-ip': address });
 
-  it('takes the global budget from config and skips /health', async () => {
-    const { global } = createRateLimiters(config);
+  it('keys the global budget on the session id when the cookie is valid, otherwise the IP', async () => {
+    const bindings = all();
+    const app = appWith(createRateLimiters(config, bindings, silent).global);
+    const value = await createSessionCookieValue(config.sessionSecret, 60);
+    const cookie = `fm_session=${value}`;
+    expect((await app.request('/x', { headers: { cookie } })).status).toBe(200);
+    expect((await app.request('/x', { headers: { cookie } })).status).toBe(429);
+    expect((await app.request('/x', { headers: ip('1.1.1.1') })).status).toBe(200);
+    expect(
+      (await app.request('/x', { headers: { ...ip('2.2.2.2'), cookie: 'fm_session=bad.1.x' } }))
+        .status
+    ).toBe(200);
+    const [first, second, third, fourth] = bindings.global.keys;
+    expect(first).toMatch(/^session:/);
+    expect(second).toBe(first);
+    expect([third, fourth]).toEqual(['1.1.1.1', '2.2.2.2']);
+  });
+
+  it('skips /health and /ready in the global budget', async () => {
+    const bindings = all();
+    const { global } = createRateLimiters(config, bindings, silent);
     const app = new Hono<AppEnv>();
     app.use('*', global);
     app.get('/health', (c) => c.text('ok'));
-    const res = await app.request('/health');
-    expect(res.headers.get('x-ratelimit-limit')).toBeNull();
-    const other = await appWith(global).request('/x');
-    expect(other.headers.get('x-ratelimit-limit')).toBe('7');
+    app.get('/ready', (c) => c.text('ok'));
+    for (let i = 0; i < 3; i++) {
+      expect((await app.request('/health')).status).toBe(200);
+      expect((await app.request('/ready')).status).toBe(200);
+    }
+    expect(bindings.global.keys).toEqual([]);
   });
 
-  it('keys the global budget on the session id when the cookie is valid, otherwise the IP', async () => {
-    const { global } = createRateLimiters({ ...config, rateLimitMax: 1 } as AppConfig);
-    const app = appWith(global);
+  it('keys the create and session budgets on the IP even with a valid session', async () => {
+    const bindings = all();
+    const limiters = createRateLimiters(config, bindings, silent);
     const cookie = `fm_session=${await createSessionCookieValue(config.sessionSecret, 60)}`;
-    expect((await app.request('/x', { headers: { cookie } })).status).toBe(200);
-    expect((await app.request('/x', { headers: { cookie } })).status).toBe(429);
-    expect((await app.request('/x', { headers: { 'x-forwarded-for': '1.1.1.1' } })).status).toBe(
-      200
-    );
-    expect((await app.request('/x', { headers: { cookie: 'fm_session=bad.1.x' } })).status).toBe(
-      200
+    const headers = { ...ip('8.8.8.8'), cookie };
+    for (const name of ['create', 'session'] as const) {
+      const app = appWith(limiters[name]);
+      expect((await app.request('/x', { headers })).status).toBe(200);
+      expect((await app.request('/x', { headers: { ...headers, cookie: 'other' } })).status).toBe(
+        429
+      );
+      expect(bindings[name].keys).toEqual(['8.8.8.8', '8.8.8.8']);
+    }
+  });
+
+  it('applies the ready budget to /ready only, keyed by IP', async () => {
+    const bindings = all();
+    const app = new Hono<AppEnv>();
+    app.onError(createErrorHandler(silent));
+    app.use('*', createRateLimiters(config, bindings, silent).ready);
+    app.get('/ready', (c) => c.text('ok'));
+    app.get('/x', (c) => c.text('ok'));
+    expect((await app.request('/ready', { headers: ip('3.3.3.3') })).status).toBe(200);
+    expect((await app.request('/ready', { headers: ip('3.3.3.3') })).status).toBe(429);
+    for (let i = 0; i < 3; i++) expect((await app.request('/x')).status).toBe(200);
+    expect(bindings.ready.keys).toEqual(['3.3.3.3', '3.3.3.3']);
+  });
+
+  it('warns once, naming the budgets, when bindings are missing', () => {
+    const warn = vi.fn();
+    createRateLimiters(config, { global: fakeBinding(1) }, { ...silent, warn });
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledWith(
+      { budgets: ['create', 'session', 'ready'] },
+      'Rate limit binding missing, budget not enforced'
     );
   });
 
-  it('takes the creation budget from config and keys on the IP, not the session', async () => {
-    const { create } = createRateLimiters(config);
-    const first = await hit(create, { 'x-forwarded-for': '8.8.8.8', cookie: 'fm_session=a' });
-    expect(first.headers.get('x-ratelimit-limit')).toBe('3');
-    const app = appWith(create);
-    await app.request('/x', { headers: { 'x-forwarded-for': '8.8.8.8' } });
-    await app.request('/x', { headers: { 'x-forwarded-for': '8.8.8.8' } });
-    expect((await app.request('/x', { headers: { 'x-forwarded-for': '8.8.8.8' } })).status).toBe(
-      429
-    );
-  });
-
-  it('takes the session budget from config', async () => {
-    const { session } = createRateLimiters(config);
-    expect((await hit(session)).headers.get('x-ratelimit-limit')).toBe('5');
+  it('does not warn when every binding is present', () => {
+    const warn = vi.fn();
+    createRateLimiters(config, all(), { ...silent, warn });
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 

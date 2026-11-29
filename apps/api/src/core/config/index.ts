@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import { assertProductionDatabaseUrl } from '@core/framework/postgres/databaseUrl.js';
+import type { RateLimitBinding } from '@core/security/rate-limit.js';
 import { assertProductionApiKey, assertProductionSessionSecret } from '@core/security/apiKey.js';
 
 /**
  * Everything the Worker receives on `env`: plain-text vars, secrets and bindings.
  * Keep in sync with `wrangler.toml` and `.dev.vars.example`; `src/__tests__/envDocs.test.ts` enforces it.
  *
- * Bindings are opaque here until the issues that use them land (`DB` in #96/#97, rate limiters in #98).
- * `DATABASE_URL`, `TRUST_PROXY` and the `RATE_LIMIT_*` vars are transitional and leave with Postgres and
- * the in-memory limiter.
+ * `DB` stays opaque until the D1 repositories land (#97). `DATABASE_URL` and `TRUST_PROXY` are transitional
+ * and leave with Postgres and the Node entry.
  */
 export interface Env {
   /** D1 binding (not used yet). */
@@ -24,10 +24,12 @@ export interface Env {
   /** development | test | preview | production. Replaces NODE_ENV. */
   ENVIRONMENT?: string;
   LOG_LEVEL?: string;
-  RATE_LIMIT_MAX?: string;
-  RATE_LIMIT_CREATE_MAX?: string;
-  RATE_LIMIT_SESSION_MAX?: string;
   TRUST_PROXY?: string;
+  /** Rate Limiting bindings, 60 s windows; the budgets are set in `wrangler.toml`. */
+  RL_GLOBAL?: RateLimitBinding;
+  RL_CREATE?: RateLimitBinding;
+  RL_SESSION?: RateLimitBinding;
+  RL_READY?: RateLimitBinding;
 }
 
 /** What `parseConfig` accepts: a Worker `env` (or an equivalent object) that may be incomplete. */
@@ -70,9 +72,6 @@ const schema = z
     SESSION_SECRET: required('SESSION_SECRET', 32, 'SESSION_SECRET must be at least 32 characters'),
     API_KEY: required('API_KEY'),
     SESSION_TTL_SECONDS: positiveInt(2592000),
-    RATE_LIMIT_MAX: positiveInt(120),
-    RATE_LIMIT_CREATE_MAX: positiveInt(10),
-    RATE_LIMIT_SESSION_MAX: positiveInt(10),
     ALLOWED_ORIGINS: originList,
     TRUST_PROXY: z.string().optional(),
   })
@@ -104,11 +103,6 @@ const schema = z
     sessionSecret: value.SESSION_SECRET,
     apiKey: value.API_KEY,
     sessionTtlSeconds: value.SESSION_TTL_SECONDS,
-    // Requests per minute per client IP: every route except /health, and creation routes.
-    rateLimitMax: value.RATE_LIMIT_MAX,
-    rateLimitCreateMax: value.RATE_LIMIT_CREATE_MAX,
-    // Requests per minute per client IP for POST /session, the only unauthenticated write.
-    rateLimitSessionMax: value.RATE_LIMIT_SESSION_MAX,
     corsOrigins: value.ALLOWED_ORIGINS,
     // true only where the platform sets the client IP header; otherwise clients can spoof their IP.
     trustProxy: value.TRUST_PROXY === 'true',

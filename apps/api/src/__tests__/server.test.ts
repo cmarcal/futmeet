@@ -62,6 +62,13 @@ describe('Node entry', () => {
     );
   });
 
+  it('gives the app in-memory rate limits for every budget, since Node has no bindings', async () => {
+    await boot();
+    const { rateLimits } = mocks.createApp.mock.calls[0]![0];
+    expect(Object.keys(rateLimits).sort()).toEqual(['create', 'global', 'ready', 'session']);
+    expect(await rateLimits.session.limit({ key: 'k' })).toEqual({ success: true });
+  });
+
   it('backs /ready with SELECT 1 on the pool and logs the listening port', async () => {
     await boot();
     const deps = mocks.createApp.mock.calls[0]![0];

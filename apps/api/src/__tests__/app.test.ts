@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import type { Context } from 'hono';
 import { buildConfig } from '@core/config/index.js';
 import { createApp } from '../app.js';
+import { createMemoryRateLimit } from '@core/security/memory-rate-limit.js';
 
 const config = buildConfig({
   ENVIRONMENT: 'test',
@@ -24,6 +25,7 @@ const build = () => {
     roomController: roomController as never,
     gameController: gameController as never,
     readiness,
+    rateLimits: {},
   });
   return { app, roomController, gameController, checkReady, logger };
 };
@@ -95,7 +97,6 @@ describe('createApp', () => {
       DATABASE_URL: 'postgresql://x',
       API_KEY: 'k',
       SESSION_SECRET: 's'.repeat(32),
-      RATE_LIMIT_MAX: '2',
     });
     const check = vi.fn().mockResolvedValue(undefined);
     const app = createApp({
@@ -104,6 +105,7 @@ describe('createApp', () => {
       roomController: {} as never,
       gameController: {} as never,
       readiness: { check },
+      rateLimits: { ready: createMemoryRateLimit(2) },
     });
     const statuses: number[] = [];
     for (let i = 0; i < 3; i += 1) statuses.push((await app.request('/ready')).status);

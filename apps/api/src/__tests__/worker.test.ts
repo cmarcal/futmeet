@@ -52,6 +52,29 @@ describe('Worker entry', () => {
     expect(res.headers.get('set-cookie')).toContain('fm_session=');
   });
 
+  it('enforces the rate limit bindings found on env', async () => {
+    const limit = vi.fn().mockResolvedValue({ success: false });
+    const res = await worker.fetch(
+      new Request('http://worker.test/api/v1/session', {
+        method: 'POST',
+        headers: { 'cf-connecting-ip': '9.9.9.9' },
+      }),
+      { ...env, TRUST_PROXY: 'true', RL_SESSION: { limit } },
+      ctx
+    );
+    expect(res.status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({ key: '9.9.9.9' });
+  });
+
+  it('lets requests through when no binding is present', async () => {
+    const res = await worker.fetch(
+      new Request('http://worker.test/api/v1/session', { method: 'POST' }),
+      env,
+      ctx
+    );
+    expect(res.status).toBe(204);
+  });
+
   it('validates production secrets on the first request, not at import', async () => {
     const weak = {
       ...env,
