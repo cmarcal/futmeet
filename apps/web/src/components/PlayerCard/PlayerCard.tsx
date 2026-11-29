@@ -92,7 +92,7 @@ export const PlayerCard = memo(
             onTouchStart={onTouchStart}
             onKeyDown={handleHandleKeyDown}
           >
-            <GripVertical size={20} aria-hidden="true" />
+            <GripVertical size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
         )}
         <div className={styles.badge}>
@@ -124,7 +124,8 @@ export const PlayerCard = memo(
                 aria-pressed={player.priority}
               >
                 <Star
-                  size={20}
+                  size={18}
+                  strokeWidth={1.75}
                   aria-hidden="true"
                   fill={player.priority ? 'currentColor' : 'none'}
                 />
@@ -138,7 +139,7 @@ export const PlayerCard = memo(
                 className={styles.removeButton}
                 aria-label={`Remover ${player.name}`}
               >
-                <X size={20} aria-hidden="true" />
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
             )}
           </div>

@@ -17,8 +17,9 @@
 }
 
 .priority {
-  background-color: var(--color-priority);
-  color: var(--color-on-priority);
+  background-color: var(--color-priority-tint);
+  border: 1px solid var(--color-priority-border);
+  color: var(--color-priority-ink);
 }
 
 .success {
