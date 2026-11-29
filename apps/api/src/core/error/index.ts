@@ -27,6 +27,29 @@ const toErrorBody = (code: string, message: string, details?: unknown): ErrorBod
   ...(details !== undefined ? { details } : {}),
 });
 
+const QUOTA_TEXT = /exceed|quota|daily|limit/i;
+const D1_TEXT = /D1_ERROR|D1/;
+
+const textOf = (error: unknown): string =>
+  error instanceof Error ? `${error.message} ${String(error.cause ?? '')}` : '';
+
+/**
+ * D1 refuses queries with an error when the free plan's daily limit is spent (until 00:00 UTC) and
+ * when the database is overloaded. Constraint failures are logic errors and stay a 500.
+ */
+export const isD1Unavailable = (error: unknown): boolean => {
+  const text = textOf(error);
+  if (/constraint failed/i.test(text)) return false;
+  return D1_TEXT.test(text) || (QUOTA_TEXT.test(text) && /row|quota|free tier|daily/i.test(text));
+};
+
+export const secondsUntilUtcMidnight = (now: Date = new Date()): number => {
+  const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return Math.ceil((next - now.getTime()) / 1000);
+};
+
+const TRANSIENT_RETRY_SECONDS = 60;
+
 export const createErrorHandler =
   (logger: Logger): ErrorHandler<AppEnv> =>
   (error, c) => {
@@ -37,6 +60,19 @@ export const createErrorHandler =
     // Malformed JSON bodies surface as a 400 HTTPException from the validator
     if (error instanceof HTTPException && error.status === 400) {
       return c.json(toErrorBody('VALIDATION_ERROR', error.message), 400);
+    }
+
+    if (isD1Unavailable(error)) {
+      const quota = QUOTA_TEXT.test(textOf(error));
+      logger.warn({ err: error, requestId: c.get('requestId') }, 'D1 unavailable');
+      c.header('Retry-After', String(quota ? secondsUntilUtcMidnight() : TRANSIENT_RETRY_SECONDS));
+      return c.json(
+        toErrorBody(
+          'SERVICE_UNAVAILABLE',
+          'The service is temporarily unavailable. Try again later.'
+        ),
+        503
+      );
     }
 
     logger.error({ err: error, requestId: c.get('requestId') }, 'Unhandled error');

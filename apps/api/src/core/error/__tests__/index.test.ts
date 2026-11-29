@@ -2,7 +2,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { AppEnv } from '@core/http/index.js';
-import { AppError, createErrorHandler, notFoundHandler } from '../index.js';
+import {
+  AppError,
+  createErrorHandler,
+  isD1Unavailable,
+  notFoundHandler,
+  secondsUntilUtcMidnight,
+} from '../index.js';
 
 describe('AppError', () => {
   it('carries code, message, statusCode and name', () => {
@@ -86,6 +92,65 @@ describe('createErrorHandler', () => {
       expect.objectContaining({ requestId: 'rid-1' }),
       'Unhandled error'
     );
+  });
+});
+
+describe('D1 failures', () => {
+  const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+
+  const run = async (error: unknown) => {
+    const app = new Hono<AppEnv>();
+    app.onError(createErrorHandler(logger));
+    app.get('/x', () => {
+      throw error;
+    });
+    return app.request('/x');
+  };
+
+  it('maps a D1 quota error to 503 SERVICE_UNAVAILABLE with a Retry-After until 00:00 UTC', async () => {
+    const res = await run(new Error('D1_ERROR: You have exceeded the free tier daily limit'));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      code: 'SERVICE_UNAVAILABLE',
+      message: 'The service is temporarily unavailable. Try again later.',
+    });
+    const retry = Number(res.headers.get('retry-after'));
+    expect(retry).toBeGreaterThanOrEqual(1);
+    expect(retry).toBeLessThanOrEqual(86400);
+  });
+
+  it('maps another D1 failure to 503 with a short Retry-After', async () => {
+    const res = await run(new Error('D1_ERROR: D1 DB is overloaded'));
+    expect(res.status).toBe(503);
+    expect(res.headers.get('retry-after')).toBe('60');
+  });
+
+  it('reads the D1 text from the error cause', async () => {
+    const res = await run(
+      new Error('Failed query', { cause: new Error('Exceeded daily row limit') })
+    );
+    expect(res.status).toBe(503);
+  });
+
+  it('logs D1 failures as warnings, not unhandled errors', async () => {
+    logger.warn.mockClear();
+    logger.error.mockClear();
+    await run(new Error('D1_ERROR: quota exceeded'));
+    expect(logger.warn).toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it('keeps plain errors as 500 INTERNAL_ERROR', async () => {
+    expect((await run(new Error('boom'))).status).toBe(500);
+  });
+
+  it('does not treat a constraint failure as unavailability', () => {
+    expect(isD1Unavailable(new Error('D1_ERROR: UNIQUE constraint failed: x.y'))).toBe(false);
+  });
+
+  it('counts seconds to the next 00:00 UTC', () => {
+    expect(secondsUntilUtcMidnight(new Date('2026-11-29T23:59:00Z'))).toBe(60);
+    expect(secondsUntilUtcMidnight(new Date('2026-11-29T00:00:00Z'))).toBe(86400);
   });
 });
 
