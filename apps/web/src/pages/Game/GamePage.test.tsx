@@ -86,8 +86,7 @@ describe('GamePage', () => {
     renderGamePage();
 
     expect(await screen.findByRole('heading', { name: 'Jogadores' })).toBeInTheDocument();
-    expect(screen.getByText('Gerencie sua lista de jogadores')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Adicionar Novo Jogador' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Adicionar jogadores e definir times' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Lista de Jogadores' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
   });
@@ -200,7 +199,8 @@ describe('GamePage', () => {
     const user = userEvent.setup();
     renderGamePage();
 
-    await user.click(await screen.findByRole('button', { name: 'Nova Partida' }));
+    await user.click(await screen.findByRole('button', { name: 'Mais opções' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Nova Partida' }));
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/game/freshGameId'));
   });
@@ -210,10 +210,78 @@ describe('GamePage', () => {
     const user = userEvent.setup();
     renderGamePage();
 
-    await user.click(await screen.findByRole('button', { name: 'Nova Partida' }));
+    await user.click(await screen.findByRole('button', { name: 'Mais opções' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Nova Partida' }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('should keep Nova Partida out of the main controls until the menu opens', async () => {
+    renderGamePage();
+
+    await screen.findByRole('heading', { name: 'Jogadores' });
+    expect(screen.queryByRole('menuitem', { name: 'Nova Partida' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Nova Partida' })).not.toBeInTheDocument();
+  });
+
+  it('should show how many players each team gets and announce it', async () => {
+    game.players = ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => makePlayer(n));
+    game.teamCount = 3;
+    renderGamePage();
+
+    const status = await screen.findByText('6 jogadores, 3 times de 2');
+    expect(status).toHaveAttribute('role', 'status');
+    expect(screen.getByRole('radio', { name: '3 times' })).toBeChecked();
+  });
+
+  it('should hint when the teams do not divide evenly', async () => {
+    game.players = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n));
+    game.teamCount = 3;
+    renderGamePage();
+
+    expect(
+      await screen.findByText('7 jogadores, 3 times: 1 time de 3 e 2 de 2')
+    ).toBeInTheDocument();
+  });
+
+  it('should say how many players are missing and keep sort disabled', async () => {
+    game.players = [makePlayer('Alice')];
+    renderGamePage();
+
+    expect(
+      await screen.findByText('1 jogador, 2 times: faltam 1 jogador para sortear')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
+  });
+
+  it('should change the team count through the segmented control', async () => {
+    vi.mocked(gamesApi.setTeamCount).mockImplementation(async (_id, count) => {
+      game.teamCount = count;
+      return { ...game };
+    });
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.click(await screen.findByRole('radio', { name: '4 times' }));
+
+    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 4));
+  });
+
+  it('should summarise the list with a priority count only when there is one', async () => {
+    game.players = [makePlayer('Alice', true), makePlayer('Bob')];
+    renderGamePage();
+
+    expect(await screen.findByText('2 jogadores')).toBeInTheDocument();
+    expect(screen.getByLabelText('1 com prioridade')).toBeInTheDocument();
+  });
+
+  it('should not show a priority count without priority players', async () => {
+    game.players = [makePlayer('Alice')];
+    renderGamePage();
+
+    await screen.findByText('1 jogador');
+    expect(screen.queryByLabelText(/com prioridade/)).not.toBeInTheDocument();
   });
 
   it('should offer Undo after removing a player and re-add it at the end', async () => {
