@@ -27,20 +27,24 @@ const toErrorBody = (code: string, message: string, details?: unknown): ErrorBod
   ...(details !== undefined ? { details } : {}),
 });
 
-const QUOTA_TEXT = /exceed|quota|daily|limit/i;
-const D1_TEXT = /D1_ERROR|D1/;
+// Texts from Cloudflare's D1 debugging page (developers.cloudflare.com/d1/observability/debug-d1/).
+const QUOTA_TEXT = /exceeded D1's free tier daily row (read|write) limit/i;
+const OVERLOAD_TEXT = /D1 DB is overloaded/i;
 
 const textOf = (error: unknown): string =>
   error instanceof Error ? `${error.message} ${String(error.cause ?? '')}` : '';
 
+export type D1Failure = 'quota' | 'overloaded';
+
 /**
- * D1 refuses queries with an error when the free plan's daily limit is spent (until 00:00 UTC) and
- * when the database is overloaded. Constraint failures are logic errors and stay a 500.
+ * Only the documented quota and overload texts count as unavailability. Every other D1 error (a bad
+ * column, a missing table, a constraint failure) is a bug and stays a 500 logged at error level.
  */
-export const isD1Unavailable = (error: unknown): boolean => {
+export const classifyD1Failure = (error: unknown): D1Failure | null => {
   const text = textOf(error);
-  if (/constraint failed/i.test(text)) return false;
-  return D1_TEXT.test(text) || (QUOTA_TEXT.test(text) && /row|quota|free tier|daily/i.test(text));
+  if (QUOTA_TEXT.test(text)) return 'quota';
+  if (OVERLOAD_TEXT.test(text)) return 'overloaded';
+  return null;
 };
 
 export const secondsUntilUtcMidnight = (now: Date = new Date()): number => {
@@ -62,15 +66,18 @@ export const createErrorHandler =
       return c.json(toErrorBody('VALIDATION_ERROR', error.message), 400);
     }
 
-    if (isD1Unavailable(error)) {
-      const quota = QUOTA_TEXT.test(textOf(error));
+    const d1Failure = classifyD1Failure(error);
+    if (d1Failure) {
+      const quota = d1Failure === 'quota';
       logger.warn({ err: error, requestId: c.get('requestId') }, 'D1 unavailable');
       c.header('Retry-After', String(quota ? secondsUntilUtcMidnight() : TRANSIENT_RETRY_SECONDS));
       return c.json(
-        toErrorBody(
-          'SERVICE_UNAVAILABLE',
-          'The service is temporarily unavailable. Try again later.'
-        ),
+        quota
+          ? toErrorBody('D1_QUOTA_EXCEEDED', 'The daily usage limit was reached. Try again later.')
+          : toErrorBody(
+              'SERVICE_UNAVAILABLE',
+              'The service is temporarily unavailable. Try again later.'
+            ),
         503
       );
     }
