@@ -3,7 +3,7 @@ import clientSource from '../api/client.ts?raw';
 import rawHeaders from '../../public/_headers?raw';
 
 // Checkouts with autocrlf turn the file into CRLF; the patterns below expect LF.
-const headersFile = rawHeaders.replaceAll('\r\n', '\n');
+const headersFile = rawHeaders.replace(/\r\n/g, '\n');
 
 const staticFiles = import.meta.glob('../../*', { query: '?raw', eager: true });
 const hasFile = (name: string): boolean => Object.keys(staticFiles).some((k) => k.endsWith(name));
