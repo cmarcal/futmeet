@@ -183,6 +183,46 @@ jobs:
         if: failure()
         run: cat apps/api/wrangler-dev.log
 
+  e2e-mobile:
+    name: E2E mobile
+    # ubuntu-latest is Ubuntu 26.04, which Playwright cannot install Chromium on; use a supported release.
+    runs-on: ubuntu-24.04
+    # Not blocking yet: the job has not run on GitHub runners, so a red result must not stop merges
+    # until it has proven stable. Remove this line once it has passed on several runs.
+    continue-on-error: true
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26.13'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the mobile end-to-end tests
+        run: npm run e2e
+
+      - name: Upload screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-mobile
+          path: |
+            packages/e2e/test-results
+            packages/e2e/playwright-report
+          retention-days: 7
+          if-no-files-found: ignore
+
   build:
     name: Build
     runs-on: ubuntu-latest
