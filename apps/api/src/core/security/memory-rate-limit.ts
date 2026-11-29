@@ -8,7 +8,7 @@ export const MEMORY_LIMITS = { global: 120, create: 10, session: 10, ready: 30 }
 
 /**
  * Fixed-window counter in process memory with the same shape as the Workers Rate Limiting binding.
- * Only for the Node entry (local dev, Docker): one process, so the count is exact there.
+ * Only for the Node entry (local dev): one process, so the count is exact there.
  */
 export const createMemoryRateLimit = (
   limit: number,

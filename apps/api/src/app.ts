@@ -35,7 +35,7 @@ export const createApp = (deps: AppDeps): Hono<AppEnv> => {
   app.onError(createErrorHandler(deps.logger));
   app.notFound(notFoundHandler);
   registerSecurity(app, deps.config, limiters);
-  // Fastify capped bodies at 1 MiB by default; keep that cap so oversized JSON is rejected before it is buffered.
+  // The API has always capped bodies at 1 MiB (the old Fastify default); keep that cap so oversized JSON is rejected before it is buffered.
   app.use(
     '*',
     bodyLimit({
