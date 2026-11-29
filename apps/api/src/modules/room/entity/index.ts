@@ -4,13 +4,14 @@ export interface RoomPlayerRow {
   id: string;
   room_id: string;
   name: string;
-  priority: boolean;
+  /** 0 or 1, as stored in SQLite. */
+  priority: number;
   notes: string | null;
   position: number;
-  created_at: Date;
+  created_at: string;
 }
 
 export interface RoomRow {
   id: string;
-  created_at: Date;
+  created_at: string;
 }

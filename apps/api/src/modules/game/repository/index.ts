@@ -1,48 +1,33 @@
-import { GameQuery } from '@modules/game/query/index.js';
-import type { DbPool, DbClient } from '@core/framework/postgres/index.js';
+import { isUniqueViolation, type Db } from '@core/framework/d1/index.js';
+import { GameQuery, sortSnapshot } from '@modules/game/query/index.js';
+import { GameNotFound } from '@modules/game/error/index.js';
 import type { Player, Game } from '@futmeet/shared/types';
 import { generateGameId, generatePlayerId, sortTeams } from '@futmeet/shared/utils';
 
-type GameQueryFactory = (db: DbPool | DbClient) => GameQuery;
+type GameQueryFactory = (db: Db) => GameQuery;
 
 type CreateFromRoomError = { ok: false; reason: 'room_not_found' | 'room_already_started' };
 type CreateFromRoomOk = { ok: true; data: Game };
 export type CreateFromRoomResult = CreateFromRoomOk | CreateFromRoomError;
 
+/** Position allocation is one statement, so a clash needs a bug or a manual write; retry a few times anyway. */
+const MAX_POSITION_ATTEMPTS = 3;
+/** A sort is recomputed when the game's players or team count changed under it; this many tries at most. */
+const MAX_SORT_ATTEMPTS = 3;
+
+/**
+ * D1 has no interactive transactions, so no method here reads, decides in JS and then writes unguarded.
+ * Each write is one statement or one `db.batch()` (atomic) whose SQL carries the guards.
+ */
 export class GameRepository {
   constructor(
-    private readonly db: DbPool,
+    private readonly db: Db,
     private readonly queryFactory: GameQueryFactory = (db) => new GameQuery(db)
   ) {}
 
-  private async withTransaction<T>(fn: (q: GameQuery) => Promise<T>): Promise<T> {
-    const client = await this.db.connect();
-    const q = this.queryFactory(client);
-    try {
-      await client.query('BEGIN');
-      const result = await fn(q);
-      await client.query('COMMIT');
-      return result;
-    } catch (e) {
-      await client.query('ROLLBACK');
-      throw e;
-    } finally {
-      client.release();
-    }
-  }
-
   async create(roomId?: string): Promise<Game> {
     const id = generateGameId();
-    const row = await this.queryFactory(this.db).insertGame(id, roomId ?? null);
-    return {
-      id: row.id,
-      roomId: row.room_id,
-      players: [],
-      teamCount: row.team_count,
-      gameStatus: row.game_status,
-      teams: [],
-      createdAt: row.created_at,
-    };
+    return this.queryFactory(this.db).insertGame(id, roomId ?? null);
   }
 
   async findById(gameId: string): Promise<Game | null> {
@@ -50,52 +35,38 @@ export class GameRepository {
   }
 
   async createFromRoom(roomId: string, players: Player[]): Promise<CreateFromRoomResult> {
-    return this.withTransaction(async (q) => {
-      const room = await q.selectRoomForUpdate(roomId);
-      if (!room) return { ok: false, reason: 'room_not_found' };
-
-      const hasGame = await q.checkRoomHasGame(roomId);
-      if (hasGame) return { ok: false, reason: 'room_already_started' };
-
-      const id = generateGameId();
-      const gameRow = await q.insertGame(id, roomId);
-
-      for (let i = 0; i < players.length; i++) {
-        const player = players[i]!;
-        const playerId = generatePlayerId();
-        await q.insertPlayer(playerId, id, player.name, player.priority, player.notes ?? null, i);
-      }
-
-      return {
-        ok: true,
-        data: {
-          id: gameRow.id,
-          roomId: gameRow.room_id,
-          players,
-          teamCount: gameRow.team_count,
-          gameStatus: gameRow.game_status,
-          teams: [],
-          createdAt: gameRow.created_at,
-        },
-      };
-    });
+    const outcome = await this.queryFactory(this.db).createFromRoom(
+      generateGameId(),
+      roomId,
+      players.map((player) => ({
+        id: generatePlayerId(),
+        name: player.name,
+        priority: player.priority,
+        notes: player.notes ?? null,
+      }))
+    );
+    if (outcome.game) return { ok: true, data: { ...outcome.game, players } };
+    if (!outcome.roomExists) return { ok: false, reason: 'room_not_found' };
+    if (outcome.started) return { ok: false, reason: 'room_already_started' };
+    throw new Error('Game insert returned no row');
   }
 
+  /** Throws `GameNotFound` when the game was deleted after the service checked it. */
   async addPlayer(gameId: string, name: string, notes?: string): Promise<Player> {
-    return this.withTransaction(async (q) => {
-      const position = await q.maxPlayerPosition(gameId);
-      const id = generatePlayerId();
-      return q.insertPlayer(id, gameId, name, false, notes ?? null, position + 1);
-    });
+    const q = this.queryFactory(this.db);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const player = await q.insertPlayer(generatePlayerId(), gameId, name, notes ?? null);
+        if (!player) throw new GameNotFound(gameId);
+        return player;
+      } catch (err) {
+        if (!isUniqueViolation(err) || attempt >= MAX_POSITION_ATTEMPTS) throw err;
+      }
+    }
   }
 
   async removePlayer(gameId: string, playerId: string): Promise<boolean> {
-    return this.withTransaction(async (q) => {
-      const deleted = await q.deletePlayer(playerId, gameId);
-      if (!deleted) return false;
-      await q.decrementPlayerPositions(gameId, deleted.position);
-      return true;
-    });
+    return this.queryFactory(this.db).deletePlayer(gameId, playerId);
   }
 
   async setPriority(gameId: string, playerId: string, priority: boolean): Promise<Player | null> {
@@ -103,69 +74,37 @@ export class GameRepository {
   }
 
   async reorder(gameId: string, fromIndex: number, toIndex: number): Promise<boolean> {
-    return this.withTransaction(async (q) => {
-      const rows = await q.selectPlayersForReorder(gameId);
-      if (
-        fromIndex < 0 ||
-        fromIndex >= rows.length ||
-        toIndex < 0 ||
-        toIndex >= rows.length
-      ) {
-        return false;
-      }
-      const moved = rows.splice(fromIndex, 1)[0]!;
-      rows.splice(toIndex, 0, moved);
-      for (let i = 0; i < rows.length; i++) {
-        await q.updatePlayerPosition(rows[i]!.id, i);
-      }
-      return true;
-    });
+    return this.queryFactory(this.db).reorderPlayers(gameId, fromIndex, toIndex);
   }
 
   async setTeamCount(gameId: string, teamCount: number): Promise<Game | null> {
-    return this.withTransaction(async (q) => {
-      const gameRow = await q.updateTeamCount(gameId, teamCount);
-      if (!gameRow) return null;
-      const players = await q.selectPlayersByGame(gameId);
-      const teams = await q.selectTeamsWithPlayers(gameId, players);
-      return {
-        id: gameRow.id,
-        roomId: gameRow.room_id,
-        players,
-        teamCount: gameRow.team_count,
-        gameStatus: gameRow.game_status,
-        teams,
-        createdAt: gameRow.created_at,
-      };
-    });
+    return this.queryFactory(this.db).updateTeamCount(gameId, teamCount);
   }
 
+  /**
+   * Sorting reads the players, computes the teams in JS and writes them in one guarded batch. The write
+   * applies only if the players (ids, order, priority) and team count are still the ones the sort used;
+   * otherwise it changes nothing and the sort is recomputed from fresh data. Two concurrent sorts both
+   * succeed and the later write wins, leaving a complete set of teams.
+   */
   async sort(gameId: string): Promise<Game | null> {
-    const game = await this.queryFactory(this.db).findById(gameId);
-    if (!game) return null;
+    const q = this.queryFactory(this.db);
+    for (let attempt = 1; attempt <= MAX_SORT_ATTEMPTS; attempt++) {
+      const game = await q.findById(gameId);
+      if (!game) return null;
 
-    const sortedTeams = sortTeams(game.players, game.teamCount);
-
-    return this.withTransaction(async (q) => {
-      await q.deleteTeamsByGame(gameId);
-
-      for (let i = 0; i < sortedTeams.length; i++) {
-        const team = sortedTeams[i]!;
-        const teamId = generatePlayerId();
-        await q.insertTeam(teamId, gameId, team.name, i + 1);
-        for (const player of team.players) {
-          await q.insertTeamPlayer(teamId, player.id);
-        }
-        team.id = teamId;
-      }
-
-      await q.updateGameStatus(gameId, 'complete');
-
-      return {
-        ...game,
-        gameStatus: 'complete' as const,
-        teams: sortedTeams,
-      };
-    });
+      const teams = sortTeams(game.players, game.teamCount);
+      const applied = await q.replaceTeams(
+        gameId,
+        sortSnapshot(game.teamCount, game.players),
+        teams.map((team) => ({
+          id: team.id,
+          name: team.name,
+          playerIds: team.players.map((player) => player.id),
+        }))
+      );
+      if (applied) return { ...game, gameStatus: 'complete', teams };
+    }
+    throw new Error(`Game ${gameId} kept changing while teams were being sorted`);
   }
 }

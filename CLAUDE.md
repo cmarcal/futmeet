@@ -10,7 +10,7 @@ packages/tsconfig      Reusable TypeScript configs
 packages/oxlint-config Reusable oxlint configs + CLI wrappers
 ```
 
-Scripts live in each `package.json`; Postgres runs through `npm run db:up` in `apps/api` (needs Docker).
+Scripts live in each `package.json`; The API database is local D1/SQLite: `npm run dev` in `apps/api` creates and migrates `.wrangler/node/futmeet.sqlite`, no Docker needed.
 
 ## Required workflow
 
@@ -31,7 +31,7 @@ Load the matching skill from `.claude/skills/` before working in its area.
 | Tests (api or web) | `testing-vitest` |
 | CI workflow | `ci-cd-github-actions` |
 | New API module, routes, DI wiring | `api-fastify-module` |
-| Repository writes | `api-write-result-pattern`, `api-pg-transaction-lock` |
+| Repository writes | `api-write-result-pattern`, `api-d1-batch-writes` |
 | API errors, logging | `api-error-handling`, `api-logging` |
 | Components and CSS Modules | `component-architecture-css-modules`, `design-tokens-strategy`, `mobile-first-strategy` |
 | Accessibility, icons | `accessibility-wcag`, `icons-lucide-react` |
@@ -41,11 +41,11 @@ Load the matching skill from `.claude/skills/` before working in its area.
 
 ## Conventions not found in config
 
-**API** — layers run `Route → Controller → Service → Repository → Query`, wired by hand in `apps/api/src/composition.ts` and `apps/api/src/app.ts`. Services contain no try/catch and do no pre-check reads; repositories lock with `SELECT ... FOR UPDATE`.
+**API** — layers run `Route → Controller → Service → Repository → Query`, wired by hand in `apps/api/src/composition.ts` and `apps/api/src/app.ts`. Services contain no try/catch and do no pre-check reads; D1 has no interactive transactions or row locks, so each repository write is one guarded statement or one `db.batch([...])` with the guards in the SQL (`api-d1-batch-writes`).
 
 Path aliases (API): `@/*` → `src/*`, `@core/*` → `src/core/*`, `@modules/*` → `src/modules/*`.
 
-**Database** — Knex runs migrations and seeds only; runtime queries use the `pg` pool. Migrations are named `YYYYMMDD_NN_description.ts`. Room and Game IDs are `VARCHAR(21)` (nanoid); Player and Team IDs are `UUID` (`crypto.randomUUID()`).
+**Database** — Cloudflare D1 (SQLite). Migrations are forward-only `apps/api/migrations/NNNN_description.sql` (Wrangler format), applied with `npm run d1:migrate`; the Node entry (local dev, Docker) runs the same SQL on a `node:sqlite` file. Runtime queries go through `Db` (`@core/framework/d1`), timestamps are ISO `TEXT`, booleans `0/1`, mapped in the query classes. Room and Game IDs are 21-character nanoids; Player and Team IDs are UUID text (`crypto.randomUUID()`).
 
 **Web** — CSS Modules for all styling (no Tailwind, no inline styles). `const` arrow functions, not `function` declarations. Event handlers are prefixed `handle`. Guard clauses return early. Interactive elements carry `tabIndex`, `aria-label` and `onKeyDown`.
 

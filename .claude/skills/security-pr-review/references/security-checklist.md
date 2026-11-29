@@ -21,7 +21,7 @@
 **What to look for:**
 
 - Hardcoded strings matching patterns: `key`, `secret`, `password`, `token`, `apikey`, `api_key`, `auth`, `credential`, `pass`, `pwd`
-- Connection strings with embedded credentials: `postgres://user:pass@host`
+- Connection strings with embedded credentials: `https://user:pass@host`
 - JWT secrets, private keys (look for `-----BEGIN`)
 - AWS/GCP/Azure access keys (patterns: `AKIA`, `AIza`)
 - `.env` values committed directly in code instead of `process.env.*`
@@ -44,23 +44,23 @@ function verify(token: string, secret = "fallback-secret") {}
 ## 2. Injection
 
 ### SQL Injection
-**Highest priority for this codebase** — it uses raw `pg` queries with no ORM.
+**Highest priority for this codebase** — it uses raw D1 (SQLite) queries with no ORM.
 
 ```typescript
 // CRITICAL: string concatenation in query
-const result = await db.query(`SELECT * FROM users WHERE id = '${userId}'`);
+const result = await db.all(stmt(`SELECT * FROM users WHERE id = '${userId}'`));
 
 // CRITICAL: template literal with user input
 const q = `SELECT * FROM rooms WHERE name = '${req.body.name}'`;
 
 // SAFE: parameterized query
-const result = await db.query('SELECT * FROM users WHERE id = $1', [userId]);
+const result = await db.all(stmt('SELECT * FROM users WHERE id = ?1', userId));
 ```
 
 Look for:
 - Template literals containing `req.body.*`, `req.params.*`, `req.query.*`, or any user-derived variable
 - String concatenation (`+`) building SQL strings
-- `query()` calls where the first argument isn't a plain string literal
+- `stmt()` / `prepare()` calls where the SQL isn't a plain string literal (the only interpolated identifiers allowed are the constants in `positions.ts`)
 
 ### Command Injection
 ```typescript
@@ -265,24 +265,19 @@ When new packages are added in `package.json`:
 
 ## 11. Race Conditions & Concurrency
 
-This codebase uses pessimistic locking (`SELECT FOR UPDATE`) for all write operations. Check:
+D1 has no interactive transactions or row locks. Every write is one guarded statement or one `db.batch` (see `api-d1-batch-writes`). Check:
 
 ```typescript
-// BAD: read-then-write without lock (TOCTOU)
-const room = await roomQuery.findById(id); // no lock
-if (room.playerCount < room.maxPlayers) {
-  await roomQuery.addPlayer(id, playerId); // race condition
-}
+// BAD: read-then-write (TOCTOU), two requests can both pass the check
+const count = await roomQuery.countPlayers(id);
+if (count < max) await roomQuery.addPlayer(id, playerId);
 
-// GOOD: lock acquired before read
-const room = await roomQuery.findByIdForUpdate(id); // SELECT FOR UPDATE
-if (room.playerCount < room.maxPlayers) {
-  await roomQuery.addPlayer(id, playerId);
-}
+// GOOD: the guard is part of the statement
+INSERT INTO room_players (...) SELECT ... FROM rooms r WHERE r.id = ?1 AND (SELECT COUNT(*) ...) < ?2
 ```
 
 Also look for:
-- Multiple DB operations outside a transaction that should be atomic
+- Several separate statements that must be atomic but are not in one `db.batch`
 - `setTimeout`/`setInterval` callbacks accessing shared mutable state
 
 ---

@@ -17,14 +17,12 @@ export type WriteResult<T> = WriteOk<T> | WriteError
 Reason strings are snake_case literals scoped to the module. Export the type from `repository/index.ts`.
 
 ## Repository — Return, Never Throw
+The query class runs one guarded statement or batch (`api-d1-batch-writes`) and returns the written row plus the guard facts it read in the same batch; the repository maps them:
 ```typescript
 async addPlayer(thingId: string, name: string): Promise<WriteResult<Player>> {
-  return this.withTransaction(async (q) => {
-    const guard = await this.lockThing(q, thingId);
-    if (guard) return guard;                          // early return on lock failure
-    const player = await q.insertPlayer(thingId, name);
-    return { ok: true, data: player };
-  });
+  const { state, player } = await this.queryFactory(this.db).insertPlayer(newId(), thingId, name);
+  if (player) return { ok: true, data: player };
+  return guardFailure(state) ?? { ok: false, reason: 'player_not_found' };  // early return, no throw
 }
 ```
 

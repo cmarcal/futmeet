@@ -1,5 +1,7 @@
 # Database backup and restore
 
+> **Obsolete since the D1 repositories (#97).** The API no longer uses Postgres or `DATABASE_URL`. This page is kept until the cutover issue (#104) replaces it with the D1 equivalents (Time Travel, see [database migrations](database-migrations.md)).
+
 Production uses a managed Postgres (ADR 20260406-005). Credentials and `DATABASE_URL` live only in GitHub Secrets, `production` environment (#72). Never paste a real URL into a file, a ticket or a log.
 
 ## Backups

@@ -1,4 +1,5 @@
 import type { Hono } from 'hono';
+import { stmt, type Db } from '@core/framework/d1/index.js';
 import type { AppEnv } from '@core/http/index.js';
 import type { Logger } from '@core/logger/index.js';
 
@@ -7,14 +8,9 @@ export interface ReadinessCheck {
   check: () => Promise<void>;
 }
 
-/** Anything that can run a statement, such as the `pg` pool. The D1 issues add their own check. */
-interface Queryable {
-  query: (sql: string) => Promise<unknown>;
-}
-
-export const createPgReadinessCheck = (db: Queryable): ReadinessCheck => ({
+export const createD1ReadinessCheck = (db: Db): ReadinessCheck => ({
   check: async () => {
-    await db.query('SELECT 1');
+    await db.first(stmt('SELECT 1'));
   },
 });
 

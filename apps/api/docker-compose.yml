@@ -1,22 +1,4 @@
 services:
-  db:
-    image: postgres:16-alpine
-    # Local dev only. Production uses a managed Postgres via DATABASE_URL (ADR 20260406-005).
-    profiles: [dev]
-    environment:
-      POSTGRES_DB: futmeet
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
   migrate:
     build:
       context: ../..
@@ -26,6 +8,8 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
+    volumes:
+      - apidata:/data
     # One-shot release step: a failed migration exits non-zero and stops the release, never retries (ADR 20260406-008).
     restart: "no"
 
@@ -38,6 +22,8 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
+    volumes:
+      - apidata:/data
     ports:
       - "3001:3001"
     depends_on:
@@ -46,4 +32,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  pgdata:
+  apidata:

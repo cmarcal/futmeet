@@ -48,7 +48,7 @@ const build = (): Hono<AppEnv> =>
   createApp({
     config: buildConfig({
       ENVIRONMENT: 'test',
-      DATABASE_URL: 'postgresql://x',
+      DB: { prepare: vi.fn(), batch: vi.fn() } as never,
       API_KEY,
       SESSION_SECRET: 's'.repeat(32),
     }),

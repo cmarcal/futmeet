@@ -40,15 +40,17 @@ describe('docker deploy profile smoke contract', () => {
     expect(pkg.scripts['docker:down']).toBe('docker compose --profile deploy down');
   });
 
-  it('keeps the database out of the deploy profile (managed Postgres, no db dependency)', () => {
-    expect(serviceBlock('migrate')).not.toContain('db:');
-    expect(serviceBlock('migrate')).not.toContain('service_healthy');
-    expect(serviceBlock('api')).not.toMatch(/depends_on:\s*\n\s*db:/);
-    expect(findServicesOnProfile(compose, 'deploy')).not.toContain('db');
-    expect(serviceBlock('db')).toContain('profiles: [dev]');
+  it('has no database service: the API opens a SQLite file on a volume shared with migrate', () => {
+    expect(compose).not.toMatch(/^ {2}db:/m);
+    expect(compose).not.toMatch(/postgres/i);
+    expect(findServicesOnProfile(compose, 'dev')).toEqual([]);
+    expect(findServicesOnProfile(compose, 'deploy')).toEqual(['migrate', 'api']);
+    expect(serviceBlock('migrate')).toContain('apidata:/data');
+    expect(serviceBlock('api')).toContain('apidata:/data');
+    expect(compose).toMatch(/^volumes:\s*\n {2}apidata:/m);
   });
 
-  it('forces NODE_ENV=production on migrate and api so the database URL guard runs', () => {
+  it('forces NODE_ENV=production on migrate and api so the production secret guards run', () => {
     expect(serviceBlock('migrate')).toMatch(/environment:\s*\n\s*NODE_ENV: production/);
     expect(serviceBlock('api')).toMatch(/environment:\s*\n\s*NODE_ENV: production/);
   });
@@ -67,7 +69,7 @@ describe('docker deploy profile smoke contract', () => {
   });
 
   it('runs migrations automatically via the migrate stage command', () => {
-    expect(dockerfile).toContain('"src/scripts/db.ts", "migrate:latest"');
+    expect(dockerfile).toContain('"src/migrate.ts"');
   });
 
   it('publishes the API on port 3001 and reads env from .env', () => {
@@ -91,11 +93,17 @@ describe('docker deploy profile smoke contract', () => {
     expect(dockerfile.match(/HEALTHCHECK/g)).toHaveLength(1);
   });
 
-  it('.env.example documents the managed production DATABASE_URL with TLS', () => {
+  it('.env.example points SQLITE_PATH at the mounted volume and holds no database URL', () => {
     const env = read('.env.example');
-    expect(env).toContain('sslmode=require');
-    expect(env).toContain('GitHub Secrets');
-    expect(env).toContain('@localhost:5432/futmeet');
+    expect(env).toContain('SQLITE_PATH=/data/futmeet.sqlite');
+    expect(env).not.toContain('DATABASE_URL');
+    expect(dockerfile).toContain('ENV SQLITE_PATH=/data/futmeet.sqlite');
+  });
+
+  it('copies the SQL migrations into the runtime image and gives the app user the data folder', () => {
+    const runtime = dockerfile.replace(/\r\n/g, '\n').split('AS runtime')[1] ?? '';
+    expect(runtime).toContain('COPY --from=build /app/apps/api/migrations ./apps/api/migrations');
+    expect(runtime).toContain('mkdir /data && chown appuser:appgroup /data');
   });
 });
 

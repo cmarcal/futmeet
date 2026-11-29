@@ -1,10 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import worker, { resetAppCache } from '../worker.js';
+import { createTestDatabase } from '@core/framework/d1/__tests__/testDatabase.js';
 import { resetConfigCache } from '@core/config/index.js';
+
+const database = createTestDatabase();
 
 const env = {
   ENVIRONMENT: 'test',
-  DATABASE_URL: 'postgresql://postgres:password@localhost:5432/futmeet',
+  DB: database.d1,
   API_KEY: 'worker-key',
   SESSION_SECRET: 's'.repeat(32),
   ALLOWED_ORIGINS: 'http://localhost:5173',
@@ -42,6 +45,53 @@ describe('Worker entry', () => {
     expect(bad.status).toBe(400);
   });
 
+  it('answers /ready from the DB binding with SELECT 1', async () => {
+    const res = await worker.fetch(new Request('http://worker.test/ready'), env, ctx);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: 'ready' });
+  });
+
+  it('answers 503 on /ready when the database fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const down = {
+      prepare: () => ({ bind: () => undefined, all: () => Promise.reject(new Error('down')) }),
+      batch: () => Promise.reject(new Error('down')),
+    };
+    const res = await worker.fetch(
+      new Request('http://worker.test/ready'),
+      { ...env, DB: down } as never,
+      ctx
+    );
+    expect(res.status).toBe(503);
+  });
+
+  it('serves room routes from the D1 binding', async () => {
+    const headers = { 'x-api-key': 'worker-key', 'content-type': 'application/json' };
+    const created = await worker.fetch(
+      new Request('http://worker.test/api/v1/rooms', { method: 'POST', headers }),
+      env,
+      ctx
+    );
+    expect(created.status).toBe(201);
+    const { roomId } = (await created.json()) as { roomId: string };
+    const added = await worker.fetch(
+      new Request(`http://worker.test/api/v1/rooms/${roomId}/players`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: 'Ana' }),
+      }),
+      env,
+      ctx
+    );
+    expect(added.status).toBe(201);
+    const room = await worker.fetch(
+      new Request(`http://worker.test/api/v1/rooms/${roomId}`, { headers }),
+      env,
+      ctx
+    );
+    expect(((await room.json()) as { players: unknown[] }).players).toHaveLength(1);
+  });
+
   it('issues a session cookie', async () => {
     const res = await worker.fetch(
       new Request('http://worker.test/api/v1/session', { method: 'POST' }),
@@ -56,7 +106,6 @@ describe('Worker entry', () => {
     const weak = {
       ...env,
       ENVIRONMENT: 'production',
-      DATABASE_URL: 'postgresql://u:p4ssw0rdXyz9@db.example/futmeet?sslmode=require',
       API_KEY: 'change-me-change-me-change-me',
     };
     const res = await worker.fetch(new Request('http://worker.test/health'), weak, ctx);
@@ -84,7 +133,7 @@ describe('Worker entry', () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ code: 'INTERNAL_ERROR', message: 'Internal server error' });
     const logged = spy.mock.calls.map((call) => String(call[0])).join('\n');
-    expect(logged).toContain('DATABASE_URL');
+    expect(logged).toContain('"DB"');
     expect(logged).toContain('SESSION_SECRET');
     expect(logged).not.toContain('too-short-secret-value');
     spy.mockRestore();
@@ -100,7 +149,7 @@ describe('Worker entry', () => {
 
   it('rethrows errors that are not configuration errors', () => {
     const broken = { ...env } as Record<string, unknown>;
-    Object.defineProperty(broken, 'DATABASE_URL', {
+    Object.defineProperty(broken, 'DB', {
       get: () => {
         throw new Error('boom');
       },

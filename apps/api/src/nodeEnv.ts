@@ -1,14 +1,15 @@
 import type { RawEnv } from '@core/config/index.js';
 
 /**
- * The only module in apps/api/src that reads `process.env`. The Node entry (src/server.ts) and the Knex
- * scripts run outside Workers, so they build an `Env`-shaped object here and pass it down; everything
- * else receives its configuration as an argument. Remove with the Node entry once D1 replaces Postgres.
+ * The only module in apps/api/src that reads `process.env`. The Node entry (src/server.ts) and the
+ * migration entry (src/migrate.ts) run outside Workers, so they build an `Env`-shaped object here and pass
+ * it down; everything else receives its configuration as an argument. The `DB` binding is not read from the
+ * process: the Node entries create it (`nodeDatabase.ts`).
  *
  * Local values come from `.dev.vars` (the same file `wrangler dev` reads); variables already set in the
  * process, for example by Docker, win over the file.
  */
-export type NodeEnv = RawEnv & { PORT?: string };
+export type NodeEnv = RawEnv & { PORT?: string; SQLITE_PATH?: string };
 
 const DEV_VARS = '.dev.vars';
 
@@ -24,7 +25,7 @@ const loadDevVars = (): void => {
 export const NAMES = [
   'SESSION_SECRET',
   'API_KEY',
-  'DATABASE_URL',
+  'SQLITE_PATH',
   'ALLOWED_ORIGINS',
   'SESSION_TTL_SECONDS',
   'LOG_LEVEL',

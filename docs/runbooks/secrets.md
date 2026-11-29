@@ -9,7 +9,7 @@ GitHub Secrets is the single source of truth for production secrets. They are en
 | Secret | Purpose | Injected into |
 |---|---|---|
 | `API_KEY` | Shared key the web proxy sends to the API (`x-api-key`) | API container, web container |
-| `DATABASE_URL` | Managed Postgres connection string, `sslmode=require` | migration step, API container |
+| `DATABASE_URL` | No longer read by the API since #97; delete the secret with the Docker/CD path (#103/#104) | none |
 | `SESSION_SECRET` | Signs the session cookie (at least 32 random characters). Rotation: [web static deploy](web-static-deploy.md#rotating-session_secret) | API container |
 | `ALLOWED_ORIGINS` | Public site origin(s) for CORS | API container |
 | `DEPLOY_HOST`, `DEPLOY_USER` | SSH target | deploy job only |

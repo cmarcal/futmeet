@@ -44,7 +44,11 @@ COPY packages/shared ./packages/shared
 COPY packages/tsconfig ./packages/tsconfig
 COPY apps/api ./apps/api
 WORKDIR /app/apps/api
-CMD ["node", "--import", "tsx/esm", "src/scripts/db.ts", "migrate:latest"]
+# Same user and /data as the runtime stage, so the SQLite file the migration creates stays writable for the API
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup && mkdir /data && chown appuser:appgroup /data
+ENV SQLITE_PATH=/data/futmeet.sqlite
+USER appuser
+CMD ["node", "--import", "tsx/esm", "src/migrate.ts"]
 
 # ---- Stage 4: Lean production runtime ----
 FROM node:26.13-alpine AS runtime
@@ -55,13 +59,15 @@ COPY --from=prod-deps /app/apps/api/node_modules ./apps/api/node_modules
 # Make symlink target available: package.json (exports map) + compiled dist
 COPY --from=build /app/packages/shared/package.json ./packages/shared/package.json
 COPY --from=build /app/packages/shared/dist ./packages/shared/dist
-# Compiled API
+# Compiled API and the SQL files the Node entry applies on start (dist/ looks for ../migrations)
 COPY --from=build /app/apps/api/dist ./apps/api/dist
+COPY --from=build /app/apps/api/migrations ./apps/api/migrations
 WORKDIR /app/apps/api
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup && mkdir /data && chown appuser:appgroup /data
+ENV SQLITE_PATH=/data/futmeet.sqlite
 USER appuser
 EXPOSE 3001
-# Readiness: /ready runs SELECT 1 and returns 503 when Postgres is unreachable (keyless, like /health)
+# Readiness: /ready runs SELECT 1 and returns 503 when the SQLite file is unreachable (keyless, like /health)
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3001)+'/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "dist/server.js"]

@@ -10,10 +10,10 @@ const read = (relative: string): string => readFileSync(resolve(apiRoot, relativ
 // Bindings are not variables: they cannot be set in .dev.vars or documented as env values.
 const BINDINGS = new Set(['DB', 'ASSETS']);
 // Read only by the Node entry (src/nodeEnv.ts), so they are not part of the `Env` type.
-const NODE_ONLY = new Set(['PORT']);
+const NODE_ONLY = new Set(['PORT', 'SQLITE_PATH']);
 // Legacy name for ENVIRONMENT, still set by docker-compose and mapped by src/nodeEnv.ts.
 const LEGACY = new Set(['NODE_ENV']);
-const SECRETS = new Set(['SESSION_SECRET', 'API_KEY', 'DATABASE_URL']);
+const SECRETS = new Set(['SESSION_SECRET', 'API_KEY']);
 
 const assignedVars = (file: string): string[] =>
   read(file)
@@ -113,7 +113,7 @@ describe('wrangler.toml vars', () => {
 });
 
 describe('Node env adapter', () => {
-  it('copies every Env variable (ENVIRONMENT is mapped from NODE_ENV separately) and PORT', () => {
+  it('copies every Env variable (ENVIRONMENT is mapped from NODE_ENV separately) and the Node-only ones', () => {
     const expected = envVars().filter((name) => name !== 'ENVIRONMENT');
     expect([...NAMES].sort()).toEqual([...expected, ...NODE_ONLY].sort());
   });

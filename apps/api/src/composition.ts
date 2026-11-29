@@ -1,4 +1,4 @@
-import type { DbPool } from '@core/framework/postgres/index.js';
+import type { Db } from '@core/framework/d1/index.js';
 import { RoomRepository } from '@modules/room/repository/index.js';
 import { RoomService } from '@modules/room/service/index.js';
 import { RoomController } from '@modules/room/controller/index.js';
@@ -8,7 +8,7 @@ import { GameController } from '@modules/game/controller/index.js';
 
 /** Composition root: repositories → services → controllers, wired by hand. Shared by the Node and Worker entries. */
 export const composeControllers = (
-  db: DbPool
+  db: Db
 ): { roomController: RoomController; gameController: GameController } => {
   const roomRepository = new RoomRepository(db);
   const gameRepository = new GameRepository(db);

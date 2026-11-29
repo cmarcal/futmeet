@@ -1,15 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ConfigError, buildConfig, parseConfig, resetConfigCache } from '../index.js';
 
+const DB = { prepare: () => undefined, batch: () => undefined } as never;
+
 const env = {
-  DATABASE_URL: 'postgresql://x',
+  DB,
   API_KEY: 'k',
   SESSION_SECRET: 's'.repeat(32),
 };
 
 const production = {
   ENVIRONMENT: 'production',
-  DATABASE_URL: 'postgresql://app:x9y8z7@db.example/futmeet?sslmode=require',
+  DB,
   API_KEY: 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg',
   SESSION_SECRET: 'Zq8Lm2Vx7Rt4Nw9Bc6Hd3Fa1UeSgK5Jy',
 };
@@ -27,7 +29,6 @@ describe('buildConfig', () => {
   it('reads from the given source and applies defaults', () => {
     expect(buildConfig(env)).toEqual({
       environment: 'development',
-      databaseUrl: 'postgresql://x',
       apiKey: 'k',
       sessionSecret: 's'.repeat(32),
       sessionTtlSeconds: 2592000,
@@ -78,10 +79,10 @@ describe('buildConfig', () => {
     expect(err).toBeInstanceOf(ConfigError);
     expect(err.issues.map((issue) => issue.variable).sort()).toEqual([
       'API_KEY',
-      'DATABASE_URL',
+      'DB',
       'SESSION_SECRET',
     ]);
-    expect(err.message).toContain('Missing required environment variable: DATABASE_URL');
+    expect(err.message).toContain('Missing required binding: DB');
   });
 
   it('treats an empty value as missing', () => {
@@ -127,16 +128,17 @@ describe('buildConfig', () => {
     ).not.toThrow();
   });
 
-  it('rejects a default-password or non-TLS DATABASE_URL in production', () => {
-    const weakPassword = failure({
-      ...production,
-      DATABASE_URL: 'postgresql://postgres:password@db/futmeet?sslmode=require',
-    });
-    expect(weakPassword.message).toContain('default password');
-    expect(weakPassword.issues[0]?.variable).toBe('DATABASE_URL');
-    expect(
-      failure({ ...production, DATABASE_URL: 'postgresql://app:x9y8z7@db/futmeet' }).message
-    ).toContain('sslmode');
+  it('requires the DB binding to look like a D1 database, in every environment', () => {
+    for (const DB of [undefined, null, 'postgresql://x', {}, { prepare: () => undefined }]) {
+      const err = failure({ ...env, DB } as never);
+      expect(err.issues).toEqual([{ variable: 'DB', message: 'Missing required binding: DB' }]);
+    }
+    expect(failure({ ...production, DB: undefined }).issues[0]?.variable).toBe('DB');
+  });
+
+  it('does not expose the binding or any connection string on the config', () => {
+    expect(buildConfig(env)).not.toHaveProperty('DB');
+    expect(buildConfig(env)).not.toHaveProperty('databaseUrl');
   });
 });
 

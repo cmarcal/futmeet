@@ -9,7 +9,7 @@ const sample = [
   '    profiles: [deploy]',
   '',
   'volumes:',
-  '  pgdata:',
+  '  apidata:',
   '',
 ].join('\n');
 
@@ -17,7 +17,7 @@ describe('composeFixture', () => {
   it('splits only the services section into per-service blocks', () => {
     const blocks = splitServiceBlocks(sample);
     expect(blocks.some((block) => block.startsWith('db:'))).toBe(true);
-    expect(blocks.some((block) => block.includes('pgdata'))).toBe(false);
+    expect(blocks.some((block) => block.includes('apidata'))).toBe(false);
   });
 
   it('returns a service block by name or an empty string', () => {

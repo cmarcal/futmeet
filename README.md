@@ -13,24 +13,22 @@ TypeScript monorepo on npm workspaces, orchestrated by Turbo.
 
 | Path | What it is |
 |---|---|
-| `apps/api` | Hono REST API (Node and Cloudflare Worker entries) on PostgreSQL 16 (`room` and `game` modules) |
+| `apps/api` | Hono REST API (Node and Cloudflare Worker entries) on Cloudflare D1 / SQLite (`room` and `game` modules) |
 | `apps/web` | React 19 + Vite single-page app |
 | `packages/shared` | Domain types and utils shared by both apps (`@futmeet/shared`) |
 | `packages/sensors` | The quality checks behind `npm run verify` (see below) |
 | `packages/tsconfig`, `packages/oxlint-config` | Shared TypeScript and oxlint configuration |
 
-**Stack**: TanStack Query, React Hook Form + Zod, React Router 7, CSS Modules, Lucide icons, Knex migrations with a raw `pg` pool at runtime, Vitest, oxlint, GitHub Actions.
+**Stack**: TanStack Query, React Hook Form + Zod, React Router 7, CSS Modules, Lucide icons, D1 (SQLite) with raw SQL and `.sql` migrations, Vitest, oxlint, GitHub Actions.
 
 ## Getting started
 
-Requires Node 26.13 or newer 26.x, the current LTS line (`nvm use`, see `.nvmrc`), npm and Docker for the database.
+Requires Node 26.13 or newer 26.x, the current LTS line (`nvm use`, see `.nvmrc`), and npm.
 
 ```bash
 npm install
 cp apps/api/.dev.vars.example apps/api/.dev.vars
-npm run db:up -w @futmeet/api
-npm run db:migrate -w @futmeet/api
-npm run dev:api    # http://localhost:3001
+npm run dev:api    # http://localhost:3001 (SQLite file under apps/api/.wrangler, migrated on start)
 cp apps/web/.env.example apps/web/.env   # set API_KEY to the value in apps/api/.dev.vars
 npm run dev:web    # http://localhost:5173
 ```
@@ -41,7 +39,7 @@ The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api
 
 The API and the web app deploy separately. Operating it (rollback, restore, incidents): [production runbook](docs/runbooks/README.md).
 
-**API.** `docker compose --profile deploy up -d` in `apps/api` starts migrate and api; the database is a managed Postgres reached through `DATABASE_URL` (with `sslmode=require`, from GitHub Secrets, see [ADR 005](src/docs/adr/20260406-005-managed-postgres-in-production.md) and the [backup and restore runbook](docs/runbooks/database-backup-restore.md)); the compose `db` is dev only. Set in `apps/api/.env` (Docker only; the variables are documented in `apps/api/.dev.vars.example`): `ALLOWED_ORIGINS` to the public site origin, `TRUST_PROXY=true` behind a proxy that overwrites `X-Forwarded-For`, `API_KEY`, `SESSION_SECRET` (at least 32 random characters, server-only), and optionally `SESSION_TTL_SECONDS` (default 30 days) and `RATE_LIMIT_SESSION_MAX` (default 10 per minute per IP for `POST /api/v1/session`).
+**API.** `docker compose --profile deploy up -d` in `apps/api` starts migrate and api; the database is a SQLite file on the `apidata` volume (a stopgap: the Docker path is replaced by the Cloudflare deploy, #103/#104, where the database is D1; see [ADR 021](src/docs/adr/20261129-021-d1-repositories.md)). Set in `apps/api/.env` (Docker only; the variables are documented in `apps/api/.dev.vars.example`): `ALLOWED_ORIGINS` to the public site origin, `TRUST_PROXY=true` behind a proxy that overwrites `X-Forwarded-For`, `API_KEY`, `SESSION_SECRET` (at least 32 random characters, server-only), and optionally `SESSION_TTL_SECONDS` (default 30 days) and `RATE_LIMIT_SESSION_MAX` (default 10 per minute per IP for `POST /api/v1/session`).
 
 **Web.** `.github/workflows/deploy-web.yml` builds `apps/web` and uploads `dist/` to a static bucket (`s3` or `gcs` adapter in `scripts/deploy-web/`). The build bakes `VITE_API_URL`, the absolute API origin. The site and the API must share a registrable domain so the cookie is first-party. Setup, rollout order and rollback are in the [static deploy runbook](docs/runbooks/web-static-deploy.md); the design is in [ADR 011](src/docs/adr/20260406-011-static-web-with-api-issued-session-cookie.md).
 
@@ -82,7 +80,7 @@ Work happens in an isolated git worktree on its own branch, never on `main` (`wo
 
 ### 3. Sensors
 
-![Sensors: npm run verify runs 11 checks plus db:check in CI; red means fix and rerun, green opens the PR](docs/ai-workflow/sensors.svg)
+![Sensors: npm run verify runs 11 checks plus d1:check in CI; red means fix and rerun, green opens the PR](docs/ai-workflow/sensors.svg)
 
 A sensor is an automated check that reads green or red. `npm run verify` runs all of them, and a pull request opens only when every one is green (`pr-gate` skill). A red sensor is fixed at its cause and rerun; skipping tests, lowering a threshold or silencing a rule does not count.
 
@@ -97,7 +95,7 @@ A sensor is an automated check that reads green or red. `npm run verify` runs al
 | `audit:prod` | High or critical vulnerabilities in production dependencies |
 | `test` | Failing tests, coverage under the floor in each `vitest.config` |
 | `build`, `bundle` | Compile errors, web bundle over the gzip budget in `packages/sensors/bundle-budget.json` |
-| `db:check` | Migrations that fail to apply or roll back (`VERIFY_DB=1` locally, always in CI) |
+| `d1:check` | D1 migrations or seed that fail to apply to an empty local D1 (`VERIFY_DB=1` locally, always in CI) |
 | `d1:check` | D1 migrations and seed that fail to apply to an empty local D1 (`VERIFY_DB=1` locally, always in CI) |
 
 Enforcement has three layers: a Claude Code hook in `.claude/settings.json` blocks `gh pr create` while any sensor is red, git hooks in `.githooks/` block commits to `main` and from the primary checkout, and CI runs the same sensors on every pull request.
@@ -116,7 +114,7 @@ Then run `/mcp` in Claude Code and sign in once. `.claude/settings.json` already
 
 ## CI/CD
 
-GitHub Actions runs on every pull request and on pushes to `main`: Lint, Typecheck, Test, Sensors, Migrations (against a Postgres service), then Build with the bundle budget. All checks must pass before merging.
+GitHub Actions runs on every pull request and on pushes to `main`: Lint, Typecheck, Test, Sensors, D1 migrations, then Build with the bundle budget. All checks must pass before merging.
 
 ## Documentation
 

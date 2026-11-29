@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-export const apiRoot = resolve(import.meta.dirname, '../../..');
+export const apiRoot = resolve(import.meta.dirname, '../..');
 
 export const read = (file: string): string => readFileSync(resolve(apiRoot, file), 'utf8');
 

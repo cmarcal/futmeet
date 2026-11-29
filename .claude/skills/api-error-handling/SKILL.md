@@ -60,7 +60,7 @@ Hono       → onError handler catches it
            c.json({ code: 'THING_NOT_FOUND', message: '...' }, 404)
 ```
 
-Adding try/catch in the service forces you to either re-throw (pointless boilerplate) or swallow the error (dangerous — hides bugs, returns 500 silently). The only valid catch is in `withTransaction` — and it immediately re-throws after rollback.
+Adding try/catch in the service forces you to either re-throw (pointless boilerplate) or swallow the error (dangerous — hides bugs, returns 500 silently). The only catch in the API's data path is the bounded retry on a UNIQUE violation in a repository, and it re-throws anything else.
 
 ## HTTP Status Code Reference
 | Status | When |

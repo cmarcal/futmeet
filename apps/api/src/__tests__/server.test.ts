@@ -3,11 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => ({
   serve: vi.fn(),
   server: { close: vi.fn() },
-  db: { end: vi.fn(), query: vi.fn() },
-  createPool: vi.fn(),
+  database: { close: vi.fn(), prepare: vi.fn(), batch: vi.fn() },
+  openNodeDatabase: vi.fn(),
   createApp: vi.fn(),
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-  config: { databaseUrl: 'db://x' },
+  config: { corsOrigins: [] },
   env: { PORT: '4000', LOG_LEVEL: 'error' },
   parseConfig: vi.fn(),
 }));
@@ -19,7 +19,7 @@ vi.mock('../app.js', () => ({ createApp: mocks.createApp }));
 vi.mock('../composition.js', () => ({
   composeControllers: vi.fn(() => ({ roomController: 'room', gameController: 'game' })),
 }));
-vi.mock('@core/framework/postgres/index.js', () => ({ createPool: mocks.createPool }));
+vi.mock('../nodeDatabase.js', () => ({ openNodeDatabase: mocks.openNodeDatabase }));
 vi.mock('@core/logger/index.js', () => ({ createLogger: () => mocks.logger }));
 
 const handlers = new Map<string, () => void>();
@@ -33,11 +33,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   handlers.clear();
   mocks.parseConfig.mockReturnValue(mocks.config);
-  mocks.createPool.mockReturnValue(mocks.db);
+  mocks.openNodeDatabase.mockReturnValue(mocks.database);
   mocks.createApp.mockReturnValue({ fetch: 'fetch-fn' });
   mocks.serve.mockReturnValue(mocks.server);
   mocks.server.close.mockImplementation((cb: (err?: Error) => void) => cb());
-  mocks.db.end.mockResolvedValue(undefined);
+  mocks.database.close.mockReturnValue(undefined);
   vi.spyOn(process, 'on').mockImplementation(((signal: string, fn: () => void) => {
     handlers.set(signal, fn);
     return process;
@@ -46,9 +46,9 @@ beforeEach(() => {
 });
 
 describe('Node entry', () => {
-  it('builds the app from the pool and serves it on the configured port on 0.0.0.0', async () => {
+  it('opens the database from the env, builds the app and serves it on the configured port on 0.0.0.0', async () => {
     await boot();
-    expect(mocks.createPool).toHaveBeenCalledWith('db://x');
+    expect(mocks.openNodeDatabase).toHaveBeenCalledWith(mocks.env);
     expect(mocks.createApp).toHaveBeenCalledWith(
       expect.objectContaining({
         config: mocks.config,
@@ -62,21 +62,24 @@ describe('Node entry', () => {
     );
   });
 
-  it('backs /ready with SELECT 1 on the pool and logs the listening port', async () => {
+  it('backs /ready with SELECT 1 on the database and logs the listening port', async () => {
+    mocks.database.prepare.mockReturnValue({
+      all: vi.fn().mockResolvedValue({ results: [], meta: { changes: 0 } }),
+    });
     await boot();
     const deps = mocks.createApp.mock.calls[0]![0];
     await deps.readiness.check();
-    expect(mocks.db.query).toHaveBeenCalledWith('SELECT 1');
+    expect(mocks.database.prepare).toHaveBeenCalledWith('SELECT 1');
     mocks.serve.mock.calls[0]![1]({ port: 4000 });
     expect(mocks.logger.info).toHaveBeenCalledWith({ port: 4000 }, 'Server listening');
   });
 
-  it('closes the server and the pool, then exits, on SIGTERM', async () => {
+  it('closes the server and the database, then exits, on SIGTERM', async () => {
     await boot();
     handlers.get('SIGTERM')!();
     await vi.waitFor(() => expect(process.exit).toHaveBeenCalledWith(0));
     expect(mocks.server.close).toHaveBeenCalledOnce();
-    expect(mocks.db.end).toHaveBeenCalledOnce();
+    expect(mocks.database.close).toHaveBeenCalledOnce();
   });
 
   it('shuts down once when signalled twice', async () => {
@@ -93,7 +96,9 @@ describe('Node entry', () => {
 
   it('logs the error and sets a failing exit code when shutdown fails', async () => {
     const before = process.exitCode;
-    mocks.db.end.mockRejectedValue(new Error('boom'));
+    mocks.database.close.mockImplementation(() => {
+      throw new Error('boom');
+    });
     await boot();
     handlers.get('SIGTERM')!();
     await vi.waitFor(() =>
@@ -106,9 +111,9 @@ describe('Node entry', () => {
     process.exitCode = before;
   });
 
-  it('parses the config from the Node env adapter', async () => {
+  it('parses the config from the Node env adapter plus the DB binding', async () => {
     await boot();
-    expect(mocks.parseConfig).toHaveBeenCalledWith(mocks.env);
+    expect(mocks.parseConfig).toHaveBeenCalledWith({ ...mocks.env, DB: mocks.database });
   });
 
   it('exits 1 at startup when the configuration is invalid', async () => {
@@ -130,8 +135,8 @@ describe('Node entry', () => {
   });
 
   it('logs and exits 1 when startup throws', async () => {
-    mocks.createPool.mockImplementation(() => {
-      throw new Error('bad url');
+    mocks.openNodeDatabase.mockImplementation(() => {
+      throw new Error('cannot open file');
     });
     await boot();
     expect(mocks.logger.error).toHaveBeenCalledWith(expect.any(Object), 'Failed to start');

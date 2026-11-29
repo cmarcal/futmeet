@@ -39,11 +39,11 @@ When something looks wrong, in this order:
 | Symptom | Likely cause | Action |
 |---|---|---|
 | CD run red before deploy, container unchanged | Image build or approval problem | Nothing live is affected. Fix and rerun. |
-| CD run red at migrate step | Migration failed or lock stuck | The API still runs the old version. See [concurrent deploys](database-migrations.md#concurrent-deploys). Fix forward or roll back below. |
+| CD run red at migrate step | Migration failed or lock stuck | The API still runs the old version. See [the Docker release step](database-migrations.md#docker-release-step-legacy). Fix forward or roll back below. |
 | CD run red "API did not become healthy" | New container crashes or cannot reach the database | Read the logged tail. Production guards refuse to start on a placeholder `SESSION_SECRET` or `API_KEY`, or a database URL without `sslmode` ([secrets](secrets.md#guards)). Fix the secret and redeploy, or roll back. |
 | Smoke job red, container serving | Bad release behaviour | Decide fix forward or roll back. |
 | `/health` fails | Process or host down | Check the host and container, restart `futmeet-api`, then roll back if it keeps failing. |
-| `/ready` 503, `/health` ok | Database unreachable or credentials changed | Provider status, then the `DATABASE_URL` secret. After a password change, redeploy. |
+| `/ready` 503, `/health` ok | The D1 binding or the SQLite file cannot run `SELECT 1` | Check the `DB` binding / the `apidata` volume. (The `DATABASE_URL` secret is no longer read.) |
 | Users get 429 | Rate limit hit, or `TRUST_PROXY` wrong so all users share one IP | Check [the proxy setting](web-static-deploy.md#api-settings-the-front-depends-on). Raise `RATE_LIMIT_*` only after confirming it is not abuse. |
 | Users get 401 everywhere | `SESSION_SECRET` or `API_KEY` changed or mismatched | Browsers request a new session once; a persistent 401 means the secrets differ between containers. Redeploy. |
 | Data lost or corrupt | Bad migration or write | Restore, below. |
@@ -58,20 +58,12 @@ Without a migration:
 2. Actions > CD > Run workflow, choose that tag in "Use workflow from", and approve the `production` deployment. The run rebuilds both images from that commit under its own SHA, migrates (nothing to do), and replaces the container.
 3. Verify: the run and its smoke job are green and `/ready` returns 200.
 
-With a migration, order matters. The older code does not contain the newer migration files, and Knex refuses to run when the database records a migration the code does not have, so the schema must be rolled back first:
+With a migration, order matters. Migrations are forward only (no down files, see [database migrations](database-migrations.md#rollback)), so the schema cannot be rolled back with a command:
 
-1. Take a backup first ([backup and restore](database-backup-restore.md#backups)). Rolling back a migration can drop data.
-2. Roll back the last batch with the bad release's own migrate image, which still has the files. On the deploy host, with `DATABASE_URL` exported from the provider (never written to a file):
-
-   ```
-   docker run --rm --network futmeet -e NODE_ENV=production -e DATABASE_URL \
-     ghcr.io/<owner>/<repo>-migrate:<bad-sha> \
-     node --import tsx/esm src/scripts/db.ts migrate:rollback
-   ```
-
-   This is the same entry point the compose command in [database migrations](database-migrations.md#rollback) uses. It rolls back only the latest batch; check the output names the migrations you expect.
+1. Take note of the time (a D1 Time Travel restore point, or a copy of the SQLite file on the `apidata` volume).
+2. If the old code works with the new schema, skip to the next step. Otherwise restore the database to that time, or ship a new forward migration that undoes the change. Restoring loses writes made since.
 3. Run the CD workflow from the previous tag as above.
-4. Verify as above. If a migration has no safe `down`, restore from backup instead.
+4. Verify as above.
 
 `<owner>/<repo>` is the lowercased repository path. Old SHA images stay in GHCR until deleted, so you can also pull one on the host by hand, but re-running CD is preferred because it uses the same audited path and the approval gate.
 
