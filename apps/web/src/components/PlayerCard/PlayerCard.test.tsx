@@ -192,6 +192,12 @@ describe('PlayerCard', () => {
       expect(block).toContain('transform: none');
     });
 
+    it('should not let the enter animation keep overriding transform after it ends', () => {
+      const rule = /animation:s*cardEnter[^;]*;/.exec(css)?.[0] ?? '';
+      expect(rule).toMatch(/backwards/);
+      expect(rule).not.toMatch(/(both|forwards)/);
+    });
+
     it('should use the drag shadow token for the lift', () => {
       expect(css).toContain('var(--shadow-drag)');
     });
