@@ -1,24 +1,21 @@
 import { z } from 'zod';
-import { assertProductionDatabaseUrl } from '@core/framework/postgres/databaseUrl.js';
+import type { Db } from '@core/framework/d1/index.js';
 import { assertProductionApiKey, assertProductionSessionSecret } from '@core/security/apiKey.js';
 
 /**
  * Everything the Worker receives on `env`: plain-text vars, secrets and bindings.
  * Keep in sync with `wrangler.toml` and `.dev.vars.example`; `src/__tests__/envDocs.test.ts` enforces it.
  *
- * Bindings are opaque here until the issues that use them land (`DB` in #96/#97, rate limiters in #98).
- * `DATABASE_URL`, `TRUST_PROXY` and the `RATE_LIMIT_*` vars are transitional and leave with Postgres and
- * the in-memory limiter.
+ * `ASSETS` stays opaque until the issue that uses it lands (rate limiters in #98).
+ * `TRUST_PROXY` and the `RATE_LIMIT_*` vars are transitional and leave with the in-memory limiter.
  */
 export interface Env {
-  /** D1 binding (not used yet). */
-  DB?: unknown;
+  /** D1 binding. The Worker answers 500 on every request when it is missing. */
+  DB?: Db;
   /** Static assets binding (not used yet). */
   ASSETS?: unknown;
   SESSION_SECRET: string;
   API_KEY: string;
-  /** Postgres connection string, secret. Removed when the D1 repositories land. */
-  DATABASE_URL: string;
   ALLOWED_ORIGINS?: string;
   SESSION_TTL_SECONDS?: string;
   /** development | test | preview | production. Replaces NODE_ENV. */
@@ -66,7 +63,6 @@ const schema = z
     ENVIRONMENT: z
       .enum(ENVIRONMENTS, { error: `ENVIRONMENT must be one of: ${ENVIRONMENTS.join(', ')}` })
       .default('development'),
-    DATABASE_URL: required('DATABASE_URL'),
     SESSION_SECRET: required('SESSION_SECRET', 32, 'SESSION_SECRET must be at least 32 characters'),
     API_KEY: required('API_KEY'),
     SESSION_TTL_SECONDS: positiveInt(2592000),
@@ -77,14 +73,13 @@ const schema = z
     TRUST_PROXY: z.string().optional(),
   })
   .superRefine((value, ctx) => {
-    // Production rules (placeholder detection, minimum lengths, database TLS), ADR 20260406-005 and -012.
+    // Production rules (placeholder detection, minimum lengths), ADR 20260406-012.
     const checks: [string, () => void][] = [
       [
         'SESSION_SECRET',
         () => assertProductionSessionSecret(value.SESSION_SECRET, value.ENVIRONMENT),
       ],
       ['API_KEY', () => assertProductionApiKey(value.API_KEY, value.ENVIRONMENT)],
-      ['DATABASE_URL', () => assertProductionDatabaseUrl(value.DATABASE_URL, value.ENVIRONMENT)],
     ];
     for (const [name, check] of checks) {
       try {
@@ -100,7 +95,6 @@ const schema = z
   })
   .transform((value) => ({
     environment: value.ENVIRONMENT,
-    databaseUrl: value.DATABASE_URL,
     sessionSecret: value.SESSION_SECRET,
     apiKey: value.API_KEY,
     sessionTtlSeconds: value.SESSION_TTL_SECONDS,

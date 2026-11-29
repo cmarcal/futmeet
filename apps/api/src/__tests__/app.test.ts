@@ -5,7 +5,6 @@ import { createApp } from '../app.js';
 
 const config = buildConfig({
   ENVIRONMENT: 'test',
-  DATABASE_URL: 'postgresql://x',
   API_KEY: 'k',
   SESSION_SECRET: 's'.repeat(32),
 });
@@ -92,8 +91,7 @@ describe('createApp', () => {
   it('rate limits /ready because each call runs a database query', async () => {
     const limited = buildConfig({
       ENVIRONMENT: 'test',
-      DATABASE_URL: 'postgresql://x',
-      API_KEY: 'k',
+          API_KEY: 'k',
       SESSION_SECRET: 's'.repeat(32),
       RATE_LIMIT_MAX: '2',
     });
