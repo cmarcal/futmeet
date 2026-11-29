@@ -110,7 +110,71 @@ describe('PlayerCard', () => {
     });
   });
 
+  describe('soft priority styling', () => {
+    it('should use a light tint and amber ink, never the solid yellow, on the toggle', () => {
+      const block = css.slice(
+        css.indexOf('.priorityButtonActive'),
+        css.indexOf('@media (prefers-reduced-motion')
+      );
+      expect(block).toContain('var(--color-priority-tint)');
+      expect(block).toContain('var(--color-priority-ink)');
+      expect(block).not.toMatch(/var\(--color-priority\)/);
+    });
+
+    it('should fill the star of an active toggle and outline an inactive one', () => {
+      const { rerender } = render(
+        <PlayerCard player={createPlayer('1', 'Ana', true)} index={0} onTogglePriority={() => {}} />
+      );
+      expect(screen.getByLabelText('Remover prioridade').querySelector('svg')).toHaveAttribute(
+        'fill',
+        'currentColor'
+      );
+      rerender(
+        <PlayerCard player={createPlayer('1', 'Ana')} index={0} onTogglePriority={() => {}} />
+      );
+      expect(screen.getByLabelText('Marcar como prioridade').querySelector('svg')).toHaveAttribute(
+        'fill',
+        'none'
+      );
+    });
+
+    it('should keep a 44px tap area on compact buttons through a pseudo element', () => {
+      expect(css).toMatch(/\.priorityButton,\s*\.removeButton \{[^}]*width: 36px;/);
+      expect(css).toMatch(/&::before \{[^}]*inset: -4px;/);
+    });
+  });
+
   describe('long names', () => {
+    it('should clamp the name to two lines and wrap unbroken strings', () => {
+      const block = css.slice(css.indexOf('.name {'), css.indexOf('.notes {'));
+      expect(block).toContain('-webkit-line-clamp: 2');
+      expect(block).toContain('overflow-wrap: anywhere');
+      expect(block).toContain('word-break: break-word');
+    });
+
+    it('should keep the name column shrinkable and the actions fixed', () => {
+      expect(css).toMatch(/\.content \{[^}]*flex: 1 1 auto;[^}]*min-width: 0;/);
+      expect(css).toMatch(/\.actions \{[^}]*flex: 0 0 auto;/);
+    });
+
+    it('should expose a 50 character unbroken name and emoji names in title', () => {
+      const unbroken = 'a'.repeat(50);
+      const emoji = 'Joao ⚽😀 Silva';
+      render(<PlayerCard player={createPlayer('1', unbroken)} index={0} />);
+      render(<PlayerCard player={createPlayer('2', emoji)} index={1} />);
+      expect(screen.getByText(unbroken)).toHaveAttribute('title', unbroken);
+      expect(screen.getByText(emoji)).toHaveAttribute('title', emoji);
+    });
+
+    it('should clamp long notes to one line', () => {
+      const notes = 'nota '.repeat(100);
+      render(<PlayerCard player={{ ...createPlayer('1', 'Ana'), notes }} index={0} />);
+      expect(screen.getByText(notes.trim())).toHaveClass(styles.notes);
+      expect(css.slice(css.indexOf('.notes {'), css.indexOf('.priorityBadge'))).toContain(
+        'white-space: nowrap'
+      );
+    });
+
     it('should truncate with ellipsis and expose the full name in title', () => {
       const long = 'Alexandre Nascimento de Albuquerque Cavalcanti Filho';
       render(<PlayerCard player={createPlayer('1', long)} index={0} />);
