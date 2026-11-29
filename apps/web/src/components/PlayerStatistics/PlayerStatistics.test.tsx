@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PlayerStatistics } from './PlayerStatistics';
+import css from './PlayerStatistics.module.css?raw';
 import type { Player } from '../../types';
 
 const makePlayer = (name: string, priority = false): Player => ({
@@ -36,5 +37,11 @@ describe('PlayerStatistics', () => {
   it('should still render a line when the list is empty', () => {
     render(<PlayerStatistics players={[]} />);
     expect(screen.getByText('0 jogadores')).toBeInTheDocument();
+  });
+
+  it('should color the star with the soft priority ink, not solid yellow', () => {
+    const block = css.slice(css.indexOf('.star'));
+    expect(block).toContain('var(--color-priority-ink)');
+    expect(block).not.toMatch(/var\(--color-priority\)|--color-warning/);
   });
 });
