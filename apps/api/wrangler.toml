@@ -1,4 +1,5 @@
-# No account, no deploy yet (the Cloudflare deploy issue adds that). Never put a secret in this file.
+# Never put a secret in this file. The Cloudflare account steps (real D1 ids, domain, secrets, token) are in
+# docs/runbooks/cloudflare-first-deploy.md; until they are done `wrangler deploy` fails on the placeholder ids.
 name = "futmeet-api"
 main = "src/worker.ts"
 compatibility_date = "2026-08-10"
@@ -7,6 +8,16 @@ compatibility_flags = ["nodejs_compat"]
 # Workers Logs collects our one-JSON-line-per-request console output (see ADR 20261128-019).
 # Free plan: 3 days retention, 200,000 log events per day. The app already logs one line per request
 # (100,000 requests/day cap), so the automatic invocation log would double the volume: it is off.
+# Web app: the Worker serves apps/web/dist through the assets binding (ADR 20261129-025). Only the paths in
+# run_worker_first run the Worker; every other request is answered by the assets layer, which does not count
+# against the free-plan Worker request limit, and unknown paths fall back to index.html (single-page app).
+# Build the web app before wrangler dev or deploy: npm run build -w @futmeet/web.
+[assets]
+directory = "../web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api", "/api/*", "/health", "/ready"]
+
 [observability]
 enabled = true
 head_sampling_rate = 1
@@ -25,8 +36,8 @@ ALLOWED_ORIGINS = "http://localhost:5173"
 TRUST_PROXY = "true"
 LOG_LEVEL = "info"
 
-# D1 (SQLite). The ids below are placeholders: `wrangler ... --local` ignores them, and the deploy issue
-# (#103) replaces them with the real ids of the preview and production databases. Wrangler does not
+# D1 (SQLite). The ids below are placeholders: `wrangler ... --local` ignores them, and the first-deploy
+# runbook replaces them with the real ids of the preview and production databases. Wrangler does not
 # inherit bindings into [env.*] either, so each environment declares its own.
 # Schema: ./migrations/*.sql, applied with `npm run d1:migrate` (local) or `wrangler d1 migrations apply`.
 [[d1_databases]]
@@ -39,7 +50,7 @@ migrations_dir = "migrations"
 # 60 s window, counted per Cloudflare location and eventually consistent, so it stops abuse and is not an
 # exact counter. Wrangler does not inherit these into [env.*] either. namespace_id is a positive integer
 # string, unique in the account; the ids below are placeholders like the D1 ones, kept distinct per
-# environment so preview traffic does not use up production counters. The deploy issue (#103) confirms them.
+# environment so preview traffic does not use up production counters. The first-deploy runbook confirms them.
 # Keys: RL_GLOBAL session id or IP, the others IP. Wrangler 4.36 or later.
 [[ratelimits]]
 name = "RL_GLOBAL"
@@ -73,7 +84,7 @@ namespace_id = "1004"
 limit = 30
 period = 60
 
-# Origins below are placeholders until the deploy issue picks the domains.
+# Origins below are placeholders until the first-deploy runbook picks the domains.
 [env.preview]
 name = "futmeet-api-preview"
 

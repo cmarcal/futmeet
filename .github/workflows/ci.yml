@@ -193,6 +193,9 @@ jobs:
       - name: Build shared package
         run: npx turbo run build --filter=@futmeet/shared
 
+      - name: Build the web app (the Worker serves it through the assets binding)
+        run: npx turbo run build --filter=@futmeet/web
+
       - name: Prepare local config and D1
         working-directory: apps/api
         run: |

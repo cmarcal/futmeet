@@ -119,6 +119,110 @@ describe('scripts/smoke-test.sh', () => {
     expect(result.output).toContain('no valid roomId');
   });
 
+  it('fails when an unknown /api/v1 path answers HTML', async () => {
+    const url = await startServer((req, res) => {
+      if (req.url === '/api/v1/smoke-unknown-path') {
+        res.writeHead(200, { 'content-type': 'text/html' });
+        return res.end('<html><div id="root"></div></html>');
+      }
+      return healthyApi(req, res);
+    });
+    const result = await runSmoke([url]);
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('FAIL GET unknown /api/v1 path');
+  });
+
+  it('fails when an unknown /api/v1 path answers 404 with a non-JSON body', async () => {
+    const url = await startServer((req, res) => {
+      if (req.url === '/api/v1/smoke-unknown-path') {
+        res.writeHead(404, { 'content-type': 'text/html' });
+        return res.end('<html></html>');
+      }
+      return healthyApi(req, res);
+    });
+    const result = await runSmoke([url]);
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('header content-type does not match');
+  });
+
+  it('fails when an unknown /api/v1 path answers 404 HTML labelled as JSON', async () => {
+    const url = await startServer((req, res) => {
+      if (req.url === '/api/v1/smoke-unknown-path') {
+        res.writeHead(404, { 'content-type': 'application/json' });
+        return res.end('<html></html>');
+      }
+      return healthyApi(req, res);
+    });
+    const result = await runSmoke([url]);
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('answered HTML');
+  });
+
+  it('does not check the SPA unless SMOKE_CHECK_SPA is 1', async () => {
+    const url = await startServer(healthyApi);
+    const result = await runSmoke([url]);
+    expect(result.output).not.toContain('(SPA)');
+  });
+
+  describe('with SMOKE_CHECK_SPA=1', () => {
+    const shell = '<!doctype html><html><body><div id="root"></div></body></html>';
+    const withSpa = (inner) => (req, res) => {
+      if (req.method === 'GET' && (req.url === '/' || req.url.startsWith('/rooms/smoke-spa'))) {
+        return inner(req, res);
+      }
+      return healthyApi(req, res);
+    };
+    const html = (req, res) => {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(shell);
+    };
+    const spaEnv = { SMOKE_CHECK_SPA: '1' };
+
+    it('passes when / and a client route answer the app shell', async () => {
+      const url = await startServer(withSpa(html));
+      const result = await runSmoke([url], spaEnv);
+      expect(result.output).toContain('GET /rooms/smoke-spa-check (SPA)');
+      expect(result.code).toBe(0);
+    });
+
+    it('fails when a client route is not found', async () => {
+      const url = await startServer((req, res) => {
+        if (req.url.startsWith('/rooms/')) {
+          res.writeHead(404, { 'content-type': 'application/json' });
+          return res.end('{}');
+        }
+        return withSpa(html)(req, res);
+      });
+      const result = await runSmoke([url], spaEnv);
+      expect(result.code).not.toBe(0);
+      expect(result.output).toContain('FAIL GET /rooms/smoke-spa-check (SPA)');
+    });
+
+    it('fails when the page is not HTML', async () => {
+      const url = await startServer(
+        withSpa((req, res) => {
+          res.writeHead(200, { 'content-type': 'application/json' });
+          res.end('{}');
+        })
+      );
+      const result = await runSmoke([url], spaEnv);
+      expect(result.code).not.toBe(0);
+      expect(result.output).toContain('header content-type does not match');
+    });
+
+    it('fails when the HTML is not the app shell', async () => {
+      const url = await startServer(
+        withSpa((req, res) => {
+          res.writeHead(200, { 'content-type': 'text/html' });
+          res.end('<html>hello</html>');
+        })
+      );
+      const result = await runSmoke([url], spaEnv);
+      expect(result.code).not.toBe(0);
+      expect(result.output).toContain('did not return the app shell');
+    });
+  });
+
   it('fails when the API is unreachable', async () => {
     const result = await runSmoke(['http://127.0.0.1:1']);
     expect(result.code).not.toBe(0);
@@ -159,6 +263,13 @@ describe('uptime.yml', () => {
     expect(uptime).toContain('[ -z "$UPTIME_URL" ]');
     expect(uptime).toContain('--fail');
     expect(uptime).toContain('/ready');
+  });
+
+  it('probes the app shell and a client route only when UPTIME_CHECK_SPA is true', () => {
+    expect(uptime).toContain('UPTIME_CHECK_SPA: ${{ vars.UPTIME_CHECK_SPA }}');
+    expect(uptime).toContain('"$UPTIME_CHECK_SPA" != "true"');
+    expect(uptime).toContain('/rooms/uptime-probe');
+    expect(uptime).toContain('grep -q \'id="root"\'');
   });
 
   it('uses no secrets and read-only permissions', () => {

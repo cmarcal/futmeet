@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Post-deploy smoke test. Usage: scripts/smoke-test.sh <base-url>   (or SMOKE_BASE_URL=<base-url>)
 # Skips with exit 0 when no URL is configured. Exits non-zero on the first failed check.
-# Checks /health, /ready, then a real flow: open a session, create a room, read it back.
+# Checks /health, /ready, then a real flow: open a session, create a room, read it back, and that an unknown
+# /api/v1 path answers JSON (never the HTML app shell).
+# With SMOKE_CHECK_SPA=1 it also checks the single-page app: / and a client route (/rooms/<id>) answer with
+# index.html. Set it when the base URL is the combined Cloudflare Worker (site and API on one origin).
 # Uses only the public session cookie flow, so it needs no secret. It leaves one empty room behind.
 set -euo pipefail
 
@@ -22,12 +25,13 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 jar="$work/cookies"
 body="$work/body"
+headers="$work/headers"
 
-# request <label> <expected-status> <curl args...>; leaves the response body in $body.
+# request <label> <expected-status> <curl args...>; leaves the response body in $body and headers in $headers.
 request() {
   local label="$1" expected="$2" status
   shift 2
-  status="$(curl -sS --max-time 15 -o "$body" -w '%{http_code}' -b "$jar" -c "$jar" "$@")" || status="000"
+  status="$(curl -sS --max-time 15 -o "$body" -D "$headers" -w '%{http_code}' -b "$jar" -c "$jar" "$@")" || status="000"
   if [ "$status" != "$expected" ]; then
     echo "smoke: FAIL $label (expected $expected, got $status)" >&2
     return 1
@@ -35,7 +39,16 @@ request() {
   echo "smoke: ok   $label"
 }
 
-# The API can need a few seconds after the Docker healthcheck passes, so liveness and readiness retry.
+# expect_header <label> <header-name> <pattern>: a header of the last response must match (case-insensitive).
+expect_header() {
+  local label="$1" name="$2" pattern="$3"
+  if ! grep -i "^$name:" "$headers" | grep -qi "$pattern"; then
+    echo "smoke: FAIL $label (header $name does not match $pattern)" >&2
+    return 1
+  fi
+}
+
+# The API can need a few seconds after a deploy, so liveness and readiness retry.
 retry() {
   local n=1
   until "$@"; do
@@ -58,5 +71,20 @@ fi
 
 request "GET /api/v1/rooms/:roomId" 200 "$base/api/v1/rooms/$room_id"
 grep -q "$room_id" "$body" || { echo "smoke: FAIL room read does not contain the created id" >&2; exit 1; }
+
+request "GET unknown /api/v1 path" 404 "$base/api/v1/smoke-unknown-path"
+expect_header "unknown /api/v1 path answers JSON" content-type "application/json"
+if grep -qi "<html" "$body"; then
+  echo "smoke: FAIL unknown /api/v1 path answered HTML" >&2
+  exit 1
+fi
+
+if [ "${SMOKE_CHECK_SPA:-}" = "1" ]; then
+  for spa_path in / /rooms/smoke-spa-check; do
+    request "GET $spa_path (SPA)" 200 "$base$spa_path"
+    expect_header "$spa_path answers HTML" content-type "text/html"
+    grep -q 'id="root"' "$body" || { echo "smoke: FAIL $spa_path did not return the app shell" >&2; exit 1; }
+  done
+fi
 
 echo "smoke: all checks passed"

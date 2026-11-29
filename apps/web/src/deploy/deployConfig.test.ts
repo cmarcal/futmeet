@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import clientSource from '../api/client.ts?raw';
+import headersFile from '../../public/_headers?raw';
 
 const staticFiles = import.meta.glob('../../*', { query: '?raw', eager: true });
 const hasFile = (name: string): boolean => Object.keys(staticFiles).some((k) => k.endsWith(name));
@@ -17,5 +18,18 @@ describe('web hosting contract', () => {
 
   it('keeps the API key out of the client source', () => {
     expect(clientSource).not.toMatch(/x-api-key/i);
+  });
+});
+
+describe('static asset cache headers', () => {
+  it('does not cache the HTML shell for long', () => {
+    expect(headersFile).toMatch(/^\/index\.html\n\s+Cache-Control: no-cache$/m);
+    expect(headersFile).toMatch(/^\/\n\s+Cache-Control: no-cache$/m);
+  });
+
+  it('caches the hashed build output as immutable', () => {
+    expect(headersFile).toMatch(
+      /^\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable$/m
+    );
   });
 });

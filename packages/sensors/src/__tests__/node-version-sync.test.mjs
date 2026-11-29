@@ -10,9 +10,12 @@ const [, major, minor] = pinned.match(/^(\d+)(?:\.(\d+))?/);
 const dockerBases = ['apps/api/Dockerfile'].flatMap((path) =>
   [...read(path).matchAll(/^FROM node:(\S+?)-alpine/gm)].map(([, tag]) => ({ path, tag }))
 );
-const ciVersions = [...read('.github/workflows/ci.yml').matchAll(/node-version: '([^']+)'/g)].map(
-  ([, version]) => version
-);
+const workflowVersions = (path) =>
+  [...read(path).matchAll(/node-version: '([^']+)'/g)].map(([, version]) => version);
+const ciVersions = [
+  ...workflowVersions('.github/workflows/ci.yml'),
+  ...workflowVersions('.github/workflows/deploy.yml'),
+];
 
 describe('Node version pin', () => {
   it('uses an even-numbered (LTS) major', () => {
@@ -25,7 +28,7 @@ describe('Node version pin', () => {
     expect(new Set(dockerBases.map(({ tag }) => tag)).size).toBe(1);
   });
 
-  it('pins every CI setup-node step to the Dockerfile version', () => {
+  it('pins every CI and deploy setup-node step to the Dockerfile version', () => {
     expect(ciVersions.length).toBeGreaterThan(0);
     expect(new Set(ciVersions)).toEqual(new Set([dockerBases[0].tag]));
   });
