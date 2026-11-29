@@ -139,6 +139,8 @@
     padding-left: var(--spacing-lg);
     padding-right: var(--spacing-lg);
     max-width: var(--content-max-width);
+    width: 100%;
+    right: auto;
     left: 50%;
     transform: translateX(-50%);
   }
