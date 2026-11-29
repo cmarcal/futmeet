@@ -53,7 +53,7 @@ export const NotFoundState = ({ subject = 'game' }: { subject?: PageStateSubject
         </span>
         <h1 className={styles.title}>{title}</h1>
         <p className={styles.message}>{message}</p>
-        <Button onClick={handleGoHome}>
+        <Button className={styles.action} onClick={handleGoHome}>
           <House size={18} aria-hidden="true" /> Voltar ao início
         </Button>
       </div>
@@ -92,7 +92,7 @@ export const PageState = ({ isLoading, error, subject = 'game', onRetry }: PageS
           </span>
           <h1 className={styles.title}>{getApiErrorTitle(error)}</h1>
           <p className={styles.message}>{getApiErrorMessage(error)}</p>
-          <Button onClick={onRetry ?? reloadPage}>
+          <Button className={styles.action} onClick={onRetry ?? reloadPage}>
             <RefreshCw size={18} aria-hidden="true" /> Tentar novamente
           </Button>
         </div>

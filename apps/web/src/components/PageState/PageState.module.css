@@ -37,6 +37,10 @@
   color: var(--color-text-muted);
 }
 
+.action {
+  gap: var(--spacing-sm);
+}
+
 .skeleton {
   display: flex;
   flex-direction: column;
