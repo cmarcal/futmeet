@@ -1,0 +1,119 @@
+name: Deploy
+
+# Cloudflare deploy of the combined Worker (static web build + API), see ADR 20261129-025 and
+# docs/runbooks/cloudflare-first-deploy.md.
+#
+# Off until the owner turns it on: pushes to main and pull requests run it only when the repository
+# variable CLOUDFLARE_DEPLOY_ENABLED is "true" (set it after the first-deploy runbook, once the real
+# Cloudflare ids are in apps/api/wrangler.toml). A manual run always goes ahead.
+#
+# Targets: pushes to main and manual runs of "production" deploy to the production environment (approval on
+# the GitHub `production` environment); pull requests from this repository deploy to the shared `preview`
+# environment, which has its own Worker and its own D1 database.
+#
+# Order: check (lint, typecheck, test) > build web > apply D1 migrations > deploy Worker > smoke test.
+# Migrations run first, so every migration must work with the Worker version that is still live.
+# Roll back a bad release with `wrangler rollback`, see the runbook.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy'
+        type: choice
+        options: [preview, production]
+        default: preview
+
+concurrency:
+  group: deploy-${{ (github.event_name == 'push' || inputs.environment == 'production') && 'production' || 'preview' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint, typecheck and test
+        run: npx turbo run lint typecheck test
+
+  deploy:
+    name: Deploy
+    needs: [check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ (github.event_name == 'push' || inputs.environment == 'production') && 'production' || 'preview' }}
+    env:
+      DEPLOY_ENV: ${{ (github.event_name == 'push' || inputs.environment == 'production') && 'production' || 'preview' }}
+      SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Require the smoke test URL
+        run: |
+          if [ -z "$SMOKE_BASE_URL" ]; then
+            echo "::error::Variable SMOKE_BASE_URL is not set in the $DEPLOY_ENV environment. See docs/runbooks/cloudflare-first-deploy.md."
+            exit 1
+          fi
+
+      - name: Build web
+        env:
+          VITE_API_URL: ''
+        run: npx turbo run build --filter=@futmeet/web
+
+      - name: Apply D1 migrations
+        uses: cloudflare/wrangler-action@2ef9f398b9175c68f953e40d679493850d640a85 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/api
+          command: d1 migrations apply DB --remote --env ${{ env.DEPLOY_ENV }}
+
+      - name: Deploy Worker and web assets
+        uses: cloudflare/wrangler-action@2ef9f398b9175c68f953e40d679493850d640a85 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/api
+          command: deploy --env ${{ env.DEPLOY_ENV }}
+
+      - name: Smoke test
+        env:
+          SMOKE_CHECK_SPA: '1'
+        run: |
+          if ! bash scripts/smoke-test.sh "$SMOKE_BASE_URL"; then
+            echo "::error::Smoke test failed after the deploy. Roll back with 'wrangler rollback --env $DEPLOY_ENV' (see docs/runbooks/cloudflare-first-deploy.md)."
+            exit 1
+          fi
