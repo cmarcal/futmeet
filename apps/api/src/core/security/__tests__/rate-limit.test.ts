@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Hono } from 'hono';
-import type { AppConfig } from '@core/config/index.js';
+import { ConfigError, type AppConfig, type RateLimitBinding } from '@core/config/index.js';
 import { createErrorHandler } from '@core/error/index.js';
 import type { AppEnv } from '@core/http/index.js';
 import { createLogger } from '@core/logger/index.js';
@@ -10,7 +10,6 @@ import {
   isReadyPath,
   isSessionPath,
   rateLimit,
-  type RateLimitBinding,
 } from '../rate-limit.js';
 import { createSessionCookieValue } from '../session.js';
 
@@ -169,6 +168,52 @@ describe('createRateLimiters', () => {
     const warn = vi.fn();
     createRateLimiters(config, all(), { ...silent, warn });
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe('createRateLimiters in production and preview', () => {
+  const partial = { global: fakeBinding(1), create: fakeBinding(1) };
+
+  it.each(['production', 'preview'])(
+    'throws a ConfigError naming the missing bindings in %s',
+    (environment) => {
+      const error = vi.fn();
+      const build = () =>
+        createRateLimiters({ ...config, environment } as AppConfig, partial, { ...silent, error });
+      expect(build).toThrow(ConfigError);
+      try {
+        build();
+      } catch (err) {
+        expect((err as ConfigError).issues.map((issue) => issue.variable)).toEqual([
+          'RL_SESSION',
+          'RL_READY',
+        ]);
+        expect((err as ConfigError).message).toContain('RL_SESSION');
+      }
+    }
+  );
+
+  it.each(['production', 'preview'])(
+    'builds in %s when every binding is present',
+    (environment) => {
+      const all = {
+        global: fakeBinding(1),
+        create: fakeBinding(1),
+        session: fakeBinding(1),
+        ready: fakeBinding(1),
+      };
+      expect(() =>
+        createRateLimiters({ ...config, environment } as AppConfig, all, silent)
+      ).not.toThrow();
+    }
+  );
+
+  it.each(['development', 'test'])('keeps failing open with a warning in %s', (environment) => {
+    const warn = vi.fn();
+    expect(() =>
+      createRateLimiters({ ...config, environment } as AppConfig, partial, { ...silent, warn })
+    ).not.toThrow();
+    expect(warn).toHaveBeenCalledOnce();
   });
 });
 
