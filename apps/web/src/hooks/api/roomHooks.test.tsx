@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { createQueryWrapper, createTestQueryClient } from '../../test/queryWrapper';
 import * as roomsApi from '../../api/rooms';
-import { POLL_INTERVAL_MS } from './gameHooks';
+import { POLL_INTERVAL_MS } from '../../lib/queryClient';
 import {
   roomKey,
   useRoomQuery,
@@ -48,14 +48,27 @@ describe('room hooks', () => {
       expect(roomsApi.getRoom).toHaveBeenCalledWith('r1');
     });
 
-    it('configures polling', () => {
-      vi.mocked(roomsApi.getRoom).mockResolvedValue(makeRoom([]));
-      const client = createTestQueryClient();
-      renderHook(() => useRoomQuery('r1'), { wrapper: createQueryWrapper(client) });
-      const query = client.getQueryCache().find({ queryKey: roomKey('r1') });
-      expect((query!.observers[0].options as { refetchInterval?: number }).refetchInterval).toBe(
-        POLL_INTERVAL_MS
-      );
+    describe('polling', () => {
+      beforeEach(() => {
+        vi.useFakeTimers();
+        Object.defineProperty(document, 'visibilityState', {
+          value: 'visible',
+          configurable: true,
+        });
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      it('refetches every poll interval and pauses in a hidden tab', async () => {
+        vi.mocked(roomsApi.getRoom).mockResolvedValue(makeRoom([]));
+        renderHook(() => useRoomQuery('r1'), { wrapper: createQueryWrapper() });
+        await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS));
+        expect(roomsApi.getRoom).toHaveBeenCalledTimes(2);
+        Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+        await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 5));
+        expect(roomsApi.getRoom).toHaveBeenCalledTimes(2);
+      });
     });
 
     it('surfaces errors', async () => {

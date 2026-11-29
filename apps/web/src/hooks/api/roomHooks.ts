@@ -10,7 +10,7 @@ import {
   toggleRoomPriority,
 } from '../../api/rooms';
 import type { Room } from '../../types';
-import { POLL_INTERVAL_MS } from './gameHooks';
+import { pollingOptions } from '../../lib/queryClient';
 import { useReorderMutation } from './reorderMutation';
 
 export const roomKey = (roomId: string) => ['room', roomId] as const;
@@ -19,7 +19,7 @@ export const useRoomQuery = (roomId: string) =>
   useQuery({
     queryKey: roomKey(roomId),
     queryFn: () => getRoom(roomId),
-    refetchInterval: POLL_INTERVAL_MS,
+    ...pollingOptions<Room>(),
   });
 
 export const useCreateRoom = () => useMutation({ mutationFn: createRoom });
