@@ -17,8 +17,9 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
     reset,
+    setFocus,
   } = useForm<AddPlayerInput>({
     resolver: zodResolver(addPlayerSchema),
     defaultValues: {
@@ -29,6 +30,7 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
   const handleFormSubmit = (data: AddPlayerInput) => {
     onSubmit(data.name);
     reset();
+    setFocus('name');
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -44,7 +46,7 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
         <Input
           {...register('name')}
           placeholder={placeholder}
-          disabled={disabled || isSubmitting}
+          disabled={disabled}
           error={!!errors.name}
           errorMessage={errors.name?.message}
           onKeyDown={handleKeyDown}
@@ -57,7 +59,7 @@ export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite 
         type="submit"
         variant="primary"
         size="medium"
-        disabled={disabled || isSubmitting}
+        disabled={disabled}
         className={styles.submitButton}
         aria-label="Adicionar jogador"
       >
