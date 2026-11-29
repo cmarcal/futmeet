@@ -17,3 +17,23 @@ export const getApiErrorMessage = (error: unknown): string => {
   }
   return ERROR_MESSAGES.UNKNOWN_ERROR;
 };
+
+export type ApiErrorKind = 'quota' | 'unavailable' | 'network' | 'generic';
+
+export const getApiErrorKind = (error: unknown): ApiErrorKind => {
+  if (error instanceof ApiError) {
+    if (error.code === 'D1_QUOTA_EXCEEDED') return 'quota';
+    if (error.status === 503 || error.code === 'SERVICE_UNAVAILABLE') return 'unavailable';
+    if (error.status === 0) return 'network';
+  }
+  return 'generic';
+};
+
+const ERROR_TITLES: Record<ApiErrorKind, string> = {
+  quota: 'Limite diário atingido',
+  unavailable: 'Serviço indisponível',
+  network: 'Sem conexão',
+  generic: 'Algo deu errado',
+};
+
+export const getApiErrorTitle = (error: unknown): string => ERROR_TITLES[getApiErrorKind(error)];

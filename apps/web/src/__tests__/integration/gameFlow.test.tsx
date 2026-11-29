@@ -125,9 +125,9 @@ describe('Game Flow Integration', () => {
     expect(gamesApi.getGame).toHaveBeenCalledWith(GAME_ID);
   });
 
-  it('redirects to Home for an invalid room or game id', () => {
+  it('shows a not found state for an invalid room or game id', () => {
     renderApp('/waiting-room/invalid');
-    expect(screen.getByText('Iniciar Partida')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sala não encontrada' })).toBeInTheDocument();
   });
 
   it('goes back from results to the game page', async () => {

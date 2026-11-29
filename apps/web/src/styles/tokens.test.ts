@@ -71,6 +71,8 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['--color-text-muted', '--color-background'],
   ['--color-text-muted', '--color-surface'],
   ['--color-text-muted', '--color-surface-sunken'],
+  ['--color-on-inverse-surface', '--color-inverse-surface'],
+  ['--color-inverse-action', '--color-inverse-surface'],
   ['--color-on-primary', '--color-primary'],
   ['--color-on-primary', '--color-primary-hover'],
   ['--color-primary', '--color-surface'],
