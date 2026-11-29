@@ -15,7 +15,7 @@ export const SENSORS = [
   'build',
   'bundle',
 ];
-export const DB_SENSORS = ['db:check'];
+export const DB_SENSORS = ['db:check', 'd1:check'];
 
 export const selectSensors = (env) => (env.VERIFY_DB ? [...SENSORS, ...DB_SENSORS] : SENSORS);
 

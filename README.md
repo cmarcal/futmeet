@@ -98,6 +98,7 @@ A sensor is an automated check that reads green or red. `npm run verify` runs al
 | `test` | Failing tests, coverage under the floor in each `vitest.config` |
 | `build`, `bundle` | Compile errors, web bundle over the gzip budget in `packages/sensors/bundle-budget.json` |
 | `db:check` | Migrations that fail to apply or roll back (`VERIFY_DB=1` locally, always in CI) |
+| `d1:check` | D1 migrations and seed that fail to apply to an empty local D1 (`VERIFY_DB=1` locally, always in CI) |
 
 Enforcement has three layers: a Claude Code hook in `.claude/settings.json` blocks `gh pr create` while any sensor is red, git hooks in `.githooks/` block commits to `main` and from the primary checkout, and CI runs the same sensors on every pull request.
 

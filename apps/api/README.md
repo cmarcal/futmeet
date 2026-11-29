@@ -221,6 +221,17 @@ Migrations are a one-shot release step: `npm run docker:deploy` migrates first a
 | `npm run db:fresh` | Reset + seed (clean slate) |
 | `npm run db:status` | Show migration status |
 
+### D1 scripts (local, needs Node 22.12+)
+
+The D1 schema lives in `migrations/*.sql` (Wrangler format, forward only) and is not used by the runtime yet; the repositories still query Postgres until the D1 repository issue. Rollback is D1 Time Travel (7 days on the free plan). See [ADR 020](../../src/docs/adr/20261129-020-d1-schema-and-migrations.md).
+
+| Script | Description |
+|---|---|
+| `npm run d1:migrate` | Apply migrations to the local D1 (`wrangler d1 migrations apply DB --local`) |
+| `npm run d1:seed` | Load `seeds/01_initial_data.sql` into the local D1 |
+| `npm run d1:reset` | Delete the local D1 state and migrate again |
+| `npm run d1:check` | Apply migrations and seed to an empty local D1 (what CI runs) |
+
 ---
 
 ## Other scripts

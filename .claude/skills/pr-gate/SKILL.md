@@ -32,6 +32,7 @@ Done when `npm run verify` ends with `verify passed: all sensors green.` in this
 | `build` | Compile or bundle errors | Fix the code |
 | `bundle` | Web bundle over `packages/sensors/bundle-budget.json` | Split or drop the weight; raise a limit only with a stated reason in the PR |
 | `db:check` | Migrations that fail to apply or roll back | Fix the migration (`VERIFY_DB=1`, needs `DATABASE_URL`; always runs in CI) |
+| `d1:check` | D1 migrations or seed that fail to apply to an empty local D1 | Fix the SQL in `apps/api/migrations/` (`VERIFY_DB=1`, needs Node 22+ for wrangler; always runs in CI) |
 
 ## Fix the cause
 

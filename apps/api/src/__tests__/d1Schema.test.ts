@@ -1,0 +1,270 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { DatabaseSync } from 'node:sqlite';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+const loadNodeSqlite = (): typeof import('node:sqlite') =>
+  createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
+
+const { DatabaseSync: Database } = loadNodeSqlite();
+
+const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const read = (relative: string): string => readFileSync(resolve(apiRoot, relative), 'utf8');
+const migrationFiles = (): string[] =>
+  readdirSync(resolve(apiRoot, 'migrations'))
+    .filter((file) => file.endsWith('.sql'))
+    .sort();
+
+const UUID = (n: number): string => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+
+const freshDb = (): DatabaseSync => {
+  const db = new Database(':memory:');
+  db.exec('PRAGMA foreign_keys = ON');
+  migrationFiles().forEach((file) => db.exec(read(`migrations/${file}`)));
+  return db;
+};
+
+const count = (db: DatabaseSync, table: string): number =>
+  (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
+
+const seedGraph = (db: DatabaseSync): void => {
+  db.exec(`
+    INSERT INTO rooms (id) VALUES ('room1');
+    INSERT INTO room_players (id, room_id, name, position) VALUES ('${UUID(1)}', 'room1', 'Ana', 0);
+    INSERT INTO games (id, room_id) VALUES ('game1', 'room1');
+    INSERT INTO game_players (id, game_id, name, position) VALUES ('${UUID(2)}', 'game1', 'Bia', 0);
+    INSERT INTO teams (id, game_id, name, position) VALUES ('${UUID(3)}', 'game1', 'Time 1', 1);
+    INSERT INTO team_players (team_id, game_player_id) VALUES ('${UUID(3)}', '${UUID(2)}');
+  `);
+};
+
+describe('D1 migrations', () => {
+  let db: DatabaseSync;
+  beforeEach(() => {
+    db = freshDb();
+  });
+
+  it('are numbered 0001.. without gaps', () => {
+    const files = migrationFiles();
+    expect(files).toEqual([
+      '0001_create_rooms.sql',
+      '0002_create_room_players.sql',
+      '0003_create_games.sql',
+      '0004_create_game_players.sql',
+      '0005_create_teams.sql',
+    ]);
+  });
+
+  it('create all six tables and the named indexes on an empty database', () => {
+    const names = (type: string): string[] =>
+      (
+        db
+          .prepare("SELECT name FROM sqlite_master WHERE type = ? AND name NOT LIKE 'sqlite_%'")
+          .all(type) as { name: string }[]
+      ).map((row) => row.name);
+    expect(names('table').sort()).toEqual([
+      'game_players',
+      'games',
+      'room_players',
+      'rooms',
+      'team_players',
+      'teams',
+    ]);
+    expect(names('index')).toEqual(
+      expect.arrayContaining([
+        'idx_room_players_room_id',
+        'idx_room_players_position',
+        'idx_game_players_game_id',
+        'idx_game_players_position',
+        'idx_teams_game_id',
+      ])
+    );
+  });
+
+  it('store timestamps as ISO 8601 UTC text with milliseconds', () => {
+    db.exec("INSERT INTO rooms (id) VALUES ('room1')");
+    const row = db.prepare('SELECT created_at FROM rooms').get() as { created_at: string };
+    expect(row.created_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+    expect(Math.abs(Date.parse(row.created_at) - Date.now())).toBeLessThan(60_000);
+  });
+
+  it('default priority to 0 and notes to NULL', () => {
+    seedGraph(db);
+    expect(db.prepare('SELECT priority, notes FROM room_players').get()).toMatchObject({
+      priority: 0,
+      notes: null,
+    });
+  });
+
+  describe('CHECK constraints', () => {
+    beforeEach(() => {
+      db.exec("INSERT INTO rooms (id) VALUES ('room1')");
+    });
+
+    it.each([1, 11, 0])('reject games.team_count = %i', (teamCount) => {
+      expect(() =>
+        db.exec(`INSERT INTO games (id, team_count) VALUES ('g', ${teamCount})`)
+      ).toThrow(/CHECK constraint failed/);
+    });
+
+    it.each([2, 10])('accept games.team_count = %i', (teamCount) => {
+      db.exec(`INSERT INTO games (id, team_count) VALUES ('g', ${teamCount})`);
+      expect(count(db, 'games')).toBe(1);
+    });
+
+    it('rejects an unknown game_status and accepts setup and complete', () => {
+      expect(() => db.exec("INSERT INTO games (id, game_status) VALUES ('g', 'running')")).toThrow(
+        /games_game_status_check/
+      );
+      db.exec("INSERT INTO games (id, game_status) VALUES ('g1', 'setup')");
+      db.exec("INSERT INTO games (id, game_status) VALUES ('g2', 'complete')");
+      expect(count(db, 'games')).toBe(2);
+    });
+
+    it('rejects ids longer than 21 characters and empty ids', () => {
+      expect(() => db.exec(`INSERT INTO rooms (id) VALUES ('${'a'.repeat(22)}')`)).toThrow(
+        /CHECK constraint failed/
+      );
+      expect(() => db.exec("INSERT INTO rooms (id) VALUES ('')")).toThrow(
+        /CHECK constraint failed/
+      );
+    });
+
+    it('rejects player ids that are not 36 characters', () => {
+      expect(() =>
+        db.exec(
+          "INSERT INTO room_players (id, room_id, name, position) VALUES ('x', 'room1', 'A', 0)"
+        )
+      ).toThrow(/CHECK constraint failed/);
+    });
+
+    it('rejects names over 50 and notes over 500 characters, accepts the limits', () => {
+      const insert = (name: string, notes: string, position: number): void =>
+        db.exec(
+          `INSERT INTO room_players (id, room_id, name, notes, position)
+           VALUES ('${UUID(position + 1)}', 'room1', '${name}', '${notes}', ${position})`
+        );
+      expect(() => insert('n'.repeat(51), '', 0)).toThrow(/CHECK constraint failed/);
+      expect(() => insert('n', 'x'.repeat(501), 1)).toThrow(/CHECK constraint failed/);
+      insert('n'.repeat(50), 'x'.repeat(500), 2);
+      expect(count(db, 'room_players')).toBe(1);
+    });
+
+    it('rejects a priority outside 0 and 1', () => {
+      expect(() =>
+        db.exec(
+          `INSERT INTO room_players (id, room_id, name, priority, position)
+           VALUES ('${UUID(1)}', 'room1', 'A', 2, 0)`
+        )
+      ).toThrow(/CHECK constraint failed/);
+    });
+
+    it('rejects NULL in NOT NULL columns', () => {
+      expect(() =>
+        db.exec(
+          `INSERT INTO room_players (id, room_id, name, position)
+           VALUES ('${UUID(1)}', 'room1', NULL, 0)`
+        )
+      ).toThrow(/NOT NULL constraint failed/);
+    });
+  });
+
+  describe('unique position indexes', () => {
+    it('reject a duplicate position inside a room but allow it across rooms', () => {
+      db.exec("INSERT INTO rooms (id) VALUES ('room1'), ('room2')");
+      const insert = (id: number, room: string, position: number): void =>
+        db.exec(
+          `INSERT INTO room_players (id, room_id, name, position)
+           VALUES ('${UUID(id)}', '${room}', 'A', ${position})`
+        );
+      insert(1, 'room1', 0);
+      expect(() => insert(2, 'room1', 0)).toThrow(/UNIQUE constraint failed/);
+      insert(3, 'room2', 0);
+      expect(count(db, 'room_players')).toBe(2);
+    });
+
+    it('reject a duplicate position inside a game', () => {
+      db.exec("INSERT INTO games (id) VALUES ('game1')");
+      const insert = (id: number): void =>
+        db.exec(
+          `INSERT INTO game_players (id, game_id, name, position)
+           VALUES ('${UUID(id)}', 'game1', 'A', 0)`
+        );
+      insert(1);
+      expect(() => insert(2)).toThrow(/UNIQUE constraint failed/);
+    });
+  });
+
+  describe('foreign keys', () => {
+    it('are enforced', () => {
+      expect(() =>
+        db.exec(
+          `INSERT INTO room_players (id, room_id, name, position)
+           VALUES ('${UUID(1)}', 'missing', 'A', 0)`
+        )
+      ).toThrow(/FOREIGN KEY constraint failed/);
+      expect(() => db.exec("INSERT INTO games (id, room_id) VALUES ('g', 'missing')")).toThrow(
+        /FOREIGN KEY constraint failed/
+      );
+    });
+
+    it('cascade from a room to its players', () => {
+      seedGraph(db);
+      db.exec("INSERT INTO rooms (id) VALUES ('room2')");
+      db.exec(
+        `INSERT INTO room_players (id, room_id, name, position) VALUES ('${UUID(9)}', 'room2', 'Z', 0)`
+      );
+      db.exec('DELETE FROM games');
+      db.exec("DELETE FROM rooms WHERE id = 'room1'");
+      expect(count(db, 'room_players')).toBe(1);
+    });
+
+    it('do not let a room with games be deleted (no cascade on games.room_id)', () => {
+      seedGraph(db);
+      expect(() => db.exec("DELETE FROM rooms WHERE id = 'room1'")).toThrow(
+        /FOREIGN KEY constraint failed/
+      );
+    });
+
+    it('cascade from a game to its players, teams and team assignments', () => {
+      seedGraph(db);
+      db.exec("DELETE FROM games WHERE id = 'game1'");
+      expect(count(db, 'game_players')).toBe(0);
+      expect(count(db, 'teams')).toBe(0);
+      expect(count(db, 'team_players')).toBe(0);
+      expect(count(db, 'room_players')).toBe(1);
+    });
+
+    it('cascade from a team to its assignments but keep the game players', () => {
+      seedGraph(db);
+      db.exec(`DELETE FROM teams WHERE id = '${UUID(3)}'`);
+      expect(count(db, 'team_players')).toBe(0);
+      expect(count(db, 'game_players')).toBe(1);
+    });
+
+    it('do not let an assigned game player be deleted on its own', () => {
+      seedGraph(db);
+      expect(() => db.exec(`DELETE FROM game_players WHERE id = '${UUID(2)}'`)).toThrow(
+        /FOREIGN KEY constraint failed/
+      );
+    });
+  });
+
+  describe('seed', () => {
+    it('loads into a migrated database and can run twice', () => {
+      db.exec(read('seeds/01_initial_data.sql'));
+      db.exec(read('seeds/01_initial_data.sql'));
+      expect(count(db, 'rooms')).toBe(1);
+      expect(count(db, 'room_players')).toBe(8);
+      expect(count(db, 'games')).toBe(1);
+      expect(count(db, 'game_players')).toBe(8);
+      expect(count(db, 'teams')).toBe(2);
+      expect(count(db, 'team_players')).toBe(8);
+      expect(
+        db.prepare('SELECT priority FROM room_players WHERE name = ?').get('João')
+      ).toMatchObject({ priority: 1 });
+    });
+  });
+});

@@ -1,0 +1,48 @@
+-- Local development seed, port of src/seeds/01_initial_data.ts.
+-- Usage: npm run d1:seed -w @futmeet/api (local D1 only; never run it against a real database).
+-- Deletes children first, then inserts a room with 8 players and a completed 2-team game.
+DELETE FROM team_players;
+DELETE FROM teams;
+DELETE FROM game_players;
+DELETE FROM games;
+DELETE FROM room_players;
+DELETE FROM rooms;
+
+INSERT INTO rooms (id) VALUES ('seed_room_00000000001');
+
+INSERT INTO room_players (id, room_id, name, priority, notes, position) VALUES
+  ('00000000-0000-0000-0001-000000000001', 'seed_room_00000000001', 'João', 1, 'Goleiro', 0),
+  ('00000000-0000-0000-0001-000000000002', 'seed_room_00000000001', 'Carlos', 0, NULL, 1),
+  ('00000000-0000-0000-0001-000000000003', 'seed_room_00000000001', 'Pedro', 1, 'Atacante', 2),
+  ('00000000-0000-0000-0001-000000000004', 'seed_room_00000000001', 'Lucas', 0, NULL, 3),
+  ('00000000-0000-0000-0001-000000000005', 'seed_room_00000000001', 'Rafael', 0, NULL, 4),
+  ('00000000-0000-0000-0001-000000000006', 'seed_room_00000000001', 'Thiago', 0, NULL, 5),
+  ('00000000-0000-0000-0001-000000000007', 'seed_room_00000000001', 'Mateus', 0, NULL, 6),
+  ('00000000-0000-0000-0001-000000000008', 'seed_room_00000000001', 'Felipe', 1, 'Zagueiro', 7);
+
+INSERT INTO games (id, room_id, team_count, game_status)
+VALUES ('seed_game_00000000001', 'seed_room_00000000001', 2, 'complete');
+
+INSERT INTO game_players (id, game_id, name, priority, notes, position) VALUES
+  ('00000000-0000-0000-0002-000000000001', 'seed_game_00000000001', 'João', 1, 'Goleiro', 0),
+  ('00000000-0000-0000-0002-000000000002', 'seed_game_00000000001', 'Carlos', 0, NULL, 1),
+  ('00000000-0000-0000-0002-000000000003', 'seed_game_00000000001', 'Pedro', 1, 'Atacante', 2),
+  ('00000000-0000-0000-0002-000000000004', 'seed_game_00000000001', 'Lucas', 0, NULL, 3),
+  ('00000000-0000-0000-0002-000000000005', 'seed_game_00000000001', 'Rafael', 0, NULL, 4),
+  ('00000000-0000-0000-0002-000000000006', 'seed_game_00000000001', 'Thiago', 0, NULL, 5),
+  ('00000000-0000-0000-0002-000000000007', 'seed_game_00000000001', 'Mateus', 0, NULL, 6),
+  ('00000000-0000-0000-0002-000000000008', 'seed_game_00000000001', 'Felipe', 1, 'Zagueiro', 7);
+
+INSERT INTO teams (id, game_id, name, position) VALUES
+  ('00000000-0000-0000-0003-000000000001', 'seed_game_00000000001', 'Time 1', 1),
+  ('00000000-0000-0000-0003-000000000002', 'seed_game_00000000001', 'Time 2', 2);
+
+INSERT INTO team_players (team_id, game_player_id) VALUES
+  ('00000000-0000-0000-0003-000000000001', '00000000-0000-0000-0002-000000000001'),
+  ('00000000-0000-0000-0003-000000000001', '00000000-0000-0000-0002-000000000003'),
+  ('00000000-0000-0000-0003-000000000001', '00000000-0000-0000-0002-000000000005'),
+  ('00000000-0000-0000-0003-000000000001', '00000000-0000-0000-0002-000000000007'),
+  ('00000000-0000-0000-0003-000000000002', '00000000-0000-0000-0002-000000000002'),
+  ('00000000-0000-0000-0003-000000000002', '00000000-0000-0000-0002-000000000004'),
+  ('00000000-0000-0000-0003-000000000002', '00000000-0000-0000-0002-000000000006'),
+  ('00000000-0000-0000-0003-000000000002', '00000000-0000-0000-0002-000000000008');
