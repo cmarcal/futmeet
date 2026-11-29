@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { ApiError } from '../api/client';
-import { isNotFoundError, getApiErrorMessage } from './apiErrors';
+import { isNotFoundError, getApiErrorMessage, getApiErrorKind, getApiErrorTitle } from './apiErrors';
 import { ERROR_MESSAGES } from './errorMessages';
 
 describe('apiErrors', () => {
@@ -39,5 +39,17 @@ describe('apiErrors', () => {
       ERROR_MESSAGES.D1_QUOTA_EXCEEDED
     );
     expect(getApiErrorMessage(new Error('x'))).toBe(ERROR_MESSAGES.UNKNOWN_ERROR);
+  });
+
+  it('classifies errors and gives each a short title', () => {
+    expect(getApiErrorKind(new ApiError(503, 'D1_QUOTA_EXCEEDED', 'x'))).toBe('quota');
+    expect(getApiErrorKind(new ApiError(503, 'SERVICE_UNAVAILABLE', 'x'))).toBe('unavailable');
+    expect(getApiErrorKind(new ApiError(0, 'NETWORK_ERROR', 'x'))).toBe('network');
+    expect(getApiErrorKind(new Error('x'))).toBe('generic');
+    expect(getApiErrorTitle(new ApiError(503, 'D1_QUOTA_EXCEEDED', 'x'))).toBe(
+      'Limite diário atingido'
+    );
+    expect(getApiErrorTitle(new ApiError(0, 'NETWORK_ERROR', 'x'))).toBe('Sem conexão');
+    expect(getApiErrorTitle(new Error('x'))).toBe('Algo deu errado');
   });
 });
