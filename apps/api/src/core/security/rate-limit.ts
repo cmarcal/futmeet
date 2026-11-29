@@ -1,5 +1,5 @@
 import type { MiddlewareHandler } from 'hono';
-import type { AppConfig } from '@core/config/index.js';
+import { ConfigError, type AppConfig, type RateLimitBinding } from '@core/config/index.js';
 import { AppError } from '@core/error/index.js';
 import { clientIp, type AppContext, type AppEnv } from '@core/http/index.js';
 import type { Logger } from '@core/logger/index.js';
@@ -19,12 +19,7 @@ export const isReadyPath = (path: string): boolean => trimmed(path) === '/ready'
 
 export const isSessionPath = (path: string): boolean => trimmed(path) === SESSION_PATH;
 
-/** The part of the Workers Rate Limiting binding this app uses. */
-export interface RateLimitBinding {
-  limit(options: { key: string }): Promise<{ success: boolean }>;
-}
-
-/** One binding per budget. A missing binding means the budget is not enforced (see `createRateLimiters`). */
+/** One binding per budget. A missing binding fails open only in development and test (see `createRateLimiters`). */
 export interface RateLimitBindings {
   global?: RateLimitBinding;
   create?: RateLimitBinding;
@@ -77,7 +72,20 @@ export interface RateLimiters {
 
 const BUDGETS = ['global', 'create', 'session', 'ready'] as const;
 
-/** A budget without a binding fails open; the warning is logged once per budget, when the limiters are built. */
+/** Env binding behind each budget, for error messages. wrangler does not inherit `[[ratelimits]]` into `[env.*]`. */
+const BINDING_NAMES = {
+  global: 'RL_GLOBAL',
+  create: 'RL_CREATE',
+  session: 'RL_SESSION',
+  ready: 'RL_READY',
+} as const;
+
+const HARD_FAIL_ENVIRONMENTS = ['production', 'preview'];
+
+/**
+ * In production and preview a missing binding throws a `ConfigError` (the Worker answers 500, like a bad secret).
+ * Elsewhere (development, test, the Node entry) the budget fails open and one warning is logged when the limiters are built.
+ */
 export const createRateLimiters = (
   config: AppConfig,
   bindings: RateLimitBindings,
@@ -85,6 +93,14 @@ export const createRateLimiters = (
 ): RateLimiters => {
   const ipKey = (c: AppContext): string => clientIp(c, config.trustProxy);
   const missing = BUDGETS.filter((name) => !bindings[name]);
+  if (missing.length > 0 && HARD_FAIL_ENVIRONMENTS.includes(config.environment)) {
+    throw new ConfigError(
+      missing.map((name) => ({
+        variable: BINDING_NAMES[name],
+        message: `Missing rate limit binding: ${BINDING_NAMES[name]}`,
+      }))
+    );
+  }
   if (missing.length > 0) {
     logger.warn({ budgets: missing }, 'Rate limit binding missing, budget not enforced');
   }
