@@ -84,4 +84,22 @@ describe('TeamCard', () => {
       '--team-color': 'var(--team-color-1)',
     });
   });
+
+  it('lists players in order with their position', () => {
+    render(<TeamCard team={createTeam('1', 'Team 1', 3)} />);
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent('1Player 1');
+    expect(items[2]).toHaveTextContent('3Player 3');
+  });
+
+  it('marks only priority players with the star badge', () => {
+    const team = createTeam('1', 'Team 1', 2);
+    team.players[1] = { ...team.players[1], priority: true };
+    render(<TeamCard team={team} />);
+    const items = screen.getAllByRole('listitem');
+    expect(items[0]).not.toHaveTextContent('Prioridade');
+    expect(items[1]).toHaveTextContent('Prioridade');
+    expect(items[1]).toHaveAttribute('data-priority', 'true');
+  });
 });
