@@ -120,4 +120,40 @@ describe('useWaitingRoom', () => {
     });
     await waitFor(() => expect(result.current.actionError?.message).toBe('start failed'));
   });
+
+  it('clears a failed banner when a later action starts', async () => {
+    vi.mocked(roomsApi.removeRoomPlayer).mockRejectedValue(new Error('remove failed'));
+    vi.mocked(roomsApi.addRoomPlayer).mockResolvedValue(makePlayer('c'));
+    vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(undefined as never);
+    vi.mocked(roomsApi.clearRoomPlayers).mockResolvedValue(undefined as never);
+    vi.mocked(roomsApi.reorderRoomPlayers).mockResolvedValue(undefined as never);
+    const { result } = await renderUseWaitingRoom();
+    const fail = async () => {
+      act(() => result.current.removePlayer('a'));
+      await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
+    };
+    const actions = [
+      () => result.current.addPlayer('Carla'),
+      () => result.current.togglePriority('a'),
+      () => result.current.reorderPlayers(0, 1),
+      () => result.current.clearWaitingRoom(),
+    ];
+    for (const action of actions) {
+      await fail();
+      act(action);
+      await waitFor(() => expect(result.current.actionError).toBeNull());
+    }
+  });
+
+  it('clears a failed banner when startGame is called', async () => {
+    vi.mocked(roomsApi.removeRoomPlayer).mockRejectedValue(new Error('remove failed'));
+    vi.mocked(roomsApi.startGame).mockResolvedValue('g1' as never);
+    const { result } = await renderUseWaitingRoom();
+    act(() => result.current.removePlayer('a'));
+    await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
+    await act(async () => {
+      await result.current.startGame();
+    });
+    await waitFor(() => expect(result.current.actionError).toBeNull());
+  });
 });

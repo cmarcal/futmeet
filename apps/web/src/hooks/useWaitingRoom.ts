@@ -7,6 +7,7 @@ import {
   useClearRoomPlayers,
   useStartGame,
 } from './api/roomHooks';
+import { clearOtherErrors, firstMutationError } from './api/mutationErrors';
 import type { Player, PlayerListActions } from '../types';
 
 const EMPTY_PLAYERS: Player[] = [];
@@ -29,10 +30,8 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
   const clearPlayers = useClearRoomPlayers(roomId);
   const start = useStartGame(roomId);
 
-  const actionError =
-    [addPlayer, removePlayer, togglePriority, reorderPlayers, clearPlayers, start].find(
-      (m) => m.error
-    )?.error ?? null;
+  const actions = [addPlayer, removePlayer, togglePriority, reorderPlayers, clearPlayers, start];
+  const actionError = firstMutationError(actions);
   // A failed background poll keeps the cached room on screen; surface it as a non-blocking error.
   const pollError = query.data ? query.error : null;
 
@@ -42,12 +41,29 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
     error: query.data ? null : query.error,
     actionError: actionError ?? pollError,
     isStarting: start.isPending,
-    addPlayer: (name: string) => addPlayer.mutate(name),
-    removePlayer: (playerId: string) => removePlayer.mutate(playerId),
-    togglePriority: (playerId: string) => togglePriority.mutate(playerId),
-    reorderPlayers: (fromIndex: number, toIndex: number) =>
-      reorderPlayers.mutate({ fromIndex, toIndex }),
-    clearWaitingRoom: () => clearPlayers.mutate(),
-    startGame: () => start.mutateAsync(),
+    addPlayer: (name: string) => {
+      clearOtherErrors(actions, addPlayer);
+      addPlayer.mutate(name);
+    },
+    removePlayer: (playerId: string) => {
+      clearOtherErrors(actions, removePlayer);
+      removePlayer.mutate(playerId);
+    },
+    togglePriority: (playerId: string) => {
+      clearOtherErrors(actions, togglePriority);
+      togglePriority.mutate(playerId);
+    },
+    reorderPlayers: (fromIndex: number, toIndex: number) => {
+      clearOtherErrors(actions, reorderPlayers);
+      reorderPlayers.mutate({ fromIndex, toIndex });
+    },
+    clearWaitingRoom: () => {
+      clearOtherErrors(actions, clearPlayers);
+      clearPlayers.mutate();
+    },
+    startGame: () => {
+      clearOtherErrors(actions, start);
+      return start.mutateAsync();
+    },
   };
 };

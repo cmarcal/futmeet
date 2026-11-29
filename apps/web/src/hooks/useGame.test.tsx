@@ -137,4 +137,37 @@ describe('useGame', () => {
     });
     await waitFor(() => expect(result.current.actionError?.message).toBe('sort failed'));
   });
+
+  it('clears a failed action banner when a later action starts and succeeds', async () => {
+    vi.mocked(gamesApi.sortTeams).mockRejectedValue(new Error('sort failed'));
+    vi.mocked(gamesApi.addGamePlayer).mockResolvedValue(makePlayer('c'));
+    const { result } = await renderUseGame();
+    await act(async () => {
+      await expect(result.current.sortTeams()).rejects.toThrow('sort failed');
+    });
+    await waitFor(() => expect(result.current.actionError?.message).toBe('sort failed'));
+    act(() => result.current.addPlayer('Carla'));
+    await waitFor(() => expect(result.current.actionError).toBeNull());
+    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(GAME_ID, 'Carla');
+  });
+
+  it('clears a failed banner for every other action kind', async () => {
+    vi.mocked(gamesApi.removeGamePlayer).mockRejectedValue(new Error('remove failed'));
+    vi.mocked(gamesApi.toggleGamePriority).mockResolvedValue(undefined as never);
+    vi.mocked(gamesApi.setTeamCount).mockResolvedValue(undefined as never);
+    vi.mocked(gamesApi.reorderGamePlayers).mockResolvedValue(undefined as never);
+    const { result } = await renderUseGame();
+    act(() => result.current.removePlayer('a'));
+    await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
+    act(() => result.current.togglePriority('a'));
+    await waitFor(() => expect(result.current.actionError).toBeNull());
+    act(() => result.current.removePlayer('a'));
+    await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
+    act(() => result.current.setTeamCount(3));
+    await waitFor(() => expect(result.current.actionError).toBeNull());
+    act(() => result.current.removePlayer('a'));
+    await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
+    act(() => result.current.reorderPlayers(0, 1));
+    await waitFor(() => expect(result.current.actionError).toBeNull());
+  });
 });
