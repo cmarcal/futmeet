@@ -178,7 +178,7 @@ describe('observability runbook', () => {
   const runbook = read('docs/runbooks/observability.md');
 
   it('documents the variables and the log shipping config', () => {
-    for (const term of ['SMOKE_BASE_URL', 'UPTIME_URL', 'x-request-id', 'reqId', 'sources:']) {
+    for (const term of ['SMOKE_BASE_URL', 'UPTIME_URL', 'x-request-id', 'requestId', 'sources:']) {
       expect(runbook).toContain(term);
     }
   });

@@ -20,7 +20,7 @@ Honesty note: no live host, Docker daemon, provider account or `production` secr
 - Images are `ghcr.io/<owner>/<repo>-api:<sha>` and `-migrate:<sha>`, tagged with the full commit SHA of the release. There is no `latest` tag. Each CD run builds both from its own commit.
 - The `.github/workflows/cd.yml` run order: build images, wait for approval on the `production` environment, run the `migrate` image once on the host (a failure stops the script before the API container is touched), replace the container `futmeet-api`, wait up to 60 s for the Docker health status, then the optional smoke test.
 - `GET /health` is liveness (process up). `GET /ready` is readiness and runs `SELECT 1`, so it returns 503 `{"status":"unavailable"}` when the database is unreachable. Neither needs an API key. `/health` is exempt from the rate limit; `/ready` is rate limited per client IP like other routes (default 120 per minute, `RATE_LIMIT_MAX`), so a monitor polling every few minutes is fine.
-- Logs are JSON on stdout. Every response carries `x-request-id`, and log lines carry the same value as `reqId`.
+- Logs are JSON on stdout. Every response carries `x-request-id`, and log lines carry the same value as `requestId`.
 
 ## Who and what to check first
 
@@ -31,7 +31,7 @@ When something looks wrong, in this order:
 1. Is it the API or the site? Open the site, then `curl -i https://<api-host>/health` and `/ready`.
 2. Did anything just ship? Actions > CD (last run, its smoke job) and Actions > Deploy web. A problem that starts at a deploy time points at that release.
 3. Open uptime alert issue? Search issues for "Uptime alert: /ready is failing" ([observability](observability.md#uptime-monitoring-and-alerts)). It is closed by hand, so a stale open one can hide a new outage: read its latest comment time.
-4. Logs on the host: `docker ps`, `docker inspect --format '{{.State.Health.Status}}' futmeet-api`, `docker logs --tail 200 futmeet-api`. Search by `reqId` for a single user report.
+4. Logs on the host: `docker ps`, `docker inspect --format '{{.State.Health.Status}}' futmeet-api`, `docker logs --tail 200 futmeet-api`. Search by `requestId` for a single user report.
 5. Database: the provider's dashboard (status, connections, storage). `/ready` 503 with a healthy process means the database.
 
 ## Decision guide

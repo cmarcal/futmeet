@@ -78,7 +78,7 @@ describe('docker deploy profile smoke contract', () => {
   });
 
   it('serves /health returning status ok and listens on 0.0.0.0', () => {
-    expect(read('src/app.ts')).toContain('registerHealthRoutes(app, deps.checkReady, deps.logger)');
+    expect(read('src/app.ts')).toContain('registerHealthRoutes(app, deps.readiness, deps.logger)');
     expect(read('src/core/health/index.ts')).toContain(
       "app.get('/health', (c) => c.json({ status: 'ok' }))"
     );

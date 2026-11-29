@@ -4,6 +4,7 @@ import { composeControllers } from './composition.js';
 import { ConfigError, parseConfig, type RawEnv } from '@core/config/index.js';
 import { createPool } from '@core/framework/postgres/index.js';
 import type { AppEnv } from '@core/http/index.js';
+import { createPgReadinessCheck } from '@core/health/index.js';
 import { createLogger } from '@core/logger/index.js';
 
 // The Workers runtime forbids I/O in global scope, so the app is built on the first request and
@@ -18,7 +19,7 @@ const getApp = (env: RawEnv): Hono<AppEnv> => {
     config,
     logger: createLogger(env.LOG_LEVEL),
     ...composeControllers(db),
-    checkReady: () => db.query('SELECT 1'),
+    readiness: createPgReadinessCheck(db),
   });
   return cached;
 };

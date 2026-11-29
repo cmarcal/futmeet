@@ -62,6 +62,31 @@ describe('createErrorHandler', () => {
     expect(await res.json()).toEqual({ code: 'INTERNAL_ERROR', message: 'Internal server error' });
     expect(logger.error).toHaveBeenCalledOnce();
   });
+
+  it('never puts the error message or stack in the 500 body', async () => {
+    const res = await run(new Error('postgres://u:p@h/db failed'));
+    const text = await res.text();
+    expect(text).not.toContain('postgres');
+    expect(text).not.toContain('stack');
+  });
+
+  it('logs the request id with the unhandled error', async () => {
+    logger.error.mockClear();
+    const app = new Hono<AppEnv>();
+    app.use('*', async (c, next) => {
+      c.set('requestId', 'rid-1');
+      await next();
+    });
+    app.onError(createErrorHandler(logger));
+    app.get('/x', () => {
+      throw new Error('boom');
+    });
+    await app.request('/x');
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ requestId: 'rid-1' }),
+      'Unhandled error'
+    );
+  });
 });
 
 describe('notFoundHandler', () => {

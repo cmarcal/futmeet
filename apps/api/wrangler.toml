@@ -4,6 +4,16 @@ main = "src/worker.ts"
 compatibility_date = "2026-08-10"
 compatibility_flags = ["nodejs_compat"]
 
+# Workers Logs collects our one-JSON-line-per-request console output (see ADR 20261128-019).
+# Free plan: 3 days retention, 200,000 log events per day. The app already logs one line per request
+# (100,000 requests/day cap), so the automatic invocation log would double the volume: it is off.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+invocation_logs = false
+
 # Non-secret settings only. Secrets (SESSION_SECRET, API_KEY, DATABASE_URL) come from `.dev.vars` locally
 # and from `wrangler secret put <NAME> --env <preview|production>` when deployed.
 # Wrangler does not inherit [vars] into [env.*], so each environment lists its own copy; envDocs.test.ts

@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Hono } from 'hono';
 import type { AppEnv } from '@core/http/index.js';
-import { registerHealthRoutes } from '../index.js';
+import { createPgReadinessCheck, registerHealthRoutes } from '../index.js';
 
 const logger = () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() });
 
 const build = (checkReady: () => Promise<unknown>, log = logger()) => {
   const app = new Hono<AppEnv>();
-  registerHealthRoutes(app, checkReady, log);
+  registerHealthRoutes(app, { check: async () => void (await checkReady()) }, log);
   return app;
 };
 
@@ -43,5 +43,18 @@ describe('GET /health', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: 'ok' });
     expect(check).not.toHaveBeenCalled();
+  });
+});
+
+describe('createPgReadinessCheck', () => {
+  it('runs SELECT 1 on the pool', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [] });
+    await createPgReadinessCheck({ query }).check();
+    expect(query).toHaveBeenCalledWith('SELECT 1');
+  });
+
+  it('rejects when the pool does', async () => {
+    const query = vi.fn().mockRejectedValue(new Error('down'));
+    await expect(createPgReadinessCheck({ query }).check()).rejects.toThrow('down');
   });
 });

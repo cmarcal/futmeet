@@ -39,7 +39,7 @@ export const createErrorHandler =
       return c.json(toErrorBody('VALIDATION_ERROR', error.message), 400);
     }
 
-    logger.error({ err: error, reqId: c.get('requestId') }, 'Unhandled error');
+    logger.error({ err: error, requestId: c.get('requestId') }, 'Unhandled error');
     return c.json(toErrorBody('INTERNAL_ERROR', 'Internal server error'), 500);
   };
 

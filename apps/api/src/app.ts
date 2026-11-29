@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppConfig } from '@core/config/index.js';
 import { createErrorHandler, notFoundHandler } from '@core/error/index.js';
-import { registerHealthRoutes } from '@core/health/index.js';
+import { registerHealthRoutes, type ReadinessCheck } from '@core/health/index.js';
 import type { AppEnv } from '@core/http/index.js';
 import type { Logger } from '@core/logger/index.js';
 import { requestContext } from '@core/request-id/index.js';
@@ -21,7 +21,7 @@ export interface AppDeps {
   roomController: RoomController;
   gameController: GameController;
   /** Resolves when the database answers; backs GET /ready. */
-  checkReady: () => Promise<unknown>;
+  readiness: ReadinessCheck;
 }
 
 /** Builds the HTTP app. No I/O, no listening, no process signals: the Node and Worker entries own those. */
@@ -43,7 +43,7 @@ export const createApp = (deps: AppDeps): Hono<AppEnv> => {
   );
 
   // /health liveness, /ready readiness
-  registerHealthRoutes(app, deps.checkReady, deps.logger);
+  registerHealthRoutes(app, deps.readiness, deps.logger);
 
   app.route('/api/v1/rooms', roomRoutes(deps.roomController, limiters.create));
   app.route('/api/v1/games', gameRoutes(deps.gameController));

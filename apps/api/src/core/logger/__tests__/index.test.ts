@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createLogger } from '../index.js';
+import { createLogger, redact } from '../index.js';
 
 const sink = () => ({ log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() });
 const build = (level: string | undefined, s = sink()) => ({
@@ -10,9 +10,9 @@ const build = (level: string | undefined, s = sink()) => ({
 describe('createLogger', () => {
   it('writes one JSON line with level, time and message', () => {
     const { logger, s } = build('info');
-    logger.info({ reqId: 'r1' }, 'hello');
+    logger.info({ requestId: 'r1' }, 'hello');
     const entry = JSON.parse(s.info.mock.calls[0]![0] as string);
-    expect(entry).toMatchObject({ level: 'info', reqId: 'r1', msg: 'hello' });
+    expect(entry).toMatchObject({ level: 'info', requestId: 'r1', msg: 'hello' });
     expect(new Date(entry.time).toString()).not.toBe('Invalid Date');
   });
 
@@ -63,5 +63,40 @@ describe('createLogger', () => {
     createLogger().info('x');
     expect(spy).toHaveBeenCalledOnce();
     spy.mockRestore();
+  });
+});
+
+describe('redaction', () => {
+  it('replaces secrets, cookies and keys at any depth, case-insensitively', () => {
+    const { logger, s } = build('info');
+    logger.info(
+      {
+        headers: { Cookie: 'futmeet_session=abc', 'X-Api-Key': 'k', accept: 'json' },
+        config: { sessionSecret: 'sss', databaseUrl: 'postgres://u:p@h/db', port: 1 },
+        list: [{ authorization: 'Bearer t' }],
+      },
+      'x'
+    );
+    const line = s.info.mock.calls[0]![0] as string;
+    const entry = JSON.parse(line);
+    expect(entry.headers).toEqual({
+      Cookie: '[redacted]',
+      'X-Api-Key': '[redacted]',
+      accept: 'json',
+    });
+    expect(entry.config).toEqual({
+      sessionSecret: '[redacted]',
+      databaseUrl: '[redacted]',
+      port: 1,
+    });
+    expect(entry.list).toEqual([{ authorization: '[redacted]' }]);
+    expect(line).not.toContain('futmeet_session');
+  });
+
+  it('keeps primitives and stops at the depth limit', () => {
+    expect(redact('plain')).toBe('plain');
+    expect(redact(null)).toBeNull();
+    const deep = { a: { b: { c: { d: { e: { f: { g: 'x' } } } } } } };
+    expect(JSON.stringify(redact(deep))).toContain('[redacted]');
   });
 });
