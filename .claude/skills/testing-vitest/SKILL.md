@@ -23,7 +23,7 @@ description: Use when writing, modifying, or reviewing any code file in apps/api
 | Route | Invalid params/body return 400; valid input passes | `app.request()` on a Hono app mounting the routes with a mock controller |
 | Controller | Calls the right service method; maps result to HTTP status/body | Mock the service, call the handler directly |
 | Service | Business rules and error branches | Mock the repository |
-| Repository | Correct SQL runs; rows map to domain types | Mock the `queryFactory` |
+| Repository, Query | Correct SQL runs; rows map to domain types; constraints hold | Real local D1 in the `workers` Vitest project (workerd); import `createTestD1` from `src/__tests__/helpers/d1.ts` (ADR 023) |
 | Core middleware | Header, status and body behaviour | Mount it on a tiny `new Hono()` and call `app.request()` |
 | Framework utility | Constructor args; return value | `vi.hoisted()` + `vi.mock()` |
 | Web component | Rendering and interaction | React Testing Library + `userEvent` |
@@ -36,7 +36,6 @@ description: Use when writing, modifying, or reviewing any code file in apps/api
 - Each test is independent, with no shared mutable state
 - Test behaviour, not implementation
 - Web queries: prefer `getByRole` and `getByLabelText` over `getByTestId`
-- Repositories take `queryFactory`; tests inject a fake query object
 
 ## Route test skeleton
 

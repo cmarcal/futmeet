@@ -119,3 +119,33 @@ describe('GameController.sortTeams', () => {
     expect(await res.json()).toEqual(game);
   });
 });
+
+describe('GameController without route params', () => {
+  it('passes an empty id to the service when the route declares no param', async () => {
+    const bare = new Hono();
+    bare.get('/get', controller.getGame);
+    bare.post('/add', controller.addPlayer);
+    bare.delete('/remove', controller.removePlayer);
+    bare.patch('/toggle', controller.togglePriority);
+    bare.post('/reorder', controller.reorderPlayers);
+    bare.patch('/count', controller.setTeamCount);
+    bare.post('/sort', controller.sortTeams);
+    for (const method of Object.values(mockService)) method.mockResolvedValue({});
+
+    await bare.request('/get');
+    await bare.request('/add', json({ name: 'Bob' }));
+    await bare.request('/remove', { method: 'DELETE' });
+    await bare.request('/toggle', { method: 'PATCH' });
+    await bare.request('/reorder', json({ fromIndex: 0, toIndex: 1 }));
+    await bare.request('/count', json({ teamCount: 2 }, 'PATCH'));
+    await bare.request('/sort', { method: 'POST' });
+
+    expect(mockService.getGame).toHaveBeenCalledWith('');
+    expect(mockService.addPlayer).toHaveBeenCalledWith('', 'Bob', undefined);
+    expect(mockService.removePlayer).toHaveBeenCalledWith('', '');
+    expect(mockService.togglePriority).toHaveBeenCalledWith('', '');
+    expect(mockService.reorderPlayers).toHaveBeenCalledWith('', 0, 1);
+    expect(mockService.setTeamCount).toHaveBeenCalledWith('', 2);
+    expect(mockService.sortTeams).toHaveBeenCalledWith('');
+  });
+});

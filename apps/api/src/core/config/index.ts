@@ -11,8 +11,8 @@ export interface RateLimitBinding {
  * Everything the Worker receives on `env`: plain-text vars, secrets and bindings.
  * Keep in sync with `wrangler.toml` and `.dev.vars.example`; `src/__tests__/envDocs.test.ts` enforces it.
  *
- * `ASSETS` stays opaque until the issue that uses it lands. `TRUST_PROXY` is transitional
- * and leaves with the Node entry.
+ * `ASSETS` stays opaque until the issue that uses it lands. `TRUST_PROXY` is transitional and leaves
+ * with the Node entry.
  */
 export interface Env {
   /** D1 binding. The Worker answers 500 on every request when it is missing. */

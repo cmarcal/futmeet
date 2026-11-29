@@ -189,3 +189,18 @@ describe('deploy-remote.sh', () => {
     expect(script).toContain('--password-stdin');
   });
 });
+
+describe('ci.yml worker-smoke job', () => {
+  const smoke = jobBlock(ci, 'worker-smoke');
+
+  it('boots the Worker with wrangler dev on a migrated local D1', () => {
+    expect(smoke).toContain('npm run d1:migrate');
+    expect(smoke).toContain('wrangler dev');
+    expect(smoke).toContain('.dev.vars.example');
+  });
+
+  it('runs the shared smoke script against the local URL without secrets', () => {
+    expect(smoke).toContain('bash scripts/smoke-test.sh http://127.0.0.1:8787');
+    expect(smoke).not.toContain('secrets.');
+  });
+});

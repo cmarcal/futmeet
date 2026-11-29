@@ -174,6 +174,47 @@ jobs:
       - name: Apply D1 migrations and seed to an empty local database
         run: npm run d1:check
 
+  worker-smoke:
+    name: Worker smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26.13'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build shared package
+        run: npx turbo run build --filter=@futmeet/shared
+
+      - name: Prepare local config and D1
+        working-directory: apps/api
+        run: |
+          cp .dev.vars.example .dev.vars
+          npm run d1:migrate
+
+      - name: Boot the Worker with wrangler dev
+        working-directory: apps/api
+        run: |
+          npx wrangler dev --port 8787 --ip 127.0.0.1 > wrangler-dev.log 2>&1 &
+          echo "$!" > wrangler-dev.pid
+
+      - name: Smoke test the running Worker
+        env:
+          SMOKE_ATTEMPTS: '30'
+          SMOKE_DELAY_SECONDS: '2'
+        run: bash scripts/smoke-test.sh http://127.0.0.1:8787
+
+      - name: Show the Worker log on failure
+        if: failure()
+        run: cat apps/api/wrangler-dev.log
+
   build:
     name: Build
     runs-on: ubuntu-latest

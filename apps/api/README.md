@@ -238,6 +238,6 @@ The D1 schema lives in `migrations/*.sql` (Wrangler format, forward only) and is
 ```bash
 npm run build   # compile TypeScript → dist/
 npm run start   # run compiled app
-npm run test    # run unit tests
+npm run test    # run the suite: Node project plus the workers project (workerd, local D1), see ADR 023
 npm run lint    # run oxlint
 ```

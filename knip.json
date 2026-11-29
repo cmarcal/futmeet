@@ -15,7 +15,7 @@
     "apps/api": {
       "entry": ["src/server.ts", "src/scripts/db.ts", "src/migrations/*.ts", "src/seeds/*.ts"],
       "project": ["src/**/*.ts"],
-      "ignoreDependencies": ["oxlint", "node:sqlite"]
+      "ignoreDependencies": ["oxlint", "cloudflare"]
     },
     "apps/web": {
       "project": ["src/**/*.{ts,tsx}"],
