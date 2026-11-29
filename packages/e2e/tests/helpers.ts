@@ -71,7 +71,10 @@ export const touchDragHandle = async (
 ): Promise<void> => {
   const cdp = await page.context().newCDPSession(page);
   const rows = playerRows(page);
-  await rows.nth(fromIndex).scrollIntoViewIfNeeded();
+  // Center the list so both the source and the drop target stay inside the viewport.
+  await page
+    .getByRole('list', { name: 'Jogadores' })
+    .evaluate((list) => list.scrollIntoView({ block: 'center' }));
   const handle = await dragHandle(page, fromIndex).boundingBox();
   const to = await rows.nth(toIndex).boundingBox();
   if (!handle || !to) throw new Error('player rows are not laid out');
@@ -87,6 +90,8 @@ export const touchDragHandle = async (
     const y = startY + ((endY - startY) * i) / steps;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
   }
+  // Let React render the last move so touchEnd sees the drop target.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(true))));
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
 };
