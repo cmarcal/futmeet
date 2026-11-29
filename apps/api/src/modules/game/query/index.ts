@@ -36,9 +36,10 @@ export class GameQuery {
   }
 
   async checkRoomHasGame(roomId: string): Promise<boolean> {
-    const result = await this.db.query<{ id: string }>('SELECT id FROM games WHERE room_id = $1', [
-      roomId,
-    ]);
+    const result = await this.db.query<{ id: string }>(
+      'SELECT id FROM games WHERE room_id = $1',
+      [roomId]
+    );
     return !!result.rows[0];
   }
 
@@ -73,7 +74,10 @@ export class GameQuery {
     return rowToPlayer(result.rows[0]!);
   }
 
-  async deletePlayer(playerId: string, gameId: string): Promise<{ position: number } | null> {
+  async deletePlayer(
+    playerId: string,
+    gameId: string
+  ): Promise<{ position: number } | null> {
     const result = await this.db.query<{ position: number }>(
       'DELETE FROM game_players WHERE id = $1 AND game_id = $2 RETURNING position',
       [playerId, gameId]
@@ -109,10 +113,10 @@ export class GameQuery {
   }
 
   async updatePlayerPosition(playerId: string, position: number): Promise<void> {
-    await this.db.query('UPDATE game_players SET position = $1 WHERE id = $2', [
-      position,
-      playerId,
-    ]);
+    await this.db.query(
+      'UPDATE game_players SET position = $1 WHERE id = $2',
+      [position, playerId]
+    );
   }
 
   async updateTeamCount(gameId: string, teamCount: number): Promise<GameRow | null> {
@@ -124,7 +128,10 @@ export class GameQuery {
   }
 
   async updateGameStatus(gameId: string, status: ServerGameStatus): Promise<void> {
-    await this.db.query('UPDATE games SET game_status = $1 WHERE id = $2', [status, gameId]);
+    await this.db.query(
+      'UPDATE games SET game_status = $1 WHERE id = $2',
+      [status, gameId]
+    );
   }
 
   async deleteTeamsByGame(gameId: string): Promise<void> {
@@ -132,19 +139,17 @@ export class GameQuery {
   }
 
   async insertTeam(id: string, gameId: string, name: string, position: number): Promise<void> {
-    await this.db.query('INSERT INTO teams (id, game_id, name, position) VALUES ($1, $2, $3, $4)', [
-      id,
-      gameId,
-      name,
-      position,
-    ]);
+    await this.db.query(
+      'INSERT INTO teams (id, game_id, name, position) VALUES ($1, $2, $3, $4)',
+      [id, gameId, name, position]
+    );
   }
 
   async insertTeamPlayer(teamId: string, gamePlayerId: string): Promise<void> {
-    await this.db.query('INSERT INTO team_players (team_id, game_player_id) VALUES ($1, $2)', [
-      teamId,
-      gamePlayerId,
-    ]);
+    await this.db.query(
+      'INSERT INTO team_players (team_id, game_player_id) VALUES ($1, $2)',
+      [teamId, gamePlayerId]
+    );
   }
 
   async selectTeamsWithPlayers(gameId: string, players: Player[]): Promise<Team[]> {

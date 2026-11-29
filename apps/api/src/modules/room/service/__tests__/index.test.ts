@@ -8,12 +8,7 @@ import {
 } from '@modules/room/error/index.js';
 
 const mockRoom = { id: 'room123', players: [], createdAt: new Date() };
-const mockPlayer = {
-  id: crypto.randomUUID(),
-  name: 'Alice',
-  priority: false,
-  timestamp: new Date(),
-};
+const mockPlayer = { id: crypto.randomUUID(), name: 'Alice', priority: false, timestamp: new Date() };
 
 const mockRoomRepo = {
   create: vi.fn(),
@@ -99,25 +94,19 @@ describe('RoomService.removePlayer', () => {
   it('throws RoomPlayerNotFound when removePlayer returns { ok: false, reason: "player_not_found" }', async () => {
     mockRoomRepo.removePlayer.mockResolvedValue({ ok: false, reason: 'player_not_found' });
 
-    await expect(service.removePlayer('room123', 'ghost-player')).rejects.toBeInstanceOf(
-      RoomPlayerNotFound
-    );
+    await expect(service.removePlayer('room123', 'ghost-player')).rejects.toBeInstanceOf(RoomPlayerNotFound);
   });
 
   it('throws RoomNotFound when removePlayer returns { ok: false, reason: "room_not_found" }', async () => {
     mockRoomRepo.removePlayer.mockResolvedValue({ ok: false, reason: 'room_not_found' });
 
-    await expect(service.removePlayer('missing-room', mockPlayer.id)).rejects.toBeInstanceOf(
-      RoomNotFound
-    );
+    await expect(service.removePlayer('missing-room', mockPlayer.id)).rejects.toBeInstanceOf(RoomNotFound);
   });
 
   it('throws RoomAlreadyStarted when removePlayer returns { ok: false, reason: "room_already_started" }', async () => {
     mockRoomRepo.removePlayer.mockResolvedValue({ ok: false, reason: 'room_already_started' });
 
-    await expect(service.removePlayer('room123', mockPlayer.id)).rejects.toBeInstanceOf(
-      RoomAlreadyStarted
-    );
+    await expect(service.removePlayer('room123', mockPlayer.id)).rejects.toBeInstanceOf(RoomAlreadyStarted);
   });
 });
 
@@ -134,11 +123,7 @@ describe('RoomService.togglePriority', () => {
 
     expect(mockRoomRepo.findById).toHaveBeenCalledTimes(1);
     expect(mockRoomRepo.findById).toHaveBeenCalledWith('room123');
-    expect(mockRoomRepo.setPriority).toHaveBeenCalledWith(
-      'room123',
-      playerWithPriorityFalse.id,
-      true
-    );
+    expect(mockRoomRepo.setPriority).toHaveBeenCalledWith('room123', playerWithPriorityFalse.id, true);
     expect(result).toBe(updatedPlayer);
   });
 
@@ -152,11 +137,7 @@ describe('RoomService.togglePriority', () => {
 
     const result = await service.togglePriority('room123', playerWithPriorityTrue.id);
 
-    expect(mockRoomRepo.setPriority).toHaveBeenCalledWith(
-      'room123',
-      playerWithPriorityTrue.id,
-      false
-    );
+    expect(mockRoomRepo.setPriority).toHaveBeenCalledWith('room123', playerWithPriorityTrue.id, false);
     expect(result).toBe(updatedPlayer);
   });
 
@@ -164,9 +145,7 @@ describe('RoomService.togglePriority', () => {
     const emptyRoom = { ...mockRoom, players: [] };
     mockRoomRepo.findById.mockResolvedValue(emptyRoom);
 
-    await expect(service.togglePriority('room123', 'non-existent-player')).rejects.toBeInstanceOf(
-      RoomPlayerNotFound
-    );
+    await expect(service.togglePriority('room123', 'non-existent-player')).rejects.toBeInstanceOf(RoomPlayerNotFound);
 
     expect(mockRoomRepo.setPriority).not.toHaveBeenCalled();
   });
@@ -174,9 +153,7 @@ describe('RoomService.togglePriority', () => {
   it('throws RoomNotFound when findById returns null', async () => {
     mockRoomRepo.findById.mockResolvedValue(null);
 
-    await expect(service.togglePriority('missing-room', mockPlayer.id)).rejects.toBeInstanceOf(
-      RoomNotFound
-    );
+    await expect(service.togglePriority('missing-room', mockPlayer.id)).rejects.toBeInstanceOf(RoomNotFound);
   });
 
   it('throws RoomAlreadyStarted when setPriority returns { ok: false, reason: "room_already_started" }', async () => {
@@ -184,9 +161,7 @@ describe('RoomService.togglePriority', () => {
     mockRoomRepo.findById.mockResolvedValue(roomWithPlayer);
     mockRoomRepo.setPriority.mockResolvedValue({ ok: false, reason: 'room_already_started' });
 
-    await expect(service.togglePriority('room123', mockPlayer.id)).rejects.toBeInstanceOf(
-      RoomAlreadyStarted
-    );
+    await expect(service.togglePriority('room123', mockPlayer.id)).rejects.toBeInstanceOf(RoomAlreadyStarted);
   });
 });
 
@@ -208,9 +183,7 @@ describe('RoomService.reorderPlayers', () => {
   it('throws InvalidReorderIndices when reorder returns { ok: false, reason: "invalid_indices" }', async () => {
     mockRoomRepo.reorder.mockResolvedValue({ ok: false, reason: 'invalid_indices' });
 
-    await expect(service.reorderPlayers('room123', 99, 100)).rejects.toBeInstanceOf(
-      InvalidReorderIndices
-    );
+    await expect(service.reorderPlayers('room123', 99, 100)).rejects.toBeInstanceOf(InvalidReorderIndices);
 
     expect(mockRoomRepo.findById).not.toHaveBeenCalled();
   });
@@ -224,9 +197,7 @@ describe('RoomService.reorderPlayers', () => {
   it('throws RoomAlreadyStarted when reorder returns { ok: false, reason: "room_already_started" }', async () => {
     mockRoomRepo.reorder.mockResolvedValue({ ok: false, reason: 'room_already_started' });
 
-    await expect(service.reorderPlayers('room123', 0, 1)).rejects.toBeInstanceOf(
-      RoomAlreadyStarted
-    );
+    await expect(service.reorderPlayers('room123', 0, 1)).rejects.toBeInstanceOf(RoomAlreadyStarted);
   });
 });
 

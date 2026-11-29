@@ -53,7 +53,10 @@ describe('GameQuery.insertGame', () => {
 
     await q.insertGame('game-1', null);
 
-    expect(mockDb.query).toHaveBeenCalledWith(expect.any(String), ['game-1', null]);
+    expect(mockDb.query).toHaveBeenCalledWith(
+      expect.any(String),
+      ['game-1', null]
+    );
   });
 });
 
@@ -123,9 +126,10 @@ describe('GameQuery.selectRoomForUpdate', () => {
 
     const result = await q.selectRoomForUpdate('room-1');
 
-    expect(mockDb.query).toHaveBeenCalledWith('SELECT id FROM rooms WHERE id = $1 FOR UPDATE', [
-      'room-1',
-    ]);
+    expect(mockDb.query).toHaveBeenCalledWith(
+      'SELECT id FROM rooms WHERE id = $1 FOR UPDATE',
+      ['room-1']
+    );
     expect(result).toEqual({ id: 'room-1' });
   });
 
@@ -144,9 +148,10 @@ describe('GameQuery.checkRoomHasGame', () => {
 
     const result = await q.checkRoomHasGame('room-1');
 
-    expect(mockDb.query).toHaveBeenCalledWith('SELECT id FROM games WHERE room_id = $1', [
-      'room-1',
-    ]);
+    expect(mockDb.query).toHaveBeenCalledWith(
+      'SELECT id FROM games WHERE room_id = $1',
+      ['room-1']
+    );
     expect(result).toBe(true);
   });
 
@@ -366,10 +371,10 @@ describe('GameQuery.updateGameStatus', () => {
 
     await q.updateGameStatus('game-1', 'complete');
 
-    expect(mockDb.query).toHaveBeenCalledWith('UPDATE games SET game_status = $1 WHERE id = $2', [
-      'complete',
-      'game-1',
-    ]);
+    expect(mockDb.query).toHaveBeenCalledWith(
+      'UPDATE games SET game_status = $1 WHERE id = $2',
+      ['complete', 'game-1']
+    );
   });
 });
 
@@ -379,7 +384,10 @@ describe('GameQuery.deleteTeamsByGame', () => {
 
     await q.deleteTeamsByGame('game-1');
 
-    expect(mockDb.query).toHaveBeenCalledWith('DELETE FROM teams WHERE game_id = $1', ['game-1']);
+    expect(mockDb.query).toHaveBeenCalledWith(
+      'DELETE FROM teams WHERE game_id = $1',
+      ['game-1']
+    );
   });
 });
 

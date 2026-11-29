@@ -85,9 +85,10 @@ describe('RoomQuery.selectRoomForUpdate', () => {
 
     const result = await q.selectRoomForUpdate('room-1');
 
-    expect(mockDb.query).toHaveBeenCalledWith('SELECT id FROM rooms WHERE id = $1 FOR UPDATE', [
-      'room-1',
-    ]);
+    expect(mockDb.query).toHaveBeenCalledWith(
+      'SELECT id FROM rooms WHERE id = $1 FOR UPDATE',
+      ['room-1']
+    );
     expect(result).toEqual({ id: 'room-1' });
   });
 
@@ -281,8 +282,9 @@ describe('RoomQuery.deleteAllPlayers', () => {
 
     await q.deleteAllPlayers('room-1');
 
-    expect(mockDb.query).toHaveBeenCalledWith('DELETE FROM room_players WHERE room_id = $1', [
-      'room-1',
-    ]);
+    expect(mockDb.query).toHaveBeenCalledWith(
+      'DELETE FROM room_players WHERE room_id = $1',
+      ['room-1']
+    );
   });
 });

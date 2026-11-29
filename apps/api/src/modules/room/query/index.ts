@@ -72,7 +72,10 @@ export class RoomQuery {
     return rowToPlayer(result.rows[0]!);
   }
 
-  async deletePlayer(playerId: string, roomId: string): Promise<{ position: number } | null> {
+  async deletePlayer(
+    playerId: string,
+    roomId: string
+  ): Promise<{ position: number } | null> {
     const result = await this.db.query<{ position: number }>(
       'DELETE FROM room_players WHERE id = $1 AND room_id = $2 RETURNING position',
       [playerId, roomId]
@@ -80,7 +83,10 @@ export class RoomQuery {
     return result.rows[0] ?? null;
   }
 
-  async decrementPlayerPositions(roomId: string, afterPosition: number): Promise<void> {
+  async decrementPlayerPositions(
+    roomId: string,
+    afterPosition: number
+  ): Promise<void> {
     await this.db.query(
       'UPDATE room_players SET position = position - 1 WHERE room_id = $1 AND position > $2',
       [roomId, afterPosition]
@@ -101,7 +107,9 @@ export class RoomQuery {
     return result.rows[0] ? rowToPlayer(result.rows[0]) : null;
   }
 
-  async selectPlayersForReorder(roomId: string): Promise<{ id: string; position: number }[]> {
+  async selectPlayersForReorder(
+    roomId: string
+  ): Promise<{ id: string; position: number }[]> {
     const result = await this.db.query<{ id: string; position: number }>(
       'SELECT id, position FROM room_players WHERE room_id = $1 ORDER BY position',
       [roomId]
@@ -110,14 +118,17 @@ export class RoomQuery {
   }
 
   async updatePlayerPosition(playerId: string, position: number): Promise<void> {
-    await this.db.query('UPDATE room_players SET position = $1 WHERE id = $2', [
-      position,
-      playerId,
-    ]);
+    await this.db.query(
+      'UPDATE room_players SET position = $1 WHERE id = $2',
+      [position, playerId]
+    );
   }
 
   async deleteAllPlayers(roomId: string): Promise<void> {
-    await this.db.query('DELETE FROM room_players WHERE room_id = $1', [roomId]);
+    await this.db.query(
+      'DELETE FROM room_players WHERE room_id = $1',
+      [roomId]
+    );
   }
 }
 
