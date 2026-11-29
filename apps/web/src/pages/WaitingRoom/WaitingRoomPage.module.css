@@ -75,6 +75,8 @@
 }
 
 .clearButton {
+  flex-shrink: 0;
+  white-space: nowrap;
   background: none;
   border: none;
   padding: var(--spacing-xs) var(--spacing-sm);

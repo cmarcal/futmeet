@@ -1,7 +1,4 @@
 .summary {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
   min-height: var(--spacing-lg);
   margin: 0;
   font-size: var(--font-size-body-sm);
@@ -9,6 +6,8 @@
 }
 
 .star {
-  flex-shrink: 0;
+  display: inline-block;
+  margin-inline-end: var(--spacing-xs);
+  vertical-align: text-bottom;
   color: var(--color-priority-ink);
 }

@@ -44,4 +44,9 @@ describe('PlayerStatistics', () => {
     expect(block).toContain('var(--color-priority-ink)');
     expect(block).not.toMatch(/var\(--color-priority\)|--color-warning/);
   });
+
+  it('keeps the star inline with the text so it never drifts away on narrow screens', () => {
+    expect(css).not.toMatch(/display:\s*flex/);
+    expect(css.slice(css.indexOf('.star'))).toContain('vertical-align');
+  });
 });

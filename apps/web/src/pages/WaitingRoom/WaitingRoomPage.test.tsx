@@ -8,6 +8,7 @@ import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as roomsApi from '../../api/rooms';
 import WaitingRoomPage from './WaitingRoomPage';
+import css from './WaitingRoomPage.module.css?raw';
 import type { Player, Room } from '../../types';
 
 vi.mock('../../api/rooms');
@@ -330,5 +331,11 @@ describe('WaitingRoomPage', () => {
 
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('http'));
     expect(await screen.findByText('Link copiado')).toBeInTheDocument();
+  });
+
+  it('keeps the clear button on one line next to the summary', () => {
+    const block = css.slice(css.indexOf('.clearButton {'), css.indexOf('.clearButton {') + 120);
+    expect(block).toContain('white-space: nowrap');
+    expect(block).toContain('flex-shrink: 0');
   });
 });

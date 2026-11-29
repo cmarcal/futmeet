@@ -15,8 +15,8 @@ export const PlayerStatistics = ({ players }: PlayerStatisticsProps) => {
 
   return (
     <p className={styles.summary}>
-      <span>{priority > 0 ? `${totalLabel}, ${priorityLabel}` : totalLabel}</span>
       {priority > 0 && <Star size={14} className={styles.star} aria-hidden="true" />}
+      <span>{priority > 0 ? `${totalLabel}, ${priorityLabel}` : totalLabel}</span>
     </p>
   );
 };
