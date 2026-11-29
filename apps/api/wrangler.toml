@@ -25,7 +25,7 @@ head_sampling_rate = 1
 [observability.logs]
 invocation_logs = false
 
-# Non-secret settings only. Secrets (SESSION_SECRET, API_KEY, DATABASE_URL) come from `.dev.vars` locally
+# Non-secret settings only. Secrets (SESSION_SECRET, API_KEY) come from `.dev.vars` locally
 # and from `wrangler secret put <NAME> --env <preview|production>` when deployed.
 # Wrangler does not inherit [vars] into [env.*], so each environment lists its own copy; envDocs.test.ts
 # keeps the three lists identical and checks every name against the `Env` type.

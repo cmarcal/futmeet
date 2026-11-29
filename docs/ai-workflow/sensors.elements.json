@@ -56,7 +56,7 @@
     "id": "zt",
     "x": 280,
     "y": 182,
-    "text": "11 sensors locally, plus db:check in CI",
+    "text": "11 sensors locally, plus d1:check in CI",
     "fontSize": 20,
     "strokeColor": "#15803d"
   },
@@ -214,7 +214,7 @@
     "backgroundColor": "#ffffff",
     "fillStyle": "solid",
     "strokeColor": "#22c55e",
-    "label": { "text": "db:check (CI only)", "fontSize": 18 }
+    "label": { "text": "d1:check (CI only)", "fontSize": 18 }
   },
   {
     "type": "arrow",

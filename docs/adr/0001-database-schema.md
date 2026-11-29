@@ -1,6 +1,6 @@
 # ADR 0001 — Database Schema
 
-**Status**: Accepted
+**Status**: Accepted for the table design. The Postgres types and `node-pg-migrate` are superseded: the database is Cloudflare D1 (SQLite) with Wrangler SQL migrations, see ADR 20261129-020 and ADR 20261129-026 in `src/docs/adr/`. UUID and `VARCHAR(n)` are TEXT there, booleans are 0 or 1, timestamps are ISO 8601 UTC text.
 **Date**: 2026-03-14
 **Branch**: `docs/db-schema-adr`
 
@@ -22,7 +22,7 @@ Key constraints from the frontend code (`apps/web/src/`):
 
 ## Decision
 
-### 5-Table Normalized Schema (Postgres)
+### 5-Table Normalized Schema (original Postgres types)
 
 ```
 rooms               room_players
@@ -85,9 +85,9 @@ FK PK  game_player_id → game_players.id
 
 The frontend regex `/^[A-Za-z0-9_-]{21}$/` incorrectly accepts `_` and `-`, which are not in the nanoid alphabet. The corrected regex (in `packages/shared`) is `/^[A-Za-z0-9]{21}$/`.
 
-### Migration tool
+### Migration tool (superseded)
 
-**`node-pg-migrate`** with raw SQL. Rationale:
+This ADR chose **`node-pg-migrate`** with raw SQL, and the code later used Knex. Both are gone: migrations are `apps/api/migrations/*.sql`, applied by `wrangler d1 migrations apply`. The original rationale: Rationale:
 - No ORM — fits the class-based repository pattern in `apps/api`
 - Raw SQL is explicit and reviewable
 - `node-pg-migrate` integrates cleanly with Node.js scripts via `npm run migrate`

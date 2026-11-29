@@ -1,6 +1,6 @@
 # Add graceful shutdown and database pool configuration
 
-* Status: accepted
+* Status: accepted (its Fastify, pino and Docker parts are superseded by ADR-015, ADR-019 and ADR-026; the settings it describes now live in the Hono app and `wrangler.toml`)
 * Date: 2026-04-06
 * Branch/PR: feat/operational-hardening (closes #37)
 

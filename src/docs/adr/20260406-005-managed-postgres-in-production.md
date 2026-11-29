@@ -1,6 +1,6 @@
 # Use a managed Postgres in production and keep compose Postgres for dev only
 
-* Status: accepted
+* Status: superseded by ADR-026 (20261129-026-cloudflare-workers-and-d1-as-hosting-target): the database is Cloudflare D1, not a managed Postgres
 * Date: 2026-11-28
 * Branch/PR: chore/fm-66 (refs #66)
 

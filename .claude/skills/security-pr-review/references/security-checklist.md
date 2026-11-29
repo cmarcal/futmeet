@@ -21,7 +21,7 @@
 **What to look for:**
 
 - Hardcoded strings matching patterns: `key`, `secret`, `password`, `token`, `apikey`, `api_key`, `auth`, `credential`, `pass`, `pwd`
-- Connection strings with embedded credentials: `postgres://user:pass@host`
+- Connection strings with embedded credentials: `scheme://user:pass@host` (any database or service URL)
 - JWT secrets, private keys (look for `-----BEGIN`)
 - AWS/GCP/Azure access keys (patterns: `AKIA`, `AIza`)
 - `.env` values committed directly in code instead of `process.env.*`
@@ -44,17 +44,17 @@ function verify(token: string, secret = "fallback-secret") {}
 ## 2. Injection
 
 ### SQL Injection
-**Highest priority for this codebase** — it uses raw `pg` queries with no ORM.
+**Highest priority for this codebase** — it uses raw D1 SQL (`prepare().bind()`) with no ORM.
 
 ```typescript
 // CRITICAL: string concatenation in query
-const result = await db.query(`SELECT * FROM users WHERE id = '${userId}'`);
+const result = await db.prepare(`SELECT * FROM users WHERE id = '${userId}'`).first();
 
 // CRITICAL: template literal with user input
 const q = `SELECT * FROM rooms WHERE name = '${req.body.name}'`;
 
 // SAFE: parameterized query
-const result = await db.query('SELECT * FROM users WHERE id = $1', [userId]);
+const result = await db.prepare('SELECT * FROM users WHERE id = ?').bind(userId).first();
 ```
 
 Look for:
@@ -265,24 +265,22 @@ When new packages are added in `package.json`:
 
 ## 11. Race Conditions & Concurrency
 
-This codebase uses pessimistic locking (`SELECT FOR UPDATE`) for all write operations. Check:
+This codebase runs on D1, which has no interactive transactions and no row locks. Each write is one guarded statement or one `db.batch` (ADR 20261129-021). Check:
 
 ```typescript
-// BAD: read-then-write without lock (TOCTOU)
-const room = await roomQuery.findById(id); // no lock
-if (room.playerCount < room.maxPlayers) {
-  await roomQuery.addPlayer(id, playerId); // race condition
+// BAD: read-then-write across two calls (TOCTOU)
+const room = await roomQuery.selectRoom(id).first();
+if (room && count < max) {
+  await roomQuery.insertPlayer(id, playerId).run(); // another request can slip in between
 }
 
-// GOOD: lock acquired before read
-const room = await roomQuery.findByIdForUpdate(id); // SELECT FOR UPDATE
-if (room.playerCount < room.maxPlayers) {
-  await roomQuery.addPlayer(id, playerId);
-}
+// GOOD: the guard and the computed value live in the write statement
+const row = await roomQuery.insertPlayerAtEnd(playerId, id, name, null).first();
+// zero rows returned means the guard rejected the write
 ```
 
 Also look for:
-- Multiple DB operations outside a transaction that should be atomic
+- Several statements that must succeed or fail together but are not in one `db.batch`
 - `setTimeout`/`setInterval` callbacks accessing shared mutable state
 
 ---

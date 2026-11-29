@@ -1,50 +1,39 @@
 # Database backup and restore
 
-Production uses a managed Postgres (ADR 20260406-005). Credentials and `DATABASE_URL` live only in GitHub Secrets, `production` environment (#72). Never paste a real URL into a file, a ticket or a log.
+The database is Cloudflare D1. There are no connection strings or provider accounts to manage. Decision: [ADR 026](../../src/docs/adr/20261129-026-cloudflare-workers-and-d1-as-hosting-target.md). The previous Postgres backup procedure was removed with the Postgres stack.
+
+All commands run in `apps/api`. Exports contain player names: store them outside the repository and treat them as secrets.
 
 ## Backups
 
-1. Primary: enable the provider's automated backups with point-in-time recovery (Neon: history retention on the project; Supabase: PITR add-on; RDS: automated backups with at least 7 days of retention; Railway: scheduled backups). Set retention to the longest the plan allows.
-2. Secondary: a logical dump, independent of the provider, at least weekly and before every risky migration:
+1. Built in: D1 Time Travel is always on and free. According to the Cloudflare documentation (<https://developers.cloudflare.com/d1/reference/time-travel/>, read on 2026-11-29) it keeps point-in-time history for **7 days on the Workers Free plan** (30 days on Paid). Nothing to enable.
+2. Optional logical export, independent of Time Travel, before a risky migration:
 
-```bash
-pg_dump --format=custom --no-owner --file=futmeet-$(date +%F).dump "$DATABASE_URL"
 ```
-
-Store the dump in access-controlled storage outside the repo. Dumps contain player data; treat them as secrets.
+npx wrangler d1 export futmeet-production --remote --output=futmeet-$(date +%F).sql
+```
 
 ## Restore drill
 
-Never restore over production. Restore into a scratch database, then verify.
+Never practise on production. Use the preview database or a scratch one.
 
-Option A, provider point-in-time restore: create a branch or restored instance at a chosen timestamp (Neon: restore to a new branch; RDS: restore to a new instance), then use its connection string as `SCRATCH_DATABASE_URL`.
+1. Note a bookmark: `npx wrangler d1 time-travel info futmeet-preview`.
+2. Make a change (create a room through the preview site).
+3. Restore to the bookmark: `npx wrangler d1 time-travel restore futmeet-preview --bookmark=<bookmark>`.
+4. Check the room is gone and `/ready` is 200.
+5. Record the result in the drill log below.
 
-Option B, from a dump:
-
-```bash
-pg_restore --no-owner --dbname="$SCRATCH_DATABASE_URL" futmeet-YYYY-MM-DD.dump
-```
-
-Verify:
-
-```bash
-psql "$SCRATCH_DATABASE_URL" -c "select count(*) from rooms;" -c "select count(*) from games;" -c "select count(*) from room_players;"
-psql "$SCRATCH_DATABASE_URL" -c "select name from knex_migrations order by id desc limit 1;"
-```
-
-Counts must match production within the data written since the backup, and the latest migration must match `npm run db:status`. Delete the scratch database afterwards.
+To restore from an export instead, create a scratch database (`npx wrangler d1 create futmeet-scratch`), run `npx wrangler d1 execute futmeet-scratch --remote --file=futmeet-YYYY-MM-DD.sql`, compare row counts (`SELECT count(*) FROM rooms;`), then delete the scratch database.
 
 ## Real restore
 
-1. Stop writes: scale the API to zero or put the site in maintenance.
-2. Restore to a new database or branch (Option A or B).
-3. Update the `DATABASE_URL` secret in the `production` environment, redeploy, and check `/health` and a room load.
-4. Keep the old database until the new one is verified.
+1. Note the current bookmark (`time-travel info`), so the restore can be undone.
+2. Restore: `npx wrangler d1 time-travel restore futmeet-production --timestamp=<UNIX_TIMESTAMP>`. It overwrites the database in place and cancels in-flight queries.
+3. Check `/ready` and a room load. Writes made after the chosen time are gone.
+4. If it was the wrong time, restore to the bookmark from step 1.
 
 ## Drill log
 
 | Date | Method | Result | Who |
 |---|---|---|---|
-| pending | - | Not yet run: the drill needs the real production database and a provider account | owner |
-
-Issue #66 acceptance requires one tested restore. Record it in this table when done.
+| pending | - | Not yet run: it needs a real Cloudflare account | owner |

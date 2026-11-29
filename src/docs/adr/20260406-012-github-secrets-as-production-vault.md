@@ -1,6 +1,6 @@
 # GitHub Secrets as the production secrets vault
 
-* Status: accepted
+* Status: accepted (the production vault is now Worker secrets set with `wrangler secret put` plus the two Cloudflare credentials in GitHub environments, see ADR-025; the SSH, GHCR and database URL secrets no longer exist)
 * Date: 2026-11-28
 * Branch/PR: chore/fm-72 (closes #72)
 

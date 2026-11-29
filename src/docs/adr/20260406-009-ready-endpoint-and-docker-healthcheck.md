@@ -1,6 +1,6 @@
 # Add a /ready endpoint and a Docker HEALTHCHECK
 
-* Status: accepted
+* Status: accepted for `/ready` (its Docker healthcheck is superseded by ADR-026 (20261129-026-cloudflare-workers-and-d1-as-hosting-target))
 * Date: 2026-11-28
 * Branch/PR: feat/fm-70 (closes #70)
 

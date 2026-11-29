@@ -19,14 +19,12 @@ Reason strings are snake_case literals scoped to the module. Export the type fro
 ## Repository — Return, Never Throw
 ```typescript
 async addPlayer(thingId: string, name: string): Promise<WriteResult<Player>> {
-  return this.withTransaction(async (q) => {
-    const guard = await this.lockThing(q, thingId);
-    if (guard) return guard;                          // early return on lock failure
-    const player = await q.insertPlayer(thingId, name);
-    return { ok: true, data: player };
-  });
+  const row = await this.q.insertPlayerAtEnd(generatePlayerId(), thingId, name).first<PlayerRow>();
+  if (row) return { ok: true, data: rowToPlayer(row) };   // the guard in the SQL passed
+  return (await this.rejection(thingId)) ?? { ok: false, reason: 'thing_not_found' };
 }
 ```
+The guard runs inside the write statement (see `api-d1-writes`); the follow-up read only picks the reason after a rejection.
 
 ## Service — Two Unwrap Strategies
 

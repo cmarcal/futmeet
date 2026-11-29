@@ -4,7 +4,7 @@ Design: [ADR 025](../../src/docs/adr/20261129-025-cloudflare-deploy-pipeline.md)
 
 Honesty note: no Cloudflare account existed when this was written. The commands below were checked against the Wrangler version in the lockfile and the workflow tests, not run against an account. When you run a step for the first time and it differs, fix this page.
 
-The deploy workflow is off for pushes and pull requests until you set the repository variable `CLOUDFLARE_DEPLOY_ENABLED` to `true` (step 10). The old Docker and bucket deploys stay live until the cutover issue (#104) removes them.
+The deploy workflow is off for pushes and pull requests until you set the repository variable `CLOUDFLARE_DEPLOY_ENABLED` to `true` (step 10). The old Docker and bucket deploys were removed from the repository by the cutover change; to cut over and retire the old host, follow [cutover and rollback](cloudflare-cutover-and-rollback.md) after step 9.
 
 Run every `npx wrangler` command from `apps/api`.
 
@@ -93,7 +93,7 @@ Do the steps in order. Steps 1 to 7 are account work only you can do.
     gh variable set UPTIME_CHECK_SPA --body true
     ```
 
-    From now on a push to main deploys to production (after you approve the `production` environment) and pull requests from this repository deploy to preview. Do not enable this while the old CD workflow is still the production path.
+    From now on a push to main deploys to production (after you approve the `production` environment) and pull requests from this repository deploy to preview. Do the cutover checklist before this step if an old host serves users.
 
 ## What the workflow does
 
@@ -115,11 +115,11 @@ npx wrangler rollback <version-id> --env production
 
 Without an id it returns to the previous version. Check with `bash scripts/smoke-test.sh https://<production-host>` (set `SMOKE_CHECK_SPA=1` to include the app shell checks).
 
-Database: `wrangler rollback` does not roll back migrations. If a bad migration or write damaged data, use D1 Time Travel. It restores the whole database to a point in time (about the last 30 days on the free plan), so note the time first.
+Database: `wrangler rollback` does not roll back migrations. If a bad migration or write damaged data, use D1 Time Travel. It restores the whole database to a point in time (the last 7 days on the free plan, 30 on the paid plan, per the [Cloudflare documentation](https://developers.cloudflare.com/d1/reference/time-travel/)), so note the time first.
 
 ```
 npx wrangler d1 time-travel info futmeet-production
-npx wrangler d1 time-travel restore futmeet-production --timestamp=<ISO-8601 time>
+npx wrangler d1 time-travel restore futmeet-production --timestamp=<UNIX_TIMESTAMP>
 ```
 
 Not verified: rollback of a version that changed the assets, and Time Travel on a real database.
@@ -129,4 +129,3 @@ Not verified: rollback of a version that changed the assets, and Time Travel on 
 - No real deploy has run, so token permissions, route syntax and the smoke test against the real domain are unconfirmed.
 - Cookie behavior on `workers.dev` against the custom domain is untested.
 - According to Cloudflare's documentation only Worker invocations (`/api/*`, `/health`, `/ready`) count against the 100,000 requests per day on the free plan. Measure it after the first week and record the numbers in [capacity](capacity.md).
-- Until #104, the Docker, GHCR, SSH and bucket workflows still exist.

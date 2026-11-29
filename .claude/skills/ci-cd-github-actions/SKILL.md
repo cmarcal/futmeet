@@ -15,13 +15,11 @@ The CI workflow (`.github/workflows/ci.yml`) runs on all PRs targeting `main` an
 | `test` | Vitest tests | Yes |
 | `build` | Build (depends on lint & test) | Yes |
 
-`.github/workflows/deploy-web.yml` is separate from CI: it builds `apps/web` and uploads `dist/` to a static host on pushes to `main` that touch the web inputs, or by `workflow_dispatch`. It needs the `production` environment, the repository variables `WEB_DEPLOY_PROVIDER` and `VITE_API_URL`, and the provider secrets (see `docs/runbooks/web-static-deploy.md`).
+The `d1-migrations` job applies the D1 migrations and the seed to an empty local database (`npm run d1:check`). The `worker-smoke` job boots `wrangler dev` and runs `scripts/smoke-test.sh` against it.
 
-The `docker` job builds the api and migrate image targets on every PR without pushing.
+## Deploy workflow
 
-## CD workflow
-
-`.github/workflows/cd.yml` runs only on `v*` tags and `workflow_dispatch`, never on merge to `main`. It pushes SHA-tagged images to GHCR, then a deploy job gated by the `production` environment migrates and deploys over SSH, skipping cleanly when its secrets are missing. See `docs/runbooks/continuous-deployment.md` and ADR 010 (the web ships through `deploy-web.yml`, not CD). Never add a `push: branches` trigger to it.
+`.github/workflows/deploy.yml` deploys the single Worker (web assets plus API) to Cloudflare: check, build the web, apply D1 migrations, deploy, smoke test. It runs on pushes to `main` and pull requests only when the repository variable `CLOUDFLARE_DEPLOY_ENABLED` is `true`; production waits for approval on the `production` environment. See `docs/runbooks/cloudflare-first-deploy.md`, `docs/runbooks/cloudflare-cutover-and-rollback.md` and ADR 20261129-025. There is no Docker, GHCR or SSH workflow any more; do not add one.
 
 ## Local Verification (Always Run Before Pushing)
 

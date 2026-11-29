@@ -1,6 +1,6 @@
 # Ship only production dependencies in the API runtime image
 
-* Status: accepted
+* Status: superseded by ADR-026 (20261129-026-cloudflare-workers-and-d1-as-hosting-target): the API is bundled by Wrangler, not installed into a Docker image
 * Date: 2026-11-28
 * Branch/PR: chore/fm-68 (closes #68)
 

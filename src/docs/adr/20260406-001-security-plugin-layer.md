@@ -1,6 +1,6 @@
 # Add security plugin layer with API key authentication and HTTP security headers
 
-* Status: accepted
+* Status: superseded by ADR-015 (20261128-015-hono-replaces-fastify-for-workers) and ADR-017 (20261128-017-web-crypto-security-layer): the Fastify plugins are now Hono middleware
 * Date: 2026-04-06
 * Branch/PR: feat/security-plugin (closes #34)
 

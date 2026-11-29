@@ -1,6 +1,6 @@
 # Pin Node to the current LTS minor in Docker, CI and engines
 
-* Status: accepted
+* Status: accepted (the Dockerfile it pinned is gone; the pin now applies to `.nvmrc`, `engines` and the CI `setup-node` steps)
 * Date: 2026-11-28
 * Branch/PR: chore/fm-67 (refs #67)
 

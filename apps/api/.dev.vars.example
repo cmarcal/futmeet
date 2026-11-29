@@ -1,5 +1,5 @@
-# Local configuration. Copy to .dev.vars (gitignored): `wrangler dev` and the Node entry (`npm run dev`,
-# `npm run db:*`) both read it. Dev placeholders only; real secrets are set with `wrangler secret put`
+# Local configuration. Copy to .dev.vars (gitignored): `wrangler dev` and the Node entry (`npm run dev`)
+# both read it. Dev placeholders only; real secrets are set with `wrangler secret put`
 # (docs/runbooks/secrets.md). Every variable is documented in apps/api/README.md and checked by
 # src/__tests__/envDocs.test.ts.
 
@@ -7,9 +7,6 @@
 ENVIRONMENT=development
 # Node entry only: HTTP port (default 3001). Workers have no port.
 PORT=3001
-# Knex scripts only (`npm run db:*`); the app uses the D1 binding and ignores it. Local dev: the docker
-# db profile on localhost (dev-only credentials). Removed with Knex at the cutover.
-DATABASE_URL=postgresql://postgres:password@localhost:5432/futmeet
 # Comma-separated browser origins, also the Origin allowlist for writes. Production: the public site origin.
 ALLOWED_ORIGINS=http://localhost:5173
 # Dev placeholder. Production: a random key (openssl rand -hex 32), set with `wrangler secret put API_KEY`.

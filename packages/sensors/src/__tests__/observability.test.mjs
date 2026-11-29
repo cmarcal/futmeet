@@ -229,24 +229,18 @@ describe('scripts/smoke-test.sh', () => {
   });
 });
 
-describe('cd.yml smoke job', () => {
-  const cd = read('.github/workflows/cd.yml');
-  const smoke = cd.slice(cd.indexOf('\n  smoke:'));
-
-  it('runs after a real deploy and only when SMOKE_BASE_URL is set', () => {
-    expect(smoke).toContain('needs: deploy');
-    expect(smoke).toContain("needs.deploy.outputs.configured == 'true'");
-    expect(smoke).toContain("vars.SMOKE_BASE_URL != ''");
+describe('old deploy paths are gone', () => {
+  it('has no cd.yml or deploy-web.yml; deploy.yml is the only deploy workflow', () => {
+    for (const file of ['.github/workflows/cd.yml', '.github/workflows/deploy-web.yml']) {
+      expect(() => read(file)).toThrow();
+    }
   });
 
-  it('runs the smoke script without any secret', () => {
+  it('keeps the smoke test in deploy.yml, with no secret exposed to the script', () => {
+    const deploy = read('.github/workflows/deploy.yml');
+    const smoke = deploy.slice(deploy.indexOf('- name: Smoke test'));
     expect(smoke).toContain('bash scripts/smoke-test.sh');
     expect(smoke).not.toContain('secrets.');
-    expect(smoke).not.toContain('environment:');
-  });
-
-  it('exposes the deploy gate as a job output', () => {
-    expect(cd).toContain('configured: ${{ steps.gate.outputs.configured }}');
   });
 });
 
@@ -288,8 +282,14 @@ describe('uptime.yml', () => {
 describe('observability runbook', () => {
   const runbook = read('docs/runbooks/observability.md');
 
-  it('documents the variables and the log shipping config', () => {
-    for (const term of ['SMOKE_BASE_URL', 'UPTIME_URL', 'x-request-id', 'requestId', 'sources:']) {
+  it('documents the variables and how to read logs', () => {
+    for (const term of [
+      'SMOKE_BASE_URL',
+      'UPTIME_URL',
+      'x-request-id',
+      'requestId',
+      'wrangler tail',
+    ]) {
       expect(runbook).toContain(term);
     }
   });

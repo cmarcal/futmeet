@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -10,10 +10,9 @@ const read = (relative: string): string => readFileSync(resolve(apiRoot, relativ
 // Bindings are not variables: they cannot be set in .dev.vars or documented as env values.
 const RATE_LIMIT_BINDINGS = ['RL_GLOBAL', 'RL_CREATE', 'RL_SESSION', 'RL_READY'];
 const BINDINGS = new Set(['DB', 'ASSETS', ...RATE_LIMIT_BINDINGS]);
-// Read only by the Node edge (src/nodeEnv.ts): PORT by the Node entry, DATABASE_URL by the Knex scripts.
-// Neither is part of the `Env` type: the app talks to D1 through the DB binding.
-const NODE_ONLY = new Set(['PORT', 'DATABASE_URL']);
-// Legacy name for ENVIRONMENT, still set by docker-compose and mapped by src/nodeEnv.ts.
+// Read only by the Node edge (src/nodeEnv.ts) for the Node entry; not part of the `Env` type.
+const NODE_ONLY = new Set(['PORT']);
+// Legacy name for ENVIRONMENT that some tools still set; src/nodeEnv.ts maps it.
 const LEGACY = new Set(['NODE_ENV']);
 const SECRETS = new Set(['SESSION_SECRET', 'API_KEY']);
 
@@ -66,9 +65,8 @@ describe('environment variable docs', () => {
     expect(names.sort()).toEqual([...assignedVars('.dev.vars.example'), ...LEGACY].sort());
   });
 
-  it('keeps .env.example (Docker) within the documented names', () => {
-    const allowed = new Set([...assignedVars('.dev.vars.example'), ...LEGACY]);
-    for (const name of assignedVars('.env.example')) expect(allowed).toContain(name);
+  it('has no .env.example: .dev.vars.example is the only local template', () => {
+    expect(existsSync(resolve(apiRoot, '.env.example'))).toBe(false);
   });
 
   it('declares each binding in the Env type', () => {

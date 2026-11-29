@@ -13,23 +13,22 @@ TypeScript monorepo on npm workspaces, orchestrated by Turbo.
 
 | Path | What it is |
 |---|---|
-| `apps/api` | Hono REST API (Node and Cloudflare Worker entries) on PostgreSQL 16 (`room` and `game` modules) |
+| `apps/api` | Hono REST API (Cloudflare Worker entry, Node entry for local dev) on Cloudflare D1 (`room` and `game` modules) |
 | `apps/web` | React 19 + Vite single-page app |
 | `packages/shared` | Domain types and utils shared by both apps (`@futmeet/shared`) |
 | `packages/sensors` | The quality checks behind `npm run verify` (see below) |
 | `packages/tsconfig`, `packages/oxlint-config` | Shared TypeScript and oxlint configuration |
 
-**Stack**: TanStack Query, React Hook Form + Zod, React Router 7, CSS Modules, Lucide icons, D1 queries at runtime (Knex and `pg` remain for the Postgres scripts until the cutover), Vitest, oxlint, GitHub Actions.
+**Stack**: TanStack Query, React Hook Form + Zod, React Router 7, CSS Modules, Lucide icons, Cloudflare Workers and D1, Vitest, oxlint, GitHub Actions.
 
 ## Getting started
 
-Requires Node 26.13 or newer 26.x, the current LTS line (`nvm use`, see `.nvmrc`), npm and Docker for the database.
+Requires Node 26.13 or newer 26.x, the current LTS line (`nvm use`, see `.nvmrc`), and npm. No Docker or database server is needed: the database is a local D1 file.
 
 ```bash
 npm install
 cp apps/api/.dev.vars.example apps/api/.dev.vars
-npm run db:up -w @futmeet/api
-npm run db:migrate -w @futmeet/api
+npm run d1:migrate -w @futmeet/api
 npm run dev:api    # http://localhost:3001
 cp apps/web/.env.example apps/web/.env   # set API_KEY to the value in apps/api/.dev.vars
 npm run dev:web    # http://localhost:5173
@@ -39,11 +38,11 @@ The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api
 
 ### Production
 
-The API and the web app deploy separately. Operating it (rollback, restore, incidents): [production runbook](docs/runbooks/README.md).
+One Cloudflare Worker serves the web build (static assets) and the API on one origin, with D1 as the database. Operating it (deploy, cutover, rollback, restore, incidents): [production runbook](docs/runbooks/README.md). Decisions: [ADR 026](src/docs/adr/20261129-026-cloudflare-workers-and-d1-as-hosting-target.md) (hosting target), [ADR 025](src/docs/adr/20261129-025-cloudflare-deploy-pipeline.md) (deploy pipeline), [ADR 027](src/docs/adr/20261129-027-production-data-is-disposable.md) (no data migration).
 
-**API.** `docker compose --profile deploy up -d` in `apps/api` starts migrate and api; the database is a managed Postgres reached through `DATABASE_URL` (with `sslmode=require`, from GitHub Secrets, see [ADR 005](src/docs/adr/20260406-005-managed-postgres-in-production.md) and the [backup and restore runbook](docs/runbooks/database-backup-restore.md)); the compose `db` is dev only. Set in `apps/api/.env` (Docker only; the variables are documented in `apps/api/.dev.vars.example`): `ALLOWED_ORIGINS` to the public site origin, `TRUST_PROXY=true` behind a proxy that overwrites `X-Forwarded-For`, `API_KEY`, `SESSION_SECRET` (at least 32 random characters, server-only), and optionally `SESSION_TTL_SECONDS` (default 30 days). The Node entry limits requests with an in-memory counter (10 per minute per IP for `POST /api/v1/session`); on Workers the limits are bindings in `apps/api/wrangler.toml`.
+**Deploy.** `.github/workflows/deploy.yml` checks, builds the web, applies D1 migrations, deploys with Wrangler and runs the smoke test. It is off until the owner follows [first deploy](docs/runbooks/cloudflare-first-deploy.md) and sets `CLOUDFLARE_DEPLOY_ENABLED`. Moving from an old host and retiring it: [cutover and rollback](docs/runbooks/cloudflare-cutover-and-rollback.md).
 
-**Web.** `.github/workflows/deploy-web.yml` builds `apps/web` and uploads `dist/` to a static bucket (`s3` or `gcs` adapter in `scripts/deploy-web/`). The build bakes `VITE_API_URL`, the absolute API origin. The site and the API must share a registrable domain so the cookie is first-party. Setup, rollout order and rollback are in the [static deploy runbook](docs/runbooks/web-static-deploy.md); the design is in [ADR 011](src/docs/adr/20260406-011-static-web-with-api-issued-session-cookie.md).
+**Configuration.** Non-secret values are `[vars]` in `apps/api/wrangler.toml`; `SESSION_SECRET` and `API_KEY` are Worker secrets set with `wrangler secret put` ([secrets runbook](docs/runbooks/secrets.md)). Every variable is documented in [apps/api/README.md](apps/api/README.md#environment-variables). Rate limits are Workers Rate Limiting bindings ([ADR 022](src/docs/adr/20261129-022-workers-rate-limiting-binding.md)). The site and the API share one origin, so the session cookie is first-party ([ADR 011](src/docs/adr/20260406-011-static-web-with-api-issued-session-cookie.md)).
 
 | Script | Description |
 |---|---|
@@ -82,7 +81,7 @@ Work happens in an isolated git worktree on its own branch, never on `main` (`wo
 
 ### 3. Sensors
 
-![Sensors: npm run verify runs 11 checks plus db:check in CI; red means fix and rerun, green opens the PR](docs/ai-workflow/sensors.svg)
+![Sensors: npm run verify runs 11 checks plus d1:check in CI; red means fix and rerun, green opens the PR](docs/ai-workflow/sensors.svg)
 
 A sensor is an automated check that reads green or red. `npm run verify` runs all of them, and a pull request opens only when every one is green (`pr-gate` skill). A red sensor is fixed at its cause and rerun; skipping tests, lowering a threshold or silencing a rule does not count.
 
@@ -97,7 +96,6 @@ A sensor is an automated check that reads green or red. `npm run verify` runs al
 | `audit:prod` | High or critical vulnerabilities in production dependencies |
 | `test` | Failing tests, coverage under the floor in each `vitest.config` |
 | `build`, `bundle` | Compile errors, web bundle over the gzip budget in `packages/sensors/bundle-budget.json` |
-| `db:check` | Migrations that fail to apply or roll back (`VERIFY_DB=1` locally, always in CI) |
 | `d1:check` | D1 migrations and seed that fail to apply to an empty local D1 (`VERIFY_DB=1` locally, always in CI) |
 
 Enforcement has three layers: a Claude Code hook in `.claude/settings.json` blocks `gh pr create` while any sensor is red, git hooks in `.githooks/` block commits to `main` and from the primary checkout, and CI runs the same sensors on every pull request.
@@ -116,7 +114,7 @@ Then run `/mcp` in Claude Code and sign in once. `.claude/settings.json` already
 
 ## CI/CD
 
-GitHub Actions runs on every pull request and on pushes to `main`: Lint, Typecheck, Test, Sensors, Migrations (against a Postgres service), then Build with the bundle budget. All checks must pass before merging.
+GitHub Actions runs on every pull request and on pushes to `main`: Lint, Typecheck, Test, Sensors, D1 migrations, a Worker smoke test (`wrangler dev`), then Build with the bundle budget. All checks must pass before merging.
 
 ## Documentation
 

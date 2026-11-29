@@ -10,6 +10,10 @@ describe('selectSensors', () => {
     expect(selectSensors({ VERIFY_DB: '1' })).toEqual([...SENSORS, ...DB_SENSORS]);
   });
 
+  it('has only the D1 migration sensor: the Postgres one is gone', () => {
+    expect(DB_SENSORS).toEqual(['d1:check']);
+  });
+
   it('keeps lint, typecheck, test and build in the base set', () => {
     expect(SENSORS).toEqual(expect.arrayContaining(['lint', 'typecheck', 'test', 'build']));
   });

@@ -1,11 +1,11 @@
 ---
-name: api-pg-transaction-lock
+name: api-d1-writes
 description: Use when implementing write operations in a repository on D1, preventing race conditions without transactions or row locks, composing statements in db.batch, or renumbering positions.
 ---
 
 # D1 writes without transactions or locks
 
-The skill keeps its old name until the migration epic's docs issue renames it. The decision is in ADR 20261129-021.
+The decision is in ADR 20261129-021. The old Postgres pool, `BEGIN` and `SELECT ... FOR UPDATE` pattern no longer exists; do not reintroduce it.
 
 ## Overview
 D1 has no interactive transaction and no `SELECT ... FOR UPDATE`. A write is either one statement or one `db.batch([...])`, which runs its statements in order as a single atomic transaction. Put the guard and the computation in SQL so no read sits between the check and the write.

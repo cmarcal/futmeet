@@ -1,6 +1,6 @@
 # Deploy the web app as static files and authenticate browsers with an API-issued session cookie
 
-* Status: accepted
+* Status: accepted for the session cookie model (its bucket deploy, `deploy-web.yml`, the s3 and gcs adapters and `WEB_DEPLOY_PROVIDER` are superseded by ADR-025 and ADR-026: the Worker now serves the web build and the API from one origin; the separate-domain `VITE_API_URL` setup is gone)
 * Date: 2026-11-28
 * Branch/PR: feat/fm-84 (closes #84)
 
@@ -37,7 +37,7 @@ How it works:
 * **Same site.** The site and the API must share a registrable domain, for example `app.example.com` and `api.example.com`, so the cookie is first-party and `SameSite=Lax` works. Browsers block third-party cookies, so unrelated domains are unsupported.
 * **CORS.** `credentials: true` with the explicit `ALLOWED_ORIGINS` allowlist (never `*`). Preflight responses are cached for 10 minutes (`maxAge: 600`). Writes also check that the `Origin` header is in that allowlist (CSRF defense in depth next to `SameSite` and JSON-only bodies).
 * **Client.** `apps/web/src/api/client.ts` reads `VITE_API_URL` (absolute URL, baked at build) and sends `credentials: 'include'`. It calls `POST /session` once at startup and again on a `401`. The nginx image, `nginx.conf.template` and the web service in the compose deploy profile are removed.
-* **Web deploy.** A CI workflow builds `apps/web` and uploads `dist/` to a static bucket with long-lived immutable caching on `/assets/*` and `no-cache` on `index.html`, then invalidates the cache if the host has one. The workflow uses small provider adapters (a script per provider), so switching hosts changes one step, not the design. SPA fallback to `index.html` is configured on the host, which every static host supports.
+* **Web deploy (superseded by ADR-025 and ADR-026).** The web build is no longer uploaded to a bucket; `deploy.yml` ships it as Workers static assets next to the API, and `deploy-web.yml`, the provider adapters and `WEB_DEPLOY_PROVIDER` were removed. The original text: A CI workflow builds `apps/web` and uploads `dist/` to a static bucket with long-lived immutable caching on `/assets/*` and `no-cache` on `index.html`, then invalidates the cache if the host has one. The workflow uses small provider adapters (a script per provider), so switching hosts changes one step, not the design. SPA fallback to `index.html` is configured on the host, which every static host supports.
 * **Session route placement.** `POST /session` is registered inside `core/security`, next to the auth hook that exempts it, because both share the cookie and secret logic. The session is stateless, so a module with service and repository layers would have nothing to persist. Revisit if the session gains state.
 * **Superseded.** ADR 20260406-004 is superseded by this ADR. ADR 20260406-003 stays accepted for its rate limiting and `TRUST_PROXY` parts; its "proxy injects the key" mechanism is replaced for browsers by the session cookie.
 

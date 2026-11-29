@@ -1,15 +1,14 @@
 import type { RawEnv } from '@core/config/index.js';
 
 /**
- * The only module in apps/api/src that reads `process.env`. The Node entry (src/server.ts) and the Knex
- * scripts run outside Workers, so they build an `Env`-shaped object here and pass it down; everything
- * else receives its configuration as an argument. Remove with the Node entry once D1 replaces Postgres.
+ * The only module in apps/api/src that reads `process.env`. The Node entry (src/server.ts) runs outside
+ * Workers, so it builds an `Env`-shaped object here and passes it down; everything
+ * else receives its configuration as an argument.
  *
  * Local values come from `.dev.vars` (the same file `wrangler dev` reads); variables already set in the
- * process, for example by Docker, win over the file.
+ * process win over the file.
  */
-// DATABASE_URL is read by the Knex scripts only (src/scripts/knexConfig.ts), not by the app.
-export type NodeEnv = RawEnv & { PORT?: string; DATABASE_URL?: string };
+export type NodeEnv = RawEnv & { PORT?: string };
 
 const DEV_VARS = '.dev.vars';
 
@@ -17,7 +16,7 @@ const loadDevVars = (): void => {
   try {
     process.loadEnvFile(DEV_VARS);
   } catch (err) {
-    // No file is the normal case in Docker and CI; a malformed file must not be swallowed.
+    // No file is the normal case in CI; a malformed file must not be swallowed.
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
 };
@@ -25,7 +24,6 @@ const loadDevVars = (): void => {
 export const NAMES = [
   'SESSION_SECRET',
   'API_KEY',
-  'DATABASE_URL',
   'ALLOWED_ORIGINS',
   'SESSION_TTL_SECONDS',
   'LOG_LEVEL',
@@ -41,7 +39,7 @@ export const readNodeEnv = (): NodeEnv => {
     const value = source[name];
     if (value !== undefined) env[name] = value;
   }
-  // NODE_ENV is the legacy name still set by docker-compose; ENVIRONMENT wins when both exist.
+  // NODE_ENV is the legacy name some shells and tools still set; ENVIRONMENT wins when both exist.
   const environment = source['ENVIRONMENT'] ?? source['NODE_ENV'];
   if (environment !== undefined) env['ENVIRONMENT'] = environment;
   return env as NodeEnv;
