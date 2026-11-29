@@ -19,6 +19,10 @@ export const watchErrors = (page: Page): string[] => {
   return errors;
 };
 
+/** The players list, found by its role and accessible name. */
+export const playerRows = (page: Page) =>
+  page.getByRole('list', { name: 'Jogadores' }).getByRole('listitem');
+
 export const nameInput = (page: Page) => page.getByRole('textbox', { name: 'Nome do jogador' });
 export const addButton = (page: Page) =>
   page.getByRole('button', { name: 'Adicionar jogador', exact: true });
@@ -51,7 +55,7 @@ export const openGameWithPlayers = async (page: Page, names: string[]): Promise<
 
 /** The known names, in the order their rows are displayed. */
 export const playerOrder = async (page: Page, names: string[]): Promise<string[]> => {
-  const rows = await page.locator('li').allInnerTexts();
+  const rows = await playerRows(page).allInnerTexts();
   return rows.flatMap((row) => names.filter((name) => row.includes(name)).slice(0, 1));
 };
 
@@ -65,7 +69,7 @@ export const touchDragRow = async (
   toIndex: number
 ): Promise<void> => {
   const cdp = await page.context().newCDPSession(page);
-  const rows = page.locator('li');
+  const rows = playerRows(page);
   await rows.nth(fromIndex).scrollIntoViewIfNeeded();
   const from = await rows.nth(fromIndex).boundingBox();
   const to = await rows.nth(toIndex).boundingBox();
@@ -81,7 +85,6 @@ export const touchDragRow = async (
   for (let i = 1; i <= steps; i++) {
     const y = startY + ((endY - startY) * i) / steps;
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
-    await page.waitForTimeout(30);
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
