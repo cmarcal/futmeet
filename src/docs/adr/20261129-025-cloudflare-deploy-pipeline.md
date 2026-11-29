@@ -35,5 +35,6 @@ The site and the API run on Cloudflare Workers with D1 (ADRs 015 to 024), but th
 
 * The pipeline is covered by tests and local `wrangler dev`, not by a real deploy. The first real run needs the human account steps and will probably need small fixes (token permissions, route syntax).
 * Placeholder database ids stay in `wrangler.toml` until the runbook is followed; `wrangler deploy` fails on them, which is why the workflow is gated.
+* A request for a file under `/assets/` that does not exist (for example an old hashed file after a deploy) gets `index.html` through the SPA fallback, and the `/assets/*` header rule makes that response immutable for a year. Seen with `wrangler dev`. It affects only requests for removed hashes; revisit if stale clients show up.
 * Session cookie behavior on `workers.dev` and on the custom domain is not tested. With one origin the cookie is first-party in both; the `Secure` flag needs HTTPS, which both provide.
 * Two deploy workflows exist side by side until #104. Only one should be enabled for production at a time.
