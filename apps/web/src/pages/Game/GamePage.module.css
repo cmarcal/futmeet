@@ -9,10 +9,7 @@
   padding: var(--spacing-md);
   padding-bottom: calc(var(--spacing-lg) + var(--action-bar-clearance));
   opacity: 1;
-  transform: translateY(0);
-  transition:
-    opacity var(--transition-base),
-    transform var(--transition-base);
+  transition: opacity var(--transition-base);
 
   @media (--tablet) {
     gap: var(--spacing-lg);
@@ -24,11 +21,6 @@
 
 .leaving {
   opacity: 0;
-  transform: translateY(var(--spacing-sm));
-
-  @media (prefers-reduced-motion: reduce) {
-    transform: none;
-  }
 }
 
 .header {
