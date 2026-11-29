@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // Workers refuse code generation from strings (eval, new Function) at runtime. The bundle is built the way a
 // deploy builds it (`wrangler deploy --dry-run`), then scanned, so a dependency that starts using it fails here
-// instead of in production.
+// instead of in production. `--assets` points at the output directory so the test does not need a built web app.
 
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const wranglerBin = resolve(apiRoot, '..', '..', 'node_modules', 'wrangler', 'bin', 'wrangler.js');
@@ -44,7 +44,7 @@ describe('Worker bundle', () => {
 
   beforeAll(() => {
     outDir = mkdtempSync(join(tmpdir(), 'futmeet-bundle-'));
-    execFileSync(process.execPath, [wranglerBin, 'deploy', '--dry-run', '--outdir', outDir], {
+    execFileSync(process.execPath, [wranglerBin, 'deploy', '--dry-run', '--outdir', outDir, '--assets', outDir], {
       cwd: apiRoot,
       env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
       stdio: 'pipe',
