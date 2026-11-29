@@ -65,6 +65,7 @@ export const PlayerList = memo(({
 
   return (
     <ul
+      aria-label="Jogadores"
       ref={listRef}
       className={styles.list}
       onTouchMove={handleTouchMove}

@@ -36,6 +36,12 @@ describe('PlayerList', () => {
     expect(container.querySelectorAll('li')).toHaveLength(1);
   });
 
+  it('should expose the list with an accessible name', () => {
+    const players = [createPlayer('1', 'Player 1')];
+    render(<PlayerList players={players} />);
+    expect(screen.getByRole('list', { name: 'Jogadores' })).toBeInTheDocument();
+  });
+
   it('should call onTogglePriority when priority is toggled', async () => {
     const players = [createPlayer('1', 'Player 1')];
     const handleTogglePriority = vi.fn();
