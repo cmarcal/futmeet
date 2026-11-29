@@ -9,7 +9,7 @@ export interface PlayerListProps {
   players: Player[];
   onTogglePriority?: (playerId: string) => void;
   onRemove?: (playerId: string) => void;
-  onReorder?: (fromIndex: number, toIndex: number) => void;
+  onReorder?: (fromIndex: number, toIndex: number) => void | Promise<boolean>;
   showActions?: boolean;
   emptyMessage?: string;
   emptySubMessage?: string;
@@ -34,12 +34,17 @@ export const PlayerList = memo(
     const [announcement, setAnnouncement] = useState('');
 
     const handleMove = useCallback(
-      (index: number, direction: -1 | 1) => {
+      async (index: number, direction: -1 | 1) => {
         const target = index + direction;
         if (!onReorder || target < 0 || target >= players.length) return;
-        onReorder(index, target);
+        const { name } = players[index];
+        const total = players.length;
+        setAnnouncement('');
+        const succeeded = await onReorder(index, target);
         setAnnouncement(
-          `${players[index].name} movido para a posição ${target + 1} de ${players.length}`
+          succeeded === false
+            ? `Não foi possível mover ${name}. A ordem foi restaurada.`
+            : `${name} movido para a posição ${target + 1} de ${total}`
         );
       },
       [onReorder, players]
@@ -81,6 +86,7 @@ export const PlayerList = memo(
     return (
       <>
         <ul
+          aria-label="Jogadores"
           ref={listRef}
           className={styles.list}
           onTouchMove={handleTouchMove}
