@@ -68,6 +68,11 @@
   --color-warning-container: var(--palette-amber-50);
   --color-on-warning-container: var(--palette-amber-900);
 
+  /* Inverse (toasts): dark surface with light text and a light green action */
+  --color-inverse-surface: var(--palette-neutral-900);
+  --color-on-inverse-surface: var(--palette-neutral-0);
+  --color-inverse-action: var(--palette-green-50);
+
   /* Interaction overlays */
   --color-hover-overlay: rgba(23, 33, 27, 0.06);
   --color-pressed-overlay: rgba(23, 33, 27, 0.12);
@@ -119,6 +124,7 @@
   --content-max-width: 800px;
   --content-max-width-wide: 1200px;
   --action-bar-clearance: 112px;
+  --toast-offset-bottom: var(--action-bar-clearance);
 
   /* Border radius */
   --radius-sm: 6px;

@@ -1,0 +1,46 @@
+.skeleton {
+  background-color: var(--color-surface-sunken);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-hover-overlay) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.text {
+  height: var(--spacing-md);
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.card {
+  height: var(--size-touch-lg);
+  width: 100%;
+  border-radius: var(--radius-card);
+}
+
+.circle {
+  height: var(--size-touch);
+  width: var(--size-touch);
+  border-radius: var(--radius-full);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+    background-image: none;
+  }
+}

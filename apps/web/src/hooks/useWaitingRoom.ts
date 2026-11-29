@@ -7,6 +7,7 @@ import {
   useClearRoomPlayers,
   useStartGame,
 } from './api/roomHooks';
+import { useUndoRemove } from './useUndoRemove';
 import { clearOtherErrors, firstMutationError } from './api/mutationErrors';
 import type { Player, PlayerListActions } from '../types';
 
@@ -29,6 +30,10 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
   const reorderPlayers = useReorderRoomPlayers(roomId);
   const clearPlayers = useClearRoomPlayers(roomId);
   const start = useStartGame(roomId);
+  const announceRemoval = useUndoRemove({
+    addPlayer: addPlayer.mutateAsync,
+    togglePriority: togglePriority.mutateAsync,
+  });
 
   const actions = [addPlayer, removePlayer, togglePriority, reorderPlayers, clearPlayers, start];
   const actionError = firstMutationError(actions);
@@ -47,7 +52,12 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
     },
     removePlayer: (playerId: string) => {
       clearOtherErrors(actions, removePlayer);
-      removePlayer.mutate(playerId);
+      const removed = query.data?.players?.find((player) => player.id === playerId);
+      removePlayer.mutate(playerId, {
+        onSuccess: () => {
+          if (removed) announceRemoval(removed);
+        },
+      });
     },
     togglePriority: (playerId: string) => {
       clearOtherErrors(actions, togglePriority);

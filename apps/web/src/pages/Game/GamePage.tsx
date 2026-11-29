@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams, Navigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
@@ -7,7 +7,7 @@ import { PlayerList } from '../../components/PlayerList';
 import { PlayerStatistics } from '../../components/PlayerStatistics';
 import { TeamSettings } from '../../components/TeamSettings';
 import { Alert } from '../../components/Alert';
-import { PageState } from '../../components/PageState';
+import { PageState, NotFoundState } from '../../components/PageState';
 import { useGame } from '../../hooks/useGame';
 import { useCreateGame } from '../../hooks/api/gameHooks';
 import { getApiErrorMessage } from '../../utils/apiErrors';
@@ -18,7 +18,7 @@ const GamePage = () => {
   const { gameId } = useParams<{ gameId: string }>();
 
   if (!gameId || !isValidGameId(gameId)) {
-    return <Navigate to="/" replace />;
+    return <NotFoundState subject="game" />;
   }
 
   return <GamePageContent gameId={gameId} />;

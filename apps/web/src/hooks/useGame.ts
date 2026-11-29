@@ -7,6 +7,7 @@ import {
   useSetTeamCount,
   useSortTeams,
 } from './api/gameHooks';
+import { useUndoRemove } from './useUndoRemove';
 import { clearOtherErrors, firstMutationError } from './api/mutationErrors';
 import type { Player, Team, GameStatus, PlayerListActions } from '../types';
 
@@ -33,6 +34,10 @@ export const useGame = (gameId: string): UseGameReturn => {
   const reorderPlayers = useReorderGamePlayers(gameId);
   const setTeamCount = useSetTeamCount(gameId);
   const sortTeams = useSortTeams(gameId);
+  const announceRemoval = useUndoRemove({
+    addPlayer: addPlayer.mutateAsync,
+    togglePriority: togglePriority.mutateAsync,
+  });
 
   const game = query.data;
   const gameStatus: GameStatus = sortTeams.isPending ? 'sorting' : (game?.gameStatus ?? 'setup');
@@ -62,7 +67,12 @@ export const useGame = (gameId: string): UseGameReturn => {
     },
     removePlayer: (playerId: string) => {
       clearOtherErrors(actions, removePlayer);
-      removePlayer.mutate(playerId);
+      const removed = game?.players?.find((player) => player.id === playerId);
+      removePlayer.mutate(playerId, {
+        onSuccess: () => {
+          if (removed) announceRemoval(removed);
+        },
+      });
     },
     togglePriority: (playerId: string) => {
       clearOtherErrors(actions, togglePriority);
