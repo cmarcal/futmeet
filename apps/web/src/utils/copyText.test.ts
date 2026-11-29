@@ -47,7 +47,9 @@ describe('copyText', () => {
     button.focus();
     document.execCommand = vi.fn().mockReturnValue(true);
     // Browsers focus the textarea on select(); jsdom does not, so mirror it.
-    vi.spyOn(HTMLTextAreaElement.prototype, 'select').mockImplementation(function select(this: HTMLTextAreaElement) {
+    vi.spyOn(HTMLTextAreaElement.prototype, 'select').mockImplementation(function select(
+      this: HTMLTextAreaElement
+    ) {
       this.focus();
     });
 
