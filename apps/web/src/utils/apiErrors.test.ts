@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { ApiError } from '../api/client';
-import { isNotFoundError, getApiErrorMessage, getApiErrorKind, getApiErrorTitle } from './apiErrors';
+import {
+  isNotFoundError,
+  getApiErrorMessage,
+  getApiErrorKind,
+  getApiErrorTitle,
+} from './apiErrors';
 import { ERROR_MESSAGES } from './errorMessages';
 
 describe('apiErrors', () => {

@@ -41,12 +41,12 @@ const renderGamePage = (gameId = VALID_GAME_ID, withToasts = false) => {
   return render(
     <Wrapper>
       <Maybe on={withToasts}>
-      <MemoryRouter initialEntries={[`/game/${gameId}`]}>
-        <Routes>
-          <Route path="/game/:gameId" element={<GamePage />} />
-          <Route path="/" element={<div>Home</div>} />
-        </Routes>
-      </MemoryRouter>
+        <MemoryRouter initialEntries={[`/game/${gameId}`]}>
+          <Routes>
+            <Route path="/game/:gameId" element={<GamePage />} />
+            <Route path="/" element={<div>Home</div>} />
+          </Routes>
+        </MemoryRouter>
       </Maybe>
     </Wrapper>
   );
@@ -231,7 +231,9 @@ describe('GamePage', () => {
     await waitFor(() => expect(screen.queryByText('Bob')).toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
-    await waitFor(() => expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice'));
+    await waitFor(() =>
+      expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice')
+    );
     expect(gamesApi.toggleGamePriority).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText('Alice')).toBeInTheDocument());
     expect(screen.queryByText('Alice removido')).not.toBeInTheDocument();
@@ -247,6 +249,8 @@ describe('GamePage', () => {
     await user.click(screen.getByRole('button', { name: 'Remover Alice' }));
     await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
 
-    await waitFor(() => expect(gamesApi.toggleGamePriority).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice'));
+    await waitFor(() =>
+      expect(gamesApi.toggleGamePriority).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice')
+    );
   });
 });

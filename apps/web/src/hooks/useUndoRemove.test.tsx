@@ -5,7 +5,9 @@ import { ToastProvider } from '../components/Toast';
 import { useUndoRemove } from './useUndoRemove';
 import type { Player } from '../types';
 
-const wrapper = ({ children }: { children: ReactNode }) => <ToastProvider>{children}</ToastProvider>;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <ToastProvider>{children}</ToastProvider>
+);
 
 const makePlayer = (overrides: Partial<Player> = {}): Player => ({
   id: 'p1',

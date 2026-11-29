@@ -67,12 +67,12 @@ const renderWaitingRoomPage = (roomId = VALID_ROOM_ID, withToasts = false) => {
   return render(
     <Wrapper>
       <Maybe on={withToasts}>
-      <MemoryRouter initialEntries={[`/waiting-room/${roomId}`]}>
-        <Routes>
-          <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
-          <Route path="/" element={<div>Home</div>} />
-        </Routes>
-      </MemoryRouter>
+        <MemoryRouter initialEntries={[`/waiting-room/${roomId}`]}>
+          <Routes>
+            <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
+            <Route path="/" element={<div>Home</div>} />
+          </Routes>
+        </MemoryRouter>
       </Maybe>
     </Wrapper>
   );
@@ -260,7 +260,9 @@ describe('WaitingRoomPage', () => {
     await waitFor(() => expect(screen.queryByText('Bob')).toBeInTheDocument());
 
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
-    await waitFor(() => expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice'));
+    await waitFor(() =>
+      expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
+    );
     expect(roomsApi.toggleRoomPriority).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText('Alice')).toBeInTheDocument());
     expect(screen.queryByText('Alice removido')).not.toBeInTheDocument();
@@ -276,6 +278,8 @@ describe('WaitingRoomPage', () => {
     await user.click(screen.getByRole('button', { name: 'Remover Alice' }));
     await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
 
-    await waitFor(() => expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice'));
+    await waitFor(() =>
+      expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
+    );
   });
 });
