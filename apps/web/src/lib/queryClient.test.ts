@@ -27,6 +27,7 @@ describe('shouldRetry', () => {
 
   it('never retries a SERVICE_UNAVAILABLE answer', () => {
     expect(shouldRetry(0, new ApiError(503, 'SERVICE_UNAVAILABLE', 'x'))).toBe(false);
+    expect(shouldRetry(0, new ApiError(503, 'D1_QUOTA_EXCEEDED', 'x'))).toBe(false);
   });
 });
 
@@ -101,6 +102,14 @@ describe('pollingOptions', () => {
     const query = makeQuery('quota');
     setData(query, { n: 1 }, 1);
     query.setState({ error: new ApiError(503, 'SERVICE_UNAVAILABLE', 'x'), status: 'error' });
+    expect(intervalOf(options, query)).toBe(MAX_POLL_INTERVAL_MS);
+  });
+
+  it('waits the longest interval while the API answers D1_QUOTA_EXCEEDED', () => {
+    const options = pollingOptions();
+    const query = makeQuery('quota-code');
+    setData(query, { n: 1 }, 1);
+    query.setState({ error: new ApiError(503, 'D1_QUOTA_EXCEEDED', 'x'), status: 'error' });
     expect(intervalOf(options, query)).toBe(MAX_POLL_INTERVAL_MS);
   });
 });

@@ -70,3 +70,13 @@ A typical game of 12 players (12 adds, 2 reorders, 1 game, 1 sort, a couple of r
 * Removing and reordering rewrite every row between the two positions twice, which doubles their cost compared with a plain decrement. Rooms are small, so this is accepted; a gapped position scheme would avoid it at the price of a schema and API change.
 * The Docker image has no working database until the cutover issues (#103, #104) remove it.
 * `knex` and `pg` stay in `apps/api` because the Knex scripts (`db:*`, `docker:migrate`) still use them; `core/framework/postgres/databaseUrl.ts` stays for the same reason.
+
+## Batch size and D1 limits
+
+Checked against the [D1 limits page](https://developers.cloudflare.com/d1/platform/limits/) on 2026-11-29. `createFromRoom` sends 1 + n statements and `sort` sends 3 + t + n.
+
+* A batch counts as one query against the per-invocation limit (50 on the free plan, 1,000 on paid), however many statements it holds. The docs set no maximum number of statements per batch.
+* The bound parameter limit (100) and the statement length limit (100 KB) apply to each statement. Every statement here binds a fixed, small number of values, so neither grows with the room size.
+* Other limits (30 seconds per query, 50 MB per result) are far from any room of casual size.
+
+No batch limit is reachable, so no cap or chunking was added; chunking would also break the all-or-nothing guarantee this ADR relies on. The shared zod schemas do not cap players per room. What bounds a room in practice is the daily rows-written quota (about 4 rows per added player) and the rate limits on writes. If a hard cap is wanted later, it belongs in the request schema in `@futmeet/shared`.

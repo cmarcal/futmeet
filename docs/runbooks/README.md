@@ -48,7 +48,7 @@ When something looks wrong, in this order:
 | `/ready` 503, `/health` ok | D1 unreachable or over its daily limit | Check D1 Metrics, then [capacity](capacity.md#when-the-limit-is-hit). |
 | Users get 429 | Rate limit hit, or the client IP is wrong so users share one budget | Check `TRUST_PROXY` in `wrangler.toml` (`true` on Workers). Raise the `RL_*` limits only after confirming it is not abuse. |
 | Users get 401 everywhere | `SESSION_SECRET` or `API_KEY` changed | Browsers request a new session once; a persistent 401 means the secret differs between environments. |
-| Users see the daily limit message, API answers 503 `SERVICE_UNAVAILABLE` | Cloudflare free plan daily limit spent | Wait for 00:00 UTC or raise the plan. See [capacity](capacity.md#when-the-limit-is-hit). |
+| Users see the daily limit message, API answers 503 `D1_QUOTA_EXCEEDED` | Cloudflare free plan daily limit spent | Wait for 00:00 UTC or raise the plan. See [capacity](capacity.md#when-the-limit-is-hit). |
 | Data lost or corrupt | Bad migration or write | Time Travel restore, below. |
 
 ## Roll back a bad release

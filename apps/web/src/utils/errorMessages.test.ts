@@ -17,7 +17,9 @@ describe('getErrorMessage', () => {
     expect(getErrorMessage('x')).toBe(ERROR_MESSAGES.UNKNOWN_ERROR);
   });
 
-  it('has a daily limit message', () => {
-    expect(ERROR_MESSAGES.SERVICE_UNAVAILABLE).toContain('limite de uso');
+  it('has a daily limit message only for the quota code', () => {
+    expect(ERROR_MESSAGES.D1_QUOTA_EXCEEDED).toContain('limite de uso');
+    expect(ERROR_MESSAGES.SERVICE_UNAVAILABLE).not.toContain('limite de uso');
+    expect(ERROR_MESSAGES.SERVICE_UNAVAILABLE).toContain('temporariamente indisponível');
   });
 });

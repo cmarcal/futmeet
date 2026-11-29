@@ -7,16 +7,19 @@ const MINOR = /^(\d+)\.(\d+)$/;
 const pinned = read('.nvmrc').trim();
 const [, major, minor] = pinned.match(/^(\d+)(?:\.(\d+))?/);
 
-const ciVersions = [...read('.github/workflows/ci.yml').matchAll(/node-version: '([^']+)'/g)].map(
-  ([, version]) => version
-);
+const workflowVersions = (path) =>
+  [...read(path).matchAll(/node-version: '([^']+)'/g)].map(([, version]) => version);
+const ciVersions = [
+  ...workflowVersions('.github/workflows/ci.yml'),
+  ...workflowVersions('.github/workflows/deploy.yml'),
+];
 
 describe('Node version pin', () => {
   it('uses an even-numbered (LTS) major', () => {
     expect(Number(major) % 2).toBe(0);
   });
 
-  it('pins every CI setup-node step to one minor version', () => {
+  it('pins every CI and deploy setup-node step to one minor version', () => {
     expect(ciVersions.length).toBeGreaterThan(0);
     ciVersions.forEach((version) => expect(version).toMatch(MINOR));
     expect(new Set(ciVersions).size).toBe(1);

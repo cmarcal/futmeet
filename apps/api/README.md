@@ -62,9 +62,6 @@ src/
 
 Outside `src/`: `migrations/*.sql` (D1 schema, Wrangler format), `seeds/01_initial_data.sql` (local development data), `wrangler.toml` (bindings, vars, environments).
 
-```
-```
-
 ---
 
 ## Modules

@@ -57,8 +57,22 @@ describe('deploy.yml targets', () => {
     expect(job).toContain('needs: [check]');
   });
 
-  it('reads the Node version from .nvmrc', () => {
-    expect(deploy.match(/node-version-file: '\.nvmrc'/g)).toHaveLength(2);
+  it('pins the Node version like ci.yml does', () => {
+    expect(deploy.match(/node-version: '26\.13'/g)).toHaveLength(2);
+    expect(deploy).not.toContain('node-version-file');
+  });
+
+  it('never targets production from a pull request', () => {
+    expect(job).toContain("github.event_name == 'pull_request' && env.DEPLOY_ENV != 'preview'");
+    expect(job).toContain('Pull requests may only deploy to preview');
+    expect(deploy).not.toMatch(/--env production/);
+    expect(job).not.toMatch(/pull_request[^\n]*'production'/);
+  });
+
+  it('uses the environment selected by DEPLOY_ENV for every wrangler command', () => {
+    const commands = [...job.matchAll(/command: (.+)/g)].map((m) => m[1]);
+    expect(commands).toHaveLength(2);
+    for (const command of commands) expect(command).toContain('--env ${{ env.DEPLOY_ENV }}');
   });
 });
 

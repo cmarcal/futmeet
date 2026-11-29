@@ -7,6 +7,7 @@ export const isNotFoundError = (error: unknown): boolean =>
 
 export const getApiErrorMessage = (error: unknown): string => {
   if (error instanceof ApiError) {
+    if (error.code === 'D1_QUOTA_EXCEEDED') return ERROR_MESSAGES.D1_QUOTA_EXCEEDED;
     if (error.status === 503 || error.code === 'SERVICE_UNAVAILABLE') {
       return ERROR_MESSAGES.SERVICE_UNAVAILABLE;
     }
