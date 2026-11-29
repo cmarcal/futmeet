@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { ToastProvider } from '../../components/Toast';
 import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as gamesApi from '../../api/games';
@@ -22,25 +24,30 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
-const makePlayer = (name: string): Player => ({
+const makePlayer = (name: string, priority = false): Player => ({
   id: name,
   name,
   timestamp: new Date(0),
-  priority: false,
+  priority,
 });
+
+const Maybe = ({ on, children }: { on: boolean; children: ReactNode }) =>
+  on ? <ToastProvider>{children}</ToastProvider> : <>{children}</>;
 
 let game: Game;
 
-const renderGamePage = (gameId = VALID_GAME_ID) => {
+const renderGamePage = (gameId = VALID_GAME_ID, withToasts = false) => {
   const Wrapper = createQueryWrapper();
   return render(
     <Wrapper>
+      <Maybe on={withToasts}>
       <MemoryRouter initialEntries={[`/game/${gameId}`]}>
         <Routes>
           <Route path="/game/:gameId" element={<GamePage />} />
           <Route path="/" element={<div>Home</div>} />
         </Routes>
       </MemoryRouter>
+      </Maybe>
     </Wrapper>
   );
 };
@@ -207,5 +214,39 @@ describe('GamePage', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('should offer Undo after removing a player and re-add it at the end', async () => {
+    game.players = [makePlayer('Alice'), makePlayer('Bob')];
+    vi.mocked(gamesApi.removeGamePlayer).mockImplementation(async (_id, playerId) => {
+      game.players = game.players.filter((p) => p.id !== playerId);
+    });
+    const user = userEvent.setup();
+    renderGamePage(VALID_GAME_ID, true);
+
+    await screen.findByText('Alice');
+    await user.click(screen.getByRole('button', { name: 'Remover Alice' }));
+
+    expect(await screen.findByText('Alice removido')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Bob')).toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() => expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice'));
+    expect(gamesApi.toggleGamePriority).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByText('Alice')).toBeInTheDocument());
+    expect(screen.queryByText('Alice removido')).not.toBeInTheDocument();
+  });
+
+  it('should restore priority when Undo re-adds a priority player', async () => {
+    game.players = [makePlayer('Alice', true), makePlayer('Bob')];
+    vi.mocked(gamesApi.removeGamePlayer).mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderGamePage(VALID_GAME_ID, true);
+
+    await screen.findByText('Alice');
+    await user.click(screen.getByRole('button', { name: 'Remover Alice' }));
+    await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
+
+    await waitFor(() => expect(gamesApi.toggleGamePriority).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice'));
   });
 });
