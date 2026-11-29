@@ -1,15 +1,15 @@
 import { describe, it, expect, vi } from 'vitest';
 import { clearOtherErrors, firstMutationError, type ErrorSource } from './mutationErrors';
 
-const make = (error: Error | null = null): ErrorSource & { reset: ReturnType<typeof vi.fn> } => ({
+const make = (error: Error | null = null) => ({
   error,
   isError: error !== null,
-  reset: vi.fn(),
+  reset: vi.fn<() => void>(),
 });
 
 describe('firstMutationError', () => {
   it('returns null when no mutation failed', () => {
-    expect(firstMutationError([make(), make()])).toBeNull();
+    expect(firstMutationError([make(), make()] as ErrorSource[])).toBeNull();
   });
 
   it('returns the first error in list order', () => {

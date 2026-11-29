@@ -4,7 +4,7 @@ export const ERROR_MESSAGES = {
   UNKNOWN_ERROR: 'Algo deu errado. Atualize a página.',
   GAME_NOT_FOUND: 'Esta sessão de jogo não foi encontrada.',
   SERVICE_UNAVAILABLE:
-    'O servi�o atingiu o limite de uso di�rio e est� indispon�vel por enquanto. Tente novamente mais tarde.',
+    'O serviço atingiu o limite de uso diário e está indisponível por enquanto. Tente novamente mais tarde.',
   NETWORK_ERROR: 'Ocorreu um erro de conexão. Verifique sua conexão.',
 } as const;
 
@@ -12,10 +12,16 @@ export type ErrorMessageKey = keyof typeof ERROR_MESSAGES;
 
 export const getErrorMessage = (error: unknown): string => {
   if (error instanceof Error) {
-    if (error.message.toLowerCase().includes('storage') || error.message.toLowerCase().includes('quota')) {
+    if (
+      error.message.toLowerCase().includes('storage') ||
+      error.message.toLowerCase().includes('quota')
+    ) {
       return ERROR_MESSAGES.STORAGE_ERROR;
     }
-    if (error.message.toLowerCase().includes('network') || error.message.toLowerCase().includes('fetch')) {
+    if (
+      error.message.toLowerCase().includes('network') ||
+      error.message.toLowerCase().includes('fetch')
+    ) {
       return ERROR_MESSAGES.NETWORK_ERROR;
     }
   }

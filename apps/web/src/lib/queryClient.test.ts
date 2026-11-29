@@ -33,9 +33,9 @@ describe('shouldRetry', () => {
 describe('pollingOptions', () => {
   const client = new QueryClient();
   const makeQuery = (key: string) =>
-    client.getQueryCache().build(client, { queryKey: [key], queryFn: () => null });
+    client.getQueryCache().build(client, { queryKey: [key], queryFn: () => null as unknown });
   const setData = (query: ReturnType<typeof makeQuery>, data: unknown, at: number) => {
-    query.setData(data, { updatedAt: at });
+    query.setData(data, { updatedAt: at, manual: true });
   };
   const intervalOf = (options: ReturnType<typeof pollingOptions>, query: unknown) =>
     (options.refetchInterval as (q: Query) => number | false)(query as Query);
@@ -61,7 +61,7 @@ describe('pollingOptions', () => {
       seen.push(intervalOf(options, query) as number);
     }
     expect(seen[0]).toBe(POLL_INTERVAL_MS);
-    expect(seen.at(-1)).toBe(MAX_POLL_INTERVAL_MS);
+    expect(seen[seen.length - 1]).toBe(MAX_POLL_INTERVAL_MS);
     expect(Math.max(...seen)).toBe(MAX_POLL_INTERVAL_MS);
     expect(BACKOFF_STEPS.length).toBeGreaterThan(1);
   });
