@@ -68,9 +68,12 @@ export const useGame = (gameId: string): UseGameReturn => {
       clearOtherErrors(actions, togglePriority);
       togglePriority.mutate(playerId);
     },
-    reorderPlayers: (fromIndex: number, toIndex: number) => {
+    reorderPlayers: (fromIndex: number, toIndex: number): Promise<boolean> => {
       clearOtherErrors(actions, reorderPlayers);
-      reorderPlayers.mutate({ fromIndex, toIndex });
+      return reorderPlayers.mutateAsync({ fromIndex, toIndex }).then(
+        () => true,
+        () => false
+      );
     },
     setTeamCount: (count: number) => {
       clearOtherErrors(actions, setTeamCount);

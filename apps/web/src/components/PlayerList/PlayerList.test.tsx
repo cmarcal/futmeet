@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { PlayerList } from './PlayerList';
 import type { Player } from '../../types';
 
@@ -68,20 +69,80 @@ describe('PlayerList', () => {
     const players = [createPlayer('1', 'Ana'), createPlayer('2', 'Bia'), createPlayer('3', 'Caio')];
     const getHandles = () => screen.getAllByLabelText('Arrastar para reordenar jogador');
 
-    it('should reorder with ArrowDown and announce the new position', () => {
-      const onReorder = vi.fn();
+    it('should reorder with ArrowDown and announce the new position', async () => {
+      const onReorder = vi.fn().mockResolvedValue(true);
       render(<PlayerList players={players} onReorder={onReorder} />);
       fireEvent.keyDown(getHandles()[0], { key: 'ArrowDown' });
       expect(onReorder).toHaveBeenCalledWith(0, 1);
-      expect(screen.getByRole('status')).toHaveTextContent('Ana movido para a posição 2 de 3');
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent('Ana movido para a posição 2 de 3')
+      );
     });
 
-    it('should reorder with ArrowUp', () => {
-      const onReorder = vi.fn();
+    it('should reorder with ArrowUp', async () => {
+      const onReorder = vi.fn().mockResolvedValue(true);
       render(<PlayerList players={players} onReorder={onReorder} />);
       fireEvent.keyDown(getHandles()[2], { key: 'ArrowUp' });
       expect(onReorder).toHaveBeenCalledWith(2, 1);
-      expect(screen.getByRole('status')).toHaveTextContent('Caio movido para a posição 2 de 3');
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent('Caio movido para a posição 2 de 3')
+      );
+    });
+
+    it('should not announce the move before the reorder settles', async () => {
+      let settle: (ok: boolean) => void = () => undefined;
+      const onReorder = vi.fn().mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          settle = resolve;
+        })
+      );
+      render(<PlayerList players={players} onReorder={onReorder} />);
+      fireEvent.keyDown(getHandles()[0], { key: 'ArrowDown' });
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      await act(async () => settle(true));
+      expect(screen.getByRole('status')).toHaveTextContent('Ana movido para a posição 2 de 3');
+    });
+
+    it('should announce the failure in Portuguese when the reorder fails', async () => {
+      const onReorder = vi.fn().mockResolvedValue(false);
+      render(<PlayerList players={players} onReorder={onReorder} />);
+      fireEvent.keyDown(getHandles()[1], { key: 'ArrowDown' });
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Não foi possível mover Bia. A ordem foi restaurada.'
+        )
+      );
+      expect(screen.getByRole('status')).not.toHaveTextContent('movido');
+    });
+
+    it('should keep focus on the handle after consecutive moves', async () => {
+      const Harness = () => {
+        const [list, setList] = useState(players);
+        const onReorder = async (from: number, to: number) => {
+          setList((prev) => {
+            const next = [...prev];
+            const [moved] = next.splice(from, 1);
+            next.splice(to, 0, moved);
+            return next;
+          });
+          return true;
+        };
+        return <PlayerList players={list} onReorder={onReorder} />;
+      };
+      render(<Harness />);
+      const handle = getHandles()[0];
+      handle.focus();
+      for (let i = 0; i < 2; i++) {
+        await act(async () => {
+          fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowDown' });
+        });
+        expect(document.activeElement).toBe(handle);
+      }
+      await act(async () => {
+        fireEvent.keyDown(document.activeElement as Element, { key: 'ArrowUp' });
+      });
+      expect(document.activeElement).toBe(handle);
+      expect(getHandles()[1]).toBe(handle);
     });
 
     it('should do nothing at the list edges', () => {
