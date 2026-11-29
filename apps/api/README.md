@@ -17,7 +17,7 @@ Controller    — parses request, calls service, formats response
     ↓
 Service       — business rules, error translation, orchestration
     ↓
-Repository    — transaction management, ACID guards, WriteResult<T>
+Repository    — guarded statements and atomic batches, WriteResult<T>
     ↓
 Query         — raw SQL execution, row → domain type mapping
     ↓
@@ -29,9 +29,9 @@ Each module owns its full vertical slice. Dependencies flow downward — service
 ### Key design decisions
 
 - **Composition root** — all dependencies are wired manually in `src/composition.ts` and `src/app.ts`. No DI container.
-- **Pessimistic locking** — write operations use `SELECT ... FOR UPDATE` inside a transaction to prevent TOCTOU race conditions (e.g. two concurrent `startGame` calls).
+- **Guarded writes** — D1 has no interactive transactions or row locks, so each write is one SQL statement that carries its own guard, or one atomic `db.batch`. No read sits between a check and the write it protects, which prevents TOCTOU races (e.g. two concurrent `startGame` calls). See [ADR 021](../../src/docs/adr/20261129-021-d1-writes-without-transactions.md).
 - **WriteResult\<T\>** — repository write methods return a discriminated union `{ ok: true, data: T } | { ok: false, reason: string }` instead of throwing, keeping control flow explicit.
-- **Query/Repository split** — `query/` holds raw SQL and row mapping; `repository/` owns transactions and guards. This makes each layer independently testable.
+- **Query/Repository split** — `query/` holds raw SQL and row mapping; `repository/` chooses which statements share a batch and applies the guards. This makes each layer independently testable.
 
 ---
 
@@ -76,7 +76,7 @@ Manages rooms — waiting areas where players are collected before a game starts
 | `route/` | Registers 8 Hono routes under `/api/v1/rooms` |
 | `controller/` | HTTP handlers — parse params/body, call service, set status codes |
 | `service/` | Business rules: room must exist, room must not have started, player must exist |
-| `repository/` | Transactions with `SELECT FOR UPDATE` lock; returns `WriteResult<T>` |
+| `repository/` | One guarded statement or one atomic `db.batch` per write; returns `WriteResult<T>` |
 | `query/` | All SQL for rooms and room_players; row → `Room`/`Player` mapping |
 | `entity/` | DB row types (`RoomRow`, `RoomPlayerRow`) |
 | `error/` | `RoomNotFound` (404), `RoomPlayerNotFound` (404), `RoomAlreadyStarted` (409), `InvalidReorderIndices` (400) |
@@ -93,7 +93,7 @@ Manages games — created from a room or standalone, tracks players and team ass
 | `route/` | Registers 8 Hono routes under `/api/v1/games` |
 | `controller/` | HTTP handlers |
 | `service/` | Business rules: game must exist, team count must be 2–10 |
-| `repository/` | Transactions; `createFromRoom` locks the room row to prevent duplicate games |
+| `repository/` | Atomic batches; `createFromRoom` guards on "room has no game" in SQL to prevent duplicate games |
 | `query/` | All SQL for games, game_players, teams, team_players; full assembly in `findById` |
 | `entity/` | DB row types (`GameRow`, `GamePlayerRow`, `TeamRow`, `TeamPlayerRow`) |
 | `error/` | `GameNotFound` (404), `GamePlayerNotFound` (404), `InvalidTeamCount` (400), `InvalidReorderIndices` (400) |
@@ -197,7 +197,7 @@ Bindings (`DB` for D1, `ASSETS` for the static site, `RL_GLOBAL`, `RL_CREATE`, `
 
 Rate limit budgets are not env vars: each is a Workers Rate Limiting binding with a 60 s window, and the limit lives in `wrangler.toml` (`[[ratelimits]]`, per environment). Current budgets per minute and location: `RL_GLOBAL` 120 (session or IP), `RL_CREATE` 10 (IP), `RL_SESSION` 10 (IP), `RL_READY` 30 (IP). `/health` is exempt. The Node entry (`npm run dev`) has no bindings and uses an in-memory counter with the same numbers.
 
-With `ENVIRONMENT=production` the API refuses to serve (Worker: HTTP 500 on every request; Node: exits at startup) if `SESSION_SECRET` is a placeholder, if `API_KEY` is a placeholder (contains `change-me`, `secret`, `password` and similar) or shorter than 24 characters, The Knex scripts keep their own guard for a default `DATABASE_URL` password or a missing `sslmode`. The error names the variable and the rule, never the value.
+With `ENVIRONMENT=production` the API refuses to serve (Worker: HTTP 500 on every request; Node: exits at startup) if `SESSION_SECRET` is a placeholder, if `API_KEY` is a placeholder (contains `change-me`, `secret`, `password` and similar) or shorter than 24 characters. The Knex scripts keep their own guard for a default `DATABASE_URL` password or a missing `sslmode`. The error names the variable and the rule, never the value.
 
 ## Production database
 
