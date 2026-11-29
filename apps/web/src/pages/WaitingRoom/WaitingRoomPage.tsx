@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Share2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
 import { PlayerList } from '../../components/PlayerList';
 import { PlayerStatistics } from '../../components/PlayerStatistics';
+import { ShareSection } from '../../components/ShareSection';
 import { Alert } from '../../components/Alert';
 import { PageState, NotFoundState } from '../../components/PageState';
 import { getApiErrorMessage } from '../../utils/apiErrors';
@@ -43,13 +44,14 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     startGame,
   } = useWaitingRoom(roomId);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const canStart = players.length >= 2;
 
   const handleAddPlayer = (name: string) => {
     addPlayer(name);
   };
 
   const handleStartGame = async () => {
-    if (players.length < 2 || isStarting) return;
+    if (!canStart || isStarting) return;
     const gameId = await startGame().catch(() => null);
     if (gameId) navigate(`/game/${gameId}`);
   };
@@ -127,17 +129,10 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
         </header>
 
         <section className={styles.addPlayerSection} aria-label="Adicionar jogador">
-          <div className={styles.addPlayerCard}>
-            <h2 className={styles.sectionTitle}>Adicionar Jogador</h2>
-            <PlayerInput onSubmit={handleAddPlayer} placeholder="Nome do jogador..." />
-          </div>
+          <PlayerInput onSubmit={handleAddPlayer} placeholder="Nome do jogador..." />
         </section>
 
-        {players.length > 0 && (
-          <section className={styles.statisticsSection} aria-label="EstatÃ­sticas dos jogadores">
-            <PlayerStatistics players={players} />
-          </section>
-        )}
+        <ShareSection onShareWhatsApp={handleShareWhatsApp} />
 
         {showClearConfirm && (
           <Alert variant="warning" className={styles.clearConfirmAlert}>
@@ -160,15 +155,9 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
         </output>
 
         <section className={styles.playerListSection} aria-label="Lista de jogadores">
+          <h2 className={styles.srOnly}>Lista de Jogadores</h2>
           <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>
-              Lista de Jogadores
-              {players.length > 0 && (
-                <span className={styles.playerCount} aria-label={`${players.length} jogadores`}>
-                  {players.length}
-                </span>
-              )}
-            </h2>
+            <PlayerStatistics players={players} />
             {players.length > 0 && (
               <button
                 type="button"
@@ -186,37 +175,25 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
             onRemove={removePlayer}
             onReorder={reorderPlayers}
             showActions
-            emptyMessage="Nenhum jogador ainda. Adicione o primeiro!"
+            emptyMessage="Nenhum jogador ainda"
+            emptySubMessage="Digite um nome acima e aperte Enter."
           />
         </section>
 
-        <section className={styles.actionsSection} aria-label="AÃ§Ãµes">
-          {players.length < 2 && (
-            <Alert variant="warning" className={styles.warningAlert}>
-              Adicione ao menos 2 jogadores para iniciar uma partida.
-            </Alert>
-          )}
-          <div className={styles.actionButtons}>
-            <Button
-              variant="secondary"
-              size="small"
-              onClick={handleShareWhatsApp}
-              className={styles.shareButton}
-              aria-label="Compartilhar sala de espera via WhatsApp"
-            >
-              <Share2 size={18} aria-hidden="true" /> Compartilhar no WhatsApp
-            </Button>
-            <Button
-              variant="primary"
-              size="small"
-              onClick={handleStartGame}
-              disabled={players.length < 2 || isStarting}
-              className={styles.startGameButton}
-              aria-label="Criar partida com os jogadores da sala de espera"
-            >
-              Criar Partida
-            </Button>
-          </div>
+        <section className={styles.actionsSection} aria-label="Ações">
+          <p id="start-game-hint" className={styles.startHint}>
+            {canStart ? `${players.length} jogadores prontos` : 'Adicione ao menos 2 jogadores para criar a partida.'}
+          </p>
+          <Button
+            variant="primary"
+            onClick={handleStartGame}
+            disabled={!canStart || isStarting}
+            className={styles.startGameButton}
+            aria-label="Criar partida com os jogadores da sala de espera"
+            aria-describedby="start-game-hint"
+          >
+            Criar Partida
+          </Button>
         </section>
       </div>
     </Layout>
