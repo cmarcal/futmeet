@@ -14,7 +14,10 @@ describe('GameMenu', () => {
   it('opens the menu and focuses the first item', async () => {
     render(<GameMenu onNewGame={vi.fn()} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Mais opções' }));
-    expect(screen.getByRole('button', { name: 'Mais opções' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Mais opções' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
     expect(screen.getByRole('menuitem', { name: 'Nova Partida' })).toHaveFocus();
   });
 

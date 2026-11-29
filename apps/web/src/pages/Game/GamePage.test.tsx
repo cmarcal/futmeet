@@ -86,7 +86,9 @@ describe('GamePage', () => {
     renderGamePage();
 
     expect(await screen.findByRole('heading', { name: 'Jogadores' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Adicionar jogadores e definir times' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Adicionar jogadores e definir times' })
+    ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Lista de Jogadores' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
   });

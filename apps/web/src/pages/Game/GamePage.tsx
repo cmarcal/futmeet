@@ -85,7 +85,9 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   const priorityCount = players.filter((p) => p.priority).length;
   const canSort = split.ready && gameStatus !== 'sorting';
   const shownError = actionError ?? createGame.error;
-  const containerClasses = [styles.container, leaving ? styles.leaving : ''].filter(Boolean).join(' ');
+  const containerClasses = [styles.container, leaving ? styles.leaving : '']
+    .filter(Boolean)
+    .join(' ');
 
   if (isLoading || error) {
     return <PageState isLoading={isLoading} error={error} />;
@@ -118,7 +120,9 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
             role="status"
             aria-live="polite"
             aria-atomic="true"
-            className={[styles.split, split.ready ? '' : styles.splitPending].filter(Boolean).join(' ')}
+            className={[styles.split, split.ready ? '' : styles.splitPending]
+              .filter(Boolean)
+              .join(' ')}
           >
             {split.summary}
           </p>
