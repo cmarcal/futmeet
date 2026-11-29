@@ -1,93 +1,89 @@
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TeamSettings } from './TeamSettings';
 
+const Stateful = ({ onChange }: { onChange: (count: number) => void }) => {
+  const [count, setCount] = useState(4);
+  return (
+    <TeamSettings
+      teamCount={count}
+      onTeamCountChange={(next) => {
+        setCount(next);
+        onChange(next);
+      }}
+    />
+  );
+};
+
 describe('TeamSettings', () => {
-  it('should render team count input', () => {
+  it('renders a radiogroup with one radio per team count from 2 to 10', () => {
+    render(<TeamSettings teamCount={3} onTeamCountChange={vi.fn()} />);
+    expect(screen.getByRole('radiogroup', { name: 'Número de times' })).toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(9);
+    expect(screen.getByRole('radio', { name: '3 times' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '4 times' })).not.toBeChecked();
+  });
+
+  it('respects custom bounds', () => {
+    render(<TeamSettings teamCount={2} onTeamCountChange={vi.fn()} minTeams={2} maxTeams={4} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(3);
+  });
+
+  it('calls onTeamCountChange when a segment is clicked', async () => {
     const handleChange = vi.fn();
     render(<TeamSettings teamCount={2} onTeamCountChange={handleChange} />);
-    expect(screen.getByLabelText('Número de times')).toBeInTheDocument();
-    expect(screen.getByLabelText('Número de times')).toHaveValue(2);
+    await userEvent.setup().click(screen.getByRole('radio', { name: '5 times' }));
+    expect(handleChange).toHaveBeenCalledWith(5);
   });
 
-  it('should call onTeamCountChange when increment button is clicked', async () => {
+  it('keeps only the selected radio in the tab order', () => {
+    render(<TeamSettings teamCount={4} onTeamCountChange={vi.fn()} />);
+    expect(screen.getByRole('radio', { name: '4 times' })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('radio', { name: '5 times' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('changes the count with the arrow keys, Home and End and moves focus', async () => {
     const handleChange = vi.fn();
     const user = userEvent.setup();
+    render(<Stateful onChange={handleChange} />);
+    screen.getByRole('radio', { name: '4 times' }).focus();
 
-    render(<TeamSettings teamCount={2} onTeamCountChange={handleChange} />);
-    await user.click(screen.getByLabelText('Aumentar número de times'));
-
-    expect(handleChange).toHaveBeenCalledWith(3);
+    await user.keyboard('{ArrowRight}');
+    expect(handleChange).toHaveBeenLastCalledWith(5);
+    await user.keyboard('{ArrowLeft}');
+    expect(handleChange).toHaveBeenLastCalledWith(3);
+    await user.keyboard('{ArrowUp}');
+    expect(handleChange).toHaveBeenLastCalledWith(3);
+    await user.keyboard('{Home}');
+    expect(handleChange).toHaveBeenLastCalledWith(2);
+    await user.keyboard('{End}');
+    expect(handleChange).toHaveBeenLastCalledWith(10);
+    expect(screen.getByRole('radio', { name: '10 times' })).toHaveFocus();
   });
 
-  it('should call onTeamCountChange when decrement button is clicked', async () => {
+  it('ignores other keys', async () => {
     const handleChange = vi.fn();
-    const user = userEvent.setup();
-
-    render(<TeamSettings teamCount={3} onTeamCountChange={handleChange} />);
-    await user.click(screen.getByLabelText('Diminuir número de times'));
-
-    expect(handleChange).toHaveBeenCalledWith(2);
+    render(<TeamSettings teamCount={4} onTeamCountChange={handleChange} />);
+    screen.getByRole('radio', { name: '4 times' }).focus();
+    await userEvent.setup().keyboard('a');
+    expect(handleChange).not.toHaveBeenCalled();
   });
 
-  it('should disable decrement button when at minimum', () => {
+  it('does not go past the bounds', async () => {
     const handleChange = vi.fn();
-    render(<TeamSettings teamCount={2} onTeamCountChange={handleChange} minTeams={2} />);
-    expect(screen.getByLabelText('Diminuir número de times')).toBeDisabled();
+    render(<TeamSettings teamCount={10} onTeamCountChange={handleChange} />);
+    screen.getByRole('radio', { name: '10 times' }).focus();
+    await userEvent.setup().keyboard('{ArrowRight}');
+    expect(handleChange).not.toHaveBeenCalled();
   });
 
-  it('should disable increment button when at maximum', () => {
-    const handleChange = vi.fn();
-    render(<TeamSettings teamCount={10} onTeamCountChange={handleChange} maxTeams={10} />);
-    expect(screen.getByLabelText('Aumentar número de times')).toBeDisabled();
-  });
-
-  it('should call onTeamCountChange when input value changes', async () => {
-    const handleChange = vi.fn();
-    const user = userEvent.setup();
-
-    render(<TeamSettings teamCount={2} onTeamCountChange={handleChange} />);
-    const input = screen.getByLabelText('Número de times');
-    await user.clear(input);
-    await user.type(input, '5');
-
-    expect(handleChange).toHaveBeenCalled();
-  });
-
-  it('should clamp value to min when input is below minimum', async () => {
-    const handleChange = vi.fn();
-    const user = userEvent.setup();
-
-    render(<TeamSettings teamCount={2} onTeamCountChange={handleChange} minTeams={2} />);
-    const input = screen.getByLabelText('Número de times') as HTMLInputElement;
-    await user.clear(input);
-    await user.type(input, '1');
-    await user.tab(); // Blur to trigger onChange
-
-    // The handler may be called multiple times during typing, check last call
-    const calls = handleChange.mock.calls;
-    expect(calls[calls.length - 1][0]).toBeGreaterThanOrEqual(2);
-  });
-
-  it('should clamp value to max when input is above maximum', async () => {
-    const handleChange = vi.fn();
-    const user = userEvent.setup();
-
-    render(<TeamSettings teamCount={5} onTeamCountChange={handleChange} maxTeams={10} />);
-    const input = screen.getByLabelText('Número de times');
-    await user.clear(input);
-    await user.type(input, '15');
-
-    expect(handleChange).toHaveBeenCalledWith(10);
-  });
-
-  it('should disable all controls when disabled prop is true', () => {
+  it('disables every radio when disabled', async () => {
     const handleChange = vi.fn();
     render(<TeamSettings teamCount={2} onTeamCountChange={handleChange} disabled />);
-    expect(screen.getByLabelText('Número de times')).toBeDisabled();
-    expect(screen.getByLabelText('Diminuir número de times')).toBeDisabled();
-    expect(screen.getByLabelText('Aumentar número de times')).toBeDisabled();
+    for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
+    await userEvent.setup().click(screen.getByRole('radio', { name: '3 times' }));
+    expect(handleChange).not.toHaveBeenCalled();
   });
-
 });
