@@ -135,7 +135,9 @@ describe('useWaitingRoom', () => {
     const actions = [
       () => result.current.addPlayer('Carla'),
       () => result.current.togglePriority('a'),
-      () => result.current.reorderPlayers(0, 1),
+      () => {
+        void result.current.reorderPlayers(0, 1);
+      },
       () => result.current.clearWaitingRoom(),
     ];
     for (const action of actions) {
@@ -155,5 +157,21 @@ describe('useWaitingRoom', () => {
       await result.current.startGame();
     });
     await waitFor(() => expect(result.current.actionError).toBeNull());
+  });
+
+  it('resolves reorderPlayers with true on success and false on failure', async () => {
+    vi.mocked(roomsApi.reorderRoomPlayers).mockResolvedValueOnce(makeRoom());
+    const { result } = await renderUseWaitingRoom();
+    let ok: boolean | void = undefined;
+    await act(async () => {
+      ok = await result.current.reorderPlayers(0, 1);
+    });
+    expect(ok).toBe(true);
+
+    vi.mocked(roomsApi.reorderRoomPlayers).mockRejectedValueOnce(new Error('reorder failed'));
+    await act(async () => {
+      ok = await result.current.reorderPlayers(0, 1);
+    });
+    expect(ok).toBe(false);
   });
 });

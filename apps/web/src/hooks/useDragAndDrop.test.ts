@@ -314,6 +314,38 @@ describe('useDragAndDrop', () => {
       expect(result.current.touchStartIndex).toBeNull();
     });
 
+    it('should start a drag when the touch target is the drag handle', () => {
+      const { result } = renderHook(() => useDragAndDrop(defaultOptions));
+      const handle = document.createElement('button');
+      handle.setAttribute('data-drag-handle', 'true');
+      const icon = document.createElement('span');
+      handle.appendChild(icon);
+
+      act(() => {
+        result.current.handleTouchStart(createMockTouchEvent(100, handle), 1);
+      });
+      expect(result.current.touchStartIndex).toBe(1);
+
+      act(() => {
+        result.current.handleTouchCancel();
+        result.current.handleTouchStart(createMockTouchEvent(100, icon), 2);
+      });
+      expect(result.current.touchStartIndex).toBe(2);
+      expect(result.current.draggedIndex).toBe(2);
+    });
+
+    it('should not start a drag from the priority or remove buttons', () => {
+      const { result } = renderHook(() => useDragAndDrop(defaultOptions));
+      ['Marcar como prioridade', 'Remover Ana'].forEach((label) => {
+        const button = document.createElement('button');
+        button.setAttribute('aria-label', label);
+        act(() => {
+          result.current.handleTouchStart(createMockTouchEvent(100, button), 1);
+        });
+        expect(result.current.touchStartIndex).toBeNull();
+      });
+    });
+
     it('should not set touch state when target is a button', () => {
       const { result } = renderHook(() => useDragAndDrop(defaultOptions));
       const button = document.createElement('button');
