@@ -12,6 +12,10 @@ describe('e2e-mobile CI job', () => {
     expect(job).toContain('run: npm run e2e');
   });
 
+  it('runs on a runner image that Playwright supports', () => {
+    expect(job).toContain('runs-on: ubuntu-24.04');
+  });
+
   it('may fail for now and says why', () => {
     expect(job).toMatch(/# Not blocking yet/);
     expect(job).toContain('continue-on-error: true');

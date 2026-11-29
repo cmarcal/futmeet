@@ -185,7 +185,8 @@ jobs:
 
   e2e-mobile:
     name: E2E mobile
-    runs-on: ubuntu-latest
+    # ubuntu-latest is Ubuntu 26.04, which Playwright cannot install Chromium on; use a supported release.
+    runs-on: ubuntu-24.04
     # Not blocking yet: the job has not run on GitHub runners, so a red result must not stop merges
     # until it has proven stable. Remove this line once it has passed on several runs.
     continue-on-error: true
