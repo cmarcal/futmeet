@@ -2,7 +2,7 @@ import type { RawEnv } from '@core/config/index.js';
 
 /**
  * The only module in apps/api/src that reads `process.env`. The Node entry (src/server.ts) runs outside
- * Workers, so it builds an `Env`-shaped object here and pass it down; everything
+ * Workers, so it builds an `Env`-shaped object here and passes it down; everything
  * else receives its configuration as an argument.
  *
  * Local values come from `.dev.vars` (the same file `wrangler dev` reads); variables already set in the

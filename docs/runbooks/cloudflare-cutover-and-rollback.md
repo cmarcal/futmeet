@@ -14,7 +14,7 @@ Do the steps in order. Every one needs your accounts. Tick each box in the pull 
 
 ### A. Before the cutover
 
-- [ ] 1. Confirm the data is disposable (ADR 027). Check whether a Postgres instance with real rooms or games exists anywhere (any provider dashboard, any machine that ran `docker compose --profile deploy up`). If it is empty or only holds test data, tick this box. If it holds data you want to keep, stop and use [Fallback: keep the Postgres data](#fallback-keep-the-postgres-data) before step 9.
+- [ ] 1. Confirm the data is disposable (ADR 027). Check whether a Postgres instance with real rooms or games exists anywhere (any provider dashboard, any machine that ran `docker compose --profile deploy up`). If it is empty or only holds test data, tick this box. If it holds data you want to keep, stop and use [Fallback: keep the Postgres data](#fallback-keep-the-postgres-data) before step 7.
 - [ ] 2. Finish [first deploy](cloudflare-first-deploy.md) steps 1 to 9 so the `preview` environment answers on its own hostname.
 - [ ] 3. Test the production candidate on its own hostname first. Deploy production with the custom domain not yet attached (the `workers.dev` address, or a temporary hostname such as `next.<your-domain>` as the `production` route). Run `SMOKE_CHECK_SPA=1 bash scripts/smoke-test.sh https://<candidate-host>`, then open it in a browser with the real web build: create a room, add players, start a game, sort teams, refresh `/rooms/<id>`.
 - [ ] 4. Sessions: you do not need to copy `SESSION_SECRET` from the old setup. The app mints a session on demand (`POST /api/v1/session`), so a user with an old cookie gets a new one and loses nothing. Reusing the old value is optional and only keeps old cookies valid.
@@ -23,8 +23,8 @@ Do the steps in order. Every one needs your accounts. Tick each box in the pull 
 
 ### B. Cutover
 
-- [ ] 7. Attach the production route: put the real host in `[[env.production.routes]]` in `apps/api/wrangler.toml` (`custom_domain = true`), set `ALLOWED_ORIGINS` to its origin, merge, and run the deploy (`gh workflow run deploy.yml -f environment=production`, approve the `production` environment). Cloudflare creates the DNS record for a custom domain on a zone in your account.
-- [ ] 8. If the hostname used to point at the old host, remove or replace the old DNS record in the same step, because a custom domain route needs the hostname to be free.
+- [ ] 7. If the hostname used to point at the old host, remove or replace the old DNS record first, because a custom domain route needs the hostname to be free. The site is unreachable from this moment until the deploy in step 8 finishes, so do both back to back.
+- [ ] 8. Attach the production route: put the real host in `[[env.production.routes]]` in `apps/api/wrangler.toml` (`custom_domain = true`), set `ALLOWED_ORIGINS` to its origin, merge, and run the deploy (`gh workflow run deploy.yml -f environment=production`, approve the `production` environment). Cloudflare creates the DNS record for a custom domain on a zone in your account.
 - [ ] 9. Verify right away: `SMOKE_CHECK_SPA=1 bash scripts/smoke-test.sh https://<production-host>`, then the browser flow from step 3.
 - [ ] 10. Turn on automatic deploys and the uptime probe: `gh variable set CLOUDFLARE_DEPLOY_ENABLED --body true`, `gh variable set UPTIME_URL --body "https://<production-host>"`, `gh variable set UPTIME_CHECK_SPA --body true`.
 
@@ -58,6 +58,7 @@ cd apps/api
 npx wrangler deployments list --env production
 npx wrangler rollback --env production            # previous version
 npx wrangler rollback <version-id> --env production
+cd ../..
 SMOKE_CHECK_SPA=1 bash scripts/smoke-test.sh https://<production-host>
 ```
 
