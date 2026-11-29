@@ -44,11 +44,15 @@ describe('Worker bundle', () => {
 
   beforeAll(() => {
     outDir = mkdtempSync(join(tmpdir(), 'futmeet-bundle-'));
-    execFileSync(process.execPath, [wranglerBin, 'deploy', '--dry-run', '--outdir', outDir, '--assets', outDir], {
-      cwd: apiRoot,
-      env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
-      stdio: 'pipe',
-    });
+    execFileSync(
+      process.execPath,
+      [wranglerBin, 'deploy', '--dry-run', '--outdir', outDir, '--assets', outDir],
+      {
+        cwd: apiRoot,
+        env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: 'true' },
+        stdio: 'pipe',
+      }
+    );
     bundle = readFileSync(join(outDir, 'worker.js'), 'utf8');
   }, 180_000);
 
