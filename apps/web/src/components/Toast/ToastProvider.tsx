@@ -1,5 +1,14 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 import { Toast } from './Toast';
 import type { ToastMessage } from './Toast';
 import styles from './ToastProvider.module.css';
@@ -21,6 +30,15 @@ const ToastContext = createContext<ToastApi>({ showToast: () => undefined });
 
 export const useToast = (): ToastApi => useContext(ToastContext);
 
+// A toast belongs to the page it came from: its Undo acts on that page's room or game.
+const DismissOnNavigate = ({ onNavigate }: { onNavigate: () => void }) => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    onNavigate();
+  }, [pathname, onNavigate]);
+  return null;
+};
+
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const nextId = useRef(0);
@@ -28,6 +46,11 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const dismiss = useCallback((id: number) => {
     setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
+
+  const clear = useCallback(() => {
+    setToasts((current) => (current.length === 0 ? current : []));
+  }, []);
+  const inRouter = useInRouterContext();
 
   const showToast = useCallback((options: ShowToastOptions) => {
     const id = nextId.current++;
@@ -38,6 +61,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <ToastContext.Provider value={api}>
+      {inRouter && <DismissOnNavigate onNavigate={clear} />}
       {children}
       <div role="status" aria-live="polite" className={styles.region}>
         {toasts.map((toast) => (
