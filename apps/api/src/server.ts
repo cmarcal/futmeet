@@ -10,7 +10,6 @@ import { readNodeEnv } from './nodeEnv.js';
 
 // Thin Node entry for local dev. The database is the local D1 (SQLite under .wrangler/state) that
 // Wrangler's getPlatformProxy exposes, the same file `wrangler dev` and `npm run d1:migrate` use.
-// The Docker image has no working database until the cutover issues remove it.
 // The Worker entry (src/worker.ts) builds the same app.
 // readNodeEnv is the single environment adapter (src/nodeEnv.ts); everything below gets config as an argument.
 const env = readNodeEnv();

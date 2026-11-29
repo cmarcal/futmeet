@@ -27,7 +27,7 @@ npm run build
 ## PR Merge Requirements
 
 Pull requests to `main` must pass:
-1. **Lint job**: ESLint with zero warnings
+1. **Lint job**: oxlint with zero warnings
 2. **Test job**: All Vitest tests passing
 3. **Build job**: TypeScript compilation and Vite build
 

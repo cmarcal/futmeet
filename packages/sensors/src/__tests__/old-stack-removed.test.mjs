@@ -113,3 +113,28 @@ describe('ADR statuses', () => {
     expect(status('20261129-027')).toMatch(/^accepted, pending owner confirmation/);
   });
 });
+
+describe('AI guidance does not bring the old stack back', () => {
+  it('renamed the Fastify and pg skills', () => {
+    for (const name of ['api-hono-module', 'api-d1-writes']) {
+      expect(exists('.claude/skills/' + name + '/SKILL.md')).toBe(true);
+    }
+    for (const name of ['api-fastify-module', 'api-pg-transaction-lock']) {
+      expect(exists('.claude/skills/' + name)).toBe(false);
+    }
+  });
+
+  it('CLAUDE.md names D1, not Postgres, Knex or the docker scripts', () => {
+    const claude = read('CLAUDE.md');
+    expect(claude).toContain('D1');
+    expect(claude).not.toMatch(
+      /db:up|docker compose|npm run docker|PostgreSQL|api-fastify-module|api-pg-transaction-lock/
+    );
+  });
+
+  it('skills tell agents not to use row locks or a pg pool', () => {
+    const writes = read('.claude/skills/api-d1-writes/SKILL.md');
+    expect(writes).toContain('no `SELECT ... FOR UPDATE`');
+    expect(read('.claude/skills/ci-cd-github-actions/SKILL.md')).toContain('do not add one');
+  });
+});

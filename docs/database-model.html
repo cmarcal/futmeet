@@ -340,7 +340,7 @@
 
 <div class="header">
   <h1><span>FutMeet</span> — Database Model v1</h1>
-  <p>Normalized Postgres schema for the REST API (Phase 1). Six tables covering rooms, games, players, and team assignments. All IDs use nanoid (21-char) for rooms/games and UUID for child entities.</p>
+  <p>Normalized schema for the REST API. It runs on Cloudflare D1 (SQLite). The column types in the diagram and in the SQL block below are the original PostgreSQL design; the shipped types are in the mapping note under the notes. Six tables covering rooms, games, players, and team assignments. All IDs use nanoid (21-char) for rooms/games and UUID for child entities.</p>
 </div>
 
 <div class="legend-bar">
@@ -744,7 +744,7 @@
 
       <div class="note-card">
         <h4>Game Status</h4>
-        <p>Stored as <code>VARCHAR(20)</code> with a <code>CHECK</code> constraint instead of Postgres ENUM to simplify migrations when new statuses are added. Values: <code>'setup'</code> (default), <code>'sorting'</code> (during sort), <code>'complete'</code> (teams assigned).</p>
+        <p>Stored as <code>VARCHAR(20)</code> in the original design (TEXT with a <code>CHECK</code> in D1) with a <code>CHECK</code> constraint instead of an ENUM type to simplify migrations when new statuses are added. Values: <code>'setup'</code> (default), <code>'sorting'</code> (during sort), <code>'complete'</code> (teams assigned).</p>
       </div>
 
       <div class="note-card">
@@ -772,10 +772,10 @@
 
   <!-- ==================== SQL DDL ==================== -->
   <div class="sql-section">
-    <h3>SQL DDL (ready for migration)</h3>
+    <h3>Original PostgreSQL DDL (design reference, not applied)</h3>
     <div class="sql-block"><span class="cm">-- ============================================</span>
 <span class="cm">-- FutMeet Database Schema v1</span>
-<span class="cm">-- Postgres 15+</span>
+<span class="cm">-- Original Postgres design. The applied schema is apps/api/migrations/*.sql (D1)</span>
 <span class="cm">-- ============================================</span>
 
 <span class="cm">-- 1. ROOMS</span>
