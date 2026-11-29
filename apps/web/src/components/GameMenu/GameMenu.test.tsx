@@ -31,6 +31,22 @@ describe('GameMenu', () => {
     expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
   });
 
+  it('returns focus to the trigger after Nova Partida is activated', async () => {
+    render(<GameMenu onNewGame={vi.fn()} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Mais opções' }));
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Mais opções' })).toHaveFocus();
+  });
+
+  it('closes when Tab moves focus out of the menu', async () => {
+    render(<GameMenu onNewGame={vi.fn()} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Mais opções' }));
+    await user.tab();
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
+  });
+
   it('closes on Escape and returns focus to the trigger', async () => {
     render(<GameMenu onNewGame={vi.fn()} />);
     const user = userEvent.setup();
