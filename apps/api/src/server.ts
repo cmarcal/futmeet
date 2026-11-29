@@ -5,6 +5,7 @@ import type { Db } from '@core/framework/d1/index.js';
 import { createD1ReadinessCheck } from '@core/health/index.js';
 import { createLogger } from '@core/logger/index.js';
 import { parseConfig } from '@core/config/index.js';
+import { createMemoryRateLimits } from '@core/security/memory-rate-limit.js';
 import { readNodeEnv } from './nodeEnv.js';
 
 // Thin Node entry for local dev. The database is the local D1 (SQLite under .wrangler/state) that
@@ -28,6 +29,7 @@ const start = async (): Promise<void> => {
     logger,
     ...composeControllers(db),
     readiness: createD1ReadinessCheck(db),
+    rateLimits: createMemoryRateLimits(),
   });
 
   const server = serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {

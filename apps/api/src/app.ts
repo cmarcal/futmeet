@@ -7,7 +7,7 @@ import type { AppEnv } from '@core/http/index.js';
 import type { Logger } from '@core/logger/index.js';
 import { requestContext } from '@core/request-id/index.js';
 import { registerSecurity } from '@core/security/index.js';
-import { createRateLimiters } from '@core/security/rate-limit.js';
+import { createRateLimiters, type RateLimitBindings } from '@core/security/rate-limit.js';
 import { roomRoutes } from '@modules/room/route/index.js';
 import { gameRoutes } from '@modules/game/route/index.js';
 import type { RoomController } from '@modules/room/controller/index.js';
@@ -22,12 +22,14 @@ export interface AppDeps {
   gameController: GameController;
   /** Resolves when the database answers; backs GET /ready. */
   readiness: ReadinessCheck;
+  /** Workers Rate Limiting bindings (or the Node in-memory fake). A missing one fails open with a warning, except in production and preview where it is a config error. */
+  rateLimits: RateLimitBindings;
 }
 
 /** Builds the HTTP app. No I/O, no listening, no process signals: the Node and Worker entries own those. */
 export const createApp = (deps: AppDeps): Hono<AppEnv> => {
   const app = new Hono<AppEnv>();
-  const limiters = createRateLimiters(deps.config);
+  const limiters = createRateLimiters(deps.config, deps.rateLimits, deps.logger);
 
   app.use('*', requestContext(deps.logger));
   app.onError(createErrorHandler(deps.logger));

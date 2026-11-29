@@ -28,9 +28,6 @@ describe('buildConfig', () => {
       apiKey: 'k',
       sessionSecret: 's'.repeat(32),
       sessionTtlSeconds: 2592000,
-      rateLimitMax: 120,
-      rateLimitCreateMax: 10,
-      rateLimitSessionMax: 10,
       trustProxy: false,
       corsOrigins: ['http://localhost:5173'],
     });
@@ -42,16 +39,17 @@ describe('buildConfig', () => {
       ENVIRONMENT: 'preview',
       TRUST_PROXY: 'true',
       ALLOWED_ORIGINS: 'https://a.example, https://b.example,',
-      RATE_LIMIT_MAX: '5',
       SESSION_TTL_SECONDS: '60',
-      RATE_LIMIT_SESSION_MAX: '3',
     });
     expect(config.environment).toBe('preview');
     expect(config.trustProxy).toBe(true);
     expect(config.corsOrigins).toEqual(['https://a.example', 'https://b.example']);
-    expect(config.rateLimitMax).toBe(5);
     expect(config.sessionTtlSeconds).toBe(60);
-    expect(config.rateLimitSessionMax).toBe(3);
+  });
+
+  it('ignores the removed RATE_LIMIT_* variables', () => {
+    const config = buildConfig({ ...env, RATE_LIMIT_MAX: '5' } as never);
+    expect(config).not.toHaveProperty('rateLimitMax');
   });
 
   it('enables trustProxy only for the exact value "true"', () => {
@@ -62,12 +60,8 @@ describe('buildConfig', () => {
     const config = buildConfig({
       ...env,
       SESSION_TTL_SECONDS: 'abc',
-      RATE_LIMIT_CREATE_MAX: '0',
-      RATE_LIMIT_SESSION_MAX: '-1',
     });
     expect(config.sessionTtlSeconds).toBe(2592000);
-    expect(config.rateLimitCreateMax).toBe(10);
-    expect(config.rateLimitSessionMax).toBe(10);
   });
 
   it('reports each missing required variable by name', () => {

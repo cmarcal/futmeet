@@ -52,6 +52,46 @@ describe('Worker entry', () => {
     expect(res.headers.get('set-cookie')).toContain('fm_session=');
   });
 
+  it('enforces the rate limit bindings found on env', async () => {
+    const limit = vi.fn().mockResolvedValue({ success: false });
+    const res = await worker.fetch(
+      new Request('http://worker.test/api/v1/session', {
+        method: 'POST',
+        headers: { 'cf-connecting-ip': '9.9.9.9' },
+      }),
+      { ...env, TRUST_PROXY: 'true', RL_SESSION: { limit } },
+      ctx
+    );
+    expect(res.status).toBe(429);
+    expect(limit).toHaveBeenCalledWith({ key: '9.9.9.9' });
+  });
+
+  it('lets requests through when no binding is present', async () => {
+    const res = await worker.fetch(
+      new Request('http://worker.test/api/v1/session', { method: 'POST' }),
+      env,
+      ctx
+    );
+    expect(res.status).toBe(204);
+  });
+
+  it('answers 500 and names the missing bindings, not values, in production without rate limit bindings', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const prod = {
+      ...env,
+      ENVIRONMENT: 'production',
+      DATABASE_URL: 'postgresql://u:p4ssw0rdXyz9@db.example/futmeet?sslmode=require',
+      API_KEY: 'a-long-random-key-without-placeholders-1',
+      SESSION_SECRET: 'Zq8vK2mXr7Lw4Tn9Bd5Hc3Yp6Fg1Js0Ua',
+    };
+    const res = await worker.fetch(new Request('http://worker.test/health'), prod, ctx);
+    expect(res.status).toBe(500);
+    const logged = spy.mock.calls.map((call) => String(call[0])).join('\n');
+    expect(logged).toContain('RL_GLOBAL');
+    expect(logged).not.toContain(prod.API_KEY);
+    spy.mockRestore();
+  });
+
   it('validates production secrets on the first request, not at import', async () => {
     const weak = {
       ...env,

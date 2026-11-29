@@ -61,6 +61,7 @@ export const registerSecurity = (
   );
   // Before the auth check so unauthenticated floods are throttled too.
   app.use('*', limiters.global);
+  app.use('*', limiters.ready);
 
   // Defense in depth next to SameSite=Lax. Requests without Origin (curl, server-to-server) pass.
   app.use('*', async (c, next) => {

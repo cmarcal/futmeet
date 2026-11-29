@@ -19,7 +19,7 @@ Honesty note: no live host, Docker daemon, provider account or `production` secr
 
 - Images are `ghcr.io/<owner>/<repo>-api:<sha>` and `-migrate:<sha>`, tagged with the full commit SHA of the release. There is no `latest` tag. Each CD run builds both from its own commit.
 - The `.github/workflows/cd.yml` run order: build images, wait for approval on the `production` environment, run the `migrate` image once on the host (a failure stops the script before the API container is touched), replace the container `futmeet-api`, wait up to 60 s for the Docker health status, then the optional smoke test.
-- `GET /health` is liveness (process up). `GET /ready` is readiness and runs `SELECT 1`, so it returns 503 `{"status":"unavailable"}` when the database is unreachable. Neither needs an API key. `/health` is exempt from the rate limit; `/ready` is rate limited per client IP like other routes (default 120 per minute, `RATE_LIMIT_MAX`), so a monitor polling every few minutes is fine.
+- `GET /health` is liveness (process up). `GET /ready` is readiness and runs `SELECT 1`, so it returns 503 `{"status":"unavailable"}` when the database is unreachable. Neither needs an API key. `/health` is exempt from the rate limit; `/ready` is rate limited per client IP (30 per minute, the `RL_READY` binding in `wrangler.toml`), so a monitor polling every few minutes is fine.
 - Logs are JSON on stdout. Every response carries `x-request-id`, and log lines carry the same value as `requestId`.
 
 ## Who and what to check first
@@ -44,7 +44,7 @@ When something looks wrong, in this order:
 | Smoke job red, container serving | Bad release behaviour | Decide fix forward or roll back. |
 | `/health` fails | Process or host down | Check the host and container, restart `futmeet-api`, then roll back if it keeps failing. |
 | `/ready` 503, `/health` ok | Database unreachable or credentials changed | Provider status, then the `DATABASE_URL` secret. After a password change, redeploy. |
-| Users get 429 | Rate limit hit, or `TRUST_PROXY` wrong so all users share one IP | Check [the proxy setting](web-static-deploy.md#api-settings-the-front-depends-on). Raise `RATE_LIMIT_*` only after confirming it is not abuse. |
+| Users get 429 | Rate limit hit, or `TRUST_PROXY` wrong so all users share one IP | Check [the proxy setting](web-static-deploy.md#api-settings-the-front-depends-on). Raise the `RL_*` limits in `wrangler.toml` only after confirming it is not abuse. |
 | Users get 401 everywhere | `SESSION_SECRET` or `API_KEY` changed or mismatched | Browsers request a new session once; a persistent 401 means the secrets differ between containers. Redeploy. |
 | Data lost or corrupt | Bad migration or write | Restore, below. |
 
@@ -90,7 +90,7 @@ Follow [Real restore](database-backup-restore.md#real-restore): stop writes, res
 3. Rotate when needed:
    - `API_KEY` or `DATABASE_URL`: update the secret and run CD manually ([secrets](secrets.md#rotation)).
    - `SESSION_SECRET`: invalidates every session cookie; browsers silently get a new one ([web static deploy](web-static-deploy.md#rotating-session_secret)). Use it if the signing key may be exposed.
-4. Abuse or traffic spike: the rate limits are per session or IP (`RATE_LIMIT_MAX`, `RATE_LIMIT_CREATE_MAX`, `RATE_LIMIT_SESSION_MAX`, set in the API environment and applied by a redeploy). Blocking an address belongs at the proxy or CDN in front of the API; the API has no blocklist.
+4. Abuse or traffic spike: the rate limits are per session or IP (the `RL_GLOBAL`, `RL_CREATE`, `RL_SESSION` and `RL_READY` bindings, with limits in `wrangler.toml` applied by a redeploy). Blocking an address belongs at the proxy or CDN in front of the API; the API has no blocklist.
 5. Recover: confirm `/ready` 200 and a green smoke run, then close the alert issue by hand.
 6. Afterwards: record what happened and any gap in this runbook. A decision that changes the architecture goes in an ADR.
 

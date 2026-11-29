@@ -1,11 +1,12 @@
 import type { MiddlewareHandler } from 'hono';
-import type { AppConfig } from '@core/config/index.js';
+import { ConfigError, type AppConfig, type RateLimitBinding } from '@core/config/index.js';
 import { AppError } from '@core/error/index.js';
 import { clientIp, type AppContext, type AppEnv } from '@core/http/index.js';
+import type { Logger } from '@core/logger/index.js';
 import { SESSION_COOKIE, parseCookies, verifySessionCookie } from './session.js';
 
-const WINDOW_MS = 60_000;
-const SWEEP_AT = 10_000;
+/** Every budget uses a 60 s window (the binding only offers 10 s or 60 s). */
+export const RETRY_AFTER_SECONDS = 60;
 
 export const SESSION_PATH = '/api/v1/session';
 
@@ -18,55 +19,36 @@ export const isReadyPath = (path: string): boolean => trimmed(path) === '/ready'
 
 export const isSessionPath = (path: string): boolean => trimmed(path) === SESSION_PATH;
 
-interface LimiterOptions {
-  max: number;
-  windowMs: number;
-  key: (c: AppContext) => string | Promise<string>;
-  skip?: (c: AppContext) => boolean;
-  /** Entry count that triggers a sweep of expired windows. */
-  sweepAt?: number;
+/** One binding per budget. A missing binding fails open only in development and test (see `createRateLimiters`). */
+export interface RateLimitBindings {
+  global?: RateLimitBinding;
+  create?: RateLimitBinding;
+  session?: RateLimitBinding;
+  ready?: RateLimitBinding;
 }
 
-interface Window {
-  count: number;
-  resetAt: number;
+interface LimiterOptions {
+  /** Absent: the middleware lets every request through. */
+  binding: RateLimitBinding | undefined;
+  key: (c: AppContext) => string | Promise<string>;
+  skip?: (c: AppContext) => boolean;
 }
 
 /**
- * Fixed-window limiter with an in-memory store, per process (and per isolate on Workers, so the
- * limit is approximate there). Replaced by the Workers Rate Limiting binding in a later issue.
+ * Calls the binding with the request key and answers 429 RATE_LIMITED once it reports no success.
+ * The binding reports neither remaining requests nor reset time, so only `retry-after` (the window) is sent.
  */
 export const rateLimit = (options: LimiterOptions): MiddlewareHandler<AppEnv> => {
-  const windows = new Map<string, Window>();
-  const sweepAt = options.sweepAt ?? SWEEP_AT;
-  let nextSweepAt = 0;
-
+  const { binding } = options;
   return async (c, next) => {
-    if (options.skip?.(c)) return next();
+    if (!binding || options.skip?.(c)) return next();
 
-    const now = Date.now();
-    if (windows.size >= sweepAt && now >= nextSweepAt) {
-      nextSweepAt = now + options.windowMs;
-      for (const [key, entry] of windows) if (entry.resetAt <= now) windows.delete(key);
-    }
-
-    const key = await options.key(c);
-    const current = windows.get(key);
-    const entry =
-      current && current.resetAt > now ? current : { count: 0, resetAt: now + options.windowMs };
-    entry.count += 1;
-    windows.set(key, entry);
-
-    const retryAfter = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
-    c.header('x-ratelimit-limit', String(options.max));
-    c.header('x-ratelimit-remaining', String(Math.max(0, options.max - entry.count)));
-    c.header('x-ratelimit-reset', String(retryAfter));
-
-    if (entry.count > options.max) {
-      c.header('retry-after', String(retryAfter));
+    const { success } = await binding.limit({ key: await options.key(c) });
+    if (!success) {
+      c.header('retry-after', String(RETRY_AFTER_SECONDS));
       throw new AppError(
         'RATE_LIMITED',
-        `Rate limit exceeded, retry in ${retryAfter} seconds`,
+        `Rate limit exceeded, retry in ${RETRY_AFTER_SECONDS} seconds`,
         429
       );
     }
@@ -75,7 +57,7 @@ export const rateLimit = (options: LimiterOptions): MiddlewareHandler<AppEnv> =>
 };
 
 export interface RateLimiters {
-  /** Per session (or per IP without a valid session) for every route except /health. */
+  /** Per session (or per IP without a valid session) for every route except /health and /ready. */
   global: MiddlewareHandler<AppEnv>;
   /**
    * Tighter budget for routes that create rows (rooms, games). Keyed by IP, not by session:
@@ -84,23 +66,61 @@ export interface RateLimiters {
   create: MiddlewareHandler<AppEnv>;
   /** Per-IP budget for POST /session. Always IP keyed for the same reason. */
   session: MiddlewareHandler<AppEnv>;
+  /** Per-IP budget for /ready, which runs a database query on every call. */
+  ready: MiddlewareHandler<AppEnv>;
 }
 
-export const createRateLimiters = (config: AppConfig): RateLimiters => {
+const BUDGETS = ['global', 'create', 'session', 'ready'] as const;
+
+/** Env binding behind each budget, for error messages. wrangler does not inherit `[[ratelimits]]` into `[env.*]`. */
+const BINDING_NAMES = {
+  global: 'RL_GLOBAL',
+  create: 'RL_CREATE',
+  session: 'RL_SESSION',
+  ready: 'RL_READY',
+} as const;
+
+const HARD_FAIL_ENVIRONMENTS = ['production', 'preview'];
+
+/**
+ * In production and preview a missing binding throws a `ConfigError` (the Worker answers 500, like a bad secret).
+ * Elsewhere (development, test, the Node entry) the budget fails open and one warning is logged when the limiters are built.
+ */
+export const createRateLimiters = (
+  config: AppConfig,
+  bindings: RateLimitBindings,
+  logger: Logger
+): RateLimiters => {
   const ipKey = (c: AppContext): string => clientIp(c, config.trustProxy);
+  const missing = BUDGETS.filter((name) => !bindings[name]);
+  if (missing.length > 0 && HARD_FAIL_ENVIRONMENTS.includes(config.environment)) {
+    throw new ConfigError(
+      missing.map((name) => ({
+        variable: BINDING_NAMES[name],
+        message: `Missing rate limit binding: ${BINDING_NAMES[name]}`,
+      }))
+    );
+  }
+  if (missing.length > 0) {
+    logger.warn({ budgets: missing }, 'Rate limit binding missing, budget not enforced');
+  }
 
   return {
     global: rateLimit({
-      max: config.rateLimitMax,
-      windowMs: WINDOW_MS,
-      skip: (c) => isHealthPath(c.req.path),
+      binding: bindings.global,
+      skip: (c) => isHealthPath(c.req.path) || isReadyPath(c.req.path),
       key: async (c) => {
         const value = parseCookies(c.req.header('cookie'))[SESSION_COOKIE];
         const session = value ? await verifySessionCookie(value, config.sessionSecret) : null;
         return session ? `session:${session.id}` : ipKey(c);
       },
     }),
-    create: rateLimit({ max: config.rateLimitCreateMax, windowMs: WINDOW_MS, key: ipKey }),
-    session: rateLimit({ max: config.rateLimitSessionMax, windowMs: WINDOW_MS, key: ipKey }),
+    create: rateLimit({ binding: bindings.create, key: ipKey }),
+    session: rateLimit({ binding: bindings.session, key: ipKey }),
+    ready: rateLimit({
+      binding: bindings.ready,
+      skip: (c) => !isReadyPath(c.req.path),
+      key: ipKey,
+    }),
   };
 };

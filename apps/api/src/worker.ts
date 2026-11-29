@@ -20,6 +20,12 @@ const getApp = (env: RawEnv): Hono<AppEnv> => {
     logger: createLogger(env.LOG_LEVEL),
     ...composeControllers(db),
     readiness: createD1ReadinessCheck(db),
+    rateLimits: {
+      global: env.RL_GLOBAL,
+      create: env.RL_CREATE,
+      session: env.RL_SESSION,
+      ready: env.RL_READY,
+    },
   });
   return cached;
 };
