@@ -85,6 +85,7 @@
   align-items: center;
   gap: var(--spacing-sm);
   margin: 0;
+  white-space: nowrap;
   font-size: var(--font-size-body-sm);
   color: var(--color-text-muted);
 }
@@ -96,13 +97,13 @@
   padding: 2px var(--spacing-sm);
   border: 1px solid var(--color-priority-border);
   border-radius: var(--radius-full);
-  background-color: var(--color-priority-container);
-  color: var(--color-on-priority);
+  background-color: var(--color-priority-tint);
+  color: var(--color-priority-ink);
   font-weight: var(--font-weight-medium);
 
   svg {
-    fill: var(--color-priority);
-    stroke: var(--color-priority-border);
+    fill: none;
+    stroke: currentColor;
   }
 }
 

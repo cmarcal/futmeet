@@ -8,6 +8,7 @@ import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as gamesApi from '../../api/games';
 import GamePage from './GamePage';
+import css from './GamePage.module.css?raw';
 import type { Game, Player } from '../../types';
 
 vi.mock('../../api/games');
@@ -322,5 +323,12 @@ describe('GamePage', () => {
     await waitFor(() =>
       expect(gamesApi.toggleGamePriority).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice')
     );
+  });
+
+  it('styles the priority chip with the soft tokens, not solid yellow', () => {
+    const block = css.slice(css.indexOf('.priorityChip {'), css.indexOf('.actionBar'));
+    expect(block).toContain('var(--color-priority-tint)');
+    expect(block).toContain('var(--color-priority-ink)');
+    expect(block).not.toMatch(/var\(--color-priority\)/);
   });
 });
