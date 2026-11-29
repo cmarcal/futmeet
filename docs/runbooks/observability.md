@@ -63,7 +63,7 @@ sinks:
     labels: { app: futmeet-api }
 ```
 
-The logger does no redaction; the API never logs request bodies, headers or secrets, and `/ready` failures log the error to the server log only. Review any new log statement against [secrets](secrets.md) before shipping logs off the host.
+The logger redacts the values of keys that look like secrets (authorization, cookie, api key, token, password, database url), but free-text messages are not scanned; the API never logs request bodies, headers or secrets, and `/ready` failures log the error to the server log only. Review any new log statement against [secrets](secrets.md) before shipping logs off the host.
 
 ## Status against issue #73
 

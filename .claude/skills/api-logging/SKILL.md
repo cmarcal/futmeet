@@ -36,5 +36,5 @@ logger.error({ err, requestId: c.get('requestId') }, 'Readiness check failed');
 ## Common Mistakes
 - **`console.log` in request code**: loses the structured format and `requestId`
 - **Logging at `info` in a hot path**: use `debug` for high-frequency events
-- **Logging sensitive data**: never log passwords, tokens, cookies or PII; there is no automatic redaction
+- **Logging sensitive data**: never log passwords, tokens, cookies or PII; the logger masks values of keys named like authorization, cookie, api key, secret, token, password or database url (depth 6), but not free-text messages or other keys
 - **Top-level I/O in the logger module**: it must stay side-effect free for Workers
