@@ -99,17 +99,18 @@ describe('WaitingRoomPage', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
-  it('should redirect to / when the room does not exist', async () => {
+  it('should show a not found state when the room does not exist', async () => {
     vi.mocked(roomsApi.getRoom).mockRejectedValue(new ApiError(404, 'ROOM_NOT_FOUND', 'nope'));
     renderWaitingRoomPage();
 
-    expect(await screen.findByText('Home')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sala não encontrada' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Voltar ao início/ })).toBeInTheDocument();
   });
 
-  it('should redirect to / when roomId is invalid without calling the API', () => {
+  it('should show a not found state when roomId is invalid without calling the API', () => {
     renderWaitingRoomPage('invalid-id');
 
-    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sala não encontrada' })).toBeInTheDocument();
     expect(roomsApi.getRoom).not.toHaveBeenCalled();
   });
 

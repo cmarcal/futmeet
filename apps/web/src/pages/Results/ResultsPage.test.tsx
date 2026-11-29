@@ -86,17 +86,18 @@ describe('ResultsPage', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
-  it('should redirect to / when the game does not exist', async () => {
+  it('should show a not found state when the game does not exist', async () => {
     vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(404, 'GAME_NOT_FOUND', 'nope'));
     renderResultsPage();
 
-    expect(await screen.findByText('Home')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Voltar ao início/ })).toBeInTheDocument();
   });
 
-  it('should redirect to / when gameId is invalid without calling the API', () => {
+  it('should show a not found state when gameId is invalid without calling the API', () => {
     renderResultsPage('invalid-id');
 
-    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
     expect(gamesApi.getGame).not.toHaveBeenCalled();
   });
 
