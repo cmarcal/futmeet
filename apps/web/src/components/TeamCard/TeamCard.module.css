@@ -89,12 +89,12 @@
   flex-shrink: 0;
   border: 1px solid var(--color-priority-border);
   border-radius: var(--radius-full);
-  background-color: var(--color-priority-container);
-  color: var(--color-on-priority);
+  background-color: var(--color-priority-tint);
+  color: var(--color-priority-ink);
 }
 
 .priorityBadge svg {
-  fill: var(--color-priority);
+  fill: none;
 }
 
 .emptyMessage {
