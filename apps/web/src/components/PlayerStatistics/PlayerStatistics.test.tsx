@@ -12,7 +12,9 @@ const makePlayer = (name: string, priority = false): Player => ({
 
 describe('PlayerStatistics', () => {
   it('should summarize players and priorities in one line', () => {
-    const players = ['A', 'B', 'C', 'D', 'E'].map((n) => makePlayer(n)).concat(makePlayer('F', true));
+    const players = ['A', 'B', 'C', 'D', 'E']
+      .map((n) => makePlayer(n))
+      .concat(makePlayer('F', true));
     render(<PlayerStatistics players={players} />);
     expect(screen.getByText('6 jogadores, 1 prioridade')).toBeInTheDocument();
   });

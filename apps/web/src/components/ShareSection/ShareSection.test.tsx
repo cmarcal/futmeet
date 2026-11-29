@@ -46,7 +46,9 @@ describe('ShareSection', () => {
     const user = userEvent.setup();
     renderSection(onShareWhatsApp);
 
-    await user.click(screen.getByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' })
+    );
 
     expect(onShareWhatsApp).toHaveBeenCalledTimes(1);
   });

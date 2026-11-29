@@ -10,7 +10,8 @@ export const PlayerStatistics = ({ players }: PlayerStatisticsProps) => {
   const total = players.length;
   const priority = players.filter((p) => p.priority).length;
 
-  const totalLabel = total === 0 ? 'Nenhum jogador ainda' : `${total} ${total === 1 ? 'jogador' : 'jogadores'}`;
+  const totalLabel =
+    total === 0 ? 'Nenhum jogador ainda' : `${total} ${total === 1 ? 'jogador' : 'jogadores'}`;
   const priorityLabel = `${priority} ${priority === 1 ? 'prioridade' : 'prioridades'}`;
 
   return (

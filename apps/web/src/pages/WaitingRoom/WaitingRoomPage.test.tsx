@@ -290,7 +290,9 @@ describe('WaitingRoomPage', () => {
 
     const start = await screen.findByRole('button', { name: START_LABEL });
     expect(start).toBeDisabled();
-    expect(start).toHaveAccessibleDescription('Adicione ao menos 2 jogadores para criar a partida.');
+    expect(start).toHaveAccessibleDescription(
+      'Adicione ao menos 2 jogadores para criar a partida.'
+    );
     expect(screen.getByText('1 jogador')).toBeInTheDocument();
   });
 
@@ -320,7 +322,10 @@ describe('WaitingRoomPage', () => {
   it('should copy the room link and confirm it', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     const user = userEvent.setup();
-    Object.defineProperty(globalThis.navigator, 'clipboard', { value: { writeText }, configurable: true });
+    Object.defineProperty(globalThis.navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
     renderWaitingRoomPage(VALID_ROOM_ID, true);
 
     await user.click(await screen.findByRole('button', { name: 'Copiar link da sala' }));

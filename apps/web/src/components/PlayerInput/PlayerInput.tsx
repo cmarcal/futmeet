@@ -13,7 +13,11 @@ export interface PlayerInputProps {
   placeholder?: string;
 }
 
-export const PlayerInput = ({ onSubmit, disabled = false, placeholder = 'Digite o nome do jogador' }: PlayerInputProps) => {
+export const PlayerInput = ({
+  onSubmit,
+  disabled = false,
+  placeholder = 'Digite o nome do jogador',
+}: PlayerInputProps) => {
   const {
     register,
     handleSubmit,
