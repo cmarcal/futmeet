@@ -1,17 +1,16 @@
 import { Hono, type MiddlewareHandler } from 'hono';
-import { z } from 'zod';
 import type { AppEnv } from '@core/http/index.js';
 import {
   addPlayerBodySchema,
-  idSchema,
-  playerIdSchema,
+  roomParamsSchema,
+  roomPlayerParamsSchema,
   reorderBodySchema,
-  validate,
-} from '@core/validation/index.js';
+} from '@futmeet/shared/schemas';
+import { validate } from '@core/validation/index.js';
 import type { RoomController } from '@modules/room/controller/index.js';
 
-const roomIdParam = validate('param', z.object({ roomId: idSchema }));
-const playerIdParam = validate('param', z.object({ roomId: idSchema, playerId: playerIdSchema }));
+const roomIdParam = validate('param', roomParamsSchema);
+const playerIdParam = validate('param', roomPlayerParamsSchema);
 
 export const roomRoutes = (
   controller: RoomController,

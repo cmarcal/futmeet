@@ -1,18 +1,18 @@
 import { Hono } from 'hono';
-import { z } from 'zod';
 import type { AppEnv } from '@core/http/index.js';
 import {
   addPlayerBodySchema,
-  idSchema,
-  playerIdSchema,
+  gameParamsSchema,
+  gamePlayerParamsSchema,
   reorderBodySchema,
-  validate,
-} from '@core/validation/index.js';
+  teamCountBodySchema,
+} from '@futmeet/shared/schemas';
+import { validate } from '@core/validation/index.js';
 import type { GameController } from '@modules/game/controller/index.js';
 
-const gameIdParam = validate('param', z.object({ gameId: idSchema }));
-const playerIdParam = validate('param', z.object({ gameId: idSchema, playerId: playerIdSchema }));
-const teamCountBody = validate('json', z.object({ teamCount: z.number().int().min(2).max(10) }));
+const gameIdParam = validate('param', gameParamsSchema);
+const playerIdParam = validate('param', gamePlayerParamsSchema);
+const teamCountBody = validate('json', teamCountBodySchema);
 
 export const gameRoutes = (controller: GameController): Hono<AppEnv> => {
   const app = new Hono<AppEnv>();
