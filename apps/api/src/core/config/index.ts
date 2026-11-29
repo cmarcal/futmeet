@@ -1,5 +1,4 @@
 import { assertProductionDatabaseUrl } from '@core/framework/postgres/databaseUrl.js';
-import { assertProductionApiKey, assertProductionSecret } from '@core/security/apiKey.js';
 
 export type EnvSource = Record<string, string | undefined>;
 
@@ -14,17 +13,18 @@ const positiveIntEnv = (env: EnvSource, name: string, fallback: number): number 
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
-/** Pure: reads from the given source, so Node (`process.env`) and Workers (bindings) share one definition. */
+/**
+ * Pure: reads from the given source, so Node (`process.env`) and Workers (bindings) share one definition.
+ * Production secret rules (`assertProductionSecrets`) run lazily on the first request, not here.
+ */
 export const buildConfig = (env: EnvSource) => {
   const nodeEnv = env['NODE_ENV'] ?? 'development';
   const databaseUrl = requireEnv(env, 'DATABASE_URL');
   assertProductionDatabaseUrl(databaseUrl, nodeEnv);
   const sessionSecret = requireEnv(env, 'SESSION_SECRET');
   if (sessionSecret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters');
-  assertProductionSecret('SESSION_SECRET', sessionSecret, nodeEnv, 32);
 
   const apiKey = requireEnv(env, 'API_KEY');
-  assertProductionApiKey(apiKey, nodeEnv);
 
   return {
     // Requests per minute per client IP: every route except /health, and creation routes.

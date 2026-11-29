@@ -50,14 +50,14 @@ describe('config', () => {
     expect(config.rateLimitSessionMax).toBe(10);
   });
 
-  it('refuses the placeholder API_KEY when NODE_ENV=production', async () => {
+  it('does not judge the API_KEY at load time; the lazy security check does', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv(
       'DATABASE_URL',
       'postgresql://app:s3cr3t-Xk29@db.example.com/futmeet?sslmode=require'
     );
     vi.stubEnv('API_KEY', 'change-me-in-production');
-    await expect(load()).rejects.toThrow('API_KEY is still a placeholder');
+    expect((await load()).apiKey).toBe('change-me-in-production');
   });
 
   it('accepts a real API_KEY when NODE_ENV=production', async () => {

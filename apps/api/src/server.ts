@@ -4,12 +4,15 @@ import { createApp } from './app.js';
 import { composeControllers } from './composition.js';
 import { createPool } from '@core/framework/postgres/index.js';
 import { createLogger } from '@core/logger/index.js';
+import { assertProductionSecrets } from '@core/security/apiKey.js';
 
 // Thin Node entry for local dev, tests and the Docker image while Postgres is still the database.
 // The Worker entry (src/worker.ts) builds the same app.
 const logger = createLogger(process.env['LOG_LEVEL']);
 
 const start = (): void => {
+  // Fail fast on the long-lived Node process; the Worker entry validates lazily on the first request.
+  assertProductionSecrets(config);
   const db = createPool(config.databaseUrl);
   const app = createApp({
     config,

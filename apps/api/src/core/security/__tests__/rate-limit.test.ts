@@ -130,7 +130,7 @@ describe('createRateLimiters', () => {
   it('keys the global budget on the session id when the cookie is valid, otherwise the IP', async () => {
     const { global } = createRateLimiters({ ...config, rateLimitMax: 1 } as AppConfig);
     const app = appWith(global);
-    const cookie = `fm_session=${createSessionCookieValue(config.sessionSecret, 60)}`;
+    const cookie = `fm_session=${await createSessionCookieValue(config.sessionSecret, 60)}`;
     expect((await app.request('/x', { headers: { cookie } })).status).toBe(200);
     expect((await app.request('/x', { headers: { cookie } })).status).toBe(429);
     expect((await app.request('/x', { headers: { 'x-forwarded-for': '1.1.1.1' } })).status).toBe(
