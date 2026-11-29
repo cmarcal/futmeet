@@ -1,0 +1,22 @@
+{
+  "name": "@futmeet/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "npm run build -w @futmeet/shared && playwright test",
+    "e2e:install": "playwright install --with-deps chromium",
+    "lint": "oxlint-node support/ tests/ playwright.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@futmeet/oxlint-config": "*",
+    "@futmeet/tsconfig": "*",
+    "@playwright/test": "1.59.1",
+    "@types/node": "^22",
+    "oxlint": "^0.16.0",
+    "typescript": "^5",
+    "vitest": "^4.1.0"
+  }
+}

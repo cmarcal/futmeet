@@ -34,6 +34,11 @@
       "entry": ["src/*.mjs"],
       "project": ["src/**/*.mjs"],
       "ignoreDependencies": ["oxlint"]
+    },
+    "packages/e2e": {
+      "entry": ["playwright.config.ts", "tests/*.spec.ts"],
+      "project": ["support/**/*.ts", "tests/**/*.ts", "playwright.config.ts"],
+      "ignoreDependencies": ["oxlint"]
     }
   }
 }
