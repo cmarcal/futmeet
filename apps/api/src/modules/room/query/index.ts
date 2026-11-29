@@ -1,147 +1,98 @@
-import type { DbPool, DbClient } from '@core/framework/postgres/index.js';
+import { toFlag, type D1PreparedStatement, type Db } from '@core/framework/d1/index.js';
+import { PositionedPlayers, type PositionedScope } from '@core/framework/d1/positions.js';
 import type { Player, Room } from '@futmeet/shared/types';
 import type { RoomRow, RoomPlayerRow } from '@modules/room/entity/index.js';
 
+const PLAYER_COLUMNS = 'id, room_id, name, priority, notes, position, created_at';
+
+/** Every player write runs only while the room exists and has no game yet. Binds: room id twice. */
+const ROOM_OPEN =
+  'EXISTS (SELECT 1 FROM rooms WHERE id = ?) AND NOT EXISTS (SELECT 1 FROM games WHERE room_id = ?)';
+
+const scope: PositionedScope = {
+  table: 'room_players',
+  owner: 'room_id',
+  guard: { sql: ROOM_OPEN, binds: (roomId) => [roomId, roomId] },
+};
+
+/** Statement builders. The repository decides which ones run together in one `db.batch`. */
 export class RoomQuery {
-  constructor(private readonly db: DbPool | DbClient) {}
+  readonly positions: PositionedPlayers;
 
-  async insertRoom(id: string): Promise<Room> {
-    const result = await this.db.query<RoomRow>(
-      'INSERT INTO rooms (id) VALUES ($1) RETURNING id, created_at',
-      [id]
-    );
-    return rowToRoom(result.rows[0]!, []);
+  constructor(private readonly db: Db) {
+    this.positions = new PositionedPlayers(db, scope);
   }
 
-  async findById(roomId: string): Promise<Room | null> {
-    const roomResult = await this.db.query<RoomRow>(
-      'SELECT id, created_at FROM rooms WHERE id = $1',
-      [roomId]
-    );
-    if (!roomResult.rows[0]) return null;
-
-    const players = await this.selectPlayersByRoom(roomId);
-    return rowToRoom(roomResult.rows[0], players);
+  insertRoom(id: string): D1PreparedStatement {
+    return this.db.prepare('INSERT INTO rooms (id) VALUES (?) RETURNING id, created_at').bind(id);
   }
 
-  async selectRoomForUpdate(roomId: string): Promise<{ id: string } | null> {
-    const result = await this.db.query<{ id: string }>(
-      'SELECT id FROM rooms WHERE id = $1 FOR UPDATE',
-      [roomId]
-    );
-    return result.rows[0] ?? null;
+  selectRoom(roomId: string): D1PreparedStatement {
+    return this.db.prepare('SELECT id, created_at FROM rooms WHERE id = ?').bind(roomId);
   }
 
-  async checkRoomHasGame(roomId: string): Promise<boolean> {
-    const result = await this.db.query<{ count: string }>(
-      'SELECT COUNT(*) as count FROM games WHERE room_id = $1',
-      [roomId]
-    );
-    return parseInt(result.rows[0]?.count ?? '0', 10) > 0;
+  selectPlayersByRoom(roomId: string): D1PreparedStatement {
+    return this.db
+      .prepare(`SELECT ${PLAYER_COLUMNS} FROM room_players WHERE room_id = ? ORDER BY position`)
+      .bind(roomId);
   }
 
-  async selectPlayersByRoom(roomId: string): Promise<Player[]> {
-    const result = await this.db.query<RoomPlayerRow>(
-      'SELECT id, room_id, name, priority, notes, position, created_at FROM room_players WHERE room_id = $1 ORDER BY position',
-      [roomId]
-    );
-    return result.rows.map(rowToPlayer);
+  selectRoomExists(roomId: string): D1PreparedStatement {
+    return this.db.prepare('SELECT 1 AS found FROM rooms WHERE id = ?').bind(roomId);
   }
 
-  async maxPlayerPosition(roomId: string): Promise<number> {
-    const result = await this.db.query<{ max: number | null }>(
-      'SELECT MAX(position) as max FROM room_players WHERE room_id = $1',
-      [roomId]
-    );
-    return result.rows[0]?.max ?? -1;
+  selectRoomHasGame(roomId: string): D1PreparedStatement {
+    return this.db.prepare('SELECT 1 AS found FROM games WHERE room_id = ? LIMIT 1').bind(roomId);
   }
 
-  async insertPlayer(
+  /**
+   * One statement: the next position is computed where the row is written, so two requests cannot
+   * read the same maximum. Returns no row when the room is missing or already has a game.
+   */
+  insertPlayerAtEnd(
     id: string,
     roomId: string,
     name: string,
-    notes: string | null,
-    position: number
-  ): Promise<Player> {
-    const result = await this.db.query<RoomPlayerRow>(
-      `INSERT INTO room_players (id, room_id, name, notes, position)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, room_id, name, priority, notes, position, created_at`,
-      [id, roomId, name, notes, position]
-    );
-    return rowToPlayer(result.rows[0]!);
+    notes: string | null
+  ): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `INSERT INTO room_players (id, room_id, name, notes, priority, position)
+         SELECT ?, ?, ?, ?, 0,
+                (SELECT COALESCE(MAX(position), -1) + 1 FROM room_players WHERE room_id = ?)
+         WHERE ${ROOM_OPEN}
+         RETURNING ${PLAYER_COLUMNS}`
+      )
+      .bind(id, roomId, name, notes, roomId, roomId, roomId);
   }
 
-  async deletePlayer(
-    playerId: string,
-    roomId: string
-  ): Promise<{ position: number } | null> {
-    const result = await this.db.query<{ position: number }>(
-      'DELETE FROM room_players WHERE id = $1 AND room_id = $2 RETURNING position',
-      [playerId, roomId]
-    );
-    return result.rows[0] ?? null;
+  updatePlayerPriority(roomId: string, playerId: string, priority: boolean): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `UPDATE room_players SET priority = ?
+         WHERE id = ? AND room_id = ? AND ${ROOM_OPEN}
+         RETURNING ${PLAYER_COLUMNS}`
+      )
+      .bind(toFlag(priority), playerId, roomId, roomId, roomId);
   }
 
-  async decrementPlayerPositions(
-    roomId: string,
-    afterPosition: number
-  ): Promise<void> {
-    await this.db.query(
-      'UPDATE room_players SET position = position - 1 WHERE room_id = $1 AND position > $2',
-      [roomId, afterPosition]
-    );
-  }
-
-  async updatePlayerPriority(
-    roomId: string,
-    playerId: string,
-    priority: boolean
-  ): Promise<Player | null> {
-    const result = await this.db.query<RoomPlayerRow>(
-      `UPDATE room_players SET priority = $1
-       WHERE id = $2 AND room_id = $3
-       RETURNING id, room_id, name, priority, notes, position, created_at`,
-      [priority, playerId, roomId]
-    );
-    return result.rows[0] ? rowToPlayer(result.rows[0]) : null;
-  }
-
-  async selectPlayersForReorder(
-    roomId: string
-  ): Promise<{ id: string; position: number }[]> {
-    const result = await this.db.query<{ id: string; position: number }>(
-      'SELECT id, position FROM room_players WHERE room_id = $1 ORDER BY position',
-      [roomId]
-    );
-    return result.rows;
-  }
-
-  async updatePlayerPosition(playerId: string, position: number): Promise<void> {
-    await this.db.query(
-      'UPDATE room_players SET position = $1 WHERE id = $2',
-      [position, playerId]
-    );
-  }
-
-  async deleteAllPlayers(roomId: string): Promise<void> {
-    await this.db.query(
-      'DELETE FROM room_players WHERE room_id = $1',
-      [roomId]
-    );
+  deleteAllPlayers(roomId: string): D1PreparedStatement {
+    return this.db
+      .prepare(`DELETE FROM room_players WHERE room_id = ? AND ${ROOM_OPEN}`)
+      .bind(roomId, roomId, roomId);
   }
 }
 
-const rowToPlayer = (row: RoomPlayerRow): Player => ({
+export const rowToPlayer = (row: RoomPlayerRow): Player => ({
   id: row.id,
   name: row.name,
-  priority: row.priority,
+  priority: row.priority === 1,
   notes: row.notes ?? undefined,
-  timestamp: row.created_at,
+  timestamp: new Date(row.created_at),
 });
 
-const rowToRoom = (row: RoomRow, players: Player[]): Room => ({
+export const rowToRoom = (row: RoomRow, players: Player[]): Room => ({
   id: row.id,
   players,
-  createdAt: row.created_at,
+  createdAt: new Date(row.created_at),
 });

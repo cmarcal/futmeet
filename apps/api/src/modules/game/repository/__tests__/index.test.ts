@@ -1,459 +1,358 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { GameRepository } from '@modules/game/repository/index.js';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestD1, resetD1, type TestD1 } from '../../../../__tests__/helpers/d1.js';
+import type { Db } from '@core/framework/d1/index.js';
+import type { Player } from '@futmeet/shared/types';
+import { GameQuery } from '@modules/game/query/index.js';
+import { RoomRepository } from '@modules/room/repository/index.js';
+import { GameRepository } from '../index.js';
 
-const mockQuery = {
-  insertGame: vi.fn(),
-  findById: vi.fn(),
-  selectRoomForUpdate: vi.fn(),
-  checkRoomHasGame: vi.fn(),
-  selectPlayersByGame: vi.fn(),
-  maxPlayerPosition: vi.fn(),
-  insertPlayer: vi.fn(),
-  deletePlayer: vi.fn(),
-  decrementPlayerPositions: vi.fn(),
-  updatePlayerPriority: vi.fn(),
-  selectPlayersForReorder: vi.fn(),
-  updatePlayerPosition: vi.fn(),
-  updateTeamCount: vi.fn(),
-  updateGameStatus: vi.fn(),
-  deleteTeamsByGame: vi.fn(),
-  insertTeam: vi.fn(),
-  insertTeamPlayer: vi.fn(),
-  selectTeamsWithPlayers: vi.fn(),
+// Runs against a real local D1 (workerd SQLite) with the migrations applied.
+
+let d1: TestD1;
+let repo: GameRepository;
+let rooms: RoomRepository;
+
+beforeAll(async () => {
+  d1 = await createTestD1();
+  repo = new GameRepository(d1.db);
+  rooms = new RoomRepository(d1.db);
+});
+afterAll(async () => {
+  await d1.dispose();
+});
+beforeEach(async () => {
+  await resetD1(d1.db);
+});
+
+const gameWith = async (...names: string[]): Promise<string> => {
+  const game = await repo.create();
+  for (const name of names) await repo.addPlayer(game.id, name);
+  return game.id;
 };
 
-const mockClient = { query: vi.fn(), release: vi.fn() };
-const mockDb = { connect: vi.fn().mockResolvedValue(mockClient) };
-const repo = new GameRepository(mockDb as any, () => mockQuery as any);
+const names = async (gameId: string): Promise<string[]> => {
+  const rows = await d1.db
+    .prepare('SELECT position FROM game_players WHERE game_id = ? ORDER BY position')
+    .bind(gameId)
+    .all<{ position: number }>();
+  expect(rows.results.map((row) => row.position)).toEqual(rows.results.map((_, i) => i));
+  return (await repo.findById(gameId))!.players.map((p) => p.name);
+};
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  mockDb.connect.mockResolvedValue(mockClient);
-  mockClient.query.mockResolvedValue(undefined);
-  mockClient.release.mockReturnValue(undefined);
+const player = (name: string, priority = false, notes?: string): Player => ({
+  id: 'ignored',
+  name,
+  priority,
+  notes,
+  timestamp: new Date(),
 });
 
-describe('GameRepository.create', () => {
-  it('calls insertGame with a generated id and null roomId, returns Game with empty players/teams', async () => {
-    const now = new Date();
-    mockQuery.insertGame.mockResolvedValue({
-      id: 'game-1',
-      room_id: null,
-      team_count: 2,
-      game_status: 'setup',
-      created_at: now,
-    });
-
-    const result = await repo.create();
-
-    expect(mockQuery.insertGame).toHaveBeenCalledOnce();
-    const [calledId, calledRoomId] = mockQuery.insertGame.mock.calls[0]!;
-    expect(typeof calledId).toBe('string');
-    expect(calledRoomId).toBeNull();
-
-    expect(result).toEqual({
-      id: 'game-1',
+describe('create and findById', () => {
+  it('creates a standalone game in setup with two teams to be', async () => {
+    const game = await repo.create();
+    expect(game).toMatchObject({
       roomId: null,
       players: [],
       teamCount: 2,
       gameStatus: 'setup',
       teams: [],
-      createdAt: now,
     });
+    expect(game.id).toHaveLength(21);
+    expect(game.createdAt).toBeInstanceOf(Date);
   });
 
-  it('passes roomId to insertGame when provided', async () => {
-    const now = new Date();
-    mockQuery.insertGame.mockResolvedValue({
-      id: 'game-2',
-      room_id: 'room-abc',
-      team_count: 2,
-      game_status: 'setup',
-      created_at: now,
-    });
-
-    const result = await repo.create('room-abc');
-
-    expect(mockQuery.insertGame).toHaveBeenCalledWith(expect.any(String), 'room-abc');
-    expect(result.roomId).toBe('room-abc');
-    expect(result.players).toEqual([]);
-    expect(result.teams).toEqual([]);
-  });
-});
-
-describe('GameRepository.findById', () => {
-  it('delegates to queryFactory(db).findById and returns the result', async () => {
-    const now = new Date();
-    const mockGame = {
-      id: 'game-1',
-      roomId: null,
-      players: [],
-      teamCount: 2,
-      gameStatus: 'setup' as const,
-      teams: [],
-      createdAt: now,
-    };
-    mockQuery.findById.mockResolvedValue(mockGame);
-
-    const result = await repo.findById('game-1');
-
-    expect(mockQuery.findById).toHaveBeenCalledWith('game-1');
-    expect(result).toBe(mockGame);
+  it('creates a game for a room', async () => {
+    const room = await rooms.create();
+    expect((await repo.create(room.id)).roomId).toBe(room.id);
   });
 
-  it('returns null when the game does not exist', async () => {
-    mockQuery.findById.mockResolvedValue(null);
+  it('returns null for an unknown game', async () => {
+    expect(await repo.findById('nope')).toBeNull();
+  });
 
-    const result = await repo.findById('no-such-game');
-
-    expect(result).toBeNull();
+  it('returns players in position order with the boolean priority and Date timestamp', async () => {
+    const id = await gameWith('Ana', 'Bia');
+    const found = await repo.findById(id);
+    expect(found!.players.map((p) => p.name)).toEqual(['Ana', 'Bia']);
+    expect(found!.players[0]).toMatchObject({ priority: false, notes: undefined });
+    expect(found!.players[0]!.timestamp).toBeInstanceOf(Date);
   });
 });
 
-describe('GameRepository.createFromRoom', () => {
-  const players = [
-    { id: 'p1', name: 'Alice', priority: false, timestamp: new Date() },
-    { id: 'p2', name: 'Bob', priority: true, notes: 'captain', timestamp: new Date() },
-  ];
+describe('createFromRoom', () => {
+  const roomWith = async (...players: Player[]): Promise<string> => {
+    const room = await rooms.create();
+    for (const p of players) await rooms.addPlayer(room.id, p.name, p.notes);
+    return room.id;
+  };
 
-  it('success: locks room, inserts game, inserts one player per input player, returns { ok: true, data: game }', async () => {
-    const now = new Date();
-    mockQuery.selectRoomForUpdate.mockResolvedValue({ id: 'room-1' });
-    mockQuery.checkRoomHasGame.mockResolvedValue(false);
-    mockQuery.insertGame.mockResolvedValue({
-      id: 'game-1',
-      room_id: 'room-1',
-      team_count: 2,
-      game_status: 'setup',
-      created_at: now,
-    });
-    mockQuery.insertPlayer.mockResolvedValue({});
-
-    const result = await repo.createFromRoom('room-1', players);
-
-    expect(mockQuery.selectRoomForUpdate).toHaveBeenCalledWith('room-1');
-    expect(mockQuery.checkRoomHasGame).toHaveBeenCalledWith('room-1');
-    expect(mockQuery.insertGame).toHaveBeenCalledWith(expect.any(String), 'room-1');
-    expect(mockQuery.insertPlayer).toHaveBeenCalledTimes(2);
-
-    expect(mockQuery.insertPlayer).toHaveBeenNthCalledWith(
-      1,
-      expect.any(String),
-      expect.any(String),
-      'Alice',
-      false,
-      null,
-      0
-    );
-    expect(mockQuery.insertPlayer).toHaveBeenNthCalledWith(
-      2,
-      expect.any(String),
-      expect.any(String),
-      'Bob',
-      true,
-      'captain',
-      1
-    );
-
-    expect(result).toEqual({
-      ok: true,
-      data: {
-        id: 'game-1',
-        roomId: 'room-1',
-        players,
-        teamCount: 2,
-        gameStatus: 'setup',
-        teams: [],
-        createdAt: now,
-      },
-    });
-  });
-
-  it('returns { ok: false, reason: "room_not_found" } when selectRoomForUpdate returns null', async () => {
-    mockQuery.selectRoomForUpdate.mockResolvedValue(null);
-
-    const result = await repo.createFromRoom('room-missing', players);
-
-    expect(result).toEqual({ ok: false, reason: 'room_not_found' });
-    expect(mockQuery.insertGame).not.toHaveBeenCalled();
-  });
-
-  it('returns { ok: false, reason: "room_already_started" } when checkRoomHasGame returns true', async () => {
-    mockQuery.selectRoomForUpdate.mockResolvedValue({ id: 'room-1' });
-    mockQuery.checkRoomHasGame.mockResolvedValue(true);
-
-    const result = await repo.createFromRoom('room-1', players);
-
-    expect(result).toEqual({ ok: false, reason: 'room_already_started' });
-    expect(mockQuery.insertGame).not.toHaveBeenCalled();
-  });
-});
-
-describe('GameRepository.addPlayer', () => {
-  it('gets max position, inserts player at position+1, returns the inserted player', async () => {
-    const now = new Date();
-    const insertedPlayer = {
-      id: 'player-new',
-      name: 'Charlie',
-      priority: false,
-      notes: undefined,
-      timestamp: now,
-    };
-    mockQuery.maxPlayerPosition.mockResolvedValue(2);
-    mockQuery.insertPlayer.mockResolvedValue(insertedPlayer);
-
-    const result = await repo.addPlayer('game-1', 'Charlie');
-
-    expect(mockQuery.maxPlayerPosition).toHaveBeenCalledWith('game-1');
-    expect(mockQuery.insertPlayer).toHaveBeenCalledWith(
-      expect.any(String),
-      'game-1',
-      'Charlie',
-      false,
-      null,
-      3
-    );
-    expect(result).toBe(insertedPlayer);
-  });
-
-  it('passes notes to insertPlayer when provided', async () => {
-    const now = new Date();
-    mockQuery.maxPlayerPosition.mockResolvedValue(-1);
-    mockQuery.insertPlayer.mockResolvedValue({
-      id: 'player-new',
-      name: 'Dana',
-      priority: false,
-      notes: 'some notes',
-      timestamp: now,
-    });
-
-    await repo.addPlayer('game-1', 'Dana', 'some notes');
-
-    expect(mockQuery.insertPlayer).toHaveBeenCalledWith(
-      expect.any(String),
-      'game-1',
-      'Dana',
-      false,
-      'some notes',
-      0
-    );
-  });
-});
-
-describe('GameRepository.removePlayer', () => {
-  it('success: deletes player, decrements positions, returns true', async () => {
-    mockQuery.deletePlayer.mockResolvedValue({ position: 1 });
-    mockQuery.decrementPlayerPositions.mockResolvedValue(undefined);
-
-    const result = await repo.removePlayer('game-1', 'player-1');
-
-    expect(mockQuery.deletePlayer).toHaveBeenCalledWith('player-1', 'game-1');
-    expect(mockQuery.decrementPlayerPositions).toHaveBeenCalledWith('game-1', 1);
-    expect(result).toBe(true);
-  });
-
-  it('returns false when deletePlayer returns null (player not found)', async () => {
-    mockQuery.deletePlayer.mockResolvedValue(null);
-
-    const result = await repo.removePlayer('game-1', 'nonexistent-player');
-
-    expect(result).toBe(false);
-    expect(mockQuery.decrementPlayerPositions).not.toHaveBeenCalled();
-  });
-});
-
-describe('GameRepository.setPriority', () => {
-  it('delegates to queryFactory(db).updatePlayerPriority and returns the result', async () => {
-    const now = new Date();
-    const updatedPlayer = {
-      id: 'player-1',
-      name: 'Alice',
-      priority: true,
-      notes: undefined,
-      timestamp: now,
-    };
-    mockQuery.updatePlayerPriority.mockResolvedValue(updatedPlayer);
-
-    const result = await repo.setPriority('game-1', 'player-1', true);
-
-    expect(mockQuery.updatePlayerPriority).toHaveBeenCalledWith('game-1', 'player-1', true);
-    expect(result).toBe(updatedPlayer);
-  });
-
-  it('returns null when updatePlayerPriority returns null', async () => {
-    mockQuery.updatePlayerPriority.mockResolvedValue(null);
-
-    const result = await repo.setPriority('game-1', 'missing-player', false);
-
-    expect(result).toBeNull();
-  });
-});
-
-describe('GameRepository.reorder', () => {
-  it('success: splices rows, updates positions for each, returns true', async () => {
-    mockQuery.selectPlayersForReorder.mockResolvedValue([
-      { id: 'p1', position: 0 },
-      { id: 'p2', position: 1 },
-      { id: 'p3', position: 2 },
+  it('creates the game with the players in order, with fresh ids', async () => {
+    const roomId = await roomWith(player('Ana', true, 'gk'), player('Bia'), player('Caio'));
+    const room = await rooms.findById(roomId);
+    const withFlags = room!.players.map((p, i) => ({ ...p, priority: i === 0 }));
+    const result = await repo.createFromRoom(roomId, withFlags);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data).toMatchObject({ roomId, teamCount: 2, gameStatus: 'setup', teams: [] });
+    const stored = await repo.findById(result.data.id);
+    expect(stored!.players.map((p) => [p.name, p.priority])).toEqual([
+      ['Ana', true],
+      ['Bia', false],
+      ['Caio', false],
     ]);
-    mockQuery.updatePlayerPosition.mockResolvedValue(undefined);
-
-    const result = await repo.reorder('game-1', 0, 2);
-
-    expect(result).toBe(true);
-    expect(mockQuery.updatePlayerPosition).toHaveBeenCalledTimes(3);
-    expect(mockQuery.updatePlayerPosition).toHaveBeenNthCalledWith(1, 'p2', 0);
-    expect(mockQuery.updatePlayerPosition).toHaveBeenNthCalledWith(2, 'p3', 1);
-    expect(mockQuery.updatePlayerPosition).toHaveBeenNthCalledWith(3, 'p1', 2);
+    expect(stored!.players.map((p) => p.id)).not.toContain(withFlags[0]!.id);
   });
 
-  it('returns false when fromIndex is out of bounds', async () => {
-    mockQuery.selectPlayersForReorder.mockResolvedValue([
-      { id: 'p1', position: 0 },
-      { id: 'p2', position: 1 },
+  it('creates a game for an empty room', async () => {
+    const roomId = await roomWith();
+    const result = await repo.createFromRoom(roomId, []);
+    expect(result).toMatchObject({ ok: true, data: { players: [] } });
+  });
+
+  it('returns room_not_found and writes nothing', async () => {
+    expect(await repo.createFromRoom('nope', [player('Ana')])).toEqual({
+      ok: false,
+      reason: 'room_not_found',
+    });
+    expect((await d1.db.prepare('SELECT COUNT(*) AS n FROM games').first<{ n: number }>())!.n).toBe(0);
+    expect(
+      (await d1.db.prepare('SELECT COUNT(*) AS n FROM game_players').first<{ n: number }>())!.n
+    ).toBe(0);
+  });
+
+  it('returns room_already_started when the room has a game, and adds no players', async () => {
+    const roomId = await roomWith(player('Ana'));
+    await repo.createFromRoom(roomId, [player('Ana')]);
+    expect(await repo.createFromRoom(roomId, [player('Bia')])).toEqual({
+      ok: false,
+      reason: 'room_already_started',
+    });
+    expect(
+      (await d1.db.prepare('SELECT COUNT(*) AS n FROM game_players').first<{ n: number }>())!.n
+    ).toBe(1);
+  });
+
+  it('is atomic: a failing player insert leaves no game row', async () => {
+    const roomId = await roomWith();
+    const tooLong = player('n'.repeat(51));
+    await expect(repo.createFromRoom(roomId, [player('Ana'), tooLong])).rejects.toThrow(
+      /CHECK constraint/
+    );
+    expect((await d1.db.prepare('SELECT COUNT(*) AS n FROM games').first<{ n: number }>())!.n).toBe(0);
+    expect(
+      (await d1.db.prepare('SELECT COUNT(*) AS n FROM game_players').first<{ n: number }>())!.n
+    ).toBe(0);
+    expect(await rooms.hasGame(roomId)).toBe(false);
+  });
+
+  it('lets only one of two concurrent calls win', async () => {
+    const roomId = await roomWith(player('Ana'));
+    const results = await Promise.all([
+      repo.createFromRoom(roomId, [player('Ana')]),
+      repo.createFromRoom(roomId, [player('Ana')]),
     ]);
-
-    const result = await repo.reorder('game-1', 5, 0);
-
-    expect(result).toBe(false);
-    expect(mockQuery.updatePlayerPosition).not.toHaveBeenCalled();
-  });
-
-  it('returns false when toIndex is out of bounds', async () => {
-    mockQuery.selectPlayersForReorder.mockResolvedValue([
-      { id: 'p1', position: 0 },
-      { id: 'p2', position: 1 },
-    ]);
-
-    const result = await repo.reorder('game-1', 0, 99);
-
-    expect(result).toBe(false);
-    expect(mockQuery.updatePlayerPosition).not.toHaveBeenCalled();
-  });
-
-  it('returns false when fromIndex is negative', async () => {
-    mockQuery.selectPlayersForReorder.mockResolvedValue([{ id: 'p1', position: 0 }]);
-
-    const result = await repo.reorder('game-1', -1, 0);
-
-    expect(result).toBe(false);
-  });
-});
-
-describe('GameRepository.setTeamCount', () => {
-  it('success: updates team count, fetches players and teams, returns assembled Game', async () => {
-    const now = new Date();
-    const gameRow = {
-      id: 'game-1',
-      room_id: 'room-1',
-      team_count: 3,
-      game_status: 'setup' as const,
-      created_at: now,
-    };
-    const players = [{ id: 'p1', name: 'Alice', priority: false, timestamp: now }];
-    const teams = [{ id: 't1', name: 'Team A', players }];
-
-    mockQuery.updateTeamCount.mockResolvedValue(gameRow);
-    mockQuery.selectPlayersByGame.mockResolvedValue(players);
-    mockQuery.selectTeamsWithPlayers.mockResolvedValue(teams);
-
-    const result = await repo.setTeamCount('game-1', 3);
-
-    expect(mockQuery.updateTeamCount).toHaveBeenCalledWith('game-1', 3);
-    expect(mockQuery.selectPlayersByGame).toHaveBeenCalledWith('game-1');
-    expect(mockQuery.selectTeamsWithPlayers).toHaveBeenCalledWith('game-1', players);
-    expect(result).toEqual({
-      id: 'game-1',
-      roomId: 'room-1',
-      players,
-      teamCount: 3,
-      gameStatus: 'setup',
-      teams,
-      createdAt: now,
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.find((result) => !result.ok)).toEqual({
+      ok: false,
+      reason: 'room_already_started',
     });
   });
+});
 
-  it('returns null when updateTeamCount returns null (game not found)', async () => {
-    mockQuery.updateTeamCount.mockResolvedValue(null);
+describe('addPlayer', () => {
+  it('appends with the next position and stores notes', async () => {
+    const id = await gameWith('A');
+    const added = await repo.addPlayer(id, 'B', 'note');
+    expect(added).toMatchObject({ name: 'B', notes: 'note', priority: false });
+    expect(await names(id)).toEqual(['A', 'B']);
+  });
 
-    const result = await repo.setTeamCount('no-such-game', 2);
+  it('keeps positions distinct when many adds run at once', async () => {
+    const id = await gameWith();
+    await Promise.all(Array.from({ length: 12 }, (_, i) => repo.addPlayer(id, `P${i}`)));
+    expect(await names(id)).toHaveLength(12);
+  });
 
-    expect(result).toBeNull();
-    expect(mockQuery.selectPlayersByGame).not.toHaveBeenCalled();
+  it('fails on a missing game through the foreign key', async () => {
+    await expect(repo.addPlayer('nope', 'A')).rejects.toThrow(/FOREIGN KEY/);
+  });
+
+  it('retries a unique violation and rethrows after three attempts', async () => {
+    const id = await gameWith();
+    const collision = new Error('D1_ERROR: UNIQUE constraint failed: game_players.game_id, position');
+    const always = vi.fn().mockRejectedValue(collision);
+    const query = new GameQuery(d1.db);
+    query.insertPlayerAtEnd = () => ({ first: always }) as never;
+    await expect(new GameRepository(d1.db, () => query).addPlayer(id, 'A')).rejects.toBe(collision);
+    expect(always).toHaveBeenCalledTimes(3);
+  });
+
+  it('rethrows other errors at once', async () => {
+    const id = await gameWith();
+    const boom = new Error('D1_ERROR: database is locked');
+    const first = vi.fn().mockRejectedValue(boom);
+    const query = new GameQuery(d1.db);
+    query.insertPlayerAtEnd = () => ({ first }) as never;
+    await expect(new GameRepository(d1.db, () => query).addPlayer(id, 'A')).rejects.toBe(boom);
+    expect(first).toHaveBeenCalledOnce();
   });
 });
 
-describe('GameRepository.sort', () => {
-  it('success: calls findById, applies sortTeams, writes inside transaction, returns game with gameStatus "complete"', async () => {
-    const now = new Date();
-    const player1 = { id: 'p1', name: 'Alice', priority: false, timestamp: now };
-    const player2 = { id: 'p2', name: 'Bob', priority: false, timestamp: now };
-    const existingGame = {
-      id: 'game-1',
-      roomId: null,
-      players: [player1, player2],
-      teamCount: 2,
-      gameStatus: 'setup' as const,
-      teams: [],
-      createdAt: now,
-    };
+describe('removePlayer', () => {
+  const idOf = async (gameId: string, name: string): Promise<string> =>
+    (await repo.findById(gameId))!.players.find((p) => p.name === name)!.id;
 
-    mockQuery.findById.mockResolvedValue(existingGame);
-    mockQuery.deleteTeamsByGame.mockResolvedValue(undefined);
-    mockQuery.insertTeam.mockResolvedValue(undefined);
-    mockQuery.insertTeamPlayer.mockResolvedValue(undefined);
-    mockQuery.updateGameStatus.mockResolvedValue(undefined);
-
-    const result = await repo.sort('game-1');
-
-    expect(mockQuery.findById).toHaveBeenCalledWith('game-1');
-    expect(mockQuery.deleteTeamsByGame).toHaveBeenCalledWith('game-1');
-    expect(mockQuery.updateGameStatus).toHaveBeenCalledWith('game-1', 'complete');
-
-    expect(result).not.toBeNull();
-    expect(result!.gameStatus).toBe('complete');
-    expect(result!.id).toBe('game-1');
-    expect(Array.isArray(result!.teams)).toBe(true);
-    const allTeamPlayers = result!.teams.flatMap((t) => t.players);
-    expect(allTeamPlayers.length).toBe(2);
+  it.each([
+    ['the first', 'A', ['B', 'C', 'D']],
+    ['a middle', 'C', ['A', 'B', 'D']],
+    ['the last', 'D', ['A', 'B', 'C']],
+  ])('removes %s player and keeps positions 0..n-1', async (_label, name, expected) => {
+    const id = await gameWith('A', 'B', 'C', 'D');
+    expect(await repo.removePlayer(id, await idOf(id, name))).toBe(true);
+    expect(await names(id)).toEqual(expected);
   });
 
-  it('returns null when findById returns null', async () => {
-    mockQuery.findById.mockResolvedValue(null);
-
-    const result = await repo.sort('no-such-game');
-
-    expect(result).toBeNull();
-    expect(mockQuery.deleteTeamsByGame).not.toHaveBeenCalled();
+  it('returns false for an unknown player', async () => {
+    const id = await gameWith('A');
+    expect(await repo.removePlayer(id, '00000000-0000-0000-0000-000000000000')).toBe(false);
+    expect(await names(id)).toEqual(['A']);
   });
 
-  it('issues insertTeam and insertTeamPlayer for each sorted team and player', async () => {
-    const now = new Date();
-    const player1 = { id: 'p1', name: 'Alice', priority: true, timestamp: now };
-    const player2 = { id: 'p2', name: 'Bob', priority: false, timestamp: now };
-    const player3 = { id: 'p3', name: 'Carol', priority: false, timestamp: now };
-    const existingGame = {
-      id: 'game-2',
-      roomId: null,
-      players: [player1, player2, player3],
-      teamCount: 2,
-      gameStatus: 'setup' as const,
-      teams: [],
-      createdAt: now,
-    };
+  it('does not remove a player of another game', async () => {
+    const id = await gameWith('A');
+    const other = await gameWith('X');
+    expect(await repo.removePlayer(other, await idOf(id, 'A'))).toBe(false);
+  });
+});
 
-    mockQuery.findById.mockResolvedValue(existingGame);
-    mockQuery.deleteTeamsByGame.mockResolvedValue(undefined);
-    mockQuery.insertTeam.mockResolvedValue(undefined);
-    mockQuery.insertTeamPlayer.mockResolvedValue(undefined);
-    mockQuery.updateGameStatus.mockResolvedValue(undefined);
+describe('setPriority', () => {
+  it('sets the flag and returns the player, or null when the player is unknown', async () => {
+    const id = await gameWith('A');
+    const playerId = (await repo.findById(id))!.players[0]!.id;
+    expect(await repo.setPriority(id, playerId, true)).toMatchObject({ id: playerId, priority: true });
+    expect((await repo.findById(id))!.players[0]!.priority).toBe(true);
+    expect(await repo.setPriority(id, playerId, false)).toMatchObject({ priority: false });
+    expect(await repo.setPriority(id, '00000000-0000-0000-0000-000000000000', true)).toBeNull();
+  });
+});
 
-    const result = await repo.sort('game-2');
+describe('reorder', () => {
+  it.each([
+    [0, 3, ['B', 'C', 'D', 'A']],
+    [3, 0, ['D', 'A', 'B', 'C']],
+    [1, 2, ['A', 'C', 'B', 'D']],
+    [2, 2, ['A', 'B', 'C', 'D']],
+  ])('moves %i to %i', async (from, to, expected) => {
+    const id = await gameWith('A', 'B', 'C', 'D');
+    expect(await repo.reorder(id, from, to)).toBe(true);
+    expect(await names(id)).toEqual(expected);
+  });
 
-    expect(result!.gameStatus).toBe('complete');
-    expect(result!.teams.length).toBe(2);
-    expect(mockQuery.insertTeam).toHaveBeenCalledTimes(2);
-    const totalPlayers = result!.teams.reduce((sum, t) => sum + t.players.length, 0);
-    expect(mockQuery.insertTeamPlayer).toHaveBeenCalledTimes(totalPlayers);
+  it.each([
+    [-1, 1],
+    [1, -1],
+    [0, 4],
+    [4, 0],
+    [4, 4],
+  ])('returns false for %i -> %i and changes nothing', async (from, to) => {
+    const id = await gameWith('A', 'B', 'C', 'D');
+    expect(await repo.reorder(id, from, to)).toBe(false);
+    expect(await names(id)).toEqual(['A', 'B', 'C', 'D']);
+  });
+
+  it('keeps positions contiguous when reorders run at once', async () => {
+    const id = await gameWith('A', 'B', 'C', 'D', 'E');
+    const results = await Promise.all([
+      repo.reorder(id, 0, 4),
+      repo.reorder(id, 3, 1),
+      repo.reorder(id, 2, 0),
+    ]);
+    expect(results).toEqual([true, true, true]);
+    expect([...(await names(id))].sort()).toEqual(['A', 'B', 'C', 'D', 'E']);
+  });
+});
+
+describe('setTeamCount', () => {
+  it('updates the count and returns the game with players and teams', async () => {
+    const id = await gameWith('A', 'B', 'C', 'D');
+    const game = await repo.setTeamCount(id, 3);
+    expect(game).toMatchObject({ id, teamCount: 3, teams: [] });
+    expect(game!.players).toHaveLength(4);
+    expect((await repo.findById(id))!.teamCount).toBe(3);
+  });
+
+  it('returns null for an unknown game', async () => {
+    expect(await repo.setTeamCount('nope', 3)).toBeNull();
+  });
+
+  it('rejects a count outside 2..10 through the schema CHECK', async () => {
+    const id = await gameWith('A');
+    await expect(repo.setTeamCount(id, 11)).rejects.toThrow(/CHECK constraint/);
+  });
+});
+
+describe('sort', () => {
+  it('persists the teams, marks the game complete and returns what findById reads back', async () => {
+    const id = await gameWith('A', 'B', 'C', 'D');
+    const sorted = await repo.sort(id);
+    expect(sorted!.gameStatus).toBe('complete');
+    expect(sorted!.teams).toHaveLength(2);
+    const stored = await repo.findById(id);
+    expect(stored!.gameStatus).toBe('complete');
+    expect(stored!.teams.map((t) => t.name)).toEqual(sorted!.teams.map((t) => t.name));
+    expect(stored!.teams.map((t) => t.players.length)).toEqual([2, 2]);
+    const assigned = stored!.teams.flatMap((t) => t.players.map((p) => p.name)).sort();
+    expect(assigned).toEqual(['A', 'B', 'C', 'D']);
+    expect(sorted!.teams.map((t) => t.id)).toEqual(stored!.teams.map((t) => t.id));
+  });
+
+  it('replaces the teams on a second sort and after a team count change', async () => {
+    const id = await gameWith('A', 'B', 'C', 'D', 'E', 'F');
+    const first = await repo.sort(id);
+    await repo.setTeamCount(id, 3);
+    const second = await repo.sort(id);
+    expect(second!.teams).toHaveLength(3);
+    const stored = await repo.findById(id);
+    expect(stored!.teams).toHaveLength(3);
+    expect(stored!.teams.map((t) => t.id)).not.toContain(first!.teams[0]!.id);
+    expect(
+      (await d1.db.prepare('SELECT COUNT(*) AS n FROM team_players').first<{ n: number }>())!.n
+    ).toBe(6);
+  });
+
+  it('returns null for an unknown game', async () => {
+    expect(await repo.sort('nope')).toBeNull();
+  });
+
+  it('sorts a game without players into empty teams', async () => {
+    const id = await gameWith();
+    const sorted = await repo.sort(id);
+    expect(sorted!.gameStatus).toBe('complete');
+  });
+
+  it('rolls back the whole batch when it fails, keeping the previous teams', async () => {
+    const id = await gameWith('A', 'B', 'C', 'D');
+    const before = await repo.sort(id);
+    const query = new GameQuery(d1.db);
+    query.updateGameStatus = () => d1.db.prepare('UPDATE games SET game_status = ? WHERE id = ?').bind('bogus', id);
+    await expect(new GameRepository(d1.db, () => query).sort(id)).rejects.toThrow(/CHECK constraint/);
+    const after = await repo.findById(id);
+    expect(after!.teams.map((t) => t.id)).toEqual(before!.teams.map((t) => t.id));
+  });
+
+  it('two concurrent sorts leave one complete set of teams', async () => {
+    const id = await gameWith('A', 'B', 'C', 'D');
+    await Promise.all([repo.sort(id), repo.sort(id)]);
+    const stored = await repo.findById(id);
+    expect(stored!.teams).toHaveLength(2);
+    expect(stored!.teams.flatMap((t) => t.players)).toHaveLength(4);
+  });
+});
+
+describe('query factory', () => {
+  it('builds the query from the injected factory', () => {
+    const factory = vi.fn((db: Db) => new GameQuery(db));
+    new GameRepository(d1.db, factory);
+    expect(factory).toHaveBeenCalledWith(d1.db);
   });
 });
