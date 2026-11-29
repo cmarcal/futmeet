@@ -9,25 +9,27 @@ export interface TeamListProps {
   emptyMessage?: string;
 }
 
-export const TeamList = memo(({
-  teams,
-  emptyMessage = 'Nenhum time disponível. Sorteie os jogadores para gerar os times.',
-}: TeamListProps) => {
-  if (teams.length === 0) {
+export const TeamList = memo(
+  ({
+    teams,
+    emptyMessage = 'Nenhum time disponível. Sorteie os jogadores para gerar os times.',
+  }: TeamListProps) => {
+    if (teams.length === 0) {
+      return (
+        <div className={styles.empty}>
+          <Alert variant="info">{emptyMessage}</Alert>
+        </div>
+      );
+    }
+
     return (
-      <div className={styles.empty}>
-        <Alert variant="info">{emptyMessage}</Alert>
+      <div className={styles.list} role="list">
+        {teams.map((team) => (
+          <div key={team.id} role="listitem" className={styles.item}>
+            <TeamCard team={team} />
+          </div>
+        ))}
       </div>
     );
   }
-
-  return (
-    <div className={styles.list} role="list">
-      {teams.map((team) => (
-        <div key={team.id} role="listitem" className={styles.item}>
-          <TeamCard team={team} />
-        </div>
-      ))}
-    </div>
-  );
-});
+);

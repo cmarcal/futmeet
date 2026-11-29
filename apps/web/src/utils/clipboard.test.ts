@@ -16,7 +16,9 @@ describe('copyText', () => {
   });
 
   it('falls back to execCommand when the async clipboard rejects', async () => {
-    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } });
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) },
+    });
     const exec = vi.fn().mockReturnValue(true);
     document.execCommand = exec;
 

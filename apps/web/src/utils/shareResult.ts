@@ -17,7 +17,8 @@ export const formatResultText = (teams: Team[]): string =>
   teams
     .map((team) => {
       const lines = team.players.map(
-        (player, index) => `${index + 1}. ${player.name}${player.priority ? ` ${PRIORITY_MARK}` : ''}`
+        (player, index) =>
+          `${index + 1}. ${player.name}${player.priority ? ` ${PRIORITY_MARK}` : ''}`
       );
       return [`*${team.name}* (${team.players.length})`, ...lines].join('\n');
     })

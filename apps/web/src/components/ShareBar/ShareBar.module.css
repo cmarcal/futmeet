@@ -11,7 +11,8 @@
   flex-direction: column;
   gap: var(--spacing-xs);
   padding: var(--spacing-sm) max(var(--spacing-md), env(safe-area-inset-right))
-    max(var(--spacing-sm), env(safe-area-inset-bottom)) max(var(--spacing-md), env(safe-area-inset-left));
+    max(var(--spacing-sm), env(safe-area-inset-bottom))
+    max(var(--spacing-md), env(safe-area-inset-left));
   background-color: var(--color-background);
   border-top: 1px solid var(--color-border);
   box-shadow: var(--shadow-sheet);

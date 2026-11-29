@@ -17,7 +17,16 @@ const teams: Team[] = [
 describe('formatResultText', () => {
   it('writes one block per team with the count, numbered players and a star for priority', () => {
     expect(formatResultText(teams)).toBe(
-      ['*Time 1* (3)', '1. Carla ⭐', '2. Ana', '3. Bia', '', '*Time 2* (2)', '1. Davi', '2. Edu ⭐'].join('\n')
+      [
+        '*Time 1* (3)',
+        '1. Carla ⭐',
+        '2. Ana',
+        '3. Bia',
+        '',
+        '*Time 2* (2)',
+        '1. Davi',
+        '2. Edu ⭐',
+      ].join('\n')
     );
   });
 
