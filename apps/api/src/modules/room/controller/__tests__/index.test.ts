@@ -128,3 +128,31 @@ describe('RoomController.startGame', () => {
     expect(await res.json()).toEqual(game);
   });
 });
+
+describe('RoomController without route params', () => {
+  it('passes an empty id to the service when the route declares no param', async () => {
+    const bare = new Hono();
+    bare.get('/get', controller.getRoom);
+    bare.post('/add', controller.addPlayer);
+    bare.delete('/remove', controller.removePlayer);
+    bare.patch('/toggle', controller.togglePriority);
+    bare.post('/reorder', controller.reorderPlayers);
+    bare.delete('/clear', controller.clearPlayers);
+    bare.post('/start', controller.startGame);
+    for (const method of Object.values(mockService)) method.mockResolvedValue({});
+
+    await bare.request('/get');
+    await bare.request('/add', json({ name: 'Bob' }));
+    await bare.request('/remove', { method: 'DELETE' });
+    await bare.request('/toggle', { method: 'PATCH' });
+    await bare.request('/reorder', json({ fromIndex: 0, toIndex: 1 }));
+    await bare.request('/clear', { method: 'DELETE' });
+    await bare.request('/start', { method: 'POST' });
+
+    expect(mockService.getRoom).toHaveBeenCalledWith('');
+    expect(mockService.removePlayer).toHaveBeenCalledWith('', '');
+    expect(mockService.togglePriority).toHaveBeenCalledWith('', '');
+    expect(mockService.clearPlayers).toHaveBeenCalledWith('');
+    expect(mockService.startGame).toHaveBeenCalledWith('');
+  });
+});
