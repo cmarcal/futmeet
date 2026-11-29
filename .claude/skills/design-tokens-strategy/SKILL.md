@@ -1,92 +1,50 @@
 ---
 name: design-tokens-strategy
-description: Use when referencing or defining design tokens (colors, spacing, typography, border radius) in CSS Modules.
+description: Use when referencing or defining design tokens (colors, spacing, typography, border radius, shadows) in CSS Modules.
 ---
 
 # Design Tokens Strategy
 
-Define all design tokens as CSS variables in `src/styles/tokens.css`. Import in CSS Modules with `@import` and reference via `var()`. Never use hardcoded values.
+All tokens are CSS variables in `apps/web/src/styles/tokens.css`, loaded once by `global.css`. Components reference semantic roles with `var()`. Raw colors exist only in `tokens.css`; `src/styles/tokens.test.ts` fails on any hex or `rgb()` elsewhere in CSS or TSX, on a `var(--x)` that is not declared, and on a text/background pair under 4.5:1.
 
-## Token Catalog
-
-### Colors
-```css
---color-primary: #2E7D32;
---color-primary-container: #C8E6C9;
---color-on-primary: #FFFFFF;
---color-background: #FFFFFF;
---color-on-background: #1C1B1F;
---color-surface: #FFFFFF;
---color-on-surface: #1C1B1F;
---color-surface-variant: #F5F5F5;
---color-error: #D32F2F;
---color-success: #388E3C;
---color-priority: #FFC107;
---color-accent: #FF6B35;
-```
-
-### Spacing
-```css
---spacing-xs: 4px;
---spacing-sm: 8px;
---spacing-md: 16px;
---spacing-lg: 24px;
---spacing-xl: 32px;
---spacing-2xl: 48px;
-```
-
-### Typography
-```css
---font-family-brand: 'Poppins', sans-serif;
---font-family-body: 'Inter', sans-serif;
---font-weight-regular: 400;
---font-weight-medium: 500;
---font-weight-semibold: 600;
---font-weight-bold: 700;
---font-size-headline: 32px;
---font-size-title: 16px;
---font-size-body: 16px;
---line-height-headline: 40px;
---line-height-title: 24px;
---line-height-body: 24px;
-```
-
-### Shape (Border Radius)
-```css
---radius-none: 0;
---radius-sm: 4px;
---radius-md: 8px;
---radius-lg: 12px;
---radius-xl: 16px;
---radius-full: 9999px;
-```
-
-## Usage in CSS Modules
-
-```css
-/* components/Button/Button.module.css */
-@import '../../styles/tokens.css';
-
-.button {
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
-  padding: var(--spacing-sm) var(--spacing-md);
-  border-radius: var(--radius-md);
-  font-family: var(--font-family-brand);
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
-
-  &:hover {
-    background-color: var(--color-primary-container);
-    color: var(--color-on-primary-container);
-  }
-}
-```
+Full catalog with values: `references/token-catalog.md`.
 
 ## Rules
 
-- Always use semantic token names: `--color-primary` not `--color-green`
-- Import `tokens.css` at the top of every CSS Module file
-- Add new tokens to `tokens.css` first — never define one-off variables in module files
-- Document any new tokens added
+- Use roles, never the palette: `--color-surface`, not `--palette-neutral-0`; `--color-primary`, not a green.
+- Text on a fill uses its `on-` role: `--color-on-primary` on `--color-primary`, `--color-on-priority` on `--color-priority`.
+- Yellow means priority player and nothing else. Priority is a yellow fill or tint (`--color-priority`, `--color-priority-container`) with dark text (`--color-on-priority`) plus the star icon. Never yellow text or a yellow icon on white.
+- Type comes from the scale (`--font-size-display|title|heading|body|body-sm|caption` with matching `--line-height-*` and `--font-weight-*`). The font is the system stack (`--font-family`); a web font needs an ADR and a bundle budget check.
+- Spacing stays on the 4px grid (`--spacing-xs` to `--spacing-3xl`). Touch targets use `--size-touch` (44px).
+- Cards use `--radius-card`, buttons and inputs `--radius-control`, pills `--radius-full`.
+- Shadows are layered: `--shadow-card`, `--shadow-raised`, `--shadow-sheet` (bottom bars), `--shadow-drag`.
+- Page width comes from `--content-max-width-narrow|content-max-width|content-max-width-wide`.
+- Team header colors are `--team-color-1` to `--team-color-8` (all pass 4.5:1 with white, none is yellow).
+- Add a new token to `tokens.css` first, then a row to `TEXT_PAIRS` in `tokens.test.ts` if it is a text color or a fill. Never define one-off variables in module files.
+- Media queries use `@import '../../styles/media.css';` and `@media (--tablet)` or `(--desktop)`. Do not import `tokens.css` in modules.
+- No dark mode yet. The orange accent was dropped because nothing used it.
+
+## Usage
+
+```css
+@import '../../styles/media.css';
+
+.card {
+  padding: var(--spacing-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+
+  @media (--tablet) {
+    padding: var(--spacing-lg);
+  }
+}
+
+.card[data-priority='true'] {
+  background-color: var(--color-priority-container);
+  color: var(--color-on-priority);
+}
+```

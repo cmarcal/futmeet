@@ -1,52 +1,58 @@
-@import '../../styles/tokens.css';
+@import '../../styles/media.css';
 
 .card {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: var(--spacing-md);
-  background-color: var(--color-background-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  padding: var(--spacing-sm) var(--spacing-smd) var(--spacing-sm) var(--spacing-sm);
+  min-width: 0;
+  max-width: 100%;
+  min-height: 52px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  transition: all 0.2s ease-in-out;
+  transition:
+    box-shadow var(--transition-base),
+    transform var(--transition-base),
+    background-color var(--transition-base);
   gap: var(--spacing-sm);
-  min-height: 72px;
   position: relative;
+  animation: cardEnter var(--transition-base) backwards;
 
-  &:hover {
-    box-shadow: var(--shadow-card-hover);
+  @media (--tablet) {
+    gap: var(--spacing-sm);
   }
 
   &[data-priority='true'] {
-    border-color: var(--color-priority);
+    background-color: var(--color-priority-container);
+    border-color: var(--color-priority-border);
+    border-left-width: 3px;
+    border-left-color: var(--color-priority);
+    padding-left: calc(var(--spacing-sm) - 2px);
+    color: var(--color-text);
   }
 
   &[draggable='true'] {
-    cursor: grab;
     user-select: none;
-
-    &:active {
-      cursor: grabbing;
-    }
-
-    @media (hover: none) and (pointer: coarse) {
-      /* Mobile devices */
-      cursor: default;
-    }
   }
 
   &.cardDragging {
-    transform: scale(1.05);
+    transform: scale(1.02);
     box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.2),
+      var(--shadow-drag),
       0 0 0 2px var(--color-primary);
-    opacity: 0.9;
     z-index: 1000;
-    transition:
-      transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow 0.2s ease-in-out;
-    border-color: var(--color-primary);
+  }
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-xs));
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -54,26 +60,40 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 44px;
+  flex: 0 0 auto;
+  position: relative;
+  width: 28px;
+  height: 36px;
   touch-action: none;
   border: none;
   background-color: transparent;
+  border-radius: var(--radius-control);
   cursor: grab;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
+  opacity: 0.7;
   padding: 0;
-  margin-right: var(--spacing-xs);
-  outline: none;
+
+  /* Extends the tap area to 44x44 without growing the row. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -4px -8px;
+  }
 
   &:active {
     cursor: grabbing;
+    background-color: var(--color-pressed-overlay);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
-    border-radius: var(--radius-sm);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-hover-overlay);
+    }
   }
 }
 
@@ -81,51 +101,96 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  background-color: var(--color-primary-container);
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--spacing-xs);
+  background-color: var(--color-surface-sunken);
   border-radius: var(--radius-full);
-  margin-right: var(--spacing-xs);
+}
+
+.card[data-priority='true'] .badge {
+  background-color: var(--color-surface);
 }
 
 .badgeNumber {
-  font-weight: 600;
-  font-size: 0.875rem;
-  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-caption);
+  line-height: 1;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xs);
-  flex: 1;
+  gap: 2px;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .nameRow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--spacing-sm);
-  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .name {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--color-text-primary);
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   word-break: break-word;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
 
-  @media (--tablet) {
-    font-size: 1rem;
-  }
+.notes {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
+}
+
+.priorityBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-priority-tint);
+  box-shadow: inset 0 0 0 1px var(--color-priority-border);
+  color: var(--color-priority-ink);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: var(--spacing-xs);
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  gap: var(--spacing-sm);
 }
 
 .priorityButton,
@@ -133,53 +198,86 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: none;
-  background-color: var(--color-background-main);
-  border-radius: var(--radius-xl);
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  background-color: transparent;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
-  color: var(--color-text-secondary);
-  outline: none;
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+  color: var(--color-text-muted);
 
-  &:hover {
-    background-color: var(--color-background-main);
-    color: var(--color-text-primary);
+  /* Extends the tap area to 44x44 without growing the row. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 
   &:active {
-    transform: scale(0.95);
+    transform: scale(0.94);
+  }
+}
+
+.priorityButton {
+  background-color: var(--color-surface-sunken);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-border-subtle);
+    }
   }
 }
 
 .priorityButtonActive {
-  background-color: var(--color-priority-container);
+  background-color: var(--color-priority-tint);
+  border-color: var(--color-priority-border);
+  color: var(--color-priority-ink);
 
-  &:hover {
-    background-color: var(--color-priority-container);
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-priority-border);
+    }
   }
 }
 
-.starInactive {
-  color: var(--color-text-secondary);
-}
-
-.starActive {
-  color: var(--color-priority-gold);
-}
-
 .removeButton {
-  background-color: var(--color-error-container);
-  color: var(--color-error-strong);
+  color: var(--color-error);
 
-  &:hover {
-    background-color: var(--color-error-container);
-    color: var(--color-error-dark);
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-error-container);
+      color: var(--color-error-hover);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+    transition: none;
+  }
+
+  .card.cardDragging {
+    transform: none;
+  }
+
+  .priorityButton,
+  .removeButton {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
   }
 }

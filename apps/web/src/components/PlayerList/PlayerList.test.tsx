@@ -160,4 +160,14 @@ describe('PlayerList', () => {
       expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
   });
+
+  it('should flag only the priority players with the hidden priority label', () => {
+    const players = [
+      createPlayer('1', 'Ana', true),
+      createPlayer('2', 'Bia'),
+      createPlayer('3', 'Caio', true),
+    ];
+    render(<PlayerList players={players} />);
+    expect(screen.getAllByText('Prioridade')).toHaveLength(2);
+  });
 });

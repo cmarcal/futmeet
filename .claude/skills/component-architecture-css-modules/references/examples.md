@@ -21,7 +21,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   transition: all 0.2s ease-in-out;
 
   &:hover:not(:disabled) {
-    background-color: var(--color-primary-dark);
+    background-color: var(--color-primary-hover);
     transform: translateY(-1px);
   }
 
@@ -41,16 +41,16 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
   &.primary {
     background-color: var(--color-primary);
-    color: var(--color-background-card);
+    color: var(--color-on-primary);
 
     &:hover:not(:disabled) {
-      background-color: var(--color-primary-dark);
+      background-color: var(--color-primary-hover);
       box-shadow: var(--shadow-button-hover);
     }
   }
 
   &.secondary {
-    background-color: var(--color-background-card);
+    background-color: var(--color-surface);
     color: var(--color-primary);
     border: 1px solid var(--color-primary);
 
@@ -88,7 +88,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       border: none;
       background: transparent;
 
-      &:hover { background-color: var(--color-background-main); }
+      &:hover { background-color: var(--color-surface-sunken); }
       &:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
     }
   }
@@ -100,7 +100,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 ```css
 .input {
   &::placeholder {
-    color: var(--color-text-secondary);
+    color: var(--color-text-muted);
     opacity: 0.7;
   }
 

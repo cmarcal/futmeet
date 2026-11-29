@@ -10,18 +10,7 @@ export interface TeamCardProps {
   teamColor?: string;
 }
 
-const teamColors = [
-  'var(--color-primary)',
-  'var(--color-accent)',
-  'var(--color-success)',
-  'var(--color-priority)',
-  '#9C27B0',
-  '#00BCD4',
-  '#FF5722',
-  '#795548',
-  '#607D8B',
-  '#E91E63',
-];
+const teamColors = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--team-color-${n})`);
 
 export const TeamCard = memo(({ team, showPlayerActions = false, teamColor }: TeamCardProps) => {
   const colorIndex = parseInt(team.id.replace(/\D/g, '')) || 0;
@@ -36,7 +25,9 @@ export const TeamCard = memo(({ team, showPlayerActions = false, teamColor }: Te
           </div>
           <div className={styles.titleInfo}>
             <h3 className={styles.title}>{team.name}</h3>
-            <span className={styles.count}>{team.players.length} jogador{team.players.length !== 1 ? 'es' : ''}</span>
+            <span className={styles.count}>
+              {team.players.length} jogador{team.players.length !== 1 ? 'es' : ''}
+            </span>
           </div>
         </div>
       </header>

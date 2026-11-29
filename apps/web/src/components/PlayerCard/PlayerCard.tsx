@@ -42,6 +42,7 @@ export const PlayerCard = memo(
       onTogglePriority?.(player.id);
     };
 
+    // Single removal entry point: the undo feedback (issue 124) wraps this call.
     const handleRemove = (e: React.MouseEvent) => {
       e.stopPropagation();
       onRemove?.(player.id);
@@ -91,7 +92,7 @@ export const PlayerCard = memo(
             onTouchStart={onTouchStart}
             onKeyDown={handleHandleKeyDown}
           >
-            <GripVertical size={20} aria-hidden="true" />
+            <GripVertical size={16} strokeWidth={1.75} aria-hidden="true" />
           </button>
         )}
         <div className={styles.badge}>
@@ -99,8 +100,17 @@ export const PlayerCard = memo(
         </div>
         <div className={styles.content}>
           <div className={styles.nameRow}>
-            <span className={styles.name}>{player.name}</span>
+            {player.priority && (
+              <span className={styles.priorityBadge}>
+                <Star size={12} fill="currentColor" aria-hidden="true" />
+                <span className={styles.srOnly}>Prioridade</span>
+              </span>
+            )}
+            <span className={styles.name} title={player.name}>
+              {player.name}
+            </span>
           </div>
+          {player.notes && <span className={styles.notes}>{player.notes}</span>}
         </div>
         {showActions && (
           <div className={styles.actions}>
@@ -114,8 +124,8 @@ export const PlayerCard = memo(
                 aria-pressed={player.priority}
               >
                 <Star
-                  size={20}
-                  className={player.priority ? styles.starActive : styles.starInactive}
+                  size={18}
+                  strokeWidth={1.75}
                   aria-hidden="true"
                   fill={player.priority ? 'currentColor' : 'none'}
                 />
@@ -129,7 +139,7 @@ export const PlayerCard = memo(
                 className={styles.removeButton}
                 aria-label={`Remover ${player.name}`}
               >
-                <X size={20} aria-hidden="true" />
+                <X size={18} strokeWidth={1.75} aria-hidden="true" />
               </button>
             )}
           </div>
@@ -140,6 +150,7 @@ export const PlayerCard = memo(
   (prev, next) =>
     prev.player.id === next.player.id &&
     prev.player.name === next.player.name &&
+    prev.player.notes === next.player.notes &&
     prev.player.priority === next.player.priority &&
     prev.index === next.index &&
     prev.showActions === next.showActions &&

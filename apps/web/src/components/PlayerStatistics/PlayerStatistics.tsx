@@ -23,7 +23,7 @@ export const PlayerStatistics = ({ players }: PlayerStatisticsProps) => {
       </div>
       <div className={styles.card}>
         <div className={styles.iconWrapper}>
-          <Star size={24} className={styles.priorityIcon} aria-hidden="true" />
+          <Star size={18} strokeWidth={1.75} className={styles.priorityIcon} aria-hidden="true" />
         </div>
         <div className={styles.content}>
           <span className={styles.number}>{priorityPlayers}</span>

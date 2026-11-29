@@ -14,7 +14,12 @@ import {
 } from './helpers';
 
 // The statistics card has a label and a number; only the waiting room names the section, so go by the label text.
-const priorityCard = (page: Page) => page.getByText('Prioridade', { exact: true }).locator('..');
+// Priority rows carry a hidden 'Prioridade' label too, so keep only the parent that also holds the count.
+const priorityCard = (page: Page) =>
+  page
+    .getByText('Prioridade', { exact: true })
+    .locator('..')
+    .filter({ hasText: /^\s*\d+\s*Prioridade\s*$/ });
 const teamCount = (page: Page) => page.getByRole('spinbutton', { name: /Número de times/ });
 const addButton = (page: Page) =>
   page.getByRole('button', { name: 'Adicionar jogador', exact: true });
