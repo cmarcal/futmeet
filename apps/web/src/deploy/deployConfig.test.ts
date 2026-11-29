@@ -26,13 +26,13 @@ describe('web hosting contract', () => {
 
 describe('static asset cache headers', () => {
   it('does not cache the HTML shell for long', () => {
-    expect(headersFile).toMatch(/^\/index\.html\n\s+Cache-Control: no-cache$/m);
-    expect(headersFile).toMatch(/^\/\n\s+Cache-Control: no-cache$/m);
+    expect(headersFile).toMatch(/^\/index\.html\r?\n\s+Cache-Control: no-cache\r?$/m);
+    expect(headersFile).toMatch(/^\/\r?\n\s+Cache-Control: no-cache\r?$/m);
   });
 
   it('caches the hashed build output as immutable', () => {
     expect(headersFile).toMatch(
-      /^\/assets\/\*\n\s+Cache-Control: public, max-age=31536000, immutable$/m
+      /^\/assets\/\*\r?\n\s+Cache-Control: public, max-age=31536000, immutable\r?$/m
     );
   });
 });
