@@ -12,7 +12,8 @@ import {
   watchErrors,
 } from './helpers';
 
-const stats = (page: Page) => page.getByRole('region', { name: 'Estatísticas dos jogadores' });
+// The statistics card has a label and a number; only the waiting room names the section, so go by the label text.
+const priorityCard = (page: Page) => page.getByText('Prioridade', { exact: true }).locator('..');
 const teamCount = (page: Page) => page.getByRole('spinbutton', { name: /Número de times/ });
 const addButton = (page: Page) =>
   page.getByRole('button', { name: 'Adicionar jogador', exact: true });
@@ -62,7 +63,7 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
 
   await test.step('mark a priority player', async () => {
     await page.getByRole('button', { name: 'Marcar como prioridade' }).first().click();
-    await expect(stats(page)).toContainText(/1\s*Prioridade/);
+    await expect(priorityCard(page)).toContainText(/1\s*Prioridade/);
     await snap(page, testInfo, '05-priority');
   });
 
@@ -72,7 +73,7 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     for (const name of ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa']) {
       await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     }
-    await expect(stats(page)).toContainText(/1\s*Prioridade/);
+    await expect(priorityCard(page)).toContainText(/1\s*Prioridade/);
     await expect(page.getByRole('button', { name: 'Remover prioridade' })).toHaveCount(1);
     await snap(page, testInfo, '06-game');
   });
@@ -160,8 +161,13 @@ test('touch drag on the handle reorders players', async ({ page }) => {
 
 test('unknown routes do not crash and a missing game goes home', async ({ page }, testInfo) => {
   const errors = watchErrors(page);
-  // There is no not-found page yet: an unmatched path renders an empty shell, not an error.
+  // There is no not-found page yet: an unmatched path renders an empty shell, not an error. The
+  // router reporting that nothing matched is the signal that the app booted and routed the path.
+  const unmatched = page.waitForEvent('console', (message) =>
+    message.text().includes('No routes matched location')
+  );
   await page.goto('/nao-existe');
+  await unmatched;
   await expect(page.getByRole('button')).toHaveCount(0);
   await snap(page, testInfo, '11-unknown-route');
 
