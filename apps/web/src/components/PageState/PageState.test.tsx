@@ -31,6 +31,11 @@ describe('PageState', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGES.NETWORK_ERROR);
   });
 
+  it('explains the daily limit instead of a generic error', () => {
+    renderState({ isLoading: false, error: new ApiError(503, 'SERVICE_UNAVAILABLE', 'x') });
+    expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGES.SERVICE_UNAVAILABLE);
+  });
+
   it('renders nothing when there is neither loading nor error', () => {
     const { container } = renderState({ isLoading: false, error: null });
     expect(container).toBeEmptyDOMElement();

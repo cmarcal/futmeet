@@ -7,6 +7,9 @@ export const isNotFoundError = (error: unknown): boolean =>
 
 export const getApiErrorMessage = (error: unknown): string => {
   if (error instanceof ApiError) {
+    if (error.status === 503 || error.code === 'SERVICE_UNAVAILABLE') {
+      return ERROR_MESSAGES.SERVICE_UNAVAILABLE;
+    }
     if (error.status === 0) return ERROR_MESSAGES.NETWORK_ERROR;
     if (error.status === 404) return ERROR_MESSAGES.GAME_NOT_FOUND;
     if (error.status === 400) return ERROR_MESSAGES.VALIDATION_ERROR;

@@ -3,6 +3,8 @@ export const ERROR_MESSAGES = {
   VALIDATION_ERROR: 'Verifique suas informa√ß√µes e tente novamente.',
   UNKNOWN_ERROR: 'Algo deu errado. Atualize a p√°gina.',
   GAME_NOT_FOUND: 'Esta sess√£o de jogo n√£o foi encontrada.',
+  SERVICE_UNAVAILABLE:
+    'O serviÁo atingiu o limite de uso di·rio e est· indisponÌvel por enquanto. Tente novamente mais tarde.',
   NETWORK_ERROR: 'Ocorreu um erro de conex√£o. Verifique sua conex√£o.',
 } as const;
 
