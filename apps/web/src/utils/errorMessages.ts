@@ -3,6 +3,7 @@ export const ERROR_MESSAGES = {
   VALIDATION_ERROR: 'Verifique suas informações e tente novamente.',
   UNKNOWN_ERROR: 'Algo deu errado. Atualize a página.',
   GAME_NOT_FOUND: 'Esta sessão de jogo não foi encontrada.',
+  ROOM_NOT_FOUND: 'Esta sala de espera não foi encontrada.',
   D1_QUOTA_EXCEEDED:
     'O serviço atingiu o limite de uso diário e está indisponível por enquanto. Tente novamente mais tarde.',
   SERVICE_UNAVAILABLE: 'O serviço está temporariamente indisponível. Tente novamente em instantes.',

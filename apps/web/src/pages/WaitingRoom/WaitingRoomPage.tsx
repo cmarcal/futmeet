@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams, Navigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Share2 } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
@@ -7,7 +7,7 @@ import { PlayerInput } from '../../components/PlayerInput';
 import { PlayerList } from '../../components/PlayerList';
 import { PlayerStatistics } from '../../components/PlayerStatistics';
 import { Alert } from '../../components/Alert';
-import { PageState } from '../../components/PageState';
+import { PageState, NotFoundState } from '../../components/PageState';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { useWaitingRoom } from '../../hooks/useWaitingRoom';
 import { isValidGameId } from '../../utils/gameId';
@@ -17,7 +17,7 @@ const WaitingRoomPage = () => {
   const { roomId } = useParams<{ roomId: string }>();
 
   if (!roomId || !isValidGameId(roomId)) {
-    return <Navigate to="/" replace />;
+    return <NotFoundState subject="room" />;
   }
 
   return <WaitingRoomContent roomId={roomId} />;
@@ -103,7 +103,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
   };
 
   if (isLoading || error) {
-    return <PageState isLoading={isLoading} error={error} />;
+    return <PageState isLoading={isLoading} error={error} subject="room" />;
   }
 
   return (
