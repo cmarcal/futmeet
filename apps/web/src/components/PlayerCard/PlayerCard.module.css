@@ -3,51 +3,55 @@
 .card {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-sm) var(--spacing-xs);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
+  border-left-width: 4px;
+  border-left-color: var(--color-border-subtle);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  transition: all var(--transition-base);
-  gap: var(--spacing-sm);
-  min-height: 72px;
+  transition:
+    box-shadow var(--transition-base),
+    transform var(--transition-base),
+    background-color var(--transition-base);
+  gap: var(--spacing-xs);
+  min-height: 64px;
   position: relative;
+  animation: cardEnter var(--transition-base) both;
 
-  &:hover {
-    box-shadow: var(--shadow-raised);
+  @media (--tablet) {
+    padding-right: var(--spacing-md);
+    gap: var(--spacing-sm);
   }
 
   &[data-priority='true'] {
     background-color: var(--color-priority-container);
     border-color: var(--color-priority-border);
+    border-left-color: var(--color-priority);
+    color: var(--color-on-priority);
   }
 
   &[draggable='true'] {
-    cursor: grab;
     user-select: none;
-
-    &:active {
-      cursor: grabbing;
-    }
-
-    @media (hover: none) and (pointer: coarse) {
-      /* Mobile devices */
-      cursor: default;
-    }
   }
 
   &.cardDragging {
-    transform: scale(1.05);
+    transform: scale(1.02);
     box-shadow:
       var(--shadow-drag),
       0 0 0 2px var(--color-primary);
-    opacity: 0.9;
     z-index: 1000;
-    transition:
-      transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow 0.2s ease-in-out;
-    border-color: var(--color-primary);
+  }
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-xs));
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -56,25 +60,30 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 32px;
-  height: 44px;
+  width: var(--size-touch);
+  height: var(--size-touch);
   touch-action: none;
   border: none;
   background-color: transparent;
+  border-radius: var(--radius-control);
   cursor: grab;
   color: var(--color-text-muted);
   padding: 0;
-  margin-right: var(--spacing-xs);
-  outline: none;
 
   &:active {
     cursor: grabbing;
+    background-color: var(--color-pressed-overlay);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
-    border-radius: var(--radius-sm);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-hover-overlay);
+    }
   }
 }
 
@@ -83,23 +92,29 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 28px;
+  min-width: 28px;
   height: 28px;
-  background-color: var(--color-primary-container);
+  padding: 0 var(--spacing-xs);
+  background-color: var(--color-surface-sunken);
   border-radius: var(--radius-full);
-  margin-right: var(--spacing-xs);
+}
+
+.card[data-priority='true'] .badge {
+  background-color: var(--color-surface);
 }
 
 .badgeNumber {
   font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-body-sm);
-  color: var(--color-on-primary-container);
+  font-size: var(--font-size-caption);
+  line-height: 1;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xs);
+  gap: 2px;
   flex: 1;
   min-width: 0;
 }
@@ -108,20 +123,56 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
   font-weight: var(--font-weight-medium);
   color: var(--color-text);
-  word-break: break-word;
+}
+
+.notes {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
+}
+
+.priorityBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-priority);
+  color: var(--color-on-priority);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: var(--spacing-xs);
   flex-shrink: 0;
 }
 
@@ -133,50 +184,70 @@
   width: var(--size-touch);
   height: var(--size-touch);
   border: none;
-  background-color: var(--color-surface-sunken);
-  border-radius: var(--radius-lg);
+  background-color: transparent;
+  border-radius: var(--radius-control);
   cursor: pointer;
-  transition: all var(--transition-base);
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
   color: var(--color-text-muted);
-  outline: none;
-
-  &:hover {
-    background-color: var(--color-surface-sunken);
-    color: var(--color-text);
-  }
 
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 
   &:active {
-    transform: scale(0.95);
+    transform: scale(0.94);
+  }
+}
+
+.priorityButton {
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-hover-overlay);
+    }
   }
 }
 
 .priorityButtonActive {
   background-color: var(--color-priority);
+  color: var(--color-on-priority);
 
-  &:hover {
-    background-color: var(--color-priority);
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-priority);
+    }
   }
 }
 
-.starInactive {
-  color: var(--color-text-muted);
-}
-
-.starActive {
-  color: var(--color-on-priority);
-}
-
 .removeButton {
-  background-color: var(--color-error-container);
-  color: var(--color-on-error-container);
+  color: var(--color-error);
 
-  &:hover {
-    background-color: var(--color-error-container);
-    color: var(--color-error-hover);
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-error-container);
+      color: var(--color-error-hover);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+    transition: none;
+  }
+
+  .card.cardDragging {
+    transform: none;
+  }
+
+  .priorityButton,
+  .removeButton {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
   }
 }

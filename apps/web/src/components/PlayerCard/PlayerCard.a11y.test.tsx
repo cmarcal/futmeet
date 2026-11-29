@@ -48,9 +48,7 @@ describe('PlayerCard accessibility', () => {
   });
 
   it('should have no violations without actions', async () => {
-    const { container } = render(
-      <PlayerCard player={mockPlayer} index={0} showActions={false} />
-    );
+    const { container } = render(<PlayerCard player={mockPlayer} index={0} showActions={false} />);
     const results = await axe(container);
     expect(results).toHaveNoViolations();
   });
@@ -68,5 +66,38 @@ describe('PlayerCard accessibility', () => {
     );
     const results = await axe(container);
     expect(results).toHaveNoViolations();
+  });
+
+  it('should have no violations for a priority player with notes and a long name', async () => {
+    const { container, getByText } = render(
+      <PlayerCard
+        player={{
+          ...mockPriorityPlayer,
+          name: 'Alexandre Nascimento de Albuquerque Cavalcanti Filho',
+          notes: 'Goleiro',
+        }}
+        index={4}
+        onTogglePriority={() => {}}
+        onRemove={() => {}}
+        draggable={true}
+      />
+    );
+    expect(getByText('Prioridade')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('should keep every control reachable by keyboard', () => {
+    const { getAllByRole } = render(
+      <PlayerCard
+        player={mockPriorityPlayer}
+        index={0}
+        onTogglePriority={() => {}}
+        onRemove={() => {}}
+      />
+    );
+    getAllByRole('button').forEach((button) => {
+      expect(button).not.toHaveAttribute('tabindex', '-1');
+      expect(button).toHaveAccessibleName();
+    });
   });
 });
