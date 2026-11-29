@@ -191,12 +191,11 @@ Configuration reaches the Worker as `env` (vars, secrets, bindings), typed by `E
 | `SESSION_SECRET` | yes | yes | Signs the `fm_session` cookie; at least 32 characters everywhere, and in production not a placeholder | `<output of openssl rand -base64 48>` |
 | `SESSION_TTL_SECONDS` | no | no | Session cookie lifetime in seconds (default 2592000, 30 days) | `2592000` |
 | `LOG_LEVEL` | no | no | Log level: debug, info, warn or error (default `info`) | `info` |
-| `RATE_LIMIT_MAX` | no | no | Requests per minute per client IP for all routes (default 120) | `120` |
-| `RATE_LIMIT_CREATE_MAX` | no | no | Requests per minute per client IP for room and game creation (default 10) | `10` |
-| `RATE_LIMIT_SESSION_MAX` | no | no | Requests per minute per client IP for `POST /api/v1/session` (default 10) | `10` |
 | `TRUST_PROXY` | no | no | `true` where the platform sets the client IP header (Cloudflare does) | `true` |
 
-Bindings (`DB` for D1, `ASSETS` for the static site) are declared on `Env` and wired in later issues; they are not variables.
+Bindings (`DB` for D1, `ASSETS` for the static site, `RL_GLOBAL`, `RL_CREATE`, `RL_SESSION` and `RL_READY` for rate limiting) are declared on `Env`; they are not variables.
+
+Rate limit budgets are not env vars: each is a Workers Rate Limiting binding with a 60 s window, and the limit lives in `wrangler.toml` (`[[ratelimits]]`, per environment). Current budgets per minute and location: `RL_GLOBAL` 120 (session or IP), `RL_CREATE` 10 (IP), `RL_SESSION` 10 (IP), `RL_READY` 30 (IP). `/health` is exempt. The Node entry (`npm run dev`) has no bindings and uses an in-memory counter with the same numbers.
 
 With `ENVIRONMENT=production` the API refuses to serve (Worker: HTTP 500 on every request; Node: exits at startup) if `SESSION_SECRET` is a placeholder, if `API_KEY` is a placeholder (contains `change-me`, `secret`, `password` and similar) or shorter than 24 characters, or if `DATABASE_URL` has a default password or no `sslmode`. The error names the variable and the rule, never the value.
 

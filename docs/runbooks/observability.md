@@ -26,7 +26,7 @@ For faster or independent alerting, point any external monitor at the same URL (
 | Alert after | 2 consecutive failures |
 | Channel | email plus one chat or SMS channel |
 
-Both probe paths skip auth, so no key is needed. `/health` also skips the rate limit; `/ready` does not (default 120 requests per minute per IP), which a 1 to 5 minute interval stays far below. Keep monitor credentials in the vendor, never in this repository.
+Both probe paths skip auth, so no key is needed. `/health` also skips the rate limit; `/ready` does not (30 requests per minute per IP), which a 1 to 5 minute interval stays far below. Keep monitor credentials in the vendor, never in this repository.
 
 ## Request IDs and logs
 
