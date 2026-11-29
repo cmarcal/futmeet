@@ -7,6 +7,16 @@ compatibility_flags = ["nodejs_compat"]
 # Workers Logs collects our one-JSON-line-per-request console output (see ADR 20261128-019).
 # Free plan: 3 days retention, 200,000 log events per day. The app already logs one line per request
 # (100,000 requests/day cap), so the automatic invocation log would double the volume: it is off.
+# Web app: the Worker serves apps/web/dist through the assets binding (ADR 20261129-025). Only the paths in
+# run_worker_first run the Worker; every other request is answered by the assets layer, which does not count
+# against the free-plan Worker request limit, and unknown paths fall back to index.html (single-page app).
+# Build the web app before wrangler dev or deploy: npm run build -w @futmeet/web.
+[assets]
+directory = "../web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api", "/api/*", "/health", "/ready"]
+
 [observability]
 enabled = true
 head_sampling_rate = 1
