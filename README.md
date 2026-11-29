@@ -19,7 +19,7 @@ TypeScript monorepo on npm workspaces, orchestrated by Turbo.
 | `packages/sensors` | The quality checks behind `npm run verify` (see below) |
 | `packages/tsconfig`, `packages/oxlint-config` | Shared TypeScript and oxlint configuration |
 
-**Stack**: TanStack Query, React Hook Form + Zod, React Router 7, CSS Modules, Lucide icons, Knex migrations with a raw `pg` pool at runtime, Vitest, oxlint, GitHub Actions.
+**Stack**: TanStack Query, React Hook Form + Zod, React Router 7, CSS Modules, Lucide icons, D1 queries at runtime (Knex and `pg` remain for the Postgres scripts until the cutover), Vitest, oxlint, GitHub Actions.
 
 ## Getting started
 

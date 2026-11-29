@@ -26,7 +26,7 @@ Every file ships with tests (`testing-vitest` skill).
 
 - **Route**: `(controller, ...middleware) => Hono<AppEnv>`; build with `new Hono<AppEnv>()`, mount with `app.route(prefix, sub)` in `createApp`. Validate with `validate('param' | 'json', zodSchema)` from `@core/validation/index.js` on every route with params or a body. Handlers are `(c) => controller.method(c)`.
 - **Controller**: arrow-function properties taking `c: Context` and returning `Promise<Response>` (`c.json(body, status)`, `c.body(null, 204)`). Reads `c.req.param(...)` and `await c.req.json<Body>()` (already validated). Never catches.
-- **Service**: business rules only. Throws typed module errors (`api-error-handling`), never returns null to callers, has no try/catch, does no pre-read before writes (the repository locks, see `api-pg-transaction-lock` and `api-write-result-pattern`).
+- **Service**: business rules only. Throws typed module errors (`api-error-handling`), never returns null to callers, has no try/catch, does no pre-read before writes (the repository guards the write in SQL, see `api-pg-transaction-lock` and `api-write-result-pattern`).
 - **No top-level I/O and no `new Function`/`eval`** anywhere the Worker bundle reaches: the Workers runtime forbids both.
 - **Imports**: across modules use `@modules/room/...`, never `../../room/...`.
 
