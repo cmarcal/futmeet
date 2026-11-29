@@ -762,6 +762,11 @@
         <p>Foreign key columns (<code>room_id</code>, <code>game_id</code>, <code>team_id</code>) are indexed for fast JOINs and lookups. Postgres does NOT auto-index FKs (unlike MySQL), so explicit indexes are essential.</p>
       </div>
 
+      <div class="note-card">
+        <h4>D1 (SQLite) type mapping</h4>
+        <p>The D1 schema in <code>apps/api/migrations/*.sql</code> maps <code>UUID</code> and <code>VARCHAR(n)</code> to <code>TEXT</code> plus a length <code>CHECK</code>, <code>BOOLEAN</code> to <code>INTEGER</code> 0/1, and <code>TIMESTAMPTZ</code> to <code>TEXT</code> in ISO 8601 UTC with milliseconds (the <code>toISOString()</code> format). CHECKs are declared inside <code>CREATE TABLE</code>. See ADR 20261129-020.</p>
+      </div>
+
     </div>
   </div>
 

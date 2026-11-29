@@ -27,7 +27,8 @@
     "secrets": "secretlint --secretlintignore .secretlintignore \"**/*\"",
     "audit:prod": "npm audit --omit=dev --audit-level=high",
     "bundle": "node packages/sensors/src/bundle-budget.mjs",
-    "db:check": "npm run db:check -w @futmeet/api"
+    "db:check": "npm run db:check -w @futmeet/api",
+    "d1:check": "npm run d1:check -w @futmeet/api"
   },
   "devDependencies": {
     "@secretlint/secretlint-rule-preset-recommend": "^10.2.2",
