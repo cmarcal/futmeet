@@ -95,7 +95,7 @@ const HomePage = () => {
           <h2 id="home-how-title" className={styles.howTitle}>
             Como funciona
           </h2>
-          <ol className={styles.steps}>
+          <ol className={styles.steps} role="list">
             {STEPS.map(({ id, label, Icon, isPriority }) => (
               <li key={id} className={styles.step}>
                 <span

@@ -65,6 +65,7 @@ describe('HomePage', () => {
     renderHomePage();
 
     expect(screen.getByRole('heading', { level: 2, name: 'Como funciona' })).toBeInTheDocument();
+    expect(screen.getByRole('list')).toHaveAttribute('role', 'list');
     const steps = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(steps).toHaveLength(3);
     expect(steps[0]).toHaveTextContent('Adicione os jogadores');
