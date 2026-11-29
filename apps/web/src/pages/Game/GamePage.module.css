@@ -124,6 +124,7 @@
   @media (--tablet) {
     padding-left: var(--spacing-lg);
     padding-right: var(--spacing-lg);
+    width: 100%;
     max-width: var(--content-max-width);
     left: 50%;
     transform: translateX(-50%);

@@ -279,6 +279,13 @@ describe('GamePage', () => {
     expect(screen.getByLabelText('1 com prioridade')).toBeInTheDocument();
   });
 
+  it('should expose the priority count as a named image', async () => {
+    game.players = [makePlayer('Alice', true), makePlayer('Bob')];
+    renderGamePage();
+
+    expect(await screen.findByRole('img', { name: '1 com prioridade' })).toBeInTheDocument();
+  });
+
   it('should not show a priority count without priority players', async () => {
     game.players = [makePlayer('Alice')];
     renderGamePage();
@@ -330,5 +337,11 @@ describe('GamePage', () => {
     expect(block).toContain('var(--color-priority-tint)');
     expect(block).toContain('var(--color-priority-ink)');
     expect(block).not.toMatch(/var\(--color-priority\)/);
+  });
+
+  it('gives the tablet sort bar an explicit width so left and right do not halve it', () => {
+    const tablet = css.slice(css.indexOf('@media (--tablet) {', css.indexOf('.actionBar {')));
+    expect(tablet).toContain('width: 100%;');
+    expect(tablet).toContain('left: 50%;');
   });
 });

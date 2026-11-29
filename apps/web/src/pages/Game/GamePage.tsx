@@ -138,6 +138,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
               {priorityCount > 0 && (
                 <span
                   className={styles.priorityChip}
+                  role="img"
                   aria-label={`${priorityCount} com prioridade`}
                 >
                   <Star size={14} aria-hidden="true" />
