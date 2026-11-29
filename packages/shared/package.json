@@ -8,6 +8,10 @@
       "import": "./dist/types/index.js",
       "default": "./dist/types/index.js"
     },
+    "./schemas": {
+      "import": "./dist/schemas/index.js",
+      "default": "./dist/schemas/index.js"
+    },
     "./utils": {
       "import": "./dist/utils/index.js",
       "default": "./dist/utils/index.js"
@@ -20,7 +24,8 @@
     "test": "vitest run --passWithNoTests --coverage"
   },
   "dependencies": {
-    "nanoid": "^5"
+    "nanoid": "^5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@futmeet/oxlint-config": "*",

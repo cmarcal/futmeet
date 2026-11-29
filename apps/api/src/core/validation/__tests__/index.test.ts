@@ -3,13 +3,8 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { createErrorHandler } from '@core/error/index.js';
 import { createLogger } from '@core/logger/index.js';
-import {
-  addPlayerBodySchema,
-  idSchema,
-  playerIdSchema,
-  reorderBodySchema,
-  validate,
-} from '../index.js';
+import { addPlayerBodySchema, idSchema } from '@futmeet/shared/schemas';
+import { validate } from '../index.js';
 
 const silent = createLogger('error', { error: () => undefined } as unknown as Console);
 
@@ -17,44 +12,15 @@ const build = () => {
   const app = new Hono();
   app.onError(createErrorHandler(silent) as never);
   app.get('/:id', validate('param', z.object({ id: idSchema })), (c) => c.text('ok'));
+  app.get('/q/search', validate('query', z.object({ page: z.coerce.number().int().min(1) })), (c) =>
+    c.text('ok')
+  );
   app.post('/', validate('json', addPlayerBodySchema), (c) => c.text('ok'));
   return app;
 };
 
 const post = (body: string) =>
   build().request('/', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
-
-describe('schemas', () => {
-  it('accepts 21 alphanumeric characters as an id and rejects other lengths and symbols', () => {
-    expect(idSchema.safeParse('a'.repeat(21)).success).toBe(true);
-    expect(idSchema.safeParse('a'.repeat(22)).success).toBe(false);
-    expect(idSchema.safeParse('a'.repeat(20)).success).toBe(false);
-    expect(idSchema.safeParse(`${'a'.repeat(20)}-`).success).toBe(false);
-  });
-
-  it('accepts UUIDs and rejects anything else for player ids', () => {
-    expect(playerIdSchema.safeParse('550e8400-e29b-41d4-a716-446655440000').success).toBe(true);
-    expect(playerIdSchema.safeParse('not-a-uuid').success).toBe(false);
-  });
-
-  it('bounds name to 1..50 and notes to 500', () => {
-    const ok = (value: unknown) => addPlayerBodySchema.safeParse(value).success;
-    expect(ok({ name: 'a' })).toBe(true);
-    expect(ok({ name: 'a'.repeat(50), notes: 'n'.repeat(500) })).toBe(true);
-    expect(ok({ name: '' })).toBe(false);
-    expect(ok({ name: 'a'.repeat(51) })).toBe(false);
-    expect(ok({ name: 'a', notes: 'n'.repeat(501) })).toBe(false);
-    expect(ok({})).toBe(false);
-  });
-
-  it('requires non-negative integer indices', () => {
-    const ok = (value: unknown) => reorderBodySchema.safeParse(value).success;
-    expect(ok({ fromIndex: 0, toIndex: 3 })).toBe(true);
-    expect(ok({ fromIndex: -1, toIndex: 3 })).toBe(false);
-    expect(ok({ fromIndex: 1.5, toIndex: 3 })).toBe(false);
-    expect(ok({ fromIndex: 1 })).toBe(false);
-  });
-});
 
 describe('validate', () => {
   it('passes valid params and body through', async () => {
@@ -91,5 +57,12 @@ describe('validate', () => {
   it('answers 400 VALIDATION_ERROR when a body route gets no body', async () => {
     const res = await build().request('/', { method: 'POST' });
     expect(res.status).toBe(400);
+  });
+
+  it('validates query strings and names the failing key', async () => {
+    expect((await build().request('/q/search?page=2')).status).toBe(200);
+    const res = await build().request('/q/search?page=0');
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as Record<string, unknown>).message).toMatch(/^query\/page /);
   });
 });

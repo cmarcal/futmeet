@@ -105,12 +105,7 @@ export class GameRepository {
   async reorder(gameId: string, fromIndex: number, toIndex: number): Promise<boolean> {
     return this.withTransaction(async (q) => {
       const rows = await q.selectPlayersForReorder(gameId);
-      if (
-        fromIndex < 0 ||
-        fromIndex >= rows.length ||
-        toIndex < 0 ||
-        toIndex >= rows.length
-      ) {
+      if (fromIndex < 0 || fromIndex >= rows.length || toIndex < 0 || toIndex >= rows.length) {
         return false;
       }
       const moved = rows.splice(fromIndex, 1)[0]!;

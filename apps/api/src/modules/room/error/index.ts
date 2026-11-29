@@ -14,7 +14,11 @@ export class RoomPlayerNotFound extends AppError {
 
 export class RoomAlreadyStarted extends AppError {
   constructor(roomId: string) {
-    super('ROOM_ALREADY_STARTED', `Room '${roomId}' has already been started and cannot be modified`, 409);
+    super(
+      'ROOM_ALREADY_STARTED',
+      `Room '${roomId}' has already been started and cannot be modified`,
+      409
+    );
   }
 }
 

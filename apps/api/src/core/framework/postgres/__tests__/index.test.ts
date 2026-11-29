@@ -24,9 +24,7 @@ describe('createPool', () => {
 
   it('sets idleTimeoutMillis to 30 000 ms', () => {
     createPool('postgresql://localhost/test');
-    expect(MockPool).toHaveBeenCalledWith(
-      expect.objectContaining({ idleTimeoutMillis: 30_000 })
-    );
+    expect(MockPool).toHaveBeenCalledWith(expect.objectContaining({ idleTimeoutMillis: 30_000 }));
   });
 
   it('sets connectionTimeoutMillis to 5 000 ms', () => {

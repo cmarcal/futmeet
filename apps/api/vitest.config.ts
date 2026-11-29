@@ -20,6 +20,7 @@ export default defineConfig({
       '@core': resolve(__dirname, 'src/core'),
       '@modules': resolve(__dirname, 'src/modules'),
       '@futmeet/shared/types': resolve(__dirname, '../../packages/shared/src/types/index.ts'),
+      '@futmeet/shared/schemas': resolve(__dirname, '../../packages/shared/src/schemas/index.ts'),
       '@futmeet/shared/utils': resolve(__dirname, '../../packages/shared/src/utils/index.ts'),
     },
   },

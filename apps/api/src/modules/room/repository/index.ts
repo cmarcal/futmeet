@@ -53,7 +53,11 @@ export class RoomRepository {
     });
   }
 
-  async setPriority(roomId: string, playerId: string, priority: boolean): Promise<WriteResult<Player>> {
+  async setPriority(
+    roomId: string,
+    playerId: string,
+    priority: boolean
+  ): Promise<WriteResult<Player>> {
     return this.withTransaction(async (q) => {
       const guard = await this.lockRoom(q, roomId);
       if (guard) return guard;

@@ -23,7 +23,7 @@
       "ignoreDependencies": ["oxlint"]
     },
     "packages/shared": {
-      "entry": ["src/types/index.ts", "src/utils/index.ts"],
+      "entry": ["src/types/index.ts", "src/utils/index.ts", "src/schemas/index.ts"],
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["oxlint"]
     },

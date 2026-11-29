@@ -14,8 +14,14 @@ try {
     console.log(log.length ? `Rolled back: ${log.join(', ')}` : 'Nothing to rollback');
   } else if (command === 'migrate:status') {
     const [completed, pending] = await db.migrate.list();
-    console.log('Completed:', completed.map((m: { name: string }) => m.name));
-    console.log('Pending:', pending.map((m: { file: string }) => m.file));
+    console.log(
+      'Completed:',
+      completed.map((m: { name: string }) => m.name)
+    );
+    console.log(
+      'Pending:',
+      pending.map((m: { file: string }) => m.file)
+    );
   } else if (command === 'seed:run') {
     await db.seed.run();
     console.log('Seeds ran successfully');
