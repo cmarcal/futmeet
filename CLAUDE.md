@@ -41,11 +41,11 @@ Load the matching skill from `.claude/skills/` before working in its area.
 
 ## Conventions not found in config
 
-**API** — layers run `Route → Controller → Service → Repository → Query`, wired by hand in `apps/api/src/composition.ts` and `apps/api/src/app.ts`. Services contain no try/catch and do no pre-check reads; repositories lock with `SELECT ... FOR UPDATE`.
+**API** — layers run `Route → Controller → Service → Repository → Query`, wired by hand in `apps/api/src/composition.ts` and `apps/api/src/app.ts`. Services contain no try/catch and do no pre-check reads; repositories write with one guarded statement or one `db.batch` (D1 has no transactions or row locks, see ADR 20261129-021).
 
 Path aliases (API): `@/*` → `src/*`, `@core/*` → `src/core/*`, `@modules/*` → `src/modules/*`.
 
-**Database** — Knex runs migrations and seeds only; runtime queries use the `pg` pool. Migrations are named `YYYYMMDD_NN_description.ts`. Room and Game IDs are `VARCHAR(21)` (nanoid); Player and Team IDs are `UUID` (`crypto.randomUUID()`).
+**Database** — Runtime queries use D1 (`prepare().bind()`, `db.batch()`); Knex still runs the Postgres migrations and seeds until the cutover issues remove it. Migrations are named `YYYYMMDD_NN_description.ts`. Room and Game IDs are `VARCHAR(21)` (nanoid); Player and Team IDs are `UUID` (`crypto.randomUUID()`).
 
 **Web** — CSS Modules for all styling (no Tailwind, no inline styles). `const` arrow functions, not `function` declarations. Event handlers are prefixed `handle`. Guard clauses return early. Interactive elements carry `tabIndex`, `aria-label` and `onKeyDown`.
 

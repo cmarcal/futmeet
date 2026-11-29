@@ -5,17 +5,17 @@ export interface GameRow {
   room_id: string | null;
   team_count: number;
   game_status: 'setup' | 'complete';
-  created_at: Date;
+  created_at: string;
 }
 
 export interface GamePlayerRow {
   id: string;
   game_id: string;
   name: string;
-  priority: boolean;
+  priority: number;
   notes: string | null;
   position: number;
-  created_at: Date;
+  created_at: string;
 }
 
 export interface TeamRow {

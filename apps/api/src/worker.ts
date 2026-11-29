@@ -2,9 +2,8 @@ import type { Hono } from 'hono';
 import { createApp } from './app.js';
 import { composeControllers } from './composition.js';
 import { ConfigError, parseConfig, type RawEnv } from '@core/config/index.js';
-import { createPool } from '@core/framework/postgres/index.js';
 import type { AppEnv } from '@core/http/index.js';
-import { createPgReadinessCheck } from '@core/health/index.js';
+import { createD1ReadinessCheck } from '@core/health/index.js';
 import { createLogger } from '@core/logger/index.js';
 
 // The Workers runtime forbids I/O in global scope, so the app is built on the first request and
@@ -14,12 +13,13 @@ let cached: Hono<AppEnv> | undefined;
 const getApp = (env: RawEnv): Hono<AppEnv> => {
   if (cached) return cached;
   const config = parseConfig(env);
-  const db = createPool(config.databaseUrl);
+  const db = env.DB;
+  if (!db) throw new ConfigError([{ variable: 'DB', message: 'Missing D1 binding: DB' }]);
   cached = createApp({
     config,
     logger: createLogger(env.LOG_LEVEL),
     ...composeControllers(db),
-    readiness: createPgReadinessCheck(db),
+    readiness: createD1ReadinessCheck(db),
     rateLimits: {
       global: env.RL_GLOBAL,
       create: env.RL_CREATE,

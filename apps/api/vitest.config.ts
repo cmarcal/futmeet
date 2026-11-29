@@ -8,6 +8,9 @@ export default defineConfig({
   test: {
     globals: false,
     environment: 'node',
+    // Repository tests start a local D1 (workerd) per file; allow for slow CI runners.
+    testTimeout: 20_000,
+    hookTimeout: 60_000,
     coverage: {
       provider: 'v8',
       reporter: ['text-summary'],
