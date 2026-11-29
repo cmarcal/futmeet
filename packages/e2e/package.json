@@ -13,7 +13,7 @@
   "devDependencies": {
     "@futmeet/oxlint-config": "*",
     "@futmeet/tsconfig": "*",
-    "@playwright/test": "1.59.1",
+    "@playwright/test": "1.65.1",
     "@types/node": "^22",
     "oxlint": "^0.16.0",
     "typescript": "^5",
