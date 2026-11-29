@@ -59,7 +59,7 @@ Do the steps in order. Steps 1 to 7 are account work only you can do.
 
    If Wrangler asks to create a new Worker for the secret, answer yes. `SESSION_SECRET` needs at least 32 characters. Use different values for preview and production. Until both secrets exist the Worker answers 500 and logs the missing variable names.
 
-6. Create the Cloudflare API token (dashboard > My Profile > API Tokens > Create Token > Custom). Give it only what the deploy needs: Account > Workers Scripts > Edit, Account > D1 > Edit, Account > Account Settings > Read, and, if you use routes, Zone > Workers Routes > Edit for the one zone. Restrict it to your account and zone. Copy the token once; it is shown a single time.
+6. Create two Cloudflare API tokens (dashboard > My Profile > API Tokens > Create Token > Custom), one for preview and one for production. The preview token is mandatory and must be scoped to the preview resources only: it must never be able to deploy or migrate production. Pull requests from this repository run `wrangler` with the preview environment secret, and a pull request author can change `wrangler.toml` or the workflow before the run, so the token itself has to be harmless to production. Restrict the preview token to the preview Worker and the `futmeet-preview` D1 database where the dashboard allows it (resource-level permissions), or put preview in its own Cloudflare account. Give each token only what the deploy needs: Account > Workers Scripts > Edit, Account > D1 > Edit, Account > Account Settings > Read, and, if you use routes, Zone > Workers Routes > Edit for the one zone. Restrict it to your account and zone. Copy the token once; it is shown a single time.
 
 7. Create the GitHub environments (Settings > Environments): `preview`, and `production` with yourself as required reviewer. Then store the credentials as environment secrets and the smoke test URL as an environment variable. `gh` prompts for the secret value, so it never goes in shell history.
 
@@ -72,7 +72,7 @@ Do the steps in order. Steps 1 to 7 are account work only you can do.
    gh variable set SMOKE_BASE_URL --env production --body "https://<production-host>"
    ```
 
-   Use a separate token per environment if you want to limit the damage of a leak.
+   The `preview` and `production` secrets must hold different tokens. The `production` environment requires reviewers, so a production deploy (and the production token) is never used without your approval; pull requests cannot reach it. The workflow also fails any pull request run that targets an environment other than `preview`.
 
 8. Commit the `wrangler.toml` changes from steps 2 to 4 on a branch and open a pull request. Merge it once CI is green.
 
