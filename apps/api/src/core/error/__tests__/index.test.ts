@@ -2,7 +2,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import type { AppEnv } from '@core/http/index.js';
-import { AppError, createErrorHandler, notFoundHandler } from '../index.js';
+import {
+  AppError,
+  createErrorHandler,
+  classifyD1Failure,
+  notFoundHandler,
+  secondsUntilUtcMidnight,
+} from '../index.js';
 
 describe('AppError', () => {
   it('carries code, message, statusCode and name', () => {
@@ -86,6 +92,102 @@ describe('createErrorHandler', () => {
       expect.objectContaining({ requestId: 'rid-1' }),
       'Unhandled error'
     );
+  });
+});
+
+describe('D1 failures', () => {
+  const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+
+  const run = async (error: unknown) => {
+    const app = new Hono<AppEnv>();
+    app.onError(createErrorHandler(logger));
+    app.get('/x', () => {
+      throw error;
+    });
+    return app.request('/x');
+  };
+
+  it('maps the documented daily row limit errors to 503 D1_QUOTA_EXCEEDED with a Retry-After until 00:00 UTC', async () => {
+    for (const kind of ['read', 'write']) {
+      const res = await run(
+        new Error(`D1_ERROR: Your account has exceeded D1's free tier daily row ${kind} limit.`)
+      );
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({
+        code: 'D1_QUOTA_EXCEEDED',
+        message: 'The daily usage limit was reached. Try again later.',
+      });
+      const retry = Number(res.headers.get('retry-after'));
+      expect(retry).toBeGreaterThanOrEqual(1);
+      expect(retry).toBeLessThanOrEqual(86400);
+    }
+  });
+
+  it.each([
+    'D1 DB is overloaded. Requests queued for too long.',
+    'D1 DB is overloaded. Too many requests queued.',
+    'D1 DB is overloaded. Too many resources consumed within a 10 second window',
+  ])(
+    'maps the documented overload error %j to 503 SERVICE_UNAVAILABLE with a 60 s Retry-After',
+    async (text) => {
+      const res = await run(new Error(`D1_ERROR: ${text}`));
+      expect(res.status).toBe(503);
+      expect(((await res.json()) as { code: string }).code).toBe('SERVICE_UNAVAILABLE');
+      expect(res.headers.get('retry-after')).toBe('60');
+    }
+  );
+
+  it('reads the D1 text from the error cause', async () => {
+    const res = await run(
+      new Error('Failed query', {
+        cause: new Error("Your account has exceeded D1's free tier daily row read limit."),
+      })
+    );
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { code: string }).code).toBe('D1_QUOTA_EXCEEDED');
+  });
+
+  it('logs quota and overload failures as warnings, not unhandled errors', async () => {
+    logger.warn.mockClear();
+    logger.error.mockClear();
+    await run(
+      new Error("D1_ERROR: Your account has exceeded D1's free tier daily row write limit.")
+    );
+    expect(logger.warn).toHaveBeenCalled();
+    expect(logger.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'D1_ERROR: no such table: rooms',
+    'D1_ERROR: no such column: priorty at offset 12',
+    'D1_ERROR: near "SELEC": syntax error',
+    'D1_ERROR: too many SQL variables',
+  ])('lets the other D1 error %j fall through to a 500 logged at error level', async (text) => {
+    logger.warn.mockClear();
+    logger.error.mockClear();
+    const res = await run(new Error(text));
+    expect(res.status).toBe(500);
+    expect(((await res.json()) as { code: string }).code).toBe('INTERNAL_ERROR');
+    expect(logger.error).toHaveBeenCalled();
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('keeps plain errors as 500 INTERNAL_ERROR', async () => {
+    expect((await run(new Error('boom'))).status).toBe(500);
+  });
+
+  it('does not treat a constraint failure as unavailability', () => {
+    expect(classifyD1Failure(new Error('D1_ERROR: UNIQUE constraint failed: x.y'))).toBeNull();
+    expect(classifyD1Failure(new Error('D1_ERROR: no such table: x'))).toBeNull();
+    expect(classifyD1Failure(new Error("exceeded D1's free tier daily row read limit"))).toBe(
+      'quota'
+    );
+    expect(classifyD1Failure(new Error('D1 DB is overloaded.'))).toBe('overloaded');
+  });
+
+  it('counts seconds to the next 00:00 UTC', () => {
+    expect(secondsUntilUtcMidnight(new Date('2026-11-29T23:59:00Z'))).toBe(60);
+    expect(secondsUntilUtcMidnight(new Date('2026-11-29T00:00:00Z'))).toBe(86400);
   });
 });
 

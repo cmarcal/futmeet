@@ -31,6 +31,17 @@ describe('PageState', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGES.NETWORK_ERROR);
   });
 
+  it('explains the daily limit instead of a generic error', () => {
+    renderState({ isLoading: false, error: new ApiError(503, 'D1_QUOTA_EXCEEDED', 'x') });
+    expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGES.D1_QUOTA_EXCEEDED);
+  });
+
+  it('shows a neutral message for a generic service outage', () => {
+    renderState({ isLoading: false, error: new ApiError(503, 'SERVICE_UNAVAILABLE', 'x') });
+    expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGES.SERVICE_UNAVAILABLE);
+    expect(screen.getByRole('alert')).not.toHaveTextContent('limite de uso');
+  });
+
   it('renders nothing when there is neither loading nor error', () => {
     const { container } = renderState({ isLoading: false, error: null });
     expect(container).toBeEmptyDOMElement();

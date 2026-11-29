@@ -7,6 +7,7 @@ import {
   useSetTeamCount,
   useSortTeams,
 } from './api/gameHooks';
+import { clearOtherErrors, firstMutationError } from './api/mutationErrors';
 import type { Player, Team, GameStatus, PlayerListActions } from '../types';
 
 interface UseGameReturn extends PlayerListActions {
@@ -35,10 +36,15 @@ export const useGame = (gameId: string): UseGameReturn => {
 
   const game = query.data;
   const gameStatus: GameStatus = sortTeams.isPending ? 'sorting' : (game?.gameStatus ?? 'setup');
-  const actionError =
-    [addPlayer, removePlayer, togglePriority, reorderPlayers, setTeamCount, sortTeams].find(
-      (m) => m.error
-    )?.error ?? null;
+  const actions = [
+    addPlayer,
+    removePlayer,
+    togglePriority,
+    reorderPlayers,
+    setTeamCount,
+    sortTeams,
+  ];
+  const actionError = firstMutationError(actions);
   // A failed background poll keeps the cached game on screen; surface it as a non-blocking error.
   const pollError = game ? query.error : null;
 
@@ -50,13 +56,28 @@ export const useGame = (gameId: string): UseGameReturn => {
     isLoading: query.isPending,
     error: game ? null : query.error,
     actionError: actionError ?? pollError,
-    addPlayer: (name: string) => addPlayer.mutate(name),
-    removePlayer: (playerId: string) => removePlayer.mutate(playerId),
-    togglePriority: (playerId: string) => togglePriority.mutate(playerId),
-    reorderPlayers: (fromIndex: number, toIndex: number) =>
-      reorderPlayers.mutate({ fromIndex, toIndex }),
-    setTeamCount: (count: number) => setTeamCount.mutate(count),
+    addPlayer: (name: string) => {
+      clearOtherErrors(actions, addPlayer);
+      addPlayer.mutate(name);
+    },
+    removePlayer: (playerId: string) => {
+      clearOtherErrors(actions, removePlayer);
+      removePlayer.mutate(playerId);
+    },
+    togglePriority: (playerId: string) => {
+      clearOtherErrors(actions, togglePriority);
+      togglePriority.mutate(playerId);
+    },
+    reorderPlayers: (fromIndex: number, toIndex: number) => {
+      clearOtherErrors(actions, reorderPlayers);
+      reorderPlayers.mutate({ fromIndex, toIndex });
+    },
+    setTeamCount: (count: number) => {
+      clearOtherErrors(actions, setTeamCount);
+      setTeamCount.mutate(count);
+    },
     sortTeams: async () => {
+      clearOtherErrors(actions, sortTeams);
       await sortTeams.mutateAsync();
     },
   };

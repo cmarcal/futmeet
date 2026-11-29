@@ -23,6 +23,21 @@ describe('apiErrors', () => {
     expect(getApiErrorMessage(new ApiError(404, 'X', 'x'))).toBe(ERROR_MESSAGES.GAME_NOT_FOUND);
     expect(getApiErrorMessage(new ApiError(400, 'X', 'x'))).toBe(ERROR_MESSAGES.VALIDATION_ERROR);
     expect(getApiErrorMessage(new ApiError(500, 'X', 'x'))).toBe(ERROR_MESSAGES.UNKNOWN_ERROR);
+    expect(getApiErrorMessage(new ApiError(503, 'SERVICE_UNAVAILABLE', 'x'))).toBe(
+      ERROR_MESSAGES.SERVICE_UNAVAILABLE
+    );
+    expect(getApiErrorMessage(new ApiError(200, 'SERVICE_UNAVAILABLE', 'x'))).toBe(
+      ERROR_MESSAGES.SERVICE_UNAVAILABLE
+    );
+    expect(getApiErrorMessage(new ApiError(503, 'D1_QUOTA_EXCEEDED', 'x'))).toBe(
+      ERROR_MESSAGES.D1_QUOTA_EXCEEDED
+    );
+    expect(getApiErrorMessage(new ApiError(503, 'SOMETHING_ELSE', 'x'))).toBe(
+      ERROR_MESSAGES.SERVICE_UNAVAILABLE
+    );
+    expect(getApiErrorMessage(new ApiError(503, 'SERVICE_UNAVAILABLE', 'x'))).not.toBe(
+      ERROR_MESSAGES.D1_QUOTA_EXCEEDED
+    );
     expect(getApiErrorMessage(new Error('x'))).toBe(ERROR_MESSAGES.UNKNOWN_ERROR);
   });
 });

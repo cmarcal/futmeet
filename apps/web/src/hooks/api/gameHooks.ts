@@ -9,10 +9,9 @@ import {
   sortTeams,
   toggleGamePriority,
 } from '../../api/games';
+import { pollingOptions } from '../../lib/queryClient';
 import type { Game } from '../../types';
 import { useReorderMutation } from './reorderMutation';
-
-export const POLL_INTERVAL_MS = 5000;
 
 export const gameKey = (gameId: string) => ['game', gameId] as const;
 
@@ -20,7 +19,7 @@ export const useGameQuery = (gameId: string) =>
   useQuery({
     queryKey: gameKey(gameId),
     queryFn: () => getGame(gameId),
-    refetchInterval: POLL_INTERVAL_MS,
+    ...pollingOptions<Game>((game) => game.gameStatus === 'complete'),
   });
 
 export const useCreateGame = () => useMutation({ mutationFn: createGame });

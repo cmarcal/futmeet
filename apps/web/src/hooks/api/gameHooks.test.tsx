@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
+import { POLL_INTERVAL_MS } from '../../lib/queryClient';
 import { createQueryWrapper, createTestQueryClient } from '../../test/queryWrapper';
 import * as gamesApi from '../../api/games';
 import {
-  POLL_INTERVAL_MS,
   gameKey,
   useGameQuery,
   useCreateGame,
@@ -53,14 +53,58 @@ describe('game hooks', () => {
       expect(gamesApi.getGame).toHaveBeenCalledWith('g1');
     });
 
-    it('configures polling', () => {
-      vi.mocked(gamesApi.getGame).mockResolvedValue(makeGame([]));
-      const client = createTestQueryClient();
-      renderHook(() => useGameQuery('g1'), { wrapper: createQueryWrapper(client) });
-      const query = client.getQueryCache().find({ queryKey: gameKey('g1') });
-      expect((query!.observers[0].options as { refetchInterval?: number }).refetchInterval).toBe(
-        POLL_INTERVAL_MS
-      );
+    describe('polling', () => {
+      const setVisibility = (state: 'visible' | 'hidden') => {
+        Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      };
+      const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+      const mount = async (game: Game) => {
+        vi.mocked(gamesApi.getGame).mockResolvedValue(game);
+        const view = renderHook(() => useGameQuery('g1'), { wrapper: createQueryWrapper() });
+        await tick(0);
+        return view;
+      };
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+        setVisibility('visible');
+      });
+      afterEach(() => {
+        vi.useRealTimers();
+        setVisibility('visible');
+      });
+
+      it('refetches every poll interval while the tab is visible', async () => {
+        await mount(makeGame([]));
+        expect(gamesApi.getGame).toHaveBeenCalledTimes(1);
+        await tick(POLL_INTERVAL_MS);
+        expect(gamesApi.getGame).toHaveBeenCalledTimes(2);
+      });
+
+      it('does not poll while the tab is hidden', async () => {
+        await mount(makeGame([]));
+        setVisibility('hidden');
+        await tick(POLL_INTERVAL_MS * 5);
+        expect(gamesApi.getGame).toHaveBeenCalledTimes(1);
+      });
+
+      it('refetches when the tab becomes visible again', async () => {
+        await mount(makeGame([]));
+        setVisibility('hidden');
+        await tick(POLL_INTERVAL_MS * 2);
+        setVisibility('visible');
+        await act(async () => {
+          document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+          await vi.advanceTimersByTimeAsync(0);
+        });
+        expect(gamesApi.getGame).toHaveBeenCalledTimes(2);
+      });
+
+      it('stops polling once the game is complete', async () => {
+        await mount({ ...makeGame([]), gameStatus: 'complete' });
+        await tick(POLL_INTERVAL_MS * 5);
+        expect(gamesApi.getGame).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('surfaces errors', async () => {
