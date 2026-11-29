@@ -50,7 +50,7 @@
 }
 
 .action {
-  flex: 1;
+  flex: 1 1 0;
   gap: var(--spacing-sm);
   padding: 0 var(--spacing-md);
 
