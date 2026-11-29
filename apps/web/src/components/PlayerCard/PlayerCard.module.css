@@ -26,7 +26,6 @@
   &[draggable='true'] {
     cursor: grab;
     user-select: none;
-    touch-action: none;
 
     &:active {
       cursor: grabbing;
@@ -57,8 +56,9 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: 32px;
+  height: 44px;
+  touch-action: none;
   border: none;
   background-color: transparent;
   cursor: grab;

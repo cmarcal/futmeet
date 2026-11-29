@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PlayerCard } from './PlayerCard';
 import type { Player } from '../../types';
@@ -85,5 +85,50 @@ describe('PlayerCard', () => {
     const player = createPlayer('1', 'Player 1', true);
     render(<PlayerCard player={player} index={0} onTogglePriority={() => {}} />);
     expect(screen.getByLabelText('Remover prioridade')).toBeInTheDocument();
+  });
+
+  describe('reorder handle', () => {
+    const handleLabel = 'Arrastar para reordenar jogador';
+
+    it('should mark the handle as the drag handle and make it focusable', () => {
+      render(<PlayerCard player={createPlayer('1', 'Ana')} index={1} />);
+      const handle = screen.getByLabelText(handleLabel);
+      expect(handle).toHaveAttribute('data-drag-handle', 'true');
+      expect(handle).toHaveAttribute('tabindex', '0');
+    });
+
+    it('should forward touch start from the handle only', () => {
+      const onTouchStart = vi.fn();
+      const { container } = render(
+        <PlayerCard
+          player={createPlayer('1', 'Ana')}
+          index={0}
+          onTouchStart={onTouchStart}
+          onTogglePriority={() => {}}
+        />
+      );
+      fireEvent.touchStart(screen.getByLabelText(handleLabel), { touches: [{ clientY: 5 }] });
+      expect(onTouchStart).toHaveBeenCalledTimes(1);
+      fireEvent.touchStart(screen.getByText('Ana'), { touches: [{ clientY: 5 }] });
+      fireEvent.touchStart(container.firstElementChild as Element, { touches: [{ clientY: 5 }] });
+      expect(onTouchStart).toHaveBeenCalledTimes(1);
+    });
+
+    it('should call onMove with -1 on ArrowUp and 1 on ArrowDown', () => {
+      const onMove = vi.fn();
+      render(<PlayerCard player={createPlayer('1', 'Ana')} index={1} onMove={onMove} />);
+      const handle = screen.getByLabelText(handleLabel);
+      fireEvent.keyDown(handle, { key: 'ArrowUp' });
+      fireEvent.keyDown(handle, { key: 'ArrowDown' });
+      fireEvent.keyDown(handle, { key: 'Enter' });
+      expect(onMove).toHaveBeenNthCalledWith(1, -1);
+      expect(onMove).toHaveBeenNthCalledWith(2, 1);
+      expect(onMove).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not throw on arrow keys without onMove', () => {
+      render(<PlayerCard player={createPlayer('1', 'Ana')} index={1} />);
+      fireEvent.keyDown(screen.getByLabelText(handleLabel), { key: 'ArrowUp' });
+    });
   });
 });
