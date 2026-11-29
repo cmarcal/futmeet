@@ -48,7 +48,6 @@ const build = (): Hono<AppEnv> =>
   createApp({
     config: buildConfig({
       ENVIRONMENT: 'test',
-      DATABASE_URL: 'postgresql://x',
       API_KEY,
       SESSION_SECRET: 's'.repeat(32),
     }),

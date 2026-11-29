@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Hono } from 'hono';
 import type { AppEnv } from '@core/http/index.js';
-import { createPgReadinessCheck, registerHealthRoutes } from '../index.js';
+import { createTestD1 } from '../../../__tests__/helpers/d1.js';
+import { createD1ReadinessCheck, registerHealthRoutes } from '../index.js';
 
 const logger = () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() });
 
@@ -46,15 +47,27 @@ describe('GET /health', () => {
   });
 });
 
-describe('createPgReadinessCheck', () => {
-  it('runs SELECT 1 on the pool', async () => {
-    const query = vi.fn().mockResolvedValue({ rows: [] });
-    await createPgReadinessCheck({ query }).check();
-    expect(query).toHaveBeenCalledWith('SELECT 1');
+describe('createD1ReadinessCheck', () => {
+  it('runs SELECT 1 against the database', async () => {
+    const first = vi.fn().mockResolvedValue({ '1': 1 });
+    const prepare = vi.fn().mockReturnValue({ first });
+    await createD1ReadinessCheck({ prepare } as never).check();
+    expect(prepare).toHaveBeenCalledWith('SELECT 1');
+    expect(first).toHaveBeenCalledOnce();
   });
 
-  it('rejects when the pool does', async () => {
-    const query = vi.fn().mockRejectedValue(new Error('down'));
-    await expect(createPgReadinessCheck({ query }).check()).rejects.toThrow('down');
+  it('rejects when the database does', async () => {
+    const first = vi.fn().mockRejectedValue(new Error('D1_ERROR: down'));
+    const db = { prepare: () => ({ first }) } as never;
+    await expect(createD1ReadinessCheck(db).check()).rejects.toThrow('down');
+  });
+
+  it('answers against a real D1', async () => {
+    const { db, dispose } = await createTestD1();
+    try {
+      await expect(createD1ReadinessCheck(db).check()).resolves.toBeUndefined();
+    } finally {
+      await dispose();
+    }
   });
 });

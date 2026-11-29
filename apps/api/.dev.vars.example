@@ -3,13 +3,12 @@
 # (docs/runbooks/secrets.md). Every variable is documented in apps/api/README.md and checked by
 # src/__tests__/envDocs.test.ts.
 
-# development | test | preview | production. production turns on the secret and DATABASE_URL guards.
+# development | test | preview | production. production turns on the secret guards.
 ENVIRONMENT=development
 # Node entry only: HTTP port (default 3001). Workers have no port.
 PORT=3001
-# Local dev: the docker db profile on localhost (dev-only credentials, bound to 127.0.0.1).
-# Removed with Postgres when the D1 repositories land. In production it is a managed Postgres URL with
-# sslmode=require, set as a secret and never written to a file.
+# Knex scripts only (`npm run db:*`); the app uses the D1 binding and ignores it. Local dev: the docker
+# db profile on localhost (dev-only credentials). Removed with Knex at the cutover.
 DATABASE_URL=postgresql://postgres:password@localhost:5432/futmeet
 # Comma-separated browser origins, also the Origin allowlist for writes. Production: the public site origin.
 ALLOWED_ORIGINS=http://localhost:5173

@@ -8,7 +8,8 @@ import type { RawEnv } from '@core/config/index.js';
  * Local values come from `.dev.vars` (the same file `wrangler dev` reads); variables already set in the
  * process, for example by Docker, win over the file.
  */
-export type NodeEnv = RawEnv & { PORT?: string };
+// DATABASE_URL is read by the Knex scripts only (src/scripts/knexConfig.ts), not by the app.
+export type NodeEnv = RawEnv & { PORT?: string; DATABASE_URL?: string };
 
 const DEV_VARS = '.dev.vars';
 
