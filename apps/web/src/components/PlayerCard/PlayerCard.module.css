@@ -38,10 +38,14 @@
 
   &.cardDragging {
     transform: scale(1.05);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), 0 0 0 2px var(--color-primary);
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.2),
+      0 0 0 2px var(--color-primary);
     opacity: 0.9;
     z-index: 1000;
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease-in-out;
+    transition:
+      transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow 0.2s ease-in-out;
     border-color: var(--color-primary);
   }
 }

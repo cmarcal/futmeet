@@ -28,7 +28,11 @@ describe('DraggableListItem', () => {
   it('should forward handle touch start and keyboard moves to the card', () => {
     const onTouchStart = vi.fn();
     const onMove = vi.fn();
-    render(<ul><DraggableListItem {...buildProps({ onTouchStart, onMove })} /></ul>);
+    render(
+      <ul>
+        <DraggableListItem {...buildProps({ onTouchStart, onMove })} />
+      </ul>
+    );
     const handle = screen.getByLabelText('Arrastar para reordenar jogador');
     fireEvent.touchStart(handle, { touches: [{ clientY: 1 }] });
     fireEvent.keyDown(handle, { key: 'ArrowDown' });
@@ -38,7 +42,9 @@ describe('DraggableListItem', () => {
 
   it('should translate the item while a touch drag is active', () => {
     const { container } = render(
-      <ul><DraggableListItem {...buildProps({ touchOffset: 24 })} /></ul>
+      <ul>
+        <DraggableListItem {...buildProps({ touchOffset: 24 })} />
+      </ul>
     );
     expect(container.querySelector('li')).toHaveStyle({ transform: 'translateY(24px)' });
   });

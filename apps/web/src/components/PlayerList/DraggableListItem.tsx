@@ -71,7 +71,10 @@ export const DraggableListItem = ({
           className={styles.dropPlaceholder}
           aria-hidden="true"
           style={{
-            top: draggedIndex !== null && dragOverIndex !== null && draggedIndex < dragOverIndex ? '100%' : '0',
+            top:
+              draggedIndex !== null && dragOverIndex !== null && draggedIndex < dragOverIndex
+                ? '100%'
+                : '0',
             transform: 'translateY(-2px)',
           }}
         />
