@@ -1,76 +1,67 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
-  width: 100%;
-}
-
-.header {
-  display: flex;
-  align-items: center;
   gap: var(--spacing-sm);
+  width: 100%;
+  min-width: 0;
 }
 
 .label {
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-medium);
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
 
-.controls {
+.segments {
   display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-
-.button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-touch);
-  height: var(--size-touch);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  background-color: var(--color-surface-sunken);
   border-radius: var(--radius-control);
-  font-size: var(--font-size-title);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-primary);
-  cursor: pointer;
-  transition: all var(--transition-base);
-  outline: none;
-  flex-shrink: 0;
 
-  &:hover:not(:disabled) {
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.segment {
+  flex: 1 0 var(--size-touch);
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
+  padding: 0;
+  scroll-snap-align: center;
+  border: 0;
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover:not(:disabled):not(.selected) {
     background-color: var(--color-primary-container);
-    border-color: var(--color-primary);
-    color: var(--color-primary-hover);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 
-  &:active:not(:disabled) {
-    transform: scale(0.95);
-  }
-
   &:disabled {
-    opacity: 0.4;
+    opacity: 0.5;
     cursor: not-allowed;
   }
 }
 
-.input {
-  flex: 1;
-  text-align: center;
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--font-size-heading);
-}
-
-.hint {
-  font-size: var(--font-size-body-sm);
-  color: var(--color-text-muted);
-  margin: 0;
-  text-align: center;
+.selected {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-card);
 }
