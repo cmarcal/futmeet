@@ -48,6 +48,7 @@ export default defineConfig(async () => {
                 bindings: {
                   TEST_MIGRATIONS: migrations,
                   ENVIRONMENT: 'test',
+                  TRUST_PROXY: 'true',
                   API_KEY: 'workerd-test-api-key',
                   SESSION_SECRET: 'workerd-test-session-secret-0123456789',
                   LOG_LEVEL: 'error',
