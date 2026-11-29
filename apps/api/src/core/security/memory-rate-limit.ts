@@ -1,4 +1,5 @@
-import type { RateLimitBinding, RateLimitBindings } from './rate-limit.js';
+import type { RateLimitBinding } from '@core/config/index.js';
+import type { RateLimitBindings } from './rate-limit.js';
 
 const WINDOW_MS = 60_000;
 const SWEEP_AT = 10_000;
