@@ -1,8 +1,8 @@
-import { useNavigate, useParams, Navigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { TeamList } from '../../components/TeamList';
-import { PageState } from '../../components/PageState';
+import { PageState, NotFoundState } from '../../components/PageState';
 import { Alert } from '../../components/Alert';
 import { useGame } from '../../hooks/useGame';
 import { useCreateGame } from '../../hooks/api/gameHooks';
@@ -14,7 +14,7 @@ const ResultsPage = () => {
   const { gameId } = useParams<{ gameId: string }>();
 
   if (!gameId || !isValidGameId(gameId)) {
-    return <Navigate to="/" replace />;
+    return <NotFoundState subject="game" />;
   }
 
   return <ResultsPageContent gameId={gameId} />;

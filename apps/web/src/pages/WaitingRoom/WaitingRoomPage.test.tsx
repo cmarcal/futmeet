@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { ToastProvider } from '../../components/Toast';
 import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as roomsApi from '../../api/rooms';
@@ -32,6 +34,9 @@ const makePlayer = (name: string, priority = false): Player => ({
   priority,
 });
 
+const Maybe = ({ on, children }: { on: boolean; children: ReactNode }) =>
+  on ? <ToastProvider>{children}</ToastProvider> : <>{children}</>;
+
 let room: Room;
 
 beforeEach(() => {
@@ -57,16 +62,18 @@ beforeEach(() => {
   });
 });
 
-const renderWaitingRoomPage = (roomId = VALID_ROOM_ID) => {
+const renderWaitingRoomPage = (roomId = VALID_ROOM_ID, withToasts = false) => {
   const Wrapper = createQueryWrapper();
   return render(
     <Wrapper>
-      <MemoryRouter initialEntries={[`/waiting-room/${roomId}`]}>
-        <Routes>
-          <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
-          <Route path="/" element={<div>Home</div>} />
-        </Routes>
-      </MemoryRouter>
+      <Maybe on={withToasts}>
+        <MemoryRouter initialEntries={[`/waiting-room/${roomId}`]}>
+          <Routes>
+            <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
+            <Route path="/" element={<div>Home</div>} />
+          </Routes>
+        </MemoryRouter>
+      </Maybe>
     </Wrapper>
   );
 };
@@ -99,17 +106,18 @@ describe('WaitingRoomPage', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
-  it('should redirect to / when the room does not exist', async () => {
+  it('should show a not found state when the room does not exist', async () => {
     vi.mocked(roomsApi.getRoom).mockRejectedValue(new ApiError(404, 'ROOM_NOT_FOUND', 'nope'));
     renderWaitingRoomPage();
 
-    expect(await screen.findByText('Home')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sala não encontrada' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Voltar ao início/ })).toBeInTheDocument();
   });
 
-  it('should redirect to / when roomId is invalid without calling the API', () => {
+  it('should show a not found state when roomId is invalid without calling the API', () => {
     renderWaitingRoomPage('invalid-id');
 
-    expect(screen.getByText('Home')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sala não encontrada' })).toBeInTheDocument();
     expect(roomsApi.getRoom).not.toHaveBeenCalled();
   });
 
@@ -234,6 +242,44 @@ describe('WaitingRoomPage', () => {
       expect.stringContaining('https://wa.me/?text='),
       '_blank',
       'noopener,noreferrer'
+    );
+  });
+
+  it('should offer Undo after removing a player and re-add it at the end', async () => {
+    room.players = [makePlayer('Alice'), makePlayer('Bob')];
+    vi.mocked(roomsApi.removeRoomPlayer).mockImplementation(async (_id, playerId) => {
+      room.players = room.players.filter((p) => p.id !== playerId);
+    });
+    const user = userEvent.setup();
+    renderWaitingRoomPage(VALID_ROOM_ID, true);
+
+    await screen.findByText('Alice');
+    await user.click(screen.getByRole('button', { name: 'Remover Alice' }));
+
+    expect(await screen.findByText('Alice removido')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Bob')).toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() =>
+      expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
+    );
+    expect(roomsApi.toggleRoomPriority).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByText('Alice')).toBeInTheDocument());
+    expect(screen.queryByText('Alice removido')).not.toBeInTheDocument();
+  });
+
+  it('should restore priority when Undo re-adds a priority player', async () => {
+    room.players = [makePlayer('Alice', true), makePlayer('Bob')];
+    vi.mocked(roomsApi.removeRoomPlayer).mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderWaitingRoomPage(VALID_ROOM_ID, true);
+
+    await screen.findByText('Alice');
+    await user.click(screen.getByRole('button', { name: 'Remover Alice' }));
+    await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
+
+    await waitFor(() =>
+      expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
     );
   });
 });
