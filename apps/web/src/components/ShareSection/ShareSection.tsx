@@ -18,7 +18,7 @@ export const ShareSection = ({ onShareWhatsApp }: ShareSectionProps) => {
 
   return (
     <section className={styles.section} aria-label="Compartilhar sala">
-      <p className={styles.hint}>Envie o link para o grupo adicionar os nomes.</p>
+      <p className={styles.hint}>Envie o link para o grupo.</p>
       <div className={styles.buttons}>
         <Button
           variant="primary"

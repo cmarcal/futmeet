@@ -290,9 +290,7 @@ describe('WaitingRoomPage', () => {
 
     const start = await screen.findByRole('button', { name: START_LABEL });
     expect(start).toBeDisabled();
-    expect(start).toHaveAccessibleDescription(
-      'Adicione ao menos 2 jogadores para criar a partida.'
-    );
+    expect(start).toHaveAccessibleDescription('Mínimo de 2 jogadores');
     expect(screen.getByText('1 jogador')).toBeInTheDocument();
   });
 

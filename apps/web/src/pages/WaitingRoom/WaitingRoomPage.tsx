@@ -182,9 +182,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
 
         <section className={styles.actionsSection} aria-label="Ações">
           <p id="start-game-hint" className={styles.startHint}>
-            {canStart
-              ? `${players.length} jogadores prontos`
-              : 'Adicione ao menos 2 jogadores para criar a partida.'}
+            {canStart ? `${players.length} jogadores prontos` : 'Mínimo de 2 jogadores'}
           </p>
           <Button
             variant="primary"

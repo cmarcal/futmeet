@@ -35,6 +35,6 @@ describe('PlayerStatistics', () => {
 
   it('should still render a line when the list is empty', () => {
     render(<PlayerStatistics players={[]} />);
-    expect(screen.getByText('Nenhum jogador ainda')).toBeInTheDocument();
+    expect(screen.getByText('0 jogadores')).toBeInTheDocument();
   });
 });

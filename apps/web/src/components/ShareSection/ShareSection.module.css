@@ -21,6 +21,9 @@
 
 .button {
   flex: 1;
+  min-width: 0;
+  padding-inline: var(--spacing-sm);
   min-height: var(--size-touch);
+  white-space: nowrap;
   border-radius: var(--radius-control);
 }
