@@ -104,4 +104,33 @@ describe('PlayerInput', () => {
     });
     expect(handleSubmit).not.toHaveBeenCalled();
   });
+
+  it('should keep focus in the input after adding so several names can be typed with Enter', async () => {
+    const handleSubmit = vi.fn();
+    const user = userEvent.setup();
+
+    render(<PlayerInput onSubmit={handleSubmit} />);
+    const input = screen.getByLabelText('Nome do jogador');
+    await user.type(input, 'Ana{Enter}Bia{Enter}Caio{Enter}');
+
+    await waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledTimes(3);
+    });
+    expect(handleSubmit.mock.calls.map((call) => call[0])).toEqual(['Ana', 'Bia', 'Caio']);
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('');
+  });
+
+  it('should keep focus in the input after a button add', async () => {
+    const user = userEvent.setup();
+
+    render(<PlayerInput onSubmit={vi.fn()} />);
+    const input = screen.getByLabelText('Nome do jogador');
+    await user.type(input, 'Ana');
+    await user.click(screen.getByRole('button', { name: /adicionar jogador/i }));
+
+    await waitFor(() => {
+      expect(input).toHaveFocus();
+    });
+  });
 });

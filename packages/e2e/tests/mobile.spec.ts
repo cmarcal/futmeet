@@ -14,12 +14,8 @@ import {
 } from './helpers';
 
 // The statistics card has a label and a number; only the waiting room names the section, so go by the label text.
-// Priority rows carry a hidden 'Prioridade' label too, so keep only the parent that also holds the count.
-const priorityCard = (page: Page) =>
-  page
-    .getByText('Prioridade', { exact: true })
-    .locator('..')
-    .filter({ hasText: /^\s*\d+\s*Prioridade\s*$/ });
+// The statistics summary reads like '6 jogadores, 1 prioridade'.
+const prioritySummary = (page: Page) => page.getByText(/\d+ jogadores?, 1 prioridade/);
 const teamCount = (page: Page) => page.getByRole('spinbutton', { name: /Número de times/ });
 const addButton = (page: Page) =>
   page.getByRole('button', { name: 'Adicionar jogador', exact: true });
@@ -69,7 +65,7 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
 
   await test.step('mark a priority player', async () => {
     await page.getByRole('button', { name: 'Marcar como prioridade' }).first().click();
-    await expect(priorityCard(page)).toContainText(/1\s*Prioridade/);
+    await expect(prioritySummary(page)).toBeVisible();
     await snap(page, testInfo, '05-priority');
   });
 
@@ -79,7 +75,7 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     for (const name of ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa']) {
       await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     }
-    await expect(priorityCard(page)).toContainText(/1\s*Prioridade/);
+    await expect(prioritySummary(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Remover prioridade' })).toHaveCount(1);
     await snap(page, testInfo, '06-game');
   });
