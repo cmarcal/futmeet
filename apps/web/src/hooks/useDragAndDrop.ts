@@ -123,7 +123,8 @@ const calculateDesktopTargetIndex = (
   return null;
 };
 
-const isButtonElement = (target: HTMLElement): boolean => {
+const isBlockingButton = (target: HTMLElement): boolean => {
+  if (target.closest('[data-drag-handle]') !== null) return false;
   return target.tagName === 'BUTTON' || target.closest('button') !== null;
 };
 
@@ -193,7 +194,7 @@ export const useDragAndDrop = ({
   const handleTouchStart = useCallback(
     (e: React.TouchEvent, index: number) => {
       if (!enabled || !onReorder) return;
-      if (isButtonElement(e.target as HTMLElement)) return;
+      if (isBlockingButton(e.target as HTMLElement)) return;
 
       const touch = e.touches[0];
       dispatch({ type: 'TOUCH_START', payload: { index, y: touch.clientY } });
