@@ -41,7 +41,9 @@ export class PositionedPlayers {
         )
         .bind(playerId, ownerId, ...guard.binds(ownerId)),
       // -position - 1 was the parked value of position p; -(-p - 1) - 2 = p - 1.
-      this.db.prepare(`UPDATE ${table} SET position = -position - 2 WHERE ${owner} = ? AND position < 0`).bind(ownerId),
+      this.db
+        .prepare(`UPDATE ${table} SET position = -position - 2 WHERE ${owner} = ? AND position < 0`)
+        .bind(ownerId),
     ];
   }
 

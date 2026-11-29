@@ -42,7 +42,9 @@ describe.each(Object.keys(scopes))('PositionedPlayers on %s', (table) => {
     await d1.db.batch(
       [1, 2, 3, 4, 5].map((n) =>
         d1.db
-          .prepare(`INSERT INTO ${table} (id, ${scope.owner}, name, position) VALUES (?, 'owner', ?, ?)`)
+          .prepare(
+            `INSERT INTO ${table} (id, ${scope.owner}, name, position) VALUES (?, 'owner', ?, ?)`
+          )
           .bind(pid(n), `p${n}`, n - 1)
       )
     );
@@ -51,7 +53,9 @@ describe.each(Object.keys(scopes))('PositionedPlayers on %s', (table) => {
   const order = async (): Promise<string[]> =>
     (
       await d1.db
-        .prepare(`SELECT name, position FROM ${table} WHERE ${scope.owner} = 'owner' ORDER BY position`)
+        .prepare(
+          `SELECT name, position FROM ${table} WHERE ${scope.owner} = 'owner' ORDER BY position`
+        )
         .all<{ name: string; position: number }>()
     ).results.map((row, i) => {
       expect(row.position).toBe(i);

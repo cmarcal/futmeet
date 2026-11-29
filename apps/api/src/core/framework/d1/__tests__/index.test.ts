@@ -12,7 +12,9 @@ describe('toFlag', () => {
 describe('isUniqueViolation', () => {
   it('recognises the message D1 gives for a unique index', () => {
     expect(
-      isUniqueViolation(new Error('D1_ERROR: UNIQUE constraint failed: room_players.room_id, position'))
+      isUniqueViolation(
+        new Error('D1_ERROR: UNIQUE constraint failed: room_players.room_id, position')
+      )
     ).toBe(true);
   });
 
@@ -55,6 +57,8 @@ describe('real D1 (test helper)', () => {
         db.prepare('INSERT INTO rooms (id) VALUES (?)').bind('dup'),
       ])
     ).rejects.toThrow();
-    expect(await db.prepare('SELECT id FROM rooms WHERE id = ?').bind('batch-a').first()).toBeNull();
+    expect(
+      await db.prepare('SELECT id FROM rooms WHERE id = ?').bind('batch-a').first()
+    ).toBeNull();
   });
 });

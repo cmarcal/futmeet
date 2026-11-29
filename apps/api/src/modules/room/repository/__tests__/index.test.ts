@@ -64,7 +64,10 @@ describe('create and findById', () => {
     const id = await roomWith();
     const added = await repo.addPlayer(id, 'Ana', 'goalkeeper');
     const plain = await repo.addPlayer(id, 'Bia');
-    expect(added).toMatchObject({ ok: true, data: { name: 'Ana', notes: 'goalkeeper', priority: false } });
+    expect(added).toMatchObject({
+      ok: true,
+      data: { name: 'Ana', notes: 'goalkeeper', priority: false },
+    });
     const room = await repo.findById(id);
     const [ana, bia] = room!.players;
     expect(ana!.timestamp).toBeInstanceOf(Date);
@@ -126,7 +129,9 @@ describe('addPlayer', () => {
 
   it('retries a unique violation and gives up after three attempts', async () => {
     const id = await roomWith();
-    const collision = new Error('D1_ERROR: UNIQUE constraint failed: room_players.room_id, position');
+    const collision = new Error(
+      'D1_ERROR: UNIQUE constraint failed: room_players.room_id, position'
+    );
     const first = vi.fn().mockRejectedValueOnce(collision).mockRejectedValueOnce(collision);
     const real = new RoomQuery(d1.db);
     const flaky = new RoomQuery(d1.db);
@@ -175,7 +180,10 @@ describe('removePlayer', () => {
     ['the last', 'D', ['A', 'B', 'C']],
   ])('removes %s player and keeps positions 0..n-1', async (_label, name, expected) => {
     const id = await roomWith('A', 'B', 'C', 'D');
-    expect(await repo.removePlayer(id, await idOf(id, name))).toEqual({ ok: true, data: undefined });
+    expect(await repo.removePlayer(id, await idOf(id, name))).toEqual({
+      ok: true,
+      data: undefined,
+    });
     expect(await names(id)).toEqual(expected);
   });
 
@@ -196,7 +204,10 @@ describe('removePlayer', () => {
 
   it('returns room_not_found and room_already_started before player_not_found', async () => {
     const unknown = '00000000-0000-0000-0000-000000000000';
-    expect(await repo.removePlayer('nope', unknown)).toEqual({ ok: false, reason: 'room_not_found' });
+    expect(await repo.removePlayer('nope', unknown)).toEqual({
+      ok: false,
+      reason: 'room_not_found',
+    });
     const id = await roomWith('A');
     const playerId = await idOf(id, 'A');
     await startGame(id);
@@ -235,7 +246,10 @@ describe('setPriority', () => {
     const id = await roomWith('A');
     const playerId = (await repo.findById(id))!.players[0]!.id;
     const unknown = '00000000-0000-0000-0000-000000000000';
-    expect(await repo.setPriority(id, unknown, true)).toEqual({ ok: false, reason: 'player_not_found' });
+    expect(await repo.setPriority(id, unknown, true)).toEqual({
+      ok: false,
+      reason: 'player_not_found',
+    });
     expect(await repo.setPriority('nope', playerId, true)).toEqual({
       ok: false,
       reason: 'room_not_found',
@@ -299,7 +313,10 @@ describe('reorder', () => {
   it('keeps positions contiguous when a reorder races with a remove', async () => {
     const id = await roomWith('A', 'B', 'C', 'D');
     const target = (await repo.findById(id))!.players[3]!;
-    const [move, removal] = await Promise.all([repo.reorder(id, 0, 3), repo.removePlayer(id, target.id)]);
+    const [move, removal] = await Promise.all([
+      repo.reorder(id, 0, 3),
+      repo.removePlayer(id, target.id),
+    ]);
     expect(removal.ok).toBe(true);
     // Either order is valid: the move ran first, or it found only three players and was rejected.
     expect(move.ok || move.reason === 'invalid_indices').toBe(true);

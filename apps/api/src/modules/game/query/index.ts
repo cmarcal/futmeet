@@ -82,7 +82,15 @@ export class GameQuery {
         `INSERT INTO game_players (id, game_id, name, priority, notes, position)
          SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM games WHERE id = ?)`
       )
-      .bind(id, gameId, player.name, toFlag(player.priority), player.notes ?? null, position, gameId);
+      .bind(
+        id,
+        gameId,
+        player.name,
+        toFlag(player.priority),
+        player.notes ?? null,
+        position,
+        gameId
+      );
   }
 
   /** The next position is computed where the row is written, so concurrent adds cannot share one. */

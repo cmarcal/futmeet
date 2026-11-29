@@ -35,4 +35,5 @@ export const toFlag = (value: boolean): 0 | 1 => (value ? 1 : 0);
 
 /** SQLite error text for a UNIQUE index violation, as D1 reports it. */
 export const isUniqueViolation = (err: unknown): boolean =>
-  err instanceof Error && /UNIQUE constraint failed/i.test(`${err.message} ${String(err.cause ?? '')}`);
+  err instanceof Error &&
+  /UNIQUE constraint failed/i.test(`${err.message} ${String(err.cause ?? '')}`);

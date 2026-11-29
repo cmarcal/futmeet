@@ -114,7 +114,9 @@ describe('createFromRoom', () => {
       ok: false,
       reason: 'room_not_found',
     });
-    expect((await d1.db.prepare('SELECT COUNT(*) AS n FROM games').first<{ n: number }>())!.n).toBe(0);
+    expect((await d1.db.prepare('SELECT COUNT(*) AS n FROM games').first<{ n: number }>())!.n).toBe(
+      0
+    );
     expect(
       (await d1.db.prepare('SELECT COUNT(*) AS n FROM game_players').first<{ n: number }>())!.n
     ).toBe(0);
@@ -138,7 +140,9 @@ describe('createFromRoom', () => {
     await expect(repo.createFromRoom(roomId, [player('Ana'), tooLong])).rejects.toThrow(
       /CHECK constraint/
     );
-    expect((await d1.db.prepare('SELECT COUNT(*) AS n FROM games').first<{ n: number }>())!.n).toBe(0);
+    expect((await d1.db.prepare('SELECT COUNT(*) AS n FROM games').first<{ n: number }>())!.n).toBe(
+      0
+    );
     expect(
       (await d1.db.prepare('SELECT COUNT(*) AS n FROM game_players').first<{ n: number }>())!.n
     ).toBe(0);
@@ -179,7 +183,9 @@ describe('addPlayer', () => {
 
   it('retries a unique violation and rethrows after three attempts', async () => {
     const id = await gameWith();
-    const collision = new Error('D1_ERROR: UNIQUE constraint failed: game_players.game_id, position');
+    const collision = new Error(
+      'D1_ERROR: UNIQUE constraint failed: game_players.game_id, position'
+    );
     const always = vi.fn().mockRejectedValue(collision);
     const query = new GameQuery(d1.db);
     query.insertPlayerAtEnd = () => ({ first: always }) as never;
@@ -229,7 +235,10 @@ describe('setPriority', () => {
   it('sets the flag and returns the player, or null when the player is unknown', async () => {
     const id = await gameWith('A');
     const playerId = (await repo.findById(id))!.players[0]!.id;
-    expect(await repo.setPriority(id, playerId, true)).toMatchObject({ id: playerId, priority: true });
+    expect(await repo.setPriority(id, playerId, true)).toMatchObject({
+      id: playerId,
+      priority: true,
+    });
     expect((await repo.findById(id))!.players[0]!.priority).toBe(true);
     expect(await repo.setPriority(id, playerId, false)).toMatchObject({ priority: false });
     expect(await repo.setPriority(id, '00000000-0000-0000-0000-000000000000', true)).toBeNull();
@@ -334,8 +343,11 @@ describe('sort', () => {
     const id = await gameWith('A', 'B', 'C', 'D');
     const before = await repo.sort(id);
     const query = new GameQuery(d1.db);
-    query.updateGameStatus = () => d1.db.prepare('UPDATE games SET game_status = ? WHERE id = ?').bind('bogus', id);
-    await expect(new GameRepository(d1.db, () => query).sort(id)).rejects.toThrow(/CHECK constraint/);
+    query.updateGameStatus = () =>
+      d1.db.prepare('UPDATE games SET game_status = ? WHERE id = ?').bind('bogus', id);
+    await expect(new GameRepository(d1.db, () => query).sort(id)).rejects.toThrow(
+      /CHECK constraint/
+    );
     const after = await repo.findById(id);
     expect(after!.teams.map((t) => t.id)).toEqual(before!.teams.map((t) => t.id));
   });

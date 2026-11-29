@@ -91,7 +91,9 @@ export class GameRepository {
   }
 
   async setPriority(gameId: string, playerId: string, priority: boolean): Promise<Player | null> {
-    const row = await this.q.updatePlayerPriority(gameId, playerId, priority).first<GamePlayerRow>();
+    const row = await this.q
+      .updatePlayerPriority(gameId, playerId, priority)
+      .first<GamePlayerRow>();
     return row ? rowToPlayer(row) : null;
   }
 
@@ -101,7 +103,9 @@ export class GameRepository {
       const count = await this.q.positions.countStatement(gameId).first<{ n: number }>();
       return count!.n > fromIndex;
     }
-    const results = await this.db.batch(this.q.positions.moveStatements(gameId, fromIndex, toIndex));
+    const results = await this.db.batch(
+      this.q.positions.moveStatements(gameId, fromIndex, toIndex)
+    );
     return results[0]!.meta.changes === Math.abs(fromIndex - toIndex) + 1;
   }
 

@@ -90,8 +90,12 @@ describe('statements', () => {
 
   it('updatePlayerPriority stores 1 and 0', async () => {
     await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null).run();
-    expect(await q.updatePlayerPriority('room1', PLAYER, true).first()).toMatchObject({ priority: 1 });
-    expect(await q.updatePlayerPriority('room1', PLAYER, false).first()).toMatchObject({ priority: 0 });
+    expect(await q.updatePlayerPriority('room1', PLAYER, true).first()).toMatchObject({
+      priority: 1,
+    });
+    expect(await q.updatePlayerPriority('room1', PLAYER, false).first()).toMatchObject({
+      priority: 0,
+    });
   });
 
   it('selectRoomHasGame is null for a room without a game', async () => {

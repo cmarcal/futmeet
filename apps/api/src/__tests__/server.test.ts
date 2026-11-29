@@ -28,8 +28,12 @@ const handlers = new Map<string, () => void>();
 const boot = async () => {
   vi.resetModules();
   await import('../server.js');
-  // start() is async (it awaits the platform proxy); let it settle.
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  // start() is async (it awaits the platform proxy): it ends by serving or by exiting.
+  await vi.waitFor(() =>
+    expect(
+      mocks.serve.mock.calls.length + vi.mocked(process.exit).mock.calls.length
+    ).toBeGreaterThan(0)
+  );
 };
 
 beforeEach(() => {

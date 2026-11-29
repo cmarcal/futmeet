@@ -117,7 +117,9 @@ describe('statements', () => {
       position: 0,
       priority: 0,
     });
-    expect(await q.insertPlayerAtEnd(P2, 'game1', 'Bia', 'x').first()).toMatchObject({ position: 1 });
+    expect(await q.insertPlayerAtEnd(P2, 'game1', 'Bia', 'x').first()).toMatchObject({
+      position: 1,
+    });
     expect(await q.updatePlayerPriority('game1', P1, true).first()).toMatchObject({ priority: 1 });
     expect(await q.updatePlayerPriority('game1', 'nope', true).first()).toBeNull();
   });
@@ -129,7 +131,9 @@ describe('statements', () => {
       q.insertTeamPlayer(T1, P1),
       q.updateGameStatus('game1', 'complete'),
     ]);
-    expect((await q.selectTeams('game1').all()).results).toMatchObject([{ id: T1, name: 'Time 1' }]);
+    expect((await q.selectTeams('game1').all()).results).toMatchObject([
+      { id: T1, name: 'Time 1' },
+    ]);
     expect((await q.selectTeamPlayers('game1').all()).results).toEqual([
       { team_id: T1, game_player_id: P1 },
     ]);

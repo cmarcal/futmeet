@@ -73,10 +73,7 @@ describe('buildConfig', () => {
   it('reports each missing required variable by name', () => {
     const err = failure({});
     expect(err).toBeInstanceOf(ConfigError);
-    expect(err.issues.map((issue) => issue.variable).sort()).toEqual([
-      'API_KEY',
-      'SESSION_SECRET',
-    ]);
+    expect(err.issues.map((issue) => issue.variable).sort()).toEqual(['API_KEY', 'SESSION_SECRET']);
     expect(err.message).toContain('Missing required environment variable: API_KEY');
   });
 
