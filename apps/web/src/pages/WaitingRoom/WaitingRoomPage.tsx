@@ -109,7 +109,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
   }
 
   return (
-    <Layout>
+    <Layout width="narrow">
       <div className={styles.container}>
         {actionError && <Alert variant="error">{getApiErrorMessage(actionError)}</Alert>}
         <header className={styles.header}>

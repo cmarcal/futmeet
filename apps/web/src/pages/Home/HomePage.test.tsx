@@ -7,6 +7,7 @@ import { ApiError } from '../../api/client';
 import * as gamesApi from '../../api/games';
 import * as roomsApi from '../../api/rooms';
 import HomePage from './HomePage';
+import css from './HomePage.module.css?raw';
 
 vi.mock('../../api/games');
 vi.mock('../../api/rooms');
@@ -142,5 +143,9 @@ describe('HomePage', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('puts the two action cards side by side from tablet width', () => {
+    expect(css).toMatch(/\.actions \{[^]*@media \(--tablet\)[^]*repeat\(2, 1fr\)/);
   });
 });

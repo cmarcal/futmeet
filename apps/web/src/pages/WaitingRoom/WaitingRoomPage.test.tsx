@@ -338,4 +338,10 @@ describe('WaitingRoomPage', () => {
     expect(block).toContain('white-space: nowrap');
     expect(block).toContain('flex-shrink: 0');
   });
+
+  it('centers the pinned action bar under the narrow column and frees it in short landscape', () => {
+    expect(css).toContain('max-width: var(--content-max-width-narrow)');
+    expect(css).toMatch(/\(max-height: 480px\)[^]*position: static/);
+    expect(css).toContain('env(safe-area-inset-bottom)');
+  });
 });

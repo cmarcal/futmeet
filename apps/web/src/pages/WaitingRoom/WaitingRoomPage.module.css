@@ -1,24 +1,19 @@
 @import '../../styles/media.css';
 
+/* One comfortable column (Layout caps it at 600 px). The Criar Partida bar stays pinned. */
 .container {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
   width: 100%;
-  margin: 0 auto;
-  padding: var(--spacing-md);
   padding-bottom: calc(var(--spacing-2xl) + var(--action-bar-clearance));
 
   @media (--tablet) {
     gap: var(--spacing-xl);
-    padding: var(--spacing-lg);
-    padding-bottom: calc(var(--spacing-3xl) + var(--action-bar-clearance));
-    max-width: var(--content-max-width);
   }
 
-  @media (--desktop) {
-    max-width: var(--content-max-width);
-    gap: var(--spacing-2xl);
+  @media (max-height: 480px) {
+    padding-bottom: var(--spacing-xl);
   }
 }
 
@@ -127,20 +122,34 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
-  padding: var(--spacing-sm) var(--spacing-md);
-  padding-bottom: max(var(--spacing-sm), env(safe-area-inset-bottom));
+  padding: var(--spacing-sm) max(var(--spacing-md), env(safe-area-inset-right))
+    max(var(--spacing-sm), env(safe-area-inset-bottom))
+    max(var(--spacing-md), env(safe-area-inset-left));
   background-color: var(--color-background);
   border-top: 1px solid var(--color-border);
   box-shadow: var(--shadow-sheet);
   z-index: 100;
 
+  /* Centered under the 600 px column instead of spanning a wide screen. */
   @media (--tablet) {
+    max-width: var(--content-max-width-narrow);
+    margin-inline: auto;
     padding-top: var(--spacing-md);
-    padding-left: var(--spacing-lg);
-    padding-right: var(--spacing-lg);
-    max-width: var(--content-max-width);
-    left: 50%;
-    transform: translateX(-50%);
+    border: 1px solid var(--color-border-subtle);
+    border-bottom: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  /* Short landscape phones: the bar would eat the viewport, so it scrolls with the page. */
+  @media (max-height: 480px) {
+    position: static;
+    max-width: none;
+    margin-inline: 0;
+    padding: var(--spacing-sm) 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
 }
 

@@ -331,4 +331,21 @@ describe('GamePage', () => {
     expect(block).toContain('var(--color-priority-ink)');
     expect(block).not.toMatch(/var\(--color-priority\)/);
   });
+
+  it('keeps the Sortear action in the controls column next to the team settings', async () => {
+    renderGamePage();
+
+    const sort = await screen.findByRole('button', { name: /Sortear Times/ });
+    const settings = screen.getByRole('radiogroup');
+    expect(sort.closest('[class*="aside"]')).toBe(settings.closest('[class*="aside"]'));
+    expect(sort.closest('[class*="aside"]')).not.toBeNull();
+  });
+
+  it('lays out two columns from tablet width and pins the action only on phones', () => {
+    expect(css).toMatch(/\.container \{[^]*@media \(--tablet\)[^]*display: grid/);
+    expect(css).toMatch(
+      /\.actionBar \{[^]*position: fixed[^]*@media \(--tablet\)[^]*position: static/
+    );
+    expect(css).toContain('(max-height: 480px)');
+  });
 });

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { ShareBar } from './ShareBar';
 import { ToastProvider } from '../Toast';
 import * as clipboard from '../../utils/clipboard';
+import css from './ShareBar.module.css?raw';
 
 const TEXT = '*Time 1* (1)\n1. Ana';
 
@@ -54,5 +55,10 @@ describe('ShareBar', () => {
   it('disables copying when there is nothing to share', () => {
     renderBar('');
     expect(screen.getByRole('button', { name: /copiar resultado/i })).toBeDisabled();
+  });
+
+  it('keeps both labels on one line and drops the icons at 320 px', () => {
+    expect(css).toContain('white-space: nowrap');
+    expect(css).toMatch(/@media \(max-width: 359px\)[^]*\.icon \{[^}]*display: none/);
   });
 });
