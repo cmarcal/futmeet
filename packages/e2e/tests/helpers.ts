@@ -59,11 +59,12 @@ export const playerOrder = async (page: Page, names: string[]): Promise<string[]
   return rows.flatMap((row) => names.filter((name) => row.includes(name)).slice(0, 1));
 };
 
-/**
- * Touch drag on the row body through CDP touch events. The drag handle does not react to touch yet
- * (issue #127), so this is the touch path that works today.
- */
-export const touchDragRow = async (
+/** The drag handle of the player row at `index`. */
+export const dragHandle = (page: Page, index: number) =>
+  playerRows(page).nth(index).getByRole('button', { name: 'Arrastar para reordenar jogador' });
+
+/** Touch drag on a row's drag handle through CDP touch events. */
+export const touchDragHandle = async (
   page: Page,
   fromIndex: number,
   toIndex: number
@@ -71,11 +72,11 @@ export const touchDragRow = async (
   const cdp = await page.context().newCDPSession(page);
   const rows = playerRows(page);
   await rows.nth(fromIndex).scrollIntoViewIfNeeded();
-  const from = await rows.nth(fromIndex).boundingBox();
+  const handle = await dragHandle(page, fromIndex).boundingBox();
   const to = await rows.nth(toIndex).boundingBox();
-  if (!from || !to) throw new Error('player rows are not laid out');
-  const x = from.x + from.width * 0.5;
-  const startY = from.y + from.height / 2;
+  if (!handle || !to) throw new Error('player rows are not laid out');
+  const x = handle.x + handle.width / 2;
+  const startY = handle.y + handle.height / 2;
   const endY = toIndex < fromIndex ? to.y - 6 : to.y + to.height + 6;
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchStart',

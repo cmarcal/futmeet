@@ -32,5 +32,5 @@ Chosen: a new package `packages/e2e` (`@futmeet/e2e`, private) and the Vite dev 
 * Good: one command, one browser, about a minute of runtime.
 * Good: the unit test jobs and `verify` are unchanged.
 * Bad: the dev server is not the production bundle, so a bundling problem would not show up here.
-* Bad: the drag handle test is `test.fixme` until issue #127 is fixed; touch reorder is covered through the row body with CDP touch events.
+* Good: touch reorder is covered through the drag handle with CDP touch events, and keyboard moves through ArrowUp/ArrowDown on the focused handle (issue #127 is fixed).
 * Bad: the app has no not-found page, so the unknown route test only checks that nothing crashes.

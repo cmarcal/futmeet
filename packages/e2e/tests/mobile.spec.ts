@@ -3,12 +3,13 @@ import {
   PLAYERS,
   addPlayer,
   addPlayers,
+  dragHandle,
   nameInput,
   openGameWithPlayers,
   openWaitingRoom,
   playerOrder,
   snap,
-  touchDragRow,
+  touchDragHandle,
   watchErrors,
 } from './helpers';
 
@@ -99,10 +100,10 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     await expect(page.getByText('Elisa', { exact: true })).toHaveCount(0);
   });
 
-  await test.step('reorder by touching the row body', async () => {
+  await test.step('reorder by touch dragging the handle', async () => {
     const names = ['Ana', 'Bruno', 'Carla', 'Diego', 'Gabi'];
     expect(await playerOrder(page, names)).toEqual(names);
-    await touchDragRow(page, 2, 0);
+    await touchDragHandle(page, 2, 0);
     await expect
       .poll(() => playerOrder(page, names))
       .toEqual(['Carla', 'Ana', 'Bruno', 'Diego', 'Gabi']);
@@ -137,26 +138,18 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
 });
 
 test('touch drag on the handle reorders players', async ({ page }) => {
-  test.fixme(
-    true,
-    'The drag handle ignores touch input, see https://github.com/cmarcal/futmeet/issues/127'
-  );
   const names = ['Ana', 'Bruno', 'Carla'];
   await openGameWithPlayers(page, names);
-  const handle = page.getByRole('button', { name: 'Arrastar para reordenar jogador' });
-  const from = await handle.nth(2).boundingBox();
-  const to = await handle.nth(0).boundingBox();
-  if (!from || !to) throw new Error('handles are not laid out');
-  const cdp = await page.context().newCDPSession(page);
-  const x = from.x + from.width / 2;
-  const y = from.y + from.height / 2;
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [{ x, y: to.y - 6 }],
-  });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touchDragHandle(page, 2, 0);
   await expect.poll(() => playerOrder(page, names)).toEqual(['Carla', 'Ana', 'Bruno']);
+});
+
+test('arrow keys on the focused handle move a player', async ({ page }) => {
+  const names = ['Ana', 'Bruno', 'Carla'];
+  await openGameWithPlayers(page, names);
+  await dragHandle(page, 0).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => playerOrder(page, names)).toEqual(['Bruno', 'Ana', 'Carla']);
 });
 
 test('unknown routes do not crash and a missing game goes home', async ({ page }, testInfo) => {
