@@ -2,14 +2,12 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { ConfigError, buildConfig, parseConfig, resetConfigCache } from '../index.js';
 
 const env = {
-  DATABASE_URL: 'postgresql://x',
   API_KEY: 'k',
   SESSION_SECRET: 's'.repeat(32),
 };
 
 const production = {
   ENVIRONMENT: 'production',
-  DATABASE_URL: 'postgresql://app:x9y8z7@db.example/futmeet?sslmode=require',
   API_KEY: 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg',
   SESSION_SECRET: 'Zq8Lm2Vx7Rt4Nw9Bc6Hd3Fa1UeSgK5Jy',
 };
@@ -27,7 +25,6 @@ describe('buildConfig', () => {
   it('reads from the given source and applies defaults', () => {
     expect(buildConfig(env)).toEqual({
       environment: 'development',
-      databaseUrl: 'postgresql://x',
       apiKey: 'k',
       sessionSecret: 's'.repeat(32),
       sessionTtlSeconds: 2592000,
@@ -76,12 +73,8 @@ describe('buildConfig', () => {
   it('reports each missing required variable by name', () => {
     const err = failure({});
     expect(err).toBeInstanceOf(ConfigError);
-    expect(err.issues.map((issue) => issue.variable).sort()).toEqual([
-      'API_KEY',
-      'DATABASE_URL',
-      'SESSION_SECRET',
-    ]);
-    expect(err.message).toContain('Missing required environment variable: DATABASE_URL');
+    expect(err.issues.map((issue) => issue.variable).sort()).toEqual(['API_KEY', 'SESSION_SECRET']);
+    expect(err.message).toContain('Missing required environment variable: API_KEY');
   });
 
   it('treats an empty value as missing', () => {
@@ -127,16 +120,10 @@ describe('buildConfig', () => {
     ).not.toThrow();
   });
 
-  it('rejects a default-password or non-TLS DATABASE_URL in production', () => {
-    const weakPassword = failure({
-      ...production,
-      DATABASE_URL: 'postgresql://postgres:password@db/futmeet?sslmode=require',
-    });
-    expect(weakPassword.message).toContain('default password');
-    expect(weakPassword.issues[0]?.variable).toBe('DATABASE_URL');
-    expect(
-      failure({ ...production, DATABASE_URL: 'postgresql://app:x9y8z7@db/futmeet' }).message
-    ).toContain('sslmode');
+  it('ignores a leftover DATABASE_URL: the app no longer reads it', () => {
+    expect(buildConfig({ ...env, DATABASE_URL: 'postgresql://x' } as never)).not.toHaveProperty(
+      'databaseUrl'
+    );
   });
 });
 

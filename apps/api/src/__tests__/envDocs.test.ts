@@ -9,11 +9,12 @@ const read = (relative: string): string => readFileSync(resolve(apiRoot, relativ
 
 // Bindings are not variables: they cannot be set in .dev.vars or documented as env values.
 const BINDINGS = new Set(['DB', 'ASSETS']);
-// Read only by the Node entry (src/nodeEnv.ts), so they are not part of the `Env` type.
-const NODE_ONLY = new Set(['PORT']);
+// Read only by the Node edge (src/nodeEnv.ts): PORT by the Node entry, DATABASE_URL by the Knex scripts.
+// Neither is part of the `Env` type: the app talks to D1 through the DB binding.
+const NODE_ONLY = new Set(['PORT', 'DATABASE_URL']);
 // Legacy name for ENVIRONMENT, still set by docker-compose and mapped by src/nodeEnv.ts.
 const LEGACY = new Set(['NODE_ENV']);
-const SECRETS = new Set(['SESSION_SECRET', 'API_KEY', 'DATABASE_URL']);
+const SECRETS = new Set(['SESSION_SECRET', 'API_KEY']);
 
 const assignedVars = (file: string): string[] =>
   read(file)

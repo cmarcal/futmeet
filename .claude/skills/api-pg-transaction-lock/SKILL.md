@@ -1,75 +1,34 @@
 ---
 name: api-pg-transaction-lock
-description: Use when implementing write operations in a repository that require a transaction, preventing race conditions with SELECT FOR UPDATE, or passing a transactional client through the query layer.
+description: Use when implementing write operations in a repository on D1, preventing race conditions without transactions or row locks, composing statements in db.batch, or renumbering positions.
 ---
 
-# pg Transaction + Pessimistic Locking
+# D1 writes without transactions or locks
+
+The skill keeps its old name until the migration epic's docs issue renames it. The decision is in ADR 20261129-021.
 
 ## Overview
-All repository writes run inside a transaction. A `SELECT ... FOR UPDATE` on the parent row is always the first operation — this prevents TOCTOU race conditions without application-level locking.
+D1 has no interactive transaction and no `SELECT ... FOR UPDATE`. A write is either one statement or one `db.batch([...])`, which runs its statements in order as a single atomic transaction. Put the guard and the computation in SQL so no read sits between the check and the write.
 
-## withTransaction Helper
-Copy this pattern into every repository:
+## Rules
+- The next position is computed where the row is written: `INSERT ... SELECT ..., (SELECT COALESCE(MAX(position), -1) + 1 FROM t WHERE owner = ?) WHERE <guard> RETURNING ...`. The aggregate goes in a subquery, because `SELECT MAX(...) ... WHERE` always returns one row.
+- Guards (parent exists, no game yet) are `WHERE EXISTS (...) AND NOT EXISTS (...)` on the write. Zero rows returned or `meta.changes === 0` means the guard failed. Only then run a follow-up read to pick the `WriteResult` reason.
+- A UNIQUE `(owner, position)` violation from two racing adds is caught with `isUniqueViolation` and retried up to three times, then rethrown.
+- SQLite checks a unique index row by row during an UPDATE, so `position = position - 1` can collide. Park the affected rows on negative positions (`-position - 1`) in one statement and write the final values in the next, both in the same batch. `PositionedPlayers` in `core/framework/d1/positions.ts` does this for remove and reorder.
+- A batch result array lines up with the statements. Read `results[i].results` for `RETURNING` rows and `results[i].meta.changes` for counts.
+- Query classes only build `D1PreparedStatement`s. The repository decides what runs together in a batch. Do not run a read, compute in JS, then write: that is the TOCTOU gap the old lock closed.
+
+## Example
 ```typescript
-private async withTransaction<T>(fn: (q: ThingQuery) => Promise<T>): Promise<T> {
-  const client = await this.db.connect();
-  const q = this.queryFactory(client);  // bind query to the transaction client
-  try {
-    await client.query('BEGIN');
-    const result = await fn(q);
-    await client.query('COMMIT');
-    return result;
-  } catch (e) {
-    await client.query('ROLLBACK');
-    throw e;                            // always re-throw — never swallow
-  } finally {
-    client.release();                   // always release, even on error
-  }
+async removePlayer(roomId: string, playerId: string): Promise<WriteResult<void>> {
+  const results = await this.db.batch(this.q.positions.removeStatements(roomId, playerId));
+  if (results[1]!.results.length > 0) return { ok: true, data: undefined };
+  return (await this.rejection(roomId)) ?? { ok: false, reason: 'player_not_found' };
 }
 ```
 
-## Lock Helper — First Step of Every Write
-```typescript
-private async lockThing(q: ThingQuery, thingId: string): Promise<WriteError | null> {
-  const row = await q.selectThingForUpdate(thingId);   // SELECT ... FOR UPDATE
-  if (!row) return { ok: false, reason: 'thing_not_found' };
-  return null;
-}
-```
-Call `lockThing` before any mutation inside `withTransaction`. If it returns a value, return it immediately — no further work needed.
-
-## Query — FOR UPDATE
-```typescript
-async selectThingForUpdate(thingId: string): Promise<{ id: string } | null> {
-  const result = await this.db.query<{ id: string }>(
-    'SELECT id FROM things WHERE id = $1 FOR UPDATE',
-    [thingId]
-  );
-  return result.rows[0] ?? null;
-}
-```
-
-## Full Write Operation Example
-```typescript
-async addItem(thingId: string, name: string): Promise<WriteResult<Item>> {
-  return this.withTransaction(async (q) => {
-    const guard = await this.lockThing(q, thingId);
-    if (guard) return guard;                            // thing not found → early exit
-    const item = await q.insertItem(thingId, name);
-    return { ok: true, data: item };
-  });
-}
-```
-
-## Why queryFactory(client) Inside Transactions
-The `queryFactory` accepts either `DbPool` or `DbClient`:
-- Outside transactions → `queryFactory(this.db)` — uses pool, auto-manages connection
-- Inside transactions → `queryFactory(client)` — uses same PoolClient so all queries share the transaction
-
-If you use `this.db` inside `withTransaction`, each query gets its own connection and is NOT part of the transaction.
-
-## Common Mistakes
-- **Using `this.db` inside `withTransaction`** — queries run outside the transaction; locks don't apply
-- **Skipping `client.release()` in finally** — connection leak; pool exhausts under load
-- **Swallowing the re-throw** — hides errors, transaction appears to succeed
-- **Checking existence before locking** — pre-read without `FOR UPDATE` is a TOCTOU gap; the service layer must not do pre-reads for writes
+## Common mistakes
+- Reading `MAX(position)` in one call and inserting in another.
+- A plain `UPDATE ... SET position = position - 1` on a unique index.
+- Running the follow-up diagnosis read on the success path. It is only for rejected writes.
+- Testing against a mock. Repository tests use a real local D1 (`createTestD1`) so guards, constraints and batch atomicity are real.

@@ -54,7 +54,7 @@ Submit one review: inline comments per finding, `REQUEST_CHANGES` when findings 
 
 ## Project Hot Spots
 
-- Raw SQL via `pg` with no ORM: scrutinize every query for string concatenation
-- Write paths use `SELECT FOR UPDATE` (`api-pg-transaction-lock`): verify the lock is present
+- Raw SQL on D1 (`prepare().bind()`) with no ORM: scrutinize every query for string concatenation; table and column names may only come from constants
+- Write paths are one guarded statement or one `db.batch` (`api-pg-transaction-lock`): verify the guard is in the SQL and no read-then-write remains
 - Hono routes with params or a body carry a zod `validate` middleware (`api-fastify-module`)
 - IDs come from `nanoid` or `crypto.randomUUID()`; flag anything else

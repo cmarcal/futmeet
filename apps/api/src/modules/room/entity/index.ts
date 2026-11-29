@@ -1,16 +1,17 @@
 export type { Player, Room } from '@futmeet/shared/types';
 
+/** Row as D1 returns it: priority is 0 or 1, created_at is ISO 8601 text. */
 export interface RoomPlayerRow {
   id: string;
   room_id: string;
   name: string;
-  priority: boolean;
+  priority: number;
   notes: string | null;
   position: number;
-  created_at: Date;
+  created_at: string;
 }
 
 export interface RoomRow {
   id: string;
-  created_at: Date;
+  created_at: string;
 }

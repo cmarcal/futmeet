@@ -1,7 +1,8 @@
-import type { DbPool, DbClient } from '@core/framework/postgres/index.js';
+import { isUniqueViolation, type Db } from '@core/framework/d1/index.js';
 import type { Player, Room } from '@futmeet/shared/types';
 import { generateGameId, generatePlayerId } from '@futmeet/shared/utils';
-import { RoomQuery } from '@modules/room/query/index.js';
+import { RoomQuery, rowToPlayer, rowToRoom } from '@modules/room/query/index.js';
+import type { RoomPlayerRow, RoomRow } from '@modules/room/entity/index.js';
 
 type WriteError = {
   ok: false;
@@ -10,106 +11,110 @@ type WriteError = {
 type WriteOk<T> = { ok: true; data: T };
 export type WriteResult<T> = WriteOk<T> | WriteError;
 
-type RoomQueryFactory = (db: DbPool | DbClient) => RoomQuery;
+type RoomQueryFactory = (db: Db) => RoomQuery;
 
+/** Two requests can pick the same next position; the unique index rejects one and it tries again. */
+const ADD_PLAYER_ATTEMPTS = 3;
+
+/**
+ * D1 has no interactive transaction, so each write is one guarded statement or one `db.batch`
+ * (atomic). When a guard rejects a write, a follow-up read tells the caller why. See ADR 20261129-021.
+ */
 export class RoomRepository {
+  private readonly q: RoomQuery;
+
   constructor(
-    private readonly db: DbPool,
-    private readonly queryFactory: RoomQueryFactory = (db) => new RoomQuery(db)
-  ) {}
+    private readonly db: Db,
+    queryFactory: RoomQueryFactory = (d) => new RoomQuery(d)
+  ) {
+    this.q = queryFactory(db);
+  }
 
   async create(): Promise<Room> {
-    const id = generateGameId();
-    return this.queryFactory(this.db).insertRoom(id);
+    const row = await this.q.insertRoom(generateGameId()).first<RoomRow>();
+    return rowToRoom(row!, []);
   }
 
   async findById(roomId: string): Promise<Room | null> {
-    return this.queryFactory(this.db).findById(roomId);
+    const [room, players] = await this.db.batch<RoomRow | RoomPlayerRow>([
+      this.q.selectRoom(roomId),
+      this.q.selectPlayersByRoom(roomId),
+    ]);
+    const row = room!.results[0] as RoomRow | undefined;
+    if (!row) return null;
+    return rowToRoom(row, (players!.results as RoomPlayerRow[]).map(rowToPlayer));
   }
 
   async hasGame(roomId: string): Promise<boolean> {
-    return this.queryFactory(this.db).checkRoomHasGame(roomId);
+    return (await this.q.selectRoomHasGame(roomId).first()) !== null;
   }
 
   async addPlayer(roomId: string, name: string, notes?: string): Promise<WriteResult<Player>> {
-    return this.withTransaction(async (q) => {
-      const guard = await this.lockRoom(q, roomId);
-      if (guard) return guard;
-      const maxPos = await q.maxPlayerPosition(roomId);
-      const id = generatePlayerId();
-      const player = await q.insertPlayer(id, roomId, name, notes ?? null, maxPos + 1);
-      return { ok: true, data: player };
-    });
-  }
-
-  async removePlayer(roomId: string, playerId: string): Promise<WriteResult<void>> {
-    return this.withTransaction(async (q) => {
-      const guard = await this.lockRoom(q, roomId);
-      if (guard) return guard;
-      const deleted = await q.deletePlayer(playerId, roomId);
-      if (!deleted) return { ok: false, reason: 'player_not_found' };
-      await q.decrementPlayerPositions(roomId, deleted.position);
-      return { ok: true, data: undefined };
-    });
-  }
-
-  async setPriority(roomId: string, playerId: string, priority: boolean): Promise<WriteResult<Player>> {
-    return this.withTransaction(async (q) => {
-      const guard = await this.lockRoom(q, roomId);
-      if (guard) return guard;
-      const player = await q.updatePlayerPriority(roomId, playerId, priority);
-      if (!player) return { ok: false, reason: 'player_not_found' };
-      return { ok: true, data: player };
-    });
-  }
-
-  async reorder(roomId: string, fromIndex: number, toIndex: number): Promise<WriteResult<void>> {
-    return this.withTransaction(async (q) => {
-      const guard = await this.lockRoom(q, roomId);
-      if (guard) return guard;
-      const rows = await q.selectPlayersForReorder(roomId);
-      if (fromIndex < 0 || fromIndex >= rows.length || toIndex < 0 || toIndex >= rows.length) {
-        return { ok: false, reason: 'invalid_indices' };
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const row = await this.q
+          .insertPlayerAtEnd(generatePlayerId(), roomId, name, notes ?? null)
+          .first<RoomPlayerRow>();
+        if (row) return { ok: true, data: rowToPlayer(row) };
+        return (await this.rejection(roomId)) ?? { ok: false, reason: 'room_not_found' };
+      } catch (err) {
+        if (!isUniqueViolation(err) || attempt >= ADD_PLAYER_ATTEMPTS) throw err;
       }
-      const moved = rows.splice(fromIndex, 1)[0]!;
-      rows.splice(toIndex, 0, moved);
-      for (let i = 0; i < rows.length; i++) {
-        await q.updatePlayerPosition(rows[i]!.id, i);
-      }
-      return { ok: true, data: undefined };
-    });
-  }
-
-  async clearPlayers(roomId: string): Promise<WriteResult<void>> {
-    return this.withTransaction(async (q) => {
-      const guard = await this.lockRoom(q, roomId);
-      if (guard) return guard;
-      await q.deleteAllPlayers(roomId);
-      return { ok: true, data: undefined };
-    });
-  }
-
-  private async withTransaction<T>(fn: (q: RoomQuery) => Promise<T>): Promise<T> {
-    const client = await this.db.connect();
-    const q = this.queryFactory(client);
-    try {
-      await client.query('BEGIN');
-      const result = await fn(q);
-      await client.query('COMMIT');
-      return result;
-    } catch (e) {
-      await client.query('ROLLBACK');
-      throw e;
-    } finally {
-      client.release();
     }
   }
 
-  private async lockRoom(q: RoomQuery, roomId: string): Promise<WriteError | null> {
-    const room = await q.selectRoomForUpdate(roomId);
-    if (!room) return { ok: false, reason: 'room_not_found' };
-    const hasGame = await q.checkRoomHasGame(roomId);
-    if (hasGame) return { ok: false, reason: 'room_already_started' };
+  async removePlayer(roomId: string, playerId: string): Promise<WriteResult<void>> {
+    const results = await this.db.batch(this.q.positions.removeStatements(roomId, playerId));
+    if (results[1]!.results.length > 0) return { ok: true, data: undefined };
+    return (await this.rejection(roomId)) ?? { ok: false, reason: 'player_not_found' };
+  }
+
+  async setPriority(
+    roomId: string,
+    playerId: string,
+    priority: boolean
+  ): Promise<WriteResult<Player>> {
+    const row = await this.q
+      .updatePlayerPriority(roomId, playerId, priority)
+      .first<RoomPlayerRow>();
+    if (row) return { ok: true, data: rowToPlayer(row) };
+    return (await this.rejection(roomId)) ?? { ok: false, reason: 'player_not_found' };
+  }
+
+  async reorder(roomId: string, fromIndex: number, toIndex: number): Promise<WriteResult<void>> {
+    const nonNegative = fromIndex >= 0 && toIndex >= 0;
+    if (nonNegative && fromIndex !== toIndex) {
+      const results = await this.db.batch(
+        this.q.positions.moveStatements(roomId, fromIndex, toIndex)
+      );
+      if (results[0]!.meta.changes === Math.abs(fromIndex - toIndex) + 1) {
+        return { ok: true, data: undefined };
+      }
+    } else if (nonNegative) {
+      // Same index: nothing to write, but the index still has to exist in an open room.
+      const count = await this.q.positions.countStatement(roomId).first<{ n: number }>();
+      if (count!.n > fromIndex && (await this.rejection(roomId)) === null) {
+        return { ok: true, data: undefined };
+      }
+    }
+    return (await this.rejection(roomId)) ?? { ok: false, reason: 'invalid_indices' };
+  }
+
+  async clearPlayers(roomId: string): Promise<WriteResult<void>> {
+    const result = await this.q.deleteAllPlayers(roomId).run();
+    if (result.meta.changes > 0) return { ok: true, data: undefined };
+    // Zero rows is fine for an empty room, but not for a missing or started one.
+    return (await this.rejection(roomId)) ?? { ok: true, data: undefined };
+  }
+
+  /** Why a guarded write changed nothing: the room is missing or already has a game. null when neither. */
+  private async rejection(roomId: string): Promise<WriteError | null> {
+    const [room, game] = await this.db.batch([
+      this.q.selectRoomExists(roomId),
+      this.q.selectRoomHasGame(roomId),
+    ]);
+    if (room!.results.length === 0) return { ok: false, reason: 'room_not_found' };
+    if (game!.results.length > 0) return { ok: false, reason: 'room_already_started' };
     return null;
   }
 }

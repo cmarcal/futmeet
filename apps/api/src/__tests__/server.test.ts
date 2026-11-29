@@ -3,11 +3,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => ({
   serve: vi.fn(),
   server: { close: vi.fn() },
-  db: { end: vi.fn(), query: vi.fn() },
-  createPool: vi.fn(),
+  db: { prepare: vi.fn(), batch: vi.fn() },
+  proxy: { env: {} as { DB?: unknown }, dispose: vi.fn() },
+  getPlatformProxy: vi.fn(),
   createApp: vi.fn(),
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-  config: { databaseUrl: 'db://x' },
+  config: {},
   env: { PORT: '4000', LOG_LEVEL: 'error' },
   parseConfig: vi.fn(),
 }));
@@ -19,7 +20,7 @@ vi.mock('../app.js', () => ({ createApp: mocks.createApp }));
 vi.mock('../composition.js', () => ({
   composeControllers: vi.fn(() => ({ roomController: 'room', gameController: 'game' })),
 }));
-vi.mock('@core/framework/postgres/index.js', () => ({ createPool: mocks.createPool }));
+vi.mock('wrangler', () => ({ getPlatformProxy: mocks.getPlatformProxy }));
 vi.mock('@core/logger/index.js', () => ({ createLogger: () => mocks.logger }));
 
 const handlers = new Map<string, () => void>();
@@ -27,17 +28,24 @@ const handlers = new Map<string, () => void>();
 const boot = async () => {
   vi.resetModules();
   await import('../server.js');
+  // start() is async (it awaits the platform proxy): it ends by serving or by exiting.
+  await vi.waitFor(() =>
+    expect(
+      mocks.serve.mock.calls.length + vi.mocked(process.exit).mock.calls.length
+    ).toBeGreaterThan(0)
+  );
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
   handlers.clear();
   mocks.parseConfig.mockReturnValue(mocks.config);
-  mocks.createPool.mockReturnValue(mocks.db);
+  mocks.proxy.env = { DB: mocks.db };
+  mocks.getPlatformProxy.mockResolvedValue(mocks.proxy);
+  mocks.proxy.dispose.mockResolvedValue(undefined);
   mocks.createApp.mockReturnValue({ fetch: 'fetch-fn' });
   mocks.serve.mockReturnValue(mocks.server);
   mocks.server.close.mockImplementation((cb: (err?: Error) => void) => cb());
-  mocks.db.end.mockResolvedValue(undefined);
   vi.spyOn(process, 'on').mockImplementation(((signal: string, fn: () => void) => {
     handlers.set(signal, fn);
     return process;
@@ -46,9 +54,9 @@ beforeEach(() => {
 });
 
 describe('Node entry', () => {
-  it('builds the app from the pool and serves it on the configured port on 0.0.0.0', async () => {
+  it('builds the app on the local D1 and serves it on the configured port on 0.0.0.0', async () => {
     await boot();
-    expect(mocks.createPool).toHaveBeenCalledWith('db://x');
+    expect(mocks.getPlatformProxy).toHaveBeenCalledOnce();
     expect(mocks.createApp).toHaveBeenCalledWith(
       expect.objectContaining({
         config: mocks.config,
@@ -62,21 +70,22 @@ describe('Node entry', () => {
     );
   });
 
-  it('backs /ready with SELECT 1 on the pool and logs the listening port', async () => {
+  it('backs /ready with SELECT 1 on D1 and logs the listening port', async () => {
     await boot();
     const deps = mocks.createApp.mock.calls[0]![0];
+    mocks.db.prepare.mockReturnValue({ first: vi.fn().mockResolvedValue({}) });
     await deps.readiness.check();
-    expect(mocks.db.query).toHaveBeenCalledWith('SELECT 1');
+    expect(mocks.db.prepare).toHaveBeenCalledWith('SELECT 1');
     mocks.serve.mock.calls[0]![1]({ port: 4000 });
     expect(mocks.logger.info).toHaveBeenCalledWith({ port: 4000 }, 'Server listening');
   });
 
-  it('closes the server and the pool, then exits, on SIGTERM', async () => {
+  it('closes the server and the platform proxy, then exits, on SIGTERM', async () => {
     await boot();
     handlers.get('SIGTERM')!();
     await vi.waitFor(() => expect(process.exit).toHaveBeenCalledWith(0));
     expect(mocks.server.close).toHaveBeenCalledOnce();
-    expect(mocks.db.end).toHaveBeenCalledOnce();
+    expect(mocks.proxy.dispose).toHaveBeenCalledOnce();
   });
 
   it('shuts down once when signalled twice', async () => {
@@ -93,7 +102,7 @@ describe('Node entry', () => {
 
   it('logs the error and sets a failing exit code when shutdown fails', async () => {
     const before = process.exitCode;
-    mocks.db.end.mockRejectedValue(new Error('boom'));
+    mocks.proxy.dispose.mockRejectedValue(new Error('boom'));
     await boot();
     handlers.get('SIGTERM')!();
     await vi.waitFor(() =>
@@ -130,9 +139,7 @@ describe('Node entry', () => {
   });
 
   it('logs and exits 1 when startup throws', async () => {
-    mocks.createPool.mockImplementation(() => {
-      throw new Error('bad url');
-    });
+    mocks.getPlatformProxy.mockRejectedValue(new Error('no wrangler config'));
     await boot();
     expect(mocks.logger.error).toHaveBeenCalledWith(expect.any(Object), 'Failed to start');
     expect(process.exit).toHaveBeenCalledWith(1);
