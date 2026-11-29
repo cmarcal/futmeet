@@ -48,7 +48,7 @@ When something looks wrong, in this order:
 | `/ready` 503, `/health` ok | Database unreachable or credentials changed | Provider status, then the `DATABASE_URL` secret. After a password change, redeploy. |
 | Users get 429 | Rate limit hit, or `TRUST_PROXY` wrong so all users share one IP | Check [the proxy setting](web-static-deploy.md#api-settings-the-front-depends-on). Raise the `RL_*` limits in `wrangler.toml` only after confirming it is not abuse. |
 | Users get 401 everywhere | `SESSION_SECRET` or `API_KEY` changed or mismatched | Browsers request a new session once; a persistent 401 means the secrets differ between containers. Redeploy. |
-| Users see the daily limit message, API answers 503 `SERVICE_UNAVAILABLE` | Cloudflare free plan daily limit spent | Wait for 00:00 UTC or raise the plan. See [capacity](capacity.md#when-the-limit-is-hit). |
+| Users see the daily limit message, API answers 503 `D1_QUOTA_EXCEEDED` | Cloudflare free plan daily limit spent | Wait for 00:00 UTC or raise the plan. See [capacity](capacity.md#when-the-limit-is-hit). |
 | Data lost or corrupt | Bad migration or write | Restore, below. |
 
 ## Roll back a bad release

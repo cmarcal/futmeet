@@ -53,15 +53,16 @@ Players added in another tab appear within 10 s while the room is active, at onc
 
 ## When the limit is hit
 
-* D1 rows: queries fail until 00:00 UTC. The API maps D1 errors to `503` with the code `SERVICE_UNAVAILABLE` and a `Retry-After` header (seconds to 00:00 UTC when the error text names a quota or limit, otherwise 60). The web app shows "O serviço atingiu o limite de uso diário e está indisponível por enquanto. Tente novamente mais tarde.", does not retry the failed request, and polls at 30 s while that error is current.
+* D1 rows: queries fail until 00:00 UTC. D1 answers with "Your account has exceeded D1's free tier daily row read limit." (or "write"), taken from Cloudflare's [D1 debugging page](https://developers.cloudflare.com/d1/observability/debug-d1/). The API maps exactly that text to `503` with the code `D1_QUOTA_EXCEEDED` and a `Retry-After` of the seconds left to 00:00 UTC. The web app then shows "O serviço atingiu o limite de uso diário e está indisponível por enquanto. Tente novamente mais tarde.", does not retry the failed request, and polls at 30 s while that error is current.
+* D1 overload ("D1 DB is overloaded. ..."): `503` with the code `SERVICE_UNAVAILABLE` and `Retry-After: 60`. The web app shows a neutral "O serviço está temporariamente indisponível" message and treats it like the quota case for retries and polling.
 * Worker requests: Cloudflare answers itself and the Worker does not run, so the response has no FutMeet JSON body and the web app shows its generic error. This path was not tested.
-* Not verified: the exact error text D1 returns when the daily limit is spent. The mapping matches any D1 error that is not a constraint failure, and any text that mentions exceeding a quota or limit. Confirm the text on the first real occurrence and tighten `isD1Unavailable` in `apps/api/src/core/error/index.ts`.
+* Every other D1 error (a missing table or column, a syntax error, a constraint failure) is a bug: the API answers `500 INTERNAL_ERROR` and logs it at error level, so it is never mistaken for the daily limit. The matching texts are in `apps/api/src/core/error/index.ts` (`classifyD1Failure`). If Cloudflare changes the wording, the quota case shows up as a 500 in the logs; update the pattern.
 
 No data is lost: refused writes were never applied, and everything works again after 00:00 UTC.
 
 ## What to do
 
-1. Confirm it is the limit: the Cloudflare dashboard (Workers and D1 usage) and a `503` with `SERVICE_UNAVAILABLE` in the logs (`requestId`, see [observability](observability.md)).
+1. Confirm it is the limit: the Cloudflare dashboard (Workers and D1 usage) and a `503` with `D1_QUOTA_EXCEEDED` in the logs (`requestId`, see [observability](observability.md)).
 2. Wait for 00:00 UTC, or move to a paid plan, which raises these limits.
 3. To spend less, raise `POLL_INTERVAL_MS` and `MAX_POLL_INTERVAL_MS` in `apps/web/src/lib/queryClient.ts` and deploy the web app ([web static deploy](web-static-deploy.md)).
 4. Caching in front of the GET routes and conditional requests (ETag) are not implemented. ETag needs a version column on `rooms` and `games`, because a 304 must not read the player rows. See the ADR.

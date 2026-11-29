@@ -22,7 +22,7 @@ export interface AppDeps {
   gameController: GameController;
   /** Resolves when the database answers; backs GET /ready. */
   readiness: ReadinessCheck;
-  /** Workers Rate Limiting bindings (or the Node in-memory fake). A missing one fails open with a warning. */
+  /** Workers Rate Limiting bindings (or the Node in-memory fake). A missing one fails open with a warning, except in production and preview where it is a config error. */
   rateLimits: RateLimitBindings;
 }
 

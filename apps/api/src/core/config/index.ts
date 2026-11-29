@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import type { Db } from '@core/framework/d1/index.js';
-import type { RateLimitBinding } from '@core/security/rate-limit.js';
 import { assertProductionApiKey, assertProductionSessionSecret } from '@core/security/apiKey.js';
+
+/** The part of the Workers Rate Limiting binding this app uses. Declared here so `core/config` imports nothing from `rate-limit.ts`. */
+export interface RateLimitBinding {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
 
 /**
  * Everything the Worker receives on `env`: plain-text vars, secrets and bindings.
