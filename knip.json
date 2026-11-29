@@ -7,7 +7,7 @@
     "nsTypes": "off",
     "duplicates": "off"
   },
-  "ignoreBinaries": ["cross-env"],
+  "ignoreBinaries": ["cross-env", "playwright"],
   "workspaces": {
     ".": {
       "ignoreDependencies": ["@secretlint/secretlint-rule-preset-recommend"]
@@ -36,8 +36,8 @@
       "ignoreDependencies": ["oxlint"]
     },
     "packages/e2e": {
-      "entry": ["playwright.config.ts", "tests/*.spec.ts"],
-      "project": ["support/**/*.ts", "tests/**/*.ts", "playwright.config.ts"],
+      "entry": ["tests/*.spec.ts"],
+      "project": ["support/**/*.ts", "tests/**/*.ts"],
       "ignoreDependencies": ["oxlint"]
     }
   }
