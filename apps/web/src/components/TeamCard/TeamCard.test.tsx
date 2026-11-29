@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { TeamCard } from './TeamCard';
+import css from './TeamCard.module.css?raw';
 import type { Team } from '../../types';
 
 const createTeam = (id: string, name: string, playerCount: number): Team => ({
@@ -103,5 +104,12 @@ describe('TeamCard', () => {
     expect(items[0]).not.toHaveTextContent('Prioridade');
     expect(items[1]).toHaveTextContent('Prioridade');
     expect(items[1]).toHaveAttribute('data-priority', 'true');
+  });
+
+  it('styles the priority badge with the soft tokens, not solid yellow', () => {
+    const block = css.slice(css.indexOf('.priorityBadge {'), css.indexOf('.emptyMessage'));
+    expect(block).toContain('var(--color-priority-tint)');
+    expect(block).toContain('var(--color-priority-ink)');
+    expect(block).not.toMatch(/var\(--color-priority\)/);
   });
 });

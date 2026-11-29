@@ -83,6 +83,10 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['--color-on-priority', '--color-priority'],
   ['--color-on-priority', '--color-priority-container'],
   ['--color-text', '--color-priority-container'],
+  ['--color-priority-ink', '--color-priority-container'],
+  ['--color-priority-ink', '--color-priority-tint'],
+  ['--color-priority-ink', '--color-surface'],
+  ['--color-priority-ink', '--color-surface-sunken'],
   ['--color-error', '--color-surface'],
   ['--color-error', '--color-background'],
   ['--color-on-error', '--color-error'],
@@ -145,6 +149,15 @@ describe('design tokens: team colors', () => {
 describe('design tokens: contrast', () => {
   it.each(TEXT_PAIRS)('%s on %s is at least 4.5:1', (fg, bg) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
+    ['--color-priority-ink', '--color-priority-tint'],
+    ['--color-priority-ink', '--color-priority-border'],
+    ['--color-priority-ink', '--color-priority-container'],
+    ['--color-priority-ink', '--color-surface-sunken'],
+  ])('%s graphic on %s keeps 3:1 for icons', (fg, bg) => {
+    expect(ratio(fg, bg)).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps the focus ring visible on the page and card backgrounds (3:1)', () => {

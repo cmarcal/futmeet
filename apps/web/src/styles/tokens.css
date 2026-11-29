@@ -7,9 +7,11 @@
   --palette-green-600: #2e7d32;
   --palette-green-800: #1b5e20;
   --palette-green-900: #123d16;
+  --palette-yellow-50: #fff9e0;
   --palette-yellow-100: #fff3c4;
-  --palette-yellow-300: #f2c94c;
+  --palette-yellow-200: #f7de8a;
   --palette-yellow-500: #ffc107;
+  --palette-yellow-700: #946200;
   --palette-yellow-900: #2e2200;
   --palette-neutral-0: #ffffff;
   --palette-neutral-50: #f6f8f6;
@@ -33,10 +35,12 @@
   --color-on-primary: var(--palette-neutral-0);
   --color-on-primary-container: var(--palette-green-900);
 
-  /* Priority (yellow fill or tint with dark text, plus the star icon) */
+  /* Priority (soft yellow tints with an amber ink star; saturated yellow only as a thin accent) */
   --color-priority: var(--palette-yellow-500);
-  --color-priority-container: var(--palette-yellow-100);
-  --color-priority-border: var(--palette-yellow-300);
+  --color-priority-container: var(--palette-yellow-50);
+  --color-priority-tint: var(--palette-yellow-100);
+  --color-priority-border: var(--palette-yellow-200);
+  --color-priority-ink: var(--palette-yellow-700);
   --color-on-priority: var(--palette-yellow-900);
 
   /* Surfaces and text */
