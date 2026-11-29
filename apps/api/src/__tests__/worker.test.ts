@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import worker, { resetAppCache } from '../worker.js';
+import { resetConfigCache } from '@core/config/index.js';
 
 const env = {
-  NODE_ENV: 'test',
+  ENVIRONMENT: 'test',
   DATABASE_URL: 'postgresql://postgres:password@localhost:5432/futmeet',
   API_KEY: 'worker-key',
   SESSION_SECRET: 's'.repeat(32),
@@ -14,6 +15,7 @@ const ctx = { waitUntil: vi.fn(), passThroughOnException: vi.fn() };
 
 beforeEach(() => {
   resetAppCache();
+  resetConfigCache();
 });
 
 describe('Worker entry', () => {
@@ -53,7 +55,7 @@ describe('Worker entry', () => {
   it('validates production secrets on the first request, not at import', async () => {
     const weak = {
       ...env,
-      NODE_ENV: 'production',
+      ENVIRONMENT: 'production',
       DATABASE_URL: 'postgresql://u:p4ssw0rdXyz9@db.example/futmeet?sslmode=require',
       API_KEY: 'change-me-change-me-change-me',
     };
@@ -72,9 +74,40 @@ describe('Worker entry', () => {
     expect(second.status).toBe(200);
   });
 
-  it('rejects a request when the bindings are incomplete', () => {
-    expect(() =>
-      worker.fetch(new Request('http://worker.test/health'), { NODE_ENV: 'test' }, ctx)
-    ).toThrow('Missing required environment variable: DATABASE_URL');
+  it('answers 500 and logs variable names, never values, when the bindings are incomplete', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const res = await worker.fetch(
+      new Request('http://worker.test/health'),
+      { ENVIRONMENT: 'test', SESSION_SECRET: 'too-short-secret-value' },
+      ctx
+    );
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ code: 'INTERNAL_ERROR', message: 'Internal server error' });
+    const logged = spy.mock.calls.map((call) => String(call[0])).join('\n');
+    expect(logged).toContain('DATABASE_URL');
+    expect(logged).toContain('SESSION_SECRET');
+    expect(logged).not.toContain('too-short-secret-value');
+    spy.mockRestore();
+  });
+
+  it('recovers once the configuration is fixed, because failures are not cached', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const bad = await worker.fetch(new Request('http://worker.test/health'), {}, ctx);
+    expect(bad.status).toBe(500);
+    const good = await worker.fetch(new Request('http://worker.test/health'), env, ctx);
+    expect(good.status).toBe(200);
+  });
+
+  it('rethrows errors that are not configuration errors', () => {
+    const broken = { ...env } as Record<string, unknown>;
+    Object.defineProperty(broken, 'DATABASE_URL', {
+      get: () => {
+        throw new Error('boom');
+      },
+      enumerable: true,
+    });
+    expect(() => worker.fetch(new Request('http://worker.test/health'), broken, ctx)).toThrow(
+      'boom'
+    );
   });
 });

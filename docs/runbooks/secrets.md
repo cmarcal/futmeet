@@ -18,10 +18,33 @@ GitHub Secrets is the single source of truth for production secrets. They are en
 
 `DATABASE_URL` is stored as one secret, not assembled from parts. The deploy job streams the values over SSH stdin to the host shell as `export` lines, so they are not in the image, in command-line arguments, or in the repository. GitHub masks secret values in workflow logs; the workflow never echoes them.
 
+## Cloudflare Workers (target platform)
+
+The Worker reads configuration from its `env` object, typed by `Env` in `apps/api/src/core/config/index.ts` and validated by `parseConfig(env)`; there is no `.env` file and no `process.env`. The Docker deploy above stays the live path until the cutover issue, and its container entry maps `NODE_ENV` to `ENVIRONMENT`.
+
+| Kind | Where it lives | Example |
+|---|---|---|
+| Non-secret vars | `apps/api/wrangler.toml`: `[vars]`, `[env.preview.vars]`, `[env.production.vars]` (Wrangler does not inherit `[vars]`, so each environment lists its own) | `ENVIRONMENT`, `ALLOWED_ORIGINS`, `TRUST_PROXY`, `LOG_LEVEL` |
+| Secrets | Wrangler secrets, per environment, never in a file | `SESSION_SECRET`, `API_KEY` and, until D1 replaces Postgres, `DATABASE_URL` |
+| Local development | `apps/api/.dev.vars` (gitignored), template `apps/api/.dev.vars.example` | all of the above, dev placeholders only |
+
+Set a production secret by piping it from the generator so it never touches disk or shell history (run by the owner, in `apps/api`):
+
+```bash
+openssl rand -hex 32 | npx wrangler secret put API_KEY --env production
+openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET --env production
+```
+
+Use `--env preview` for the preview environment. `npx wrangler secret list --env production` shows names only. Rotation follows the steps below with `wrangler secret put` in place of editing the GitHub secret; Cloudflare applies the new value to the next deployment of that environment, so redeploy after changing one. CI sets the same secrets from GitHub environment secrets in the deploy issue.
+
+If a secret is missing or invalid, every request answers HTTP 500 and the Worker logs `Invalid configuration` with the variable names and the rule that failed (`wrangler tail --env production`). It never logs the value. Fix the secret and the next request recovers; failures are not cached.
+
 ## Guards
 
-- With `NODE_ENV=production` the API refuses to start when `SESSION_SECRET` is a placeholder, and when `API_KEY` is a placeholder (for example `change-me-in-production`) or shorter than 24 characters.
-- With `NODE_ENV=production` the API and `db:migrate` refuse a default database password or a URL without `sslmode`.
+Enforced by `parseConfig` on the first request (Worker) or at startup (Node entry):
+
+- With `ENVIRONMENT=production` the API refuses to serve when `SESSION_SECRET` is a placeholder, and when `API_KEY` is a placeholder (for example `change-me-in-production`) or shorter than 24 characters. `SESSION_SECRET` must be at least 32 characters in every environment.
+- With `ENVIRONMENT=production` the API and `db:migrate` refuse a default database password or a URL without `sslmode` (until Postgres is gone).
 - The deploy job skips, with a notice naming the missing secrets, when any secret above is unset.
 - `npm run secrets` (secretlint) scans the repository on every PR.
 

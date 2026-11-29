@@ -7,7 +7,7 @@ The web app is plain files from `apps/web/dist`. `.github/workflows/deploy-web.y
 1. A bucket or static host that serves files over HTTPS on a custom domain.
 2. SPA fallback: unknown paths return `index.html` with status 200, so `/rooms/<id>` survives a refresh. S3 website hosting, CloudFront, Cloudflare and GCS all support this (error document or a rewrite rule set to `index.html`).
 3. The site and the API on one registrable domain, for example `app.example.com` and `api.example.com`. The session cookie is `SameSite=Lax`; browsers drop it for unrelated domains.
-4. TLS on both. The cookie is `Secure` when the API runs with `NODE_ENV=production`.
+4. TLS on both. The cookie is `Secure` when the API runs with `ENVIRONMENT=production` (`NODE_ENV=production` under Docker).
 
 ## GitHub configuration
 

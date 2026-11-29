@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node --env-file=.env --import tsx/esm --watch src/server.ts",
+    "dev": "node --import tsx/esm --watch src/server.ts",
     "dev:worker": "wrangler dev",
     "build": "tsc",
     "start": "node dist/server.js",
@@ -13,17 +13,17 @@
     "test": "vitest run --passWithNoTests --coverage",
     "db:up": "docker compose --profile dev up -d db",
     "db:down": "docker compose --profile dev down",
-    "db:migrate": "node --env-file=.env --import tsx/esm src/scripts/db.ts migrate:latest",
-    "db:rollback": "node --env-file=.env --import tsx/esm src/scripts/db.ts migrate:rollback",
-    "db:reset": "node --env-file=.env --import tsx/esm src/scripts/db.ts migrate:rollback --all && node --env-file=.env --import tsx/esm src/scripts/db.ts migrate:latest",
-    "db:seed": "node --env-file=.env --import tsx/esm src/scripts/db.ts seed:run",
+    "db:migrate": "node --import tsx/esm src/scripts/db.ts migrate:latest",
+    "db:rollback": "node --import tsx/esm src/scripts/db.ts migrate:rollback",
+    "db:reset": "node --import tsx/esm src/scripts/db.ts migrate:rollback --all && node --import tsx/esm src/scripts/db.ts migrate:latest",
+    "db:seed": "node --import tsx/esm src/scripts/db.ts seed:run",
     "db:fresh": "npm run db:reset && npm run db:seed",
-    "db:status": "node --env-file=.env --import tsx/esm src/scripts/db.ts migrate:status",
+    "db:status": "node --import tsx/esm src/scripts/db.ts migrate:status",
     "docker:dev": "docker compose --profile dev up -d",
     "docker:migrate": "docker compose --profile deploy run --rm --build migrate",
     "docker:deploy": "npm run docker:migrate && docker compose --profile deploy up -d",
     "docker:down": "docker compose --profile deploy down",
-    "db:check": "node --env-file-if-exists=.env --import tsx/esm src/scripts/db.ts migrate:latest && node --env-file-if-exists=.env --import tsx/esm src/scripts/db.ts migrate:rollback --all && node --env-file-if-exists=.env --import tsx/esm src/scripts/db.ts migrate:latest"
+    "db:check": "node --import tsx/esm src/scripts/db.ts migrate:latest && node --import tsx/esm src/scripts/db.ts migrate:rollback --all && node --import tsx/esm src/scripts/db.ts migrate:latest"
   },
   "dependencies": {
     "@futmeet/shared": "*",

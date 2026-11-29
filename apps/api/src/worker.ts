@@ -1,7 +1,7 @@
 import type { Hono } from 'hono';
 import { createApp } from './app.js';
 import { composeControllers } from './composition.js';
-import { buildConfig, type EnvSource } from '@core/config/index.js';
+import { ConfigError, parseConfig, type RawEnv } from '@core/config/index.js';
 import { createPool } from '@core/framework/postgres/index.js';
 import type { AppEnv } from '@core/http/index.js';
 import { createLogger } from '@core/logger/index.js';
@@ -10,13 +10,13 @@ import { createLogger } from '@core/logger/index.js';
 // reused for the life of the isolate. Nothing here runs at import time.
 let cached: Hono<AppEnv> | undefined;
 
-const getApp = (env: EnvSource): Hono<AppEnv> => {
+const getApp = (env: RawEnv): Hono<AppEnv> => {
   if (cached) return cached;
-  const config = buildConfig(env);
+  const config = parseConfig(env);
   const db = createPool(config.databaseUrl);
   cached = createApp({
     config,
-    logger: createLogger(env['LOG_LEVEL']),
+    logger: createLogger(env.LOG_LEVEL),
     ...composeControllers(db),
     checkReady: () => db.query('SELECT 1'),
   });
@@ -27,7 +27,30 @@ export const resetAppCache = (): void => {
   cached = undefined;
 };
 
+const MISCONFIGURED_BODY = JSON.stringify({
+  code: 'INTERNAL_ERROR',
+  message: 'Internal server error',
+});
+
+/** Invalid config is a deploy mistake: answer 500 and log the variable names and rules, never the values. */
+const misconfigured = (err: ConfigError, env: RawEnv): Response => {
+  createLogger(env.LOG_LEVEL).error(
+    { variables: err.issues.map((issue) => issue.variable), issues: err.issues },
+    'Invalid configuration'
+  );
+  return new Response(MISCONFIGURED_BODY, {
+    status: 500,
+    headers: { 'content-type': 'application/json' },
+  });
+};
+
 export default {
-  fetch: (request: Request, env: EnvSource, ctx: unknown): Response | Promise<Response> =>
-    getApp(env).fetch(request, env, ctx as never),
+  fetch: (request: Request, env: RawEnv, ctx: unknown): Response | Promise<Response> => {
+    try {
+      return getApp(env).fetch(request, env, ctx as never);
+    } catch (err) {
+      if (err instanceof ConfigError) return misconfigured(err, env);
+      throw err;
+    }
+  },
 };

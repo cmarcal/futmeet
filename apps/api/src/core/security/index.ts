@@ -10,7 +10,6 @@ import {
   isSessionPath,
   type RateLimiters,
 } from './rate-limit.js';
-import { assertProductionSecrets } from './apiKey.js';
 import {
   SESSION_COOKIE,
   buildSetCookie,
@@ -20,17 +19,6 @@ import {
   safeEqual,
   verifySessionCookie,
 } from './session.js';
-
-// Configs whose production secrets already passed. Module scope means once per isolate (or process);
-// only success is cached, so a bad secret keeps failing every request instead of serving traffic.
-const validatedConfigs = new WeakSet<AppConfig>();
-
-/** Runs the production secret rules on the first request, never at module load (Workers forbid global-scope work). */
-const assertSecretsOnce = (config: AppConfig): void => {
-  if (validatedConfigs.has(config)) return;
-  assertProductionSecrets(config);
-  validatedConfigs.add(config);
-};
 
 const WRITE_METHODS = new Set(['POST', 'PATCH', 'DELETE']);
 
@@ -50,17 +38,12 @@ export const registerSecurity = (
   config: AppConfig,
   limiters: RateLimiters
 ): void => {
-  app.use('*', async (_c, next) => {
-    assertSecretsOnce(config);
-    return next();
-  });
-
   // The CSP only describes API (JSON) responses. When one Worker also serves the SPA, the static
   // asset responses never pass through this app and carry their own, looser policy (see ADR 017).
   app.use(
     '*',
     secureHeaders(
-      config.nodeEnv === 'production'
+      config.environment === 'production'
         ? { contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }
         : {}
     )
@@ -99,7 +82,7 @@ export const registerSecurity = (
     const value = await createSessionCookieValue(config.sessionSecret, config.sessionTtlSeconds);
     c.header(
       'set-cookie',
-      buildSetCookie(value, config.sessionTtlSeconds, isSecureCookieEnv(config.nodeEnv))
+      buildSetCookie(value, config.sessionTtlSeconds, isSecureCookieEnv(config.environment))
     );
     return c.body(null, 204);
   });

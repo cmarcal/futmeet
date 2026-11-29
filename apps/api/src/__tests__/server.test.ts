@@ -7,11 +7,14 @@ const mocks = vi.hoisted(() => ({
   createPool: vi.fn(),
   createApp: vi.fn(),
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-  config: { port: 4000, databaseUrl: 'db://x' },
+  config: { databaseUrl: 'db://x' },
+  env: { PORT: '4000', LOG_LEVEL: 'error' },
+  parseConfig: vi.fn(),
 }));
 
 vi.mock('@hono/node-server', () => ({ serve: mocks.serve }));
-vi.mock('../config.js', () => ({ config: mocks.config }));
+vi.mock('../nodeEnv.js', () => ({ readNodeEnv: () => mocks.env }));
+vi.mock('@core/config/index.js', () => ({ parseConfig: mocks.parseConfig }));
 vi.mock('../app.js', () => ({ createApp: mocks.createApp }));
 vi.mock('../composition.js', () => ({
   composeControllers: vi.fn(() => ({ roomController: 'room', gameController: 'game' })),
@@ -29,6 +32,7 @@ const boot = async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   handlers.clear();
+  mocks.parseConfig.mockReturnValue(mocks.config);
   mocks.createPool.mockReturnValue(mocks.db);
   mocks.createApp.mockReturnValue({ fetch: 'fetch-fn' });
   mocks.serve.mockReturnValue(mocks.server);
@@ -102,17 +106,27 @@ describe('Node entry', () => {
     process.exitCode = before;
   });
 
-  it('exits 1 at startup when a production secret is a placeholder', async () => {
-    Object.assign(mocks.config, {
-      nodeEnv: 'production',
-      sessionSecret: 'change-me-change-me-change-me-change-me',
-      apiKey: 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg',
+  it('parses the config from the Node env adapter', async () => {
+    await boot();
+    expect(mocks.parseConfig).toHaveBeenCalledWith(mocks.env);
+  });
+
+  it('exits 1 at startup when the configuration is invalid', async () => {
+    mocks.parseConfig.mockImplementation(() => {
+      throw new Error('API_KEY is still a placeholder; set a real secret in production');
     });
     await boot();
     expect(mocks.serve).not.toHaveBeenCalled();
     expect(mocks.logger.error).toHaveBeenCalledWith(expect.any(Object), 'Failed to start');
     expect(process.exit).toHaveBeenCalledWith(1);
-    delete (mocks.config as Record<string, unknown>)['nodeEnv'];
+  });
+
+  it('listens on port 3001 when PORT is not set', async () => {
+    const saved = mocks.env.PORT;
+    delete (mocks.env as Record<string, unknown>)['PORT'];
+    await boot();
+    expect(mocks.serve.mock.calls[0]![0]).toMatchObject({ port: 3001 });
+    mocks.env.PORT = saved;
   });
 
   it('logs and exits 1 when startup throws', async () => {

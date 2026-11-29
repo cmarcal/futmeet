@@ -1,33 +1,140 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { NAMES } from '../nodeEnv.js';
 
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (relative: string): string => readFileSync(resolve(apiRoot, relative), 'utf8');
 
-const exampleVars = (): string[] =>
-  read('.env.example')
+// Bindings are not variables: they cannot be set in .dev.vars or documented as env values.
+const BINDINGS = new Set(['DB', 'ASSETS']);
+// Read only by the Node entry (src/nodeEnv.ts), so they are not part of the `Env` type.
+const NODE_ONLY = new Set(['PORT']);
+// Legacy name for ENVIRONMENT, still set by docker-compose and mapped by src/nodeEnv.ts.
+const LEGACY = new Set(['NODE_ENV']);
+const SECRETS = new Set(['SESSION_SECRET', 'API_KEY', 'DATABASE_URL']);
+
+const assignedVars = (file: string): string[] =>
+  read(file)
     .split(/\r?\n/)
     .map((line) => /^([A-Z][A-Z0-9_]*)=/.exec(line)?.[1])
     .filter((name): name is string => name !== undefined);
+
+/** Keys of the `Env` interface in src/core/config/index.ts. */
+const envTypeKeys = (): string[] => {
+  const body = /export interface Env \{([\s\S]*?)\n\}/.exec(read('src/core/config/index.ts'))?.[1];
+  if (body === undefined) throw new Error('Env interface not found');
+  return [...body.matchAll(/^ {2}([A-Z][A-Z0-9_]*)\??:/gm)].map((match) => match[1] as string);
+};
+
+/** Variable names per `[vars]` / `[env.<name>.vars]` section of wrangler.toml. */
+const wranglerVars = (): Record<string, string[]> => {
+  const sections: Record<string, string[]> = {};
+  let current: string[] | undefined;
+  for (const line of read('wrangler.toml').split(/\r?\n/)) {
+    const header = /^\[(.+)\]\s*$/.exec(line.trim());
+    if (header) {
+      const name = header[1] as string;
+      current = name === 'vars' || /^env\.[\w-]+\.vars$/.test(name) ? [] : undefined;
+      if (current) sections[name] = current;
+      continue;
+    }
+    const key = /^([A-Z][A-Z0-9_]*)\s*=/.exec(line)?.[1];
+    if (key && current) current.push(key);
+  }
+  return sections;
+};
 
 const documentedVars = (): string[] =>
   [...read('README.md').matchAll(/^\| `([A-Z][A-Z0-9_]*)` \|/gm)].map(
     (match) => match[1] as string
   );
 
+const envVars = (): string[] => envTypeKeys().filter((name) => !BINDINGS.has(name));
+
 describe('environment variable docs', () => {
-  it('documents every variable in .env.example in the README table', () => {
-    expect(documentedVars().sort()).toEqual(exampleVars().sort());
+  it('.dev.vars.example documents every Env variable and the Node-only ones, nothing else', () => {
+    expect(assignedVars('.dev.vars.example').sort()).toEqual([...envVars(), ...NODE_ONLY].sort());
   });
 
-  it('lists each variable once', () => {
+  it('documents each variable once in the README table, plus the legacy NODE_ENV', () => {
     const names = documentedVars();
     expect(new Set(names).size).toBe(names.length);
+    expect(names.sort()).toEqual([...assignedVars('.dev.vars.example'), ...LEGACY].sort());
+  });
+
+  it('keeps .env.example (Docker) within the documented names', () => {
+    const allowed = new Set([...assignedVars('.dev.vars.example'), ...LEGACY]);
+    for (const name of assignedVars('.env.example')) expect(allowed).toContain(name);
+  });
+
+  it('declares each binding in the Env type', () => {
+    for (const binding of BINDINGS) expect(envTypeKeys()).toContain(binding);
   });
 
   it('keeps the placeholder API_KEY out of the README', () => {
     expect(read('README.md')).not.toContain('change-me-in-production');
+  });
+});
+
+describe('wrangler.toml vars', () => {
+  it('defines the base vars and the preview and production environments', () => {
+    expect(Object.keys(wranglerVars()).sort()).toEqual([
+      'env.preview.vars',
+      'env.production.vars',
+      'vars',
+    ]);
+  });
+
+  it('only sets names that exist in the Env type, and never a secret or binding', () => {
+    const known = new Set(envVars());
+    for (const names of Object.values(wranglerVars())) {
+      for (const name of names) {
+        expect(known).toContain(name);
+        expect(SECRETS).not.toContain(name);
+      }
+    }
+  });
+
+  it('lists the same vars in every environment, since Wrangler does not inherit them', () => {
+    const sections = wranglerVars();
+    const base = [...(sections['vars'] ?? [])].sort();
+    expect(base.length).toBeGreaterThan(0);
+    expect([...(sections['env.preview.vars'] ?? [])].sort()).toEqual(base);
+    expect([...(sections['env.production.vars'] ?? [])].sort()).toEqual(base);
+  });
+
+  it('sets ENVIRONMENT per environment', () => {
+    const toml = read('wrangler.toml');
+    expect(toml).toMatch(/\[env\.preview\.vars\][^[]*ENVIRONMENT = "preview"/);
+    expect(toml).toMatch(/\[env\.production\.vars\][^[]*ENVIRONMENT = "production"/);
+  });
+});
+
+describe('Node env adapter', () => {
+  it('copies every Env variable (ENVIRONMENT is mapped from NODE_ENV separately) and PORT', () => {
+    const expected = envVars().filter((name) => name !== 'ENVIRONMENT');
+    expect([...NAMES].sort()).toEqual([...expected, ...NODE_ONLY].sort());
+  });
+});
+
+describe('Env type', () => {
+  it('lists the secrets as required keys', () => {
+    for (const name of SECRETS) expect(envTypeKeys()).toContain(name);
+  });
+});
+
+describe('process.env', () => {
+  const sources = (dir: string): string[] =>
+    readdirSync(resolve(apiRoot, dir), { withFileTypes: true }).flatMap((entry) => {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) return entry.name === '__tests__' ? [] : sources(path);
+      return /\.ts$/.test(entry.name) && !/\.test\.ts$/.test(entry.name) ? [path] : [];
+    });
+
+  it('is read only by the Node edge adapter (src/nodeEnv.ts)', () => {
+    const offenders = sources('src').filter((file) => /process\.env\b/.test(read(file)));
+    expect(offenders).toEqual(['src/nodeEnv.ts']);
   });
 });

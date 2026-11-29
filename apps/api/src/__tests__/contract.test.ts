@@ -47,7 +47,7 @@ const silent = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 const build = (): Hono<AppEnv> =>
   createApp({
     config: buildConfig({
-      NODE_ENV: 'test',
+      ENVIRONMENT: 'test',
       DATABASE_URL: 'postgresql://x',
       API_KEY,
       SESSION_SECRET: 's'.repeat(32),
