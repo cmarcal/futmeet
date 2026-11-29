@@ -98,7 +98,10 @@ const HomePage = () => {
           <ol className={styles.steps}>
             {STEPS.map(({ id, label, Icon, isPriority }) => (
               <li key={id} className={styles.step}>
-                <span className={isPriority ? styles.stepIconPriority : styles.stepIcon} aria-hidden="true">
+                <span
+                  className={isPriority ? styles.stepIconPriority : styles.stepIcon}
+                  aria-hidden="true"
+                >
                   <Icon size={16} />
                 </span>
                 <span>{label}</span>
