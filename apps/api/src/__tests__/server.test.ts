@@ -65,7 +65,7 @@ describe('Node entry', () => {
   it('backs /ready with SELECT 1 on the pool and logs the listening port', async () => {
     await boot();
     const deps = mocks.createApp.mock.calls[0]![0];
-    await deps.checkReady();
+    await deps.readiness.check();
     expect(mocks.db.query).toHaveBeenCalledWith('SELECT 1');
     mocks.serve.mock.calls[0]![1]({ port: 4000 });
     expect(mocks.logger.info).toHaveBeenCalledWith({ port: 4000 }, 'Server listening');

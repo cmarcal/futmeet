@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
 import { composeControllers } from './composition.js';
 import { createPool } from '@core/framework/postgres/index.js';
+import { createPgReadinessCheck } from '@core/health/index.js';
 import { createLogger } from '@core/logger/index.js';
 import { parseConfig } from '@core/config/index.js';
 import { readNodeEnv } from './nodeEnv.js';
@@ -21,7 +22,7 @@ const start = (): void => {
     config,
     logger,
     ...composeControllers(db),
-    checkReady: () => db.query('SELECT 1'),
+    readiness: createPgReadinessCheck(db),
   });
 
   const server = serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {

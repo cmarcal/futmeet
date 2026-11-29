@@ -28,7 +28,7 @@ Chosen option: **Option 1**.
 * `scripts/smoke-test.sh <base-url>` checks `/health`, `/ready`, then session, create room and read room with `curl` over the public session cookie flow (ADR 20260406-011), so it holds no secret. It exits 0 with a notice when no URL is given. It leaves one empty room per run; the API has no room delete route and adding one for tests would widen the public surface.
 * `cd.yml` gains a `smoke` job that needs `deploy`, runs only when the deploy really ran (new `configured` output of the existing secrets gate) and the `SMOKE_BASE_URL` repository variable is set. A red smoke job fails the run. It does not roll back automatically; the runbook says how to decide.
 * `uptime.yml` probes `/ready` every 15 minutes and skips without the `UPTIME_URL` variable. A failed run opens or updates an "Uptime alert" issue with `GITHUB_TOKEN` (`issues: write` on that job only), which notifies watchers and assignees. It is the zero-cost baseline; the runbook lists vendor-neutral settings for an external monitor.
-* The API echoes its existing per-request UUID (`reqId` in pino logs) as an `x-request-id` response header, so a client report maps to log lines.
+* The API echoes its existing per-request UUID (`requestId` in pino logs) as an `x-request-id` response header, so a client report maps to log lines.
 * Log shipping and error tracking are documented, not wired: a Vector example for the Docker log stream, and Sentry deferred because it needs an account, a DSN and a privacy review.
 
 ### Positive Consequences

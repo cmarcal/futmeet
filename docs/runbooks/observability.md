@@ -30,7 +30,7 @@ Both probe paths skip auth, so no key is needed. `/health` also skips the rate l
 
 ## Request IDs and logs
 
-The API logs one JSON line per entry (`level`, `time`, `msg`) to stdout. Every request line carries `reqId` (a UUID per request), and every response carries the same value in `x-request-id`. To trace a user report, take the `x-request-id` from the browser network tab or the failed smoke output and search the logs for `reqId`.
+The API logs one JSON line per entry (`level`, `time`, `msg`) to stdout. Every request line carries `requestId` (`x-request-id` or `cf-ray` from the caller when valid, otherwise a UUID), and every response carries the same value in `x-request-id`. To trace a user report, take the `x-request-id` from the browser network tab or the failed smoke output and search the logs for `requestId`.
 
 `docker logs futmeet-api` works with no setup. Use Docker's default `json-file` driver with rotation so the host disk cannot fill:
 

@@ -16,13 +16,14 @@ const build = () => {
   const roomController = { createRoom: handler(), getRoom: handler() };
   const gameController = { createGame: handler(), getGame: handler() };
   const checkReady = vi.fn().mockResolvedValue(undefined);
+  const readiness = { check: checkReady };
   const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const app = createApp({
     config,
     logger,
     roomController: roomController as never,
     gameController: gameController as never,
-    checkReady,
+    readiness,
   });
   return { app, roomController, gameController, checkReady, logger };
 };
@@ -88,11 +89,33 @@ describe('createApp', () => {
     expect(roomController.createRoom).toHaveBeenCalledOnce();
   });
 
+  it('rate limits /ready because each call runs a database query', async () => {
+    const limited = buildConfig({
+      ENVIRONMENT: 'test',
+      DATABASE_URL: 'postgresql://x',
+      API_KEY: 'k',
+      SESSION_SECRET: 's'.repeat(32),
+      RATE_LIMIT_MAX: '2',
+    });
+    const check = vi.fn().mockResolvedValue(undefined);
+    const app = createApp({
+      config: limited,
+      logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+      roomController: {} as never,
+      gameController: {} as never,
+      readiness: { check },
+    });
+    const statuses: number[] = [];
+    for (let i = 0; i < 3; i += 1) statuses.push((await app.request('/ready')).status);
+    expect(statuses).toEqual([200, 200, 429]);
+    expect(check).toHaveBeenCalledTimes(2);
+  });
+
   it('logs every request with its request id', async () => {
     const { app, logger } = build();
     const res = await app.request('/health');
     expect(logger.info).toHaveBeenCalledWith(
-      expect.objectContaining({ reqId: res.headers.get('x-request-id'), statusCode: 200 }),
+      expect.objectContaining({ requestId: res.headers.get('x-request-id'), status: 200 }),
       'request completed'
     );
   });
