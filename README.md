@@ -27,11 +27,11 @@ Requires Node 26.13 or newer 26.x, the current LTS line (`nvm use`, see `.nvmrc`
 
 ```bash
 npm install
-cp apps/api/.env.example apps/api/.env
+cp apps/api/.dev.vars.example apps/api/.dev.vars
 npm run db:up -w @futmeet/api
 npm run db:migrate -w @futmeet/api
 npm run dev:api    # http://localhost:3001
-cp apps/web/.env.example apps/web/.env   # set API_KEY to the value in apps/api/.env
+cp apps/web/.env.example apps/web/.env   # set API_KEY to the value in apps/api/.dev.vars
 npm run dev:web    # http://localhost:5173
 ```
 
@@ -41,7 +41,7 @@ The web dev server proxies `/api` to `http://localhost:3001` and adds the `x-api
 
 The API and the web app deploy separately. Operating it (rollback, restore, incidents): [production runbook](docs/runbooks/README.md).
 
-**API.** `docker compose --profile deploy up -d` in `apps/api` starts migrate and api; the database is a managed Postgres reached through `DATABASE_URL` (with `sslmode=require`, from GitHub Secrets, see [ADR 005](src/docs/adr/20260406-005-managed-postgres-in-production.md) and the [backup and restore runbook](docs/runbooks/database-backup-restore.md)); the compose `db` is dev only. Set in `apps/api/.env`: `ALLOWED_ORIGINS` to the public site origin, `TRUST_PROXY=true` behind a proxy that overwrites `X-Forwarded-For`, `API_KEY`, `SESSION_SECRET` (at least 32 random characters, server-only), and optionally `SESSION_TTL_SECONDS` (default 30 days) and `RATE_LIMIT_SESSION_MAX` (default 10 per minute per IP for `POST /api/v1/session`).
+**API.** `docker compose --profile deploy up -d` in `apps/api` starts migrate and api; the database is a managed Postgres reached through `DATABASE_URL` (with `sslmode=require`, from GitHub Secrets, see [ADR 005](src/docs/adr/20260406-005-managed-postgres-in-production.md) and the [backup and restore runbook](docs/runbooks/database-backup-restore.md)); the compose `db` is dev only. Set in `apps/api/.env` (Docker only; the variables are documented in `apps/api/.dev.vars.example`): `ALLOWED_ORIGINS` to the public site origin, `TRUST_PROXY=true` behind a proxy that overwrites `X-Forwarded-For`, `API_KEY`, `SESSION_SECRET` (at least 32 random characters, server-only), and optionally `SESSION_TTL_SECONDS` (default 30 days) and `RATE_LIMIT_SESSION_MAX` (default 10 per minute per IP for `POST /api/v1/session`).
 
 **Web.** `.github/workflows/deploy-web.yml` builds `apps/web` and uploads `dist/` to a static bucket (`s3` or `gcs` adapter in `scripts/deploy-web/`). The build bakes `VITE_API_URL`, the absolute API origin. The site and the API must share a registrable domain so the cookie is first-party. Setup, rollout order and rollback are in the [static deploy runbook](docs/runbooks/web-static-deploy.md); the design is in [ADR 011](src/docs/adr/20260406-011-static-web-with-api-issued-session-cookie.md).
 

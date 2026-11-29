@@ -1,12 +1,35 @@
-# Local `wrangler dev` only for now: no account, no deploy (the Cloudflare deploy issue adds that).
+# No account, no deploy yet (the Cloudflare deploy issue adds that). Never put a secret in this file.
 name = "futmeet-api"
 main = "src/worker.ts"
 compatibility_date = "2026-08-10"
 compatibility_flags = ["nodejs_compat"]
 
-# Non-secret settings. Secrets (DATABASE_URL, SESSION_SECRET, API_KEY) come from .dev.vars locally.
+# Non-secret settings only. Secrets (SESSION_SECRET, API_KEY, DATABASE_URL) come from `.dev.vars` locally
+# and from `wrangler secret put <NAME> --env <preview|production>` when deployed.
+# Wrangler does not inherit [vars] into [env.*], so each environment lists its own copy; envDocs.test.ts
+# keeps the three lists identical and checks every name against the `Env` type.
 [vars]
-NODE_ENV = "development"
+ENVIRONMENT = "development"
 ALLOWED_ORIGINS = "http://localhost:5173"
 # Cloudflare sets cf-connecting-ip and clients cannot spoof it.
 TRUST_PROXY = "true"
+LOG_LEVEL = "info"
+
+# Origins below are placeholders until the deploy issue picks the domains.
+[env.preview]
+name = "futmeet-api-preview"
+
+[env.preview.vars]
+ENVIRONMENT = "preview"
+ALLOWED_ORIGINS = "https://preview.futmeet.example"
+TRUST_PROXY = "true"
+LOG_LEVEL = "info"
+
+[env.production]
+name = "futmeet-api-production"
+
+[env.production.vars]
+ENVIRONMENT = "production"
+ALLOWED_ORIGINS = "https://futmeet.example"
+TRUST_PROXY = "true"
+LOG_LEVEL = "info"

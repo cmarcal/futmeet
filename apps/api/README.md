@@ -43,10 +43,10 @@ src/
 ├── composition.ts        # Wires repositories → services → controllers
 ├── server.ts             # Node entry (@hono/node-server): pool, listen, graceful shutdown
 ├── worker.ts             # Cloudflare Worker entry: builds the app lazily from bindings
-├── config.ts             # Reads and validates environment variables
+├── nodeEnv.ts            # The only process.env reader: builds an Env-like object for the Node entry
 │
 ├── core/
-│   ├── config/           # buildConfig(env): shared by Node (process.env) and Worker (bindings)
+│   ├── config/           # Env type, parseConfig(env): Zod-validated, memoized per isolate
 │   ├── http/             # Hono env types, client IP resolution
 │   ├── error/            # AppError base class and global error handler
 │   ├── framework/        # pg Pool factory, DbPool and DbClient types
@@ -127,7 +127,7 @@ Manages games — created from a room or standalone, tracks players and team ass
 ### 1. Environment
 
 ```bash
-cp .env.example .env
+cp .dev.vars.example .dev.vars   # gitignored; read by `wrangler dev` and by the Node entry
 ```
 
 Default values work out of the box with the Docker setup. Every variable is listed in [Environment variables](#environment-variables).
@@ -167,38 +167,42 @@ There is no Swagger UI any more (it was removed with Fastify); the module tables
 ### 5. Run the Worker entry locally (optional)
 
 ```bash
-cp .dev.vars.example .dev.vars   # secrets for wrangler dev, gitignored
 npm run dev:worker               # wrangler dev (workerd) at http://localhost:8787
 ```
 
-`wrangler dev` needs Node 22.12 or newer and runs fully local: no Cloudflare account, no deploy. While Postgres is still the database, the Worker serves `/health`, `/api/v1/session` and the validation and auth layers; routes that touch data need the D1 migration issues. Config comes from `wrangler.toml` `[vars]` plus `.dev.vars`.
+`wrangler dev` needs Node 22.12 or newer and runs fully local: no Cloudflare account, no deploy. While Postgres is still the database, the Worker serves `/health`, `/api/v1/session` and the validation and auth layers; routes that touch data need the D1 migration issues. Config comes from `wrangler.toml` `[vars]` plus `.dev.vars` (step 1). If a variable is missing or invalid, the first request answers 500 and the Worker logs the variable names and rules, never the values.
 
 ---
 
 ## Environment variables
 
-Kept in sync with `.env.example` by a test (`src/__tests__/envDocs.test.ts`). Production values live only in GitHub Secrets (`production` environment); see the [secrets runbook](../../docs/runbooks/secrets.md). Real values are never documented or committed.
+Configuration reaches the Worker as `env` (vars, secrets, bindings), typed by `Env` in `src/core/config/index.ts` and validated once per isolate by `parseConfig(env)`. Local values live in `.dev.vars` (gitignored, template `.dev.vars.example`); non-secret per-environment values live in `wrangler.toml` (`[vars]`, `[env.preview.vars]`, `[env.production.vars]`); secrets are set with `wrangler secret put`. See the [secrets runbook](../../docs/runbooks/secrets.md). A test (`src/__tests__/envDocs.test.ts`) keeps this table, `.dev.vars.example`, the `wrangler.toml` vars and the `Env` type in sync. Real values are never documented or committed.
+
+`process.env` is read in exactly one place, `src/nodeEnv.ts`, which the Node entry (`src/server.ts`) and the Knex scripts use. It loads `.dev.vars` (variables already in the process win) and maps the legacy `NODE_ENV` to `ENVIRONMENT`. It goes away with the Node entry once D1 replaces Postgres; a test fails if `process.env` appears anywhere else in `src`.
 
 | Variable | Required | Secret | Purpose | Example |
 |---|---|---|---|---|
-| `PORT` | no | no | HTTP port (default 3001) | `3001` |
-| `NODE_ENV` | no | no | `production` turns on the startup guards for `API_KEY` and `DATABASE_URL` | `production` |
-| `DATABASE_URL` | yes | yes | Postgres connection string; in production it needs a real password and `sslmode=require` | `postgresql://USER:PASSWORD@HOST/futmeet?sslmode=require` |
+| `ENVIRONMENT` | no | no | `development` (default), `test`, `preview` or `production`; `production` turns on the guards for `API_KEY`, `SESSION_SECRET` and `DATABASE_URL`; anything but `development` and `test` sets the `Secure` cookie flag | `production` |
+| `NODE_ENV` | no | no | Legacy name of `ENVIRONMENT`, read by the Node entry only (docker-compose sets it) | `production` |
+| `PORT` | no | no | Node entry only: HTTP port (default 3001) | `3001` |
+| `DATABASE_URL` | yes | yes | Postgres connection string until D1; in production it needs a real password and `sslmode=require` | `postgresql://USER:PASSWORD@HOST/futmeet?sslmode=require` |
 | `ALLOWED_ORIGINS` | production | no | Comma-separated browser origins allowed by CORS (default `http://localhost:5173`) | `https://futmeet.example.com` |
 | `API_KEY` | yes | yes | Shared key the web proxy sends in `x-api-key`; in production it must not be a placeholder and needs at least 24 characters | `<output of openssl rand -hex 32>` |
-| `SESSION_SECRET` | yes | yes | Signs the `fm_session` cookie; at least 32 random characters, and in production not a placeholder | `<output of openssl rand -base64 48>` |
+| `SESSION_SECRET` | yes | yes | Signs the `fm_session` cookie; at least 32 characters everywhere, and in production not a placeholder | `<output of openssl rand -base64 48>` |
 | `SESSION_TTL_SECONDS` | no | no | Session cookie lifetime in seconds (default 2592000, 30 days) | `2592000` |
 | `LOG_LEVEL` | no | no | Log level: debug, info, warn or error (default `info`) | `info` |
 | `RATE_LIMIT_MAX` | no | no | Requests per minute per client IP for all routes (default 120) | `120` |
 | `RATE_LIMIT_CREATE_MAX` | no | no | Requests per minute per client IP for room and game creation (default 10) | `10` |
 | `RATE_LIMIT_SESSION_MAX` | no | no | Requests per minute per client IP for `POST /api/v1/session` (default 10) | `10` |
-| `TRUST_PROXY` | no | no | `true` only behind a reverse proxy that sets `X-Forwarded-For` | `false` |
+| `TRUST_PROXY` | no | no | `true` where the platform sets the client IP header (Cloudflare does) | `true` |
 
-With `NODE_ENV=production` the API exits at startup if `SESSION_SECRET` is a placeholder, or if `API_KEY` is a placeholder (contains `change-me`, `secret`, `password` and similar) or shorter than 24 characters, and if `DATABASE_URL` has a default password or no `sslmode`.
+Bindings (`DB` for D1, `ASSETS` for the static site) are declared on `Env` and wired in later issues; they are not variables.
+
+With `ENVIRONMENT=production` the API refuses to serve (Worker: HTTP 500 on every request; Node: exits at startup) if `SESSION_SECRET` is a placeholder, if `API_KEY` is a placeholder (contains `change-me`, `secret`, `password` and similar) or shorter than 24 characters, or if `DATABASE_URL` has a default password or no `sslmode`. The error names the variable and the rule, never the value.
 
 ## Production database
 
-Production uses a managed Postgres, not the compose `db` (which is dev only). `DATABASE_URL` comes from GitHub Secrets (`production` environment) and must end in `?sslmode=require`. With `NODE_ENV=production` the API and `db:migrate` refuse a default password or a URL without `sslmode`. Backups and the restore drill: [runbook](../../docs/runbooks/database-backup-restore.md); decision: [ADR 005](../../src/docs/adr/20260406-005-managed-postgres-in-production.md).
+Production uses a managed Postgres, not the compose `db` (which is dev only). `DATABASE_URL` comes from GitHub Secrets (`production` environment) and must end in `?sslmode=require`. With `ENVIRONMENT=production` the API and `db:migrate` refuse a default password or a URL without `sslmode`. Backups and the restore drill: [runbook](../../docs/runbooks/database-backup-restore.md); decision: [ADR 005](../../src/docs/adr/20260406-005-managed-postgres-in-production.md).
 
 Migrations are a one-shot release step: `npm run docker:deploy` migrates first and stops if it fails; rollback and lock handling are in the [migrations runbook](../../docs/runbooks/database-migrations.md).
 

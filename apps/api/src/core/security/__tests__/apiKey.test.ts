@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assertProductionApiKey,
   assertProductionSecret,
-  assertProductionSecrets,
+  assertProductionSessionSecret,
 } from '../apiKey.js';
 
 const good = 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg';
@@ -59,29 +59,21 @@ describe('assertProductionSecret', () => {
   });
 });
 
-describe('assertProductionSecrets', () => {
-  const ok = { nodeEnv: 'production', sessionSecret: good + 'x'.repeat(8), apiKey: good };
-
-  it('accepts real secrets in production', () => {
-    expect(() => assertProductionSecrets(ok)).not.toThrow();
+describe('assertProductionSessionSecret', () => {
+  it('accepts a real secret in production', () => {
+    expect(() => assertProductionSessionSecret(good + 'x'.repeat(8), 'production')).not.toThrow();
   });
 
-  it('rejects a placeholder or short session secret in production', () => {
-    expect(() => assertProductionSecrets({ ...ok, sessionSecret: 'change-me'.repeat(5) })).toThrow(
-      'SESSION_SECRET'
+  it('rejects a placeholder or short secret in production without echoing it', () => {
+    expect(() => assertProductionSessionSecret('change-me'.repeat(5), 'production')).toThrow(
+      'SESSION_SECRET is still a placeholder'
     );
-    expect(() => assertProductionSecrets({ ...ok, sessionSecret: 'k3Jx9vQ2mT8wLp0RzY4n' })).toThrow(
-      'too short'
+    expect(() => assertProductionSessionSecret('k3Jx9vQ2mT8wLp0RzY4n', 'production')).toThrow(
+      /^(?!.*k3Jx9vQ2)/
     );
-  });
-
-  it('rejects a bad API key in production', () => {
-    expect(() => assertProductionSecrets({ ...ok, apiKey: 'short' })).toThrow('API_KEY');
   });
 
   it('checks nothing outside production', () => {
-    expect(() =>
-      assertProductionSecrets({ nodeEnv: 'test', sessionSecret: 'a', apiKey: 'b' })
-    ).not.toThrow();
+    expect(() => assertProductionSessionSecret('a', 'test')).not.toThrow();
   });
 });

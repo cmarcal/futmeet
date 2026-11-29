@@ -32,10 +32,10 @@ describe('docker dev profile smoke contract', () => {
     expect(pkg.scripts['docker:down']).toBe('docker compose --profile deploy down');
   });
 
-  it('db:status and db:migrate use the db script with the env file', () => {
+  it('db:status and db:migrate use the db script (env comes from readNodeEnv, not --env-file)', () => {
     expect(pkg.scripts['db:status']).toContain('src/scripts/db.ts migrate:status');
     expect(pkg.scripts['db:migrate']).toContain('src/scripts/db.ts migrate:latest');
-    expect(pkg.scripts['db:migrate']).toContain('--env-file=.env');
+    expect(pkg.scripts['db:migrate']).not.toContain('--env-file');
   });
 
   it('.env.example points DATABASE_URL at localhost:5432 matching compose credentials', () => {

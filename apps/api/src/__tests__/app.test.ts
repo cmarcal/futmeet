@@ -4,7 +4,7 @@ import { buildConfig } from '@core/config/index.js';
 import { createApp } from '../app.js';
 
 const config = buildConfig({
-  NODE_ENV: 'test',
+  ENVIRONMENT: 'test',
   DATABASE_URL: 'postgresql://x',
   API_KEY: 'k',
   SESSION_SECRET: 's'.repeat(32),
