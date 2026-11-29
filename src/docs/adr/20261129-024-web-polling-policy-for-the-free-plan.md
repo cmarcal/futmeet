@@ -24,7 +24,7 @@ The third option, in `apps/web/src/lib/queryClient.ts` (`pollingOptions`), used 
 * `refetchIntervalInBackground: false`. TanStack Query v5 checks `focusManager.isFocused()`, which is `document.visibilityState !== 'hidden'`, before each interval fetch, so hidden tabs send nothing (covered by a test with fake timers).
 * `refetchOnWindowFocus: 'always'` on these two queries only. The global default stays `false` and `staleTime` is 5 minutes, so `'always'` is what makes a tab that becomes visible refetch at once.
 * A game with `gameStatus: 'complete'` is not polled again.
-* While the API answers `SERVICE_UNAVAILABLE` the interval is the longest one and the query is not retried. Other failures keep one retry.
+* While the API answers `D1_QUOTA_EXCEEDED` (the documented daily row limit text) or `SERVICE_UNAVAILABLE` (D1 overload) the interval is the longest one and the query is not retried. Other failures keep one retry. Only the quota code shows the daily limit message; the generic 503 shows a neutral one, and any other D1 error is a 500.
 * The agreed delay for a player added in another tab: at most 10 s while the room is active, immediately when the tab becomes visible, up to 30 s after about 5 minutes without changes.
 * ETag is not implemented. Neither `rooms` nor `games` has a version or `updated_at` column, so a 304 without a D1 read is not possible. Deriving a tag from the player rows reads the same rows a full response does, and a version column needs a migration and a change in every write. Revisit it if polling is still too costly after this change.
 * WebSockets or Durable Objects are not adopted: a different architecture for a limit that interval tuning moves far enough.

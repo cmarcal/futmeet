@@ -11,10 +11,11 @@ export const BACKOFF_STEPS = [0, 6, 18] as const;
 const INTERVALS = [POLL_INTERVAL_MS, POLL_INTERVAL_MS * 2, MAX_POLL_INTERVAL_MS] as const;
 
 export const isServiceUnavailable = (error: unknown): boolean =>
-  error instanceof ApiError && error.code === 'SERVICE_UNAVAILABLE';
+  error instanceof ApiError &&
+  (error.code === 'SERVICE_UNAVAILABLE' || error.code === 'D1_QUOTA_EXCEEDED');
 
-// One retry for ordinary failures. A SERVICE_UNAVAILABLE answer means D1 refuses queries (the free
-// daily limit), so a retry would only add load.
+// One retry for ordinary failures. A SERVICE_UNAVAILABLE or D1_QUOTA_EXCEEDED answer means D1 refuses
+// queries (overload or the free daily limit), so a retry would only add load.
 export const shouldRetry = (failureCount: number, error: unknown): boolean =>
   failureCount < 1 && !isServiceUnavailable(error);
 
