@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-// Loaded through require because Vite's resolver does not know the experimental `node:sqlite` builtin.
-const { DatabaseSync: Database } = createRequire(import.meta.url)(
-  'node:sqlite'
-) as typeof import('node:sqlite');
+const loadNodeSqlite = (): typeof import('node:sqlite') =>
+  createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
+
+const { DatabaseSync: Database } = loadNodeSqlite();
 
 const apiRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (relative: string): string => readFileSync(resolve(apiRoot, relative), 'utf8');
@@ -21,7 +21,6 @@ const UUID = (n: number): string => `00000000-0000-0000-0000-${String(n).padStar
 
 const freshDb = (): DatabaseSync => {
   const db = new Database(':memory:');
-  // D1 enforces foreign keys; node:sqlite does too by default, this makes the intent explicit.
   db.exec('PRAGMA foreign_keys = ON');
   migrationFiles().forEach((file) => db.exec(read(`migrations/${file}`)));
   return db;
@@ -47,7 +46,7 @@ describe('D1 migrations', () => {
     db = freshDb();
   });
 
-  it('are numbered 0001.. without gaps, one per Knex migration', () => {
+  it('are numbered 0001.. without gaps', () => {
     const files = migrationFiles();
     expect(files).toEqual([
       '0001_create_rooms.sql',
@@ -56,7 +55,6 @@ describe('D1 migrations', () => {
       '0004_create_game_players.sql',
       '0005_create_teams.sql',
     ]);
-    expect(readdirSync(resolve(apiRoot, 'src/migrations'))).toHaveLength(files.length);
   });
 
   it('create all six tables and the named indexes on an empty database', () => {

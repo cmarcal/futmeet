@@ -8,6 +8,21 @@
 
 The API moves from PostgreSQL to Cloudflare D1 (SQLite). The five Knex migrations contain PostgreSQL constructs SQLite does not take as is: `ALTER TABLE ... ADD CONSTRAINT ... CHECK`, `uuid`, `timestamptz`, `boolean` and `varchar(n)`. This issue ports the schema; the repositories (#97) switch the runtime to D1 afterwards, so the Postgres runtime (`pg`, Knex, the Node entry, Docker) must keep working on `main` until then.
 
+## Decision Drivers
+
+* The API output must not change: `createdAt` and `priority` keep their JSON shape.
+* Keep the schema as strict as Postgres was, even though SQLite ignores `varchar(n)` and `uuid`.
+* No heavy new dependency, and a test that runs in the existing vitest setup on the pinned Node.
+* The Postgres runtime must keep working until #97.
+
+## Considered Options
+
+* Timestamps as TEXT ISO 8601 UTC, or as INTEGER epoch milliseconds.
+* Proving CHECKs and cascades with `node:sqlite`, with Miniflare/`wrangler` in vitest, or with `better-sqlite3`.
+* Down migrations, or forward only with Time Travel as the recovery path.
+
+Epoch milliseconds would convert on every read. Miniflare needs Node 22.12+ and slows the suite, and `better-sqlite3` is a native dependency. D1 has no down migrations.
+
 ## Decision Outcome
 
 * **Wrangler format, forward only.** `apps/api/migrations/0001_create_rooms.sql` ... `0005_create_teams.sql`, one file per Knex migration (teams and team_players stay together, as in `20260315_05`). They are applied with `wrangler d1 migrations apply DB --local` (or without `--local` once #103 deploys). D1 has no down migrations, so none are written. Recovery is D1 Time Travel (below), not a rollback file.
