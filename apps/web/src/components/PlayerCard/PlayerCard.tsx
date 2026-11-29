@@ -151,7 +151,6 @@ export const PlayerCard = memo(
     prev.player.id === next.player.id &&
     prev.player.name === next.player.name &&
     prev.player.notes === next.player.notes &&
-    prev.player.notes === next.player.notes &&
     prev.player.priority === next.player.priority &&
     prev.index === next.index &&
     prev.showActions === next.showActions &&

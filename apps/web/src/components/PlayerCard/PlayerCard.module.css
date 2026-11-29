@@ -17,7 +17,7 @@
     background-color var(--transition-base);
   gap: var(--spacing-sm);
   position: relative;
-  animation: cardEnter var(--transition-base) both;
+  animation: cardEnter var(--transition-base) backwards;
 
   @media (--tablet) {
     gap: var(--spacing-sm);
