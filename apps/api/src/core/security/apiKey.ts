@@ -31,3 +31,20 @@ export const assertProductionSecret = (
 
 export const assertProductionApiKey = (apiKey: string, nodeEnv: string): void =>
   assertProductionSecret('API_KEY', apiKey, nodeEnv, MIN_PRODUCTION_KEY_LENGTH);
+
+const MIN_PRODUCTION_SESSION_SECRET_LENGTH = 32;
+
+/** Both production secret rules in one place, so callers can run them lazily instead of at import. */
+export const assertProductionSecrets = (secrets: {
+  nodeEnv: string;
+  sessionSecret: string;
+  apiKey: string;
+}): void => {
+  assertProductionSecret(
+    'SESSION_SECRET',
+    secrets.sessionSecret,
+    secrets.nodeEnv,
+    MIN_PRODUCTION_SESSION_SECRET_LENGTH
+  );
+  assertProductionApiKey(secrets.apiKey, secrets.nodeEnv);
+};

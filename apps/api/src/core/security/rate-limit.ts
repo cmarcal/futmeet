@@ -21,7 +21,7 @@ export const isSessionPath = (path: string): boolean => trimmed(path) === SESSIO
 interface LimiterOptions {
   max: number;
   windowMs: number;
-  key: (c: AppContext) => string;
+  key: (c: AppContext) => string | Promise<string>;
   skip?: (c: AppContext) => boolean;
   /** Entry count that triggers a sweep of expired windows. */
   sweepAt?: number;
@@ -50,7 +50,7 @@ export const rateLimit = (options: LimiterOptions): MiddlewareHandler<AppEnv> =>
       for (const [key, entry] of windows) if (entry.resetAt <= now) windows.delete(key);
     }
 
-    const key = options.key(c);
+    const key = await options.key(c);
     const current = windows.get(key);
     const entry =
       current && current.resetAt > now ? current : { count: 0, resetAt: now + options.windowMs };
@@ -94,9 +94,9 @@ export const createRateLimiters = (config: AppConfig): RateLimiters => {
       max: config.rateLimitMax,
       windowMs: WINDOW_MS,
       skip: (c) => isHealthPath(c.req.path),
-      key: (c) => {
+      key: async (c) => {
         const value = parseCookies(c.req.header('cookie'))[SESSION_COOKIE];
-        const session = value ? verifySessionCookie(value, config.sessionSecret) : null;
+        const session = value ? await verifySessionCookie(value, config.sessionSecret) : null;
         return session ? `session:${session.id}` : ipKey(c);
       },
     }),

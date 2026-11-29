@@ -66,6 +66,20 @@ This document summarizes a **cybersecurity review** focused on XSS, injection, a
 
 Decision and alternatives: `src/docs/adr/20260406-003-proxy-injected-api-key-and-rate-limiting.md`. Superseded for browsers by `src/docs/adr/20260406-011-static-web-with-api-issued-session-cookie.md`.
 
+### 2.2 Security layer implementation (Hono, Web Crypto)
+
+The security layer in `apps/api/src/core/security` runs on Hono and uses only Web Crypto (no `node:crypto`), so it works unchanged on Cloudflare Workers. Decision record: `src/docs/adr/20261128-017-web-crypto-security-layer.md`.
+
+| Area | Implementation |
+|------|----------------|
+| **Session cookie** | `fm_session=<id>.<expSeconds>.<hmac>`: a 16-byte random id (`crypto.getRandomValues`), an expiry, and an HMAC-SHA256 (`crypto.subtle`) over `<id>.<exp>`, base64url encoded. Attributes: `HttpOnly; Secure` (not in development or test) `; SameSite=Lax; Path=/; Max-Age`. The format is byte-for-byte the one the old `node:crypto` code produced; test vectors generated from that code are pinned in `session.test.ts`, so sessions survive the cutover when `SESSION_SECRET` is kept. |
+| **Signature check** | `crypto.subtle.verify`, which compares in constant time. The signature must be canonical base64url of 32 bytes; anything else is rejected before any crypto work. Expiry is checked after the signature. |
+| **API key** | Compared in constant time by MACing both values with a random per-call key and comparing the MACs with `subtle.verify`, so differing lengths do not leak through timing. |
+| **Order** | Secret check (first request only), security headers, CORS, rate limit, origin check, auth. Unauthenticated floods are throttled before auth; a foreign `Origin` on a write gets `403 FORBIDDEN_ORIGIN` before any credential is read. `/health`, `/ready` and `POST /api/v1/session` skip auth. |
+| **Production secrets** | The placeholder and minimum-length rules (`SESSION_SECRET` 32, `API_KEY` 24) run lazily on the first request and are cached per isolate once they pass; a bad secret answers 500 on every request and never serves traffic. The Node entry runs them once at startup to fail fast. Nothing runs at module load, as Workers forbid global-scope work. |
+| **CSP** | `default-src 'none'; frame-ancestors 'none'` on API responses in production. It is correct for JSON. When one Worker also serves the SPA, static assets are served by the assets binding and do not pass through this app, so the SPA needs its own, looser policy (set where the assets are configured, in the deploy issue). |
+| **CORS** | Kept with `ALLOWED_ORIGINS`, credentials, `GET/POST/PATCH/DELETE`, `maxAge: 600`. In a same-origin deployment browsers do not use CORS, but they do send `Origin` on writes, so the same list is the origin-check allow-list and must contain the site's own origin. Cross-origin access is needed only for local development (`http://localhost:5173`). |
+
 ---
 
 ## 3. Recommendations (now and when you add a backend)

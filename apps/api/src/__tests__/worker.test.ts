@@ -50,6 +50,17 @@ describe('Worker entry', () => {
     expect(res.headers.get('set-cookie')).toContain('fm_session=');
   });
 
+  it('validates production secrets on the first request, not at import', async () => {
+    const weak = {
+      ...env,
+      NODE_ENV: 'production',
+      DATABASE_URL: 'postgresql://u:p4ssw0rdXyz9@db.example/futmeet?sslmode=require',
+      API_KEY: 'change-me-change-me-change-me',
+    };
+    const res = await worker.fetch(new Request('http://worker.test/health'), weak, ctx);
+    expect(res.status).toBe(500);
+  });
+
   it('builds the app once per isolate and reuses it', async () => {
     const first = await worker.fetch(new Request('http://worker.test/health'), env, ctx);
     const second = await worker.fetch(

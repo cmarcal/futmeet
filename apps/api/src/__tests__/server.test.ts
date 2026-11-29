@@ -102,6 +102,19 @@ describe('Node entry', () => {
     process.exitCode = before;
   });
 
+  it('exits 1 at startup when a production secret is a placeholder', async () => {
+    Object.assign(mocks.config, {
+      nodeEnv: 'production',
+      sessionSecret: 'change-me-change-me-change-me-change-me',
+      apiKey: 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg',
+    });
+    await boot();
+    expect(mocks.serve).not.toHaveBeenCalled();
+    expect(mocks.logger.error).toHaveBeenCalledWith(expect.any(Object), 'Failed to start');
+    expect(process.exit).toHaveBeenCalledWith(1);
+    delete (mocks.config as Record<string, unknown>)['nodeEnv'];
+  });
+
   it('logs and exits 1 when startup throws', async () => {
     mocks.createPool.mockImplementation(() => {
       throw new Error('bad url');

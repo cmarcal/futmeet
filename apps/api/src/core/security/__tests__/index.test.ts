@@ -59,7 +59,11 @@ describe('registerSecurity', () => {
     });
 
     it.each(['production', 'staging'])('marks the cookie Secure in %s', async (env) => {
-      const res = await build({ nodeEnv: env }).request('/api/v1/session', { method: 'POST' });
+      const res = await build({
+        nodeEnv: env,
+        apiKey: 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg',
+        sessionSecret: 'Zq8Lm2Vx7Rt4Nw9Bc6Hd3Fa1UeSgK5Jy',
+      }).request('/api/v1/session', { method: 'POST' });
       expect(res.headers.get('set-cookie')).toContain('; Secure;');
     });
 
@@ -118,7 +122,11 @@ describe('registerSecurity', () => {
     });
 
     it('returns 401 for an expired cookie', async () => {
-      const value = createSessionCookieValue(baseConfig.sessionSecret, 10, Date.now() - 60_000);
+      const value = await createSessionCookieValue(
+        baseConfig.sessionSecret,
+        10,
+        Date.now() - 60_000
+      );
       const res = await app.request('/api/v1/rooms/abc', {
         headers: { cookie: `fm_session=${value}` },
       });
@@ -189,8 +197,37 @@ describe('registerSecurity', () => {
       const dev = await app.request('/health');
       expect(dev.headers.get('x-content-type-options')).toBe('nosniff');
       expect(dev.headers.get('content-security-policy')).toBeNull();
-      const prod = await build({ nodeEnv: 'production' }).request('/health');
+      const prod = await build({
+        nodeEnv: 'production',
+        apiKey: 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg',
+        sessionSecret: 'Zq8Lm2Vx7Rt4Nw9Bc6Hd3Fa1UeSgK5Jy',
+      }).request('/health');
       expect(prod.headers.get('content-security-policy')).toContain("default-src 'none'");
+    });
+  });
+
+  describe('lazy production secret validation', () => {
+    const prod = {
+      nodeEnv: 'production',
+      apiKey: 'k3Jx9vQ2mT8wLp0RzY4nBc7HdFa1UeSg',
+      sessionSecret: 'Zq8Lm2Vx7Rt4Nw9Bc6Hd3Fa1UeSgK5Jy',
+    };
+
+    it('does not validate when the app is built, only on the first request', async () => {
+      const weak = build({ ...prod, apiKey: 'change-me-change-me-change-me' });
+      expect((await weak.request('/health')).status).toBe(500);
+    });
+
+    it('serves normally with strong production secrets and caches the check', async () => {
+      const strong = build(prod);
+      expect((await strong.request('/health')).status).toBe(200);
+      expect((await strong.request('/health')).status).toBe(200);
+    });
+
+    it('keeps failing while the secret stays weak', async () => {
+      const weak = build({ ...prod, sessionSecret: 'change-me'.repeat(5) });
+      expect((await weak.request('/health')).status).toBe(500);
+      expect((await weak.request('/health')).status).toBe(500);
     });
   });
 

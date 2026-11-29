@@ -48,4 +48,15 @@ describe('buildConfig', () => {
       'SESSION_SECRET must be at least 32 characters'
     );
   });
+
+  it('leaves production secret rules to the lazy security check', () => {
+    expect(() =>
+      buildConfig({
+        ...env,
+        NODE_ENV: 'production',
+        API_KEY: 'change-me',
+        DATABASE_URL: 'postgresql://u:p4ssw0rdXyz9@db.example/futmeet?sslmode=require',
+      })
+    ).not.toThrow();
+  });
 });
