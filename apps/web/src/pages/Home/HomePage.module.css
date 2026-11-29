@@ -1,4 +1,4 @@
-@import '../../styles/tokens.css';
+@import '../../styles/media.css';
 
 .container {
   display: flex;
@@ -13,36 +13,30 @@
   gap: var(--spacing-md);
 
   @media (--tablet) {
-    max-width: 600px;
+    max-width: var(--content-max-width-narrow);
     padding: var(--spacing-xl);
     gap: var(--spacing-lg);
   }
 
   @media (--desktop) {
-    max-width: 700px;
+    max-width: var(--content-max-width-narrow);
     padding: var(--spacing-2xl);
   }
 }
 
 .title {
   margin: 0 0 var(--spacing-md) 0;
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+  font-weight: var(--font-weight-bold);
   color: var(--color-primary);
-
-  @media (--tablet) {
-    font-size: 3rem;
-  }
 }
 
 .subtitle {
   margin: 0 0 var(--spacing-xl) 0;
-  font-size: 1.125rem;
-  color: var(--color-text-secondary);
-
-  @media (--tablet) {
-    font-size: 1.25rem;
-  }
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  color: var(--color-text-muted);
 }
 
 .waitingRoomLink {
@@ -52,12 +46,15 @@
   background: none;
   border: none;
   padding: var(--spacing-sm) var(--spacing-md);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
   cursor: pointer;
-  border-radius: var(--radius-lg);
-  transition: color 0.15s ease, background-color 0.15s ease;
+  border-radius: var(--radius-control);
+  min-height: var(--size-touch);
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
   margin-top: var(--spacing-sm);
 
   &:hover {
@@ -66,7 +63,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
   }
 }

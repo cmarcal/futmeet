@@ -1,25 +1,26 @@
-@import '../../styles/tokens.css';
+@import '../../styles/media.css';
 
 .card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: var(--spacing-md);
-  background-color: var(--color-background-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  transition: all 0.2s ease-in-out;
+  transition: all var(--transition-base);
   gap: var(--spacing-sm);
   min-height: 72px;
   position: relative;
 
   &:hover {
-    box-shadow: var(--shadow-card-hover);
+    box-shadow: var(--shadow-raised);
   }
 
   &[data-priority='true'] {
-    border-color: var(--color-priority);
+    background-color: var(--color-priority-container);
+    border-color: var(--color-priority-border);
   }
 
   &[draggable='true'] {
@@ -39,10 +40,14 @@
 
   &.cardDragging {
     transform: scale(1.05);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), 0 0 0 2px var(--color-primary);
+    box-shadow:
+      var(--shadow-drag),
+      0 0 0 2px var(--color-primary);
     opacity: 0.9;
     z-index: 1000;
-    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease-in-out;
+    transition:
+      transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow 0.2s ease-in-out;
     border-color: var(--color-primary);
   }
 }
@@ -57,7 +62,7 @@
   border: none;
   background-color: transparent;
   cursor: grab;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   padding: 0;
   margin-right: var(--spacing-xs);
   outline: none;
@@ -86,9 +91,9 @@
 }
 
 .badgeNumber {
-  font-weight: 600;
-  font-size: 0.875rem;
-  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-on-primary-container);
 }
 
 .content {
@@ -107,14 +112,10 @@
 }
 
 .name {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
   word-break: break-word;
-
-  @media (--tablet) {
-    font-size: 1rem;
-  }
 }
 
 .actions {
@@ -129,19 +130,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--size-touch);
+  height: var(--size-touch);
   border: none;
-  background-color: var(--color-background-main);
-  border-radius: var(--radius-xl);
+  background-color: var(--color-surface-sunken);
+  border-radius: var(--radius-lg);
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
-  color: var(--color-text-secondary);
+  transition: all var(--transition-base);
+  color: var(--color-text-muted);
   outline: none;
 
   &:hover {
-    background-color: var(--color-background-main);
-    color: var(--color-text-primary);
+    background-color: var(--color-surface-sunken);
+    color: var(--color-text);
   }
 
   &:focus-visible {
@@ -155,27 +156,27 @@
 }
 
 .priorityButtonActive {
-  background-color: var(--color-priority-container);
+  background-color: var(--color-priority);
 
   &:hover {
-    background-color: var(--color-priority-container);
+    background-color: var(--color-priority);
   }
 }
 
 .starInactive {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 .starActive {
-  color: var(--color-priority-gold);
+  color: var(--color-on-priority);
 }
 
 .removeButton {
   background-color: var(--color-error-container);
-  color: var(--color-error-strong);
+  color: var(--color-on-error-container);
 
   &:hover {
     background-color: var(--color-error-container);
-    color: var(--color-error-dark);
+    color: var(--color-error-hover);
   }
 }

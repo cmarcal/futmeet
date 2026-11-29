@@ -1,4 +1,4 @@
-@import '../../styles/tokens.css';
+@import '../../styles/media.css';
 
 .list {
   display: flex;
@@ -17,7 +17,9 @@
 
 .listItem {
   position: relative;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease-in-out;
+  transition:
+    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.2s ease-in-out;
 
   &.dragging {
     z-index: 1000;
@@ -41,14 +43,17 @@
   background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
   border-radius: var(--radius-sm);
   opacity: 0.8;
-  animation: pulse 1.5s ease-in-out infinite, slideIn 0.3s ease-out;
+  animation:
+    pulse 1.5s ease-in-out infinite,
+    slideIn 0.3s ease-out;
   z-index: 10;
   pointer-events: none;
   box-shadow: 0 0 8px var(--color-primary);
 }
 
 @keyframes pulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.6;
     transform: scaleX(0.9);
   }
@@ -80,20 +85,20 @@
 }
 
 .emptyIcon {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   opacity: 0.4;
   margin-bottom: var(--spacing-md);
 }
 
 .emptyMessage {
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
   margin: 0 0 var(--spacing-xs) 0;
 }
 
 .emptySubMessage {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
   margin: 0;
 }

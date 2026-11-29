@@ -1,4 +1,4 @@
-﻿@import '../../styles/tokens.css';
+﻿@import '../../styles/media.css';
 
 .container {
   display: flex;
@@ -7,19 +7,19 @@
   width: 100%;
   margin: 0 auto;
   padding: var(--spacing-md);
-  padding-bottom: calc(var(--spacing-2xl) + 80px);
+  padding-bottom: calc(var(--spacing-2xl) + var(--action-bar-clearance));
 
   @media (--tablet) {
     gap: var(--spacing-xl);
     padding: var(--spacing-lg);
-    padding-bottom: calc(var(--spacing-3xl) + 80px);
-    max-width: 800px;
+    padding-bottom: calc(var(--spacing-3xl) + var(--action-bar-clearance));
+    max-width: var(--content-max-width);
   }
 
   @media (--desktop) {
-    max-width: 900px;
+    max-width: var(--content-max-width);
     gap: var(--spacing-2xl);
-    padding-bottom: calc(var(--spacing-3xl) + 80px);
+    padding-bottom: calc(var(--spacing-3xl) + var(--action-bar-clearance));
   }
 }
 
@@ -45,24 +45,17 @@
 }
 
 .title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-text-primary);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
   margin: 0;
-
-  @media (--tablet) {
-    font-size: 2rem;
-  }
 }
 
 .subtitle {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
   margin: 0;
-
-  @media (--tablet) {
-    font-size: 1rem;
-  }
 }
 
 .newGameButton {
@@ -84,9 +77,9 @@
   flex-direction: column;
   gap: var(--spacing-lg);
   padding: var(--spacing-md);
-  background-color: var(--color-background-card);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-2xl);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 
   @media (--tablet) {
@@ -115,17 +108,16 @@
 }
 
 .sectionTitle {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
   margin: 0;
 }
 
 .sortIndicator {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
 }
-
 
 .teamSettingsSection {
   display: flex;
@@ -146,20 +138,20 @@
   flex-direction: column;
   gap: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-md);
-  background-color: var(--color-background-lighter);
+  background-color: var(--color-background);
   border-top: 1px solid var(--color-border);
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-sheet);
   z-index: 100;
 
   @media (--tablet) {
     padding: var(--spacing-md) var(--spacing-lg);
-    max-width: 800px;
+    max-width: var(--content-max-width);
     left: 50%;
     transform: translateX(-50%);
   }
 
   @media (--desktop) {
-    max-width: 900px;
+    max-width: var(--content-max-width);
   }
 }
 
@@ -169,7 +161,7 @@
 
 .sortButton {
   width: 100%;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-control);
 }
 
 .srOnly {

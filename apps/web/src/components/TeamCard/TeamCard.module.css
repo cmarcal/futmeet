@@ -1,26 +1,30 @@
-@import '../../styles/tokens.css';
+@import '../../styles/media.css';
 
 .card {
   display: flex;
   flex-direction: column;
-  background-color: var(--color-background-card);
+  background-color: var(--color-surface);
   border: 2px solid var(--team-color, var(--color-primary));
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow: var(--shadow-card);
-  transition: all 0.2s ease-in-out;
+  transition: all var(--transition-base);
 
   &:hover {
-    box-shadow: var(--shadow-card-hover);
+    box-shadow: var(--shadow-raised);
     transform: translateY(-2px);
   }
 }
 
 .header {
   padding: var(--spacing-sm) var(--spacing-md);
-  background: linear-gradient(135deg, var(--team-color, var(--color-primary)), var(--team-color, var(--color-primary)));
+  background: linear-gradient(
+    135deg,
+    var(--team-color, var(--color-primary)),
+    var(--team-color, var(--color-primary))
+  );
   background-color: var(--team-color, var(--color-primary));
-  color: var(--color-background-card);
+  color: var(--color-on-primary);
 
   @media (--tablet) {
     padding: var(--spacing-md) var(--spacing-lg);
@@ -37,9 +41,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  background-color: rgba(255, 255, 255, 0.2);
+  width: var(--size-touch);
+  height: var(--size-touch);
+  background-color: var(--color-on-primary-overlay);
   border-radius: var(--radius-full);
   flex-shrink: 0;
 }
@@ -52,20 +56,15 @@
 }
 
 .title {
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-semibold);
   margin: 0;
-  color: var(--color-background-card);
-
-  @media (--tablet) {
-    font-size: 1.25rem;
-  }
+  color: var(--color-on-primary);
 }
 
 .count {
-  font-size: 0.875rem;
-  opacity: 0.9;
-  color: var(--color-background-card);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-on-primary);
 }
 
 .players {
@@ -91,8 +90,8 @@
 
 .emptyMessage {
   text-align: center;
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body-sm);
   padding: var(--spacing-xl);
   margin: 0;
 }

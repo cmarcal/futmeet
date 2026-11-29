@@ -1,4 +1,4 @@
-﻿@import '../../styles/tokens.css';
+﻿@import '../../styles/media.css';
 
 .container {
   display: flex;
@@ -11,13 +11,13 @@
   @media (--tablet) {
     gap: var(--spacing-xl);
     padding: var(--spacing-lg);
-    max-width: 1200px;
+    max-width: var(--content-max-width-wide);
   }
 
   @media (--desktop) {
     gap: var(--spacing-2xl);
     padding: var(--spacing-xl);
-    max-width: 1400px;
+    max-width: var(--content-max-width-wide);
   }
 }
 
@@ -27,19 +27,16 @@
 }
 
 .title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-text-primary);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
   margin: 0 0 var(--spacing-sm);
-
-  @media (--tablet) {
-    font-size: 2rem;
-  }
 }
 
 .subtitle {
-  font-size: 1rem;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-body);
+  color: var(--color-text-muted);
   margin: 0;
 }
 

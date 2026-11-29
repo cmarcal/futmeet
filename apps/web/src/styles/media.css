@@ -1,0 +1,3 @@
+/* Custom media queries. Import in any module that uses @media (--tablet) or (--desktop). */
+@custom-media --tablet (min-width: 768px);
+@custom-media --desktop (min-width: 1024px);

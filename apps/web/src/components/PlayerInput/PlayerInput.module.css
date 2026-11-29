@@ -1,5 +1,3 @@
-@import '../../styles/tokens.css';
-
 .form {
   display: flex;
   flex-direction: row;
@@ -21,10 +19,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--size-touch);
+  height: var(--size-touch);
   padding: 0;
   flex-shrink: 0;
-  border-radius: var(--radius-xl);
-  min-width: 40px;
+  border-radius: var(--radius-control);
+  min-width: var(--size-touch);
 }

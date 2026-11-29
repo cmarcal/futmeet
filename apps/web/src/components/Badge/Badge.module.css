@@ -4,29 +4,29 @@
   justify-content: center;
   padding: var(--spacing-xs) var(--spacing-sm);
   border-radius: var(--radius-full);
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
   line-height: 1;
   white-space: nowrap;
 }
 
 .default {
-  background-color: var(--color-background-card);
-  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  color: var(--color-text);
   border: 1px solid var(--color-border);
 }
 
 .priority {
   background-color: var(--color-priority);
-  color: var(--color-text-primary);
+  color: var(--color-on-priority);
 }
 
 .success {
   background-color: var(--color-success);
-  color: var(--color-background-card);
+  color: var(--color-on-success);
 }
 
 .error {
   background-color: var(--color-error);
-  color: var(--color-background-card);
+  color: var(--color-on-error);
 }
