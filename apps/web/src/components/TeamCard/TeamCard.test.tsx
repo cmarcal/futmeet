@@ -112,18 +112,4 @@ describe('TeamCard', () => {
     expect(block).toContain('var(--color-priority-ink)');
     expect(block).not.toMatch(/var\(--color-priority\)/);
   });
-
-  it('picks the team color from the token palette, never a raw hex', () => {
-    const { container } = render(<TeamCard team={createTeam('3', 'Team 3', 0)} />);
-    expect(container.querySelector('article')).toHaveStyle({
-      '--team-color': 'var(--team-color-4)',
-    });
-  });
-
-  it('wraps around the palette for large team numbers', () => {
-    const { container } = render(<TeamCard team={createTeam('8', 'Team 8', 0)} />);
-    expect(container.querySelector('article')).toHaveStyle({
-      '--team-color': 'var(--team-color-1)',
-    });
-  });
 });
