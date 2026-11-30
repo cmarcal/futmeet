@@ -94,7 +94,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   }
 
   return (
-    <Layout>
+    <Layout width="wide">
       <div className={containerClasses}>
         {shownError && <Alert variant="error">{getApiErrorMessage(shownError)}</Alert>}
         <header className={styles.header}>
@@ -102,31 +102,46 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
           <GameMenu onNewGame={handleNewGame} pending={createGame.isPending} />
         </header>
 
-        <section className={styles.controlCard} aria-labelledby="game-controls-title">
-          <h2 id="game-controls-title" className={styles.srOnly}>
-            Adicionar jogadores e definir times
-          </h2>
-          <PlayerInput
-            onSubmit={handleAddPlayer}
-            disabled={gameStatus === 'sorting'}
-            placeholder="Digite o nome do jogador..."
-          />
-          <TeamSettings
-            teamCount={teamCount}
-            onTeamCountChange={setTeamCount}
-            disabled={gameStatus === 'sorting'}
-          />
-          <p
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-            className={[styles.split, split.ready ? '' : styles.splitPending]
-              .filter(Boolean)
-              .join(' ')}
-          >
-            {split.summary}
-          </p>
-        </section>
+        <div className={styles.aside}>
+          <section className={styles.controlCard} aria-labelledby="game-controls-title">
+            <h2 id="game-controls-title" className={styles.srOnly}>
+              Adicionar jogadores e definir times
+            </h2>
+            <PlayerInput
+              onSubmit={handleAddPlayer}
+              disabled={gameStatus === 'sorting'}
+              placeholder="Digite o nome do jogador..."
+            />
+            <TeamSettings
+              teamCount={teamCount}
+              onTeamCountChange={setTeamCount}
+              disabled={gameStatus === 'sorting'}
+            />
+            <p
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className={[styles.split, split.ready ? '' : styles.splitPending]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              {split.summary}
+            </p>
+          </section>
+
+          <div className={styles.actionBar}>
+            <Button
+              variant="primary"
+              size="large"
+              onClick={handleViewResults}
+              disabled={!canSort}
+              className={styles.sortButton}
+            >
+              <Shuffle size={20} aria-hidden="true" />
+              Sortear Times
+            </Button>
+          </div>
+        </div>
 
         <section className={styles.playerListSection}>
           <div className={styles.sectionHeader}>
@@ -156,19 +171,6 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
             emptyMessage="Nenhum jogador ainda"
           />
         </section>
-
-        <div className={styles.actionBar}>
-          <Button
-            variant="primary"
-            size="large"
-            onClick={handleViewResults}
-            disabled={!canSort}
-            className={styles.sortButton}
-          >
-            <Shuffle size={20} aria-hidden="true" />
-            Sortear Times
-          </Button>
-        </div>
       </div>
     </Layout>
   );

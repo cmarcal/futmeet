@@ -1,26 +1,24 @@
 @import '../../styles/media.css';
 
+/* The column and its gutters come from Layout (up to 1200 px). The share bar is pinned on phones. */
 .container {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
   width: 100%;
-  margin: 0 auto;
-  padding: var(--spacing-md);
   padding-bottom: calc(var(--spacing-xl) + var(--action-bar-clearance));
 
   @media (--tablet) {
     gap: var(--spacing-xl);
-    padding: var(--spacing-lg);
     padding-bottom: var(--spacing-xl);
-    max-width: var(--content-max-width-wide);
   }
 
   @media (--desktop) {
     gap: var(--spacing-2xl);
-    padding: var(--spacing-xl);
+  }
+
+  @media (max-height: 480px) {
     padding-bottom: var(--spacing-xl);
-    max-width: var(--content-max-width-wide);
   }
 }
 

@@ -363,10 +363,10 @@ describe('WaitingRoomPage', () => {
     expect(block).toContain('flex-shrink: 0');
   });
 
-  it('sizes the tablet sticky bar from max-width instead of half the viewport', () => {
-    const start = css.indexOf('.actionsSection {');
-    const tablet = css.slice(css.indexOf('@media (--tablet)', start), css.indexOf('.startHint {'));
-    expect(tablet).toContain('width: 100%');
-    expect(tablet).toContain('right: auto');
+  it('centers the pinned action bar under the narrow column and frees it in short landscape', () => {
+    expect(css).toContain('max-width: var(--content-max-width-narrow)');
+    expect(css).toMatch(/\(max-height: 480px\)[^]*position: static/);
+    expect(css).toContain('env(safe-area-inset-bottom)');
+    expect(css).not.toContain('left: 50%');
   });
 });
