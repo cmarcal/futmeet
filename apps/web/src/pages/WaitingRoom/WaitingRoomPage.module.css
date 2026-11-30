@@ -4,7 +4,8 @@
 .container {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-lg);
+  flex: 1;
+  gap: var(--spacing-md);
   width: 100%;
   padding-bottom: calc(var(--spacing-2xl) + var(--action-bar-clearance));
 
@@ -17,37 +18,62 @@
   }
 }
 
-.header {
+.topBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-md);
 }
 
-.headerContent {
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: var(--size-touch);
+  padding: 0 var(--spacing-sm) 0 0;
+  font: inherit;
+  font-size: var(--font-size-body);
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.homeButton {
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  border-color: var(--color-border);
+}
+
+.header {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
-  flex: 1;
+  margin-bottom: var(--spacing-xs);
 }
 
 .title {
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
   font-weight: var(--font-weight-bold);
   color: var(--color-text);
   margin: 0;
 }
 
 .subtitle {
-  font-size: var(--font-size-body-sm);
+  font-size: var(--font-size-body);
   color: var(--color-text-muted);
   margin: 0;
-}
-
-.backButton {
-  flex-shrink: 0;
-  min-height: var(--size-touch);
 }
 
 .addPlayerSection {
@@ -57,8 +83,9 @@
 
 .playerListSection {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
 }
 
 .sectionHeader {
@@ -163,6 +190,7 @@
 .startGameButton {
   flex-shrink: 0;
   padding-block: 0;
+  border-radius: var(--radius-full);
   font-size: var(--font-size-body-sm);
 }
 

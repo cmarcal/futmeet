@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
@@ -31,6 +31,7 @@ interface WaitingRoomContentProps {
 
 const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     players,
     isLoading,
@@ -101,6 +102,12 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     navigate('/');
   };
 
+  const handleGoBack = () => {
+    const canGoBack = location.key !== 'default';
+    if (canGoBack) navigate(-1);
+    else navigate('/');
+  };
+
   if (isLoading || error) {
     return <PageState isLoading={isLoading} error={error} subject="room" />;
   }
@@ -109,20 +116,30 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     <Layout width="narrow">
       <div className={styles.container}>
         {actionError && <Alert variant="error">{getApiErrorMessage(actionError)}</Alert>}
-        <header className={styles.header}>
-          <div className={styles.headerContent}>
-            <h1 className={styles.title}>Sala de Espera</h1>
-            <p className={styles.subtitle}>Adicione jogadores antes do dia do jogo</p>
-          </div>
+        <nav className={styles.topBar} aria-label="Navegação">
+          <button
+            type="button"
+            className={styles.backLink}
+            onClick={handleGoBack}
+            aria-label="Voltar"
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
+            <span>Voltar</span>
+          </button>
           <Button
             variant="secondary"
-            size="small"
+            size="compact"
             onClick={handleBack}
-            className={styles.backButton}
+            className={styles.homeButton}
             aria-label="Voltar para página inicial"
           >
-            <ArrowLeft size={16} aria-hidden="true" /> Início
+            Início
           </Button>
+        </nav>
+
+        <header className={styles.header}>
+          <h1 className={styles.title}>Sala de Espera</h1>
+          <p className={styles.subtitle}>Adicione jogadores antes do dia do jogo</p>
         </header>
 
         <section className={styles.addPlayerSection} aria-label="Adicionar jogador">

@@ -1,7 +1,7 @@
 .form {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--spacing-sm);
   width: 100%;
 }
@@ -19,10 +19,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--size-touch);
-  height: var(--size-touch);
+  width: var(--size-touch-lg);
+  height: var(--size-touch-lg);
   padding: 0;
   flex-shrink: 0;
   border-radius: var(--radius-control);
-  min-width: var(--size-touch);
+  min-width: var(--size-touch-lg);
 }

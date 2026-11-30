@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { ToastProvider } from '../Toast';
 import { ShareSection } from './ShareSection';
 import * as copyModule from '../../utils/copyText';
+import css from './ShareSection.module.css?raw';
 
 vi.mock('../../utils/copyText');
 
@@ -61,13 +62,31 @@ describe('ShareSection', () => {
     expect(onShareWhatsApp).toHaveBeenCalledTimes(1);
   });
 
-  it('renders both share buttons with the compact Button size', () => {
+  it('shows one slim invite row with the Convidar label and short visible names', () => {
     renderSection();
-    expect(screen.getByRole('button', { name: 'Copiar link da sala' }).className).toContain(
-      'compact'
-    );
+
+    const group = screen.getByRole('region', { name: 'Compartilhar sala' });
+    expect(within(group).getByText('Convidar:')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' }).className
-    ).toContain('compact');
+      within(screen.getByRole('button', { name: 'Copiar link da sala' })).getByText('Copiar')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Envie o link para o grupo.')).not.toBeInTheDocument();
+    expect(group.querySelectorAll('button')).toHaveLength(2);
+  });
+
+  it('separates the two actions with a decorative divider', () => {
+    renderSection();
+
+    const divider = screen
+      .getByRole('region', { name: 'Compartilhar sala' })
+      .querySelector('span[aria-hidden="true"]');
+    expect(divider).not.toBeNull();
+    expect(css).toMatch(/[.]divider [{][^]*width: 1px/);
+  });
+
+  it('keeps the row about 40px high and the icon gap on the spacing scale', () => {
+    expect(css).toMatch(/[.]section [{][^]*min-height: var[(]--size-control-compact[)]/);
+    expect(css).toMatch(/[.]action [{][^]*gap: var[(]--spacing-sm[)]/);
+    expect(css).toMatch(/[.]action [{][^]*&:focus-visible/);
   });
 });

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PlayerInput } from './PlayerInput';
+import css from './PlayerInput.module.css?raw';
 
 describe('PlayerInput', () => {
   it('should render input and button', () => {
@@ -132,5 +133,12 @@ describe('PlayerInput', () => {
     await waitFor(() => {
       expect(input).toHaveFocus();
     });
+  });
+
+  it('makes the add button a square as tall as the input and keeps it on top of the error', () => {
+    expect(css).toMatch(
+      /[.]submitButton [{][^]*width: var[(]--size-touch-lg[)][^]*height: var[(]--size-touch-lg[)]/
+    );
+    expect(css).toMatch(/[.]form [{][^]*align-items: flex-start/);
   });
 });

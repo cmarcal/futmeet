@@ -1,26 +1,65 @@
+/* One slim invite row: label on the left, two inline text actions split by a thin divider. */
 .section {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--spacing-sm);
-  padding: var(--spacing-md);
-  background-color: var(--color-primary-container);
+  min-height: var(--size-control-compact);
+  padding: 0 var(--spacing-sm) 0 var(--spacing-md);
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-lg);
 }
 
-.hint {
-  margin: 0;
+.label {
+  flex-shrink: 0;
   font-size: var(--font-size-body-sm);
-  color: var(--color-on-primary-container);
+  line-height: var(--line-height-body-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
 }
 
-.buttons {
+.actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-sm);
+  align-items: center;
+  min-width: 0;
+}
 
-  .button {
-    flex: 1 1 auto;
-    min-width: 0;
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: var(--size-control-compact);
+  padding: 0 var(--spacing-smd);
+  font: inherit;
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  color: var(--color-primary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+
+  &:hover {
+    background-color: var(--color-primary-container);
   }
+
+  &:active {
+    background-color: var(--color-pressed-overlay);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.divider {
+  flex-shrink: 0;
+  align-self: center;
+  width: 1px;
+  height: var(--spacing-lg);
+  background-color: var(--color-border);
 }
