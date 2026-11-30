@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ToastProvider } from '../Toast';
 import { ShareSection } from './ShareSection';
@@ -39,6 +39,14 @@ describe('ShareSection', () => {
     await user.click(screen.getByRole('button', { name: 'Copiar link da sala' }));
 
     expect(await screen.findByText('Não foi possível copiar o link')).toBeInTheDocument();
+  });
+
+  it('should show the WhatsApp brand icon on the WhatsApp button', () => {
+    renderSection();
+
+    const button = screen.getByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' });
+    expect(within(button).getByTestId('whatsapp-icon')).toBeInTheDocument();
+    expect(within(button).getByText('WhatsApp')).toBeInTheDocument();
   });
 
   it('should call the WhatsApp handler', async () => {
