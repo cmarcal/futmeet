@@ -1,10 +1,11 @@
+import styles from './clipboard.module.css';
+
 const copyWithSelection = (text: string): boolean => {
   const field = document.createElement('textarea');
   field.value = text;
   field.setAttribute('readonly', '');
   field.setAttribute('aria-hidden', 'true');
-  field.style.position = 'fixed';
-  field.style.opacity = '0';
+  field.className = styles.hiddenField;
   document.body.appendChild(field);
   try {
     field.select();

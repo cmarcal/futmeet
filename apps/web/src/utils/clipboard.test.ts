@@ -50,3 +50,20 @@ describe('copyText', () => {
     await expect(copyText('oi')).resolves.toBe(false);
   });
 });
+
+describe('copyText hidden field', () => {
+  it('hides the fallback textarea with a class instead of inline styles', async () => {
+    vi.stubGlobal('navigator', {});
+    let seen: HTMLTextAreaElement | null = null;
+    document.execCommand = vi.fn(() => {
+      seen = document.querySelector('textarea');
+      return true;
+    });
+
+    await copyText('oi');
+
+    expect(seen).not.toBeNull();
+    expect(seen!.className).not.toBe('');
+    expect(seen!.getAttribute('style')).toBeNull();
+  });
+});

@@ -343,5 +343,6 @@ describe('WaitingRoomPage', () => {
     expect(css).toContain('max-width: var(--content-max-width-narrow)');
     expect(css).toMatch(/\(max-height: 480px\)[^]*position: static/);
     expect(css).toContain('env(safe-area-inset-bottom)');
+    expect(css).not.toContain('left: 50%');
   });
 });

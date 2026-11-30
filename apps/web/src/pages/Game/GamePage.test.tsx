@@ -354,5 +354,6 @@ describe('GamePage', () => {
       /\.actionBar \{[^]*position: fixed[^]*@media \(--tablet\)[^]*position: static/
     );
     expect(css).toContain('(max-height: 480px)');
+    expect(css).not.toContain('left: 50%');
   });
 });

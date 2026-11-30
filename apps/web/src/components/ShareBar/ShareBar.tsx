@@ -30,7 +30,7 @@ export const ShareBar = ({ text }: ShareBarProps) => {
           disabled={!text}
           aria-label="Copiar resultado como texto"
         >
-          <Copy size={18} className={styles.icon} aria-hidden="true" />
+          <Copy size={18} aria-hidden="true" />
           <span>Copiar texto</span>
         </Button>
         <a
@@ -41,7 +41,7 @@ export const ShareBar = ({ text }: ShareBarProps) => {
           aria-label="Enviar resultado pelo WhatsApp"
           tabIndex={0}
         >
-          <MessageCircle size={18} className={styles.icon} aria-hidden="true" />
+          <MessageCircle size={18} aria-hidden="true" />
           <span>WhatsApp</span>
         </a>
       </div>
