@@ -125,6 +125,7 @@
   --content-max-width-narrow: 600px;
   --content-max-width: 800px;
   --content-max-width-wide: 1200px;
+  --page-gutter: var(--spacing-md);
   --action-bar-clearance: 112px;
   --toast-offset-bottom: var(--action-bar-clearance);
 
@@ -151,11 +152,18 @@
   --transition-base: 200ms ease-in-out;
 }
 
-/* Larger type from tablet width up */
+/* Larger type and roomier gutters from tablet width up */
 @media (min-width: 768px) {
   :root {
+    --page-gutter: var(--spacing-lg);
     --font-size-display: 3rem;
     --font-size-title: 2rem;
     --font-size-heading: 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --page-gutter: var(--spacing-xl);
   }
 }

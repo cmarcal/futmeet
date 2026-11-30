@@ -4,7 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../../components/Toast';
+import { QueryClient } from '@tanstack/react-query';
 import { createQueryWrapper } from '../../test/queryWrapper';
+import { shouldRetry } from '../../lib/queryClient';
 import { ApiError } from '../../api/client';
 import * as roomsApi from '../../api/rooms';
 import WaitingRoomPage from './WaitingRoomPage';
@@ -114,6 +116,28 @@ describe('WaitingRoomPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Sala não encontrada' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Voltar ao início/ })).toBeInTheDocument();
+  });
+
+  it('should show the not found state after a single request, without retrying', async () => {
+    vi.mocked(roomsApi.getRoom).mockRejectedValue(new ApiError(404, 'ROOM_NOT_FOUND', 'nope'));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: shouldRetry, retryDelay: 1000 } },
+    });
+    const Wrapper = createQueryWrapper(client);
+    render(
+      <Wrapper>
+        <MemoryRouter initialEntries={[`/waiting-room/${VALID_ROOM_ID}`]}>
+          <Routes>
+            <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
+          </Routes>
+        </MemoryRouter>
+      </Wrapper>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Sala não encontrada' }, { timeout: 500 })
+    ).toBeInTheDocument();
+    expect(roomsApi.getRoom).toHaveBeenCalledTimes(1);
   });
 
   it('should show a not found state when roomId is invalid without calling the API', () => {
@@ -339,10 +363,10 @@ describe('WaitingRoomPage', () => {
     expect(block).toContain('flex-shrink: 0');
   });
 
-  it('sizes the tablet sticky bar from max-width instead of half the viewport', () => {
-    const start = css.indexOf('.actionsSection {');
-    const tablet = css.slice(css.indexOf('@media (--tablet)', start), css.indexOf('.startHint {'));
-    expect(tablet).toContain('width: 100%');
-    expect(tablet).toContain('right: auto');
+  it('centers the pinned action bar under the narrow column and frees it in short landscape', () => {
+    expect(css).toContain('max-width: var(--content-max-width-narrow)');
+    expect(css).toMatch(/\(max-height: 480px\)[^]*position: static/);
+    expect(css).toContain('env(safe-area-inset-bottom)');
+    expect(css).not.toContain('left: 50%');
   });
 });

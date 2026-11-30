@@ -57,7 +57,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
   }
 
   return (
-    <Layout>
+    <Layout width="wide">
       <div className={styles.container}>
         {shownError && <Alert variant="error">{getApiErrorMessage(shownError)}</Alert>}
         <header className={styles.header}>

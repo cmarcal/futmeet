@@ -9,6 +9,7 @@ import ResultsPage from './ResultsPage';
 import { ToastProvider } from '../../components/Toast';
 import * as clipboard from '../../utils/clipboard';
 import type { Game, Player } from '../../types';
+import css from './ResultsPage.module.css?raw';
 
 vi.mock('../../api/games');
 
@@ -172,5 +173,10 @@ describe('ResultsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sortear de novo' }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('leaves the column width and gutters to Layout', () => {
+    expect(css).not.toContain('max-width: var(--content-max-width');
+    expect(css).not.toMatch(/\n {2}padding: var\(--spacing-(md|lg|xl)\);/);
   });
 });
