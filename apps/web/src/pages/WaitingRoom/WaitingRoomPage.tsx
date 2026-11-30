@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
@@ -31,6 +31,7 @@ interface WaitingRoomContentProps {
 
 const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const {
     players,
     isLoading,
@@ -102,7 +103,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
   };
 
   const handleGoBack = () => {
-    const canGoBack = (globalThis.history?.state?.idx ?? 0) > 0;
+    const canGoBack = location.key !== 'default';
     if (canGoBack) navigate(-1);
     else navigate('/');
   };

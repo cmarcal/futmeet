@@ -68,12 +68,16 @@ beforeEach(() => {
   });
 });
 
-const renderWaitingRoomPage = (roomId = VALID_ROOM_ID, withToasts = false) => {
+const renderWaitingRoomPage = (roomId = VALID_ROOM_ID, withToasts = false, hasHistory = false) => {
+  const path = `/waiting-room/${roomId}`;
   const Wrapper = createQueryWrapper();
   return render(
     <Wrapper>
       <Maybe on={withToasts}>
-        <MemoryRouter initialEntries={[`/waiting-room/${roomId}`]}>
+        <MemoryRouter
+          initialEntries={hasHistory ? ['/', path] : [path]}
+          initialIndex={hasHistory ? 1 : 0}
+        >
           <Routes>
             <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
             <Route path="/" element={<div>Home</div>} />
@@ -406,12 +410,10 @@ describe('WaitingRoomPage', () => {
   });
 
   it('goes back one step with Voltar when the router has history', async () => {
-    globalThis.history.replaceState({ idx: 2 }, '');
     const user = userEvent.setup();
-    renderWaitingRoomPage();
+    renderWaitingRoomPage(VALID_ROOM_ID, false, true);
 
     await user.click(await screen.findByRole('button', { name: 'Voltar' }));
-    globalThis.history.replaceState(null, '');
 
     expect(mockNavigate).toHaveBeenCalledWith(-1);
   });
