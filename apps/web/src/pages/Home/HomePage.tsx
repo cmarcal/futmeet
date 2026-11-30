@@ -51,11 +51,14 @@ const HomePage = () => {
   const isPending = createGame.isPending || createRoom.isPending;
   const error = createGame.error ?? createRoom.error;
 
+  // Only the latest attempt may show an error: starting one action clears the other's.
   const handleStartGame = () => {
+    createRoom.reset();
     createGame.mutate(undefined, { onSuccess: (gameId) => navigate(`/game/${gameId}`) });
   };
 
   const handleOpenWaitingRoom = () => {
+    createGame.reset();
     createRoom.mutate(undefined, { onSuccess: (roomId) => navigate(`/waiting-room/${roomId}`) });
   };
 
