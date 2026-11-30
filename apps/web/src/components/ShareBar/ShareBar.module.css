@@ -68,6 +68,7 @@
   }
 }
 
+/* Mirrors Button .compact (an anchor cannot render a <button>): keep both in sync so the link and buttons share one height. */
 .whatsapp {
   display: inline-flex;
   gap: var(--spacing-sm);

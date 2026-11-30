@@ -79,4 +79,8 @@ describe('ShareBar', () => {
     expect(rule(css, 'whatsapp')).toContain('min-height: var(--size-control-compact)');
     expect(rule(css, 'actions .action')).not.toContain('min-height');
   });
+
+  it('documents that the WhatsApp link mirrors the Button compact size', () => {
+    expect(css).toContain('Mirrors Button .compact');
+  });
 });
