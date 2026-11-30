@@ -36,7 +36,25 @@ export const Toast = ({ toast, onDismiss }: ToastProps) => {
     };
   }, [paused, id, onDismiss]);
 
-  const handleHoverStart = () => setHovered(true);
+  // A press ends wherever the pointer is released, also outside the toast after a drag, so the
+  // release is listened for on the document while pressed.
+  useEffect(() => {
+    if (!pressed) return;
+    const handlePressEnd = () => setPressed(false);
+    document.addEventListener('pointerup', handlePressEnd);
+    document.addEventListener('pointercancel', handlePressEnd);
+    return () => {
+      document.removeEventListener('pointerup', handlePressEnd);
+      document.removeEventListener('pointercancel', handlePressEnd);
+    };
+  }, [pressed]);
+
+  // Touch browsers emulate mouse hover after a tap and keep it until the next tap elsewhere, which
+  // would leave the toast paused after the finger lifts. A touch press is handled as a press.
+  const handleHoverStart = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
+    setHovered(true);
+  };
   const handleHoverEnd = () => setHovered(false);
   const handleFocus = () => setFocused(true);
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
@@ -44,7 +62,6 @@ export const Toast = ({ toast, onDismiss }: ToastProps) => {
     setFocused(false);
   };
   const handlePressStart = () => setPressed(true);
-  const handlePressEnd = () => setPressed(false);
 
   const handleAction = () => {
     onAction?.();
@@ -56,13 +73,11 @@ export const Toast = ({ toast, onDismiss }: ToastProps) => {
   return (
     <div
       className={styles.toast}
-      onMouseEnter={handleHoverStart}
-      onMouseLeave={handleHoverEnd}
+      onPointerEnter={handleHoverStart}
+      onPointerLeave={handleHoverEnd}
       onFocus={handleFocus}
       onBlur={handleBlur}
       onPointerDown={handlePressStart}
-      onPointerUp={handlePressEnd}
-      onPointerCancel={handlePressEnd}
     >
       <p className={styles.message}>{message}</p>
       {actionLabel && (

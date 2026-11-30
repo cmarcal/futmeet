@@ -27,10 +27,10 @@ describe('Toast', () => {
   it('pauses while hovered and resumes on leave', () => {
     const onDismiss = setup();
     const toast = screen.getByText('Link copiado').parentElement as HTMLElement;
-    fireEvent.mouseEnter(toast);
+    fireEvent.pointerEnter(toast);
     act(() => vi.advanceTimersByTime(TOAST_DURATION_MS * 3));
     expect(onDismiss).not.toHaveBeenCalled();
-    fireEvent.mouseLeave(toast);
+    fireEvent.pointerLeave(toast);
     act(() => vi.advanceTimersByTime(TOAST_DURATION_MS));
     expect(onDismiss).toHaveBeenCalledWith(7);
   });
@@ -50,9 +50,9 @@ describe('Toast', () => {
     const onDismiss = setup();
     const toast = screen.getByText('Link copiado').parentElement as HTMLElement;
     act(() => vi.advanceTimersByTime(3000));
-    fireEvent.mouseEnter(toast);
+    fireEvent.pointerEnter(toast);
     act(() => vi.advanceTimersByTime(10_000));
-    fireEvent.mouseLeave(toast);
+    fireEvent.pointerLeave(toast);
     act(() => vi.advanceTimersByTime(999));
     expect(onDismiss).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(1));
@@ -79,6 +79,31 @@ describe('Toast', () => {
     expect(onDismiss).toHaveBeenCalledWith(7);
   });
 
+  it('resumes when the press is released outside the toast', () => {
+    const onDismiss = setup();
+    const toast = screen.getByText('Link copiado').parentElement as HTMLElement;
+    fireEvent.pointerDown(toast);
+    fireEvent.pointerLeave(toast);
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS * 2));
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document.body);
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS));
+    expect(onDismiss).toHaveBeenCalledWith(7);
+  });
+
+  it('does not treat a touch pointer entering as hover', () => {
+    const onDismiss = setup();
+    const toast = screen.getByText('Link copiado').parentElement as HTMLElement;
+    // jsdom has no PointerEvent, so the pointer type is set on a plain event.
+    const enter = new Event('pointerover', { bubbles: true });
+    Object.defineProperty(enter, 'pointerType', { value: 'touch' });
+    act(() => {
+      toast.dispatchEvent(enter);
+    });
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS));
+    expect(onDismiss).toHaveBeenCalledWith(7);
+  });
+
   it('stays paused while focus moves between the buttons inside', () => {
     const onDismiss = setup({ actionLabel: 'Desfazer', onAction: vi.fn() });
     const action = screen.getByRole('button', { name: 'Desfazer' });
@@ -95,9 +120,9 @@ describe('Toast', () => {
   it('keeps pausing while any one of hover, focus or press remains', () => {
     const onDismiss = setup();
     const toast = screen.getByText('Link copiado').parentElement as HTMLElement;
-    fireEvent.mouseEnter(toast);
+    fireEvent.pointerEnter(toast);
     fireEvent.pointerDown(toast);
-    fireEvent.mouseLeave(toast);
+    fireEvent.pointerLeave(toast);
     act(() => vi.advanceTimersByTime(TOAST_DURATION_MS * 2));
     expect(onDismiss).not.toHaveBeenCalled();
   });
