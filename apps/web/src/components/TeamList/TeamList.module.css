@@ -1,19 +1,58 @@
 @import '../../styles/media.css';
 
 .list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-md);
+  align-items: start;
   width: 100%;
 
   @media (--tablet) {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: var(--spacing-xl);
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-lg);
   }
+
+  @media (--desktop) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.item {
+  min-width: 0;
 }
 
 .empty {
   padding: var(--spacing-xl) var(--spacing-md);
   text-align: center;
+}
+
+/* Calm reveal, one card after the other. Skipped when the user prefers reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .item {
+    animation: reveal 360ms ease-out both;
+  }
+
+  .item:nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .item:nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .item:nth-child(n + 4) {
+    animation-delay: 210ms;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(var(--spacing-sm));
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
