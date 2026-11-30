@@ -60,4 +60,14 @@ describe('ShareSection', () => {
 
     expect(onShareWhatsApp).toHaveBeenCalledTimes(1);
   });
+
+  it('renders both share buttons with the compact Button size', () => {
+    renderSection();
+    expect(screen.getByRole('button', { name: 'Copiar link da sala' }).className).toContain(
+      'compact'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' }).className
+    ).toContain('compact');
+  });
 });

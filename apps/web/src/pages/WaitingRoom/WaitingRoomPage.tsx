@@ -183,6 +183,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
           </p>
           <Button
             variant="primary"
+            size="medium"
             onClick={handleStartGame}
             disabled={!canStart || isStarting}
             className={styles.startGameButton}

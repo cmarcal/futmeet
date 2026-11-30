@@ -126,7 +126,7 @@
   --content-max-width: 800px;
   --content-max-width-wide: 1200px;
   --page-gutter: var(--spacing-md);
-  --action-bar-clearance: 112px;
+  --action-bar-clearance: 96px;
   --toast-offset-bottom: var(--action-bar-clearance);
 
   /* Border radius */

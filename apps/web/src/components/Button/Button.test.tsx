@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Button } from './Button';
+import css from './Button.module.css?raw';
 
 describe('Button', () => {
   it('should render with text', () => {
@@ -65,6 +66,14 @@ describe('Button', () => {
 
     expect(smallContainer.querySelector('button')?.className).toContain('small');
     expect(largeContainer.querySelector('button')?.className).toContain('large');
+  });
+
+  it('should render the compact size with the compact control height', () => {
+    const { container } = render(<Button size="compact">Compact</Button>);
+    expect(container.querySelector('button')?.className).toContain('compact');
+    const block = css.slice(css.indexOf('.compact {'), css.indexOf('.small {'));
+    expect(block).toContain('min-height: var(--size-control-compact)');
+    expect(block).toContain('font-size: var(--font-size-body-sm)');
   });
 
   it('should forward ref', () => {

@@ -24,6 +24,7 @@ export const ShareSection = ({ onShareWhatsApp }: ShareSectionProps) => {
         <Button
           variant="primary"
           onClick={handleCopy}
+          size="compact"
           className={styles.button}
           aria-label="Copiar link da sala"
         >
@@ -33,6 +34,7 @@ export const ShareSection = ({ onShareWhatsApp }: ShareSectionProps) => {
         <Button
           variant="secondary"
           onClick={onShareWhatsApp}
+          size="compact"
           className={styles.button}
           aria-label="Compartilhar sala de espera via WhatsApp"
         >

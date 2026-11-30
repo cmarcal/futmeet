@@ -22,11 +22,5 @@
   .button {
     flex: 1 1 auto;
     min-width: 0;
-    gap: var(--spacing-sm);
-    padding: 0 var(--spacing-md);
-    min-height: var(--size-control-compact);
-    font-size: var(--font-size-body-sm);
-    white-space: nowrap;
-    border-radius: var(--radius-control);
   }
 }

@@ -16,6 +16,9 @@ import type { Player, Room } from '../../types';
 vi.mock('../../api/rooms');
 
 const VALID_ROOM_ID = 'V1StGXR8_Z5jdHi6B-myT';
+const rule = (sheet: string, name: string) =>
+  sheet.slice(sheet.indexOf(`.${name} {`)).split(/\r?\n\}/)[0];
+
 const START_LABEL = 'Criar partida com os jogadores da sala de espera';
 
 const mockNavigate = vi.fn();
@@ -368,5 +371,17 @@ describe('WaitingRoomPage', () => {
     expect(css).toMatch(/\(max-height: 480px\)[^]*position: static/);
     expect(css).toContain('env(safe-area-inset-bottom)');
     expect(css).not.toContain('left: 50%');
+  });
+
+  it('keeps the Criar Partida bar slim: 44px button, soft border, no oversized padding', async () => {
+    renderWaitingRoomPage();
+    const button = await screen.findByRole('button', { name: START_LABEL });
+    expect(button.className).toContain('medium');
+    expect(button.className).not.toContain('large');
+    expect(rule(css, 'actionsSection')).toContain(
+      'border-top: 1px solid var(--color-border-subtle)'
+    );
+    expect(rule(css, 'startGameButton')).toContain('font-size: var(--font-size-body-sm)');
+    expect(rule(css, 'startGameButton')).not.toContain('min-height');
   });
 });

@@ -15,6 +15,9 @@ import type { Game, Player } from '../../types';
 
 vi.mock('../../api/games');
 
+const rule = (sheet: string, name: string) =>
+  sheet.slice(sheet.indexOf(`.${name} {`)).split(/\r?\n\}/)[0];
+
 const VALID_GAME_ID = 'V1StGXR8_Z5jdHi6B-myT';
 
 const mockNavigate = vi.fn();
@@ -424,5 +427,18 @@ describe('GamePage', () => {
     );
     expect(css).toContain('(max-height: 480px)');
     expect(css).not.toContain('left: 50%');
+  });
+
+  it('keeps the Sortear bar slim: 44px button, small icon, soft border, left/right centering', async () => {
+    renderGamePage();
+
+    const sort = await screen.findByRole('button', { name: 'Sortear Times' });
+    expect(sort.className).toContain('medium');
+    expect(sort.className).not.toContain('large');
+    expect(sort.querySelector('svg')).toHaveAttribute('width', '18');
+    expect(rule(css, 'actionBar')).toContain('border-top: 1px solid var(--color-border-subtle)');
+    expect(rule(css, 'actionBar')).toContain('left: 0;');
+    expect(rule(css, 'actionBar')).toContain('right: 0;');
+    expect(rule(css, 'sortButton')).toContain('font-size: var(--font-size-body-sm)');
   });
 });
