@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getTeamSizes, describeTeamSplit } from './teamSplit';
+import { getTeamSizes, describeTeamSplit, deriveTeamCount } from './teamSplit';
 import { sortTeams } from './teamSorter';
 import type { Player } from '../types';
 
@@ -62,5 +62,29 @@ describe('describeTeamSplit', () => {
       summary: '0 jogadores, 2 times: faltam 2 jogadores para sortear',
       ready: false,
     });
+  });
+});
+
+describe('deriveTeamCount', () => {
+  it('uses ceil(players / playersPerTeam)', () => {
+    expect(deriveTeamCount(12, 6)).toBe(2);
+    expect(deriveTeamCount(13, 6)).toBe(3);
+    expect(deriveTeamCount(18, 6)).toBe(3);
+    expect(deriveTeamCount(13, 5)).toBe(3);
+  });
+
+  it('never goes below 2 teams, even with no players', () => {
+    expect(deriveTeamCount(0, 6)).toBe(2);
+    expect(deriveTeamCount(5, 6)).toBe(2);
+    expect(deriveTeamCount(8, 15)).toBe(2);
+  });
+
+  it('never goes above 10 teams', () => {
+    expect(deriveTeamCount(50, 1)).toBe(10);
+    expect(deriveTeamCount(100, 6)).toBe(10);
+  });
+
+  it('treats a per-team value below 1 as 1', () => {
+    expect(deriveTeamCount(4, 0)).toBe(4);
   });
 });

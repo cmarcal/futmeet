@@ -42,3 +42,17 @@ export const describeTeamSplit = (playerCount: number, teamCount: number): TeamS
     ready: true,
   };
 };
+
+export const DEFAULT_PLAYERS_PER_TEAM = 6;
+export const MIN_PLAYERS_PER_TEAM = 1;
+export const MAX_PLAYERS_PER_TEAM = 15;
+// Same limits the API enforces for `teamCount` (see `@futmeet/shared` schemas).
+export const MIN_TEAM_COUNT = 2;
+export const MAX_TEAM_COUNT = 10;
+
+/** Teams needed so that no team has more than `playersPerTeam` players, within the API limits. */
+export const deriveTeamCount = (playerCount: number, playersPerTeam: number): number => {
+  const perTeam = Math.max(MIN_PLAYERS_PER_TEAM, Math.floor(playersPerTeam));
+  const needed = Math.ceil(Math.max(0, playerCount) / perTeam);
+  return Math.min(MAX_TEAM_COUNT, Math.max(MIN_TEAM_COUNT, needed));
+};

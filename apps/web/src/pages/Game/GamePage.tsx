@@ -5,15 +5,20 @@ import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
 import { PlayerList } from '../../components/PlayerList';
-import { TeamSettings } from '../../components/TeamSettings';
+import { PlayersPerTeamStepper } from '../../components/PlayersPerTeamStepper';
 import { GameMenu } from '../../components/GameMenu';
 import { Alert } from '../../components/Alert';
 import { PageState, NotFoundState } from '../../components/PageState';
 import { useGame } from '../../hooks/useGame';
+import { usePlayersPerTeam } from '../../hooks/usePlayersPerTeam';
 import { useCreateGame } from '../../hooks/api/gameHooks';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { isValidGameId } from '../../utils/gameId';
-import { describeTeamSplit } from '../../utils/teamSplit';
+import {
+  MAX_PLAYERS_PER_TEAM,
+  MIN_PLAYERS_PER_TEAM,
+  describeTeamSplit,
+} from '../../utils/teamSplit';
 import styles from './GamePage.module.css';
 
 const LEAVE_MS = 180;
@@ -55,6 +60,13 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
     sortTeams,
   } = useGame(gameId);
   const createGame = useCreateGame();
+  const { playersPerTeam, setPlayersPerTeam } = usePlayersPerTeam({
+    gameId,
+    playerCount: players.length,
+    teamCount,
+    setTeamCount,
+    enabled: !isLoading && !error && gameStatus !== 'sorting',
+  });
   const [leaving, setLeaving] = useState(false);
 
   const handleAddPlayer = (name: string) => {
@@ -111,9 +123,11 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
             disabled={gameStatus === 'sorting'}
             placeholder="Digite o nome do jogador..."
           />
-          <TeamSettings
-            teamCount={teamCount}
-            onTeamCountChange={setTeamCount}
+          <PlayersPerTeamStepper
+            value={playersPerTeam}
+            onChange={setPlayersPerTeam}
+            min={MIN_PLAYERS_PER_TEAM}
+            max={MAX_PLAYERS_PER_TEAM}
             disabled={gameStatus === 'sorting'}
           />
           <p

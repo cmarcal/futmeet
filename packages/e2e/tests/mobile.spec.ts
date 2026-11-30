@@ -16,8 +16,7 @@ import {
 // The statistics card has a label and a number; only the waiting room names the section, so go by the label text.
 // The statistics summary reads like '6 jogadores, 1 prioridade'.
 const prioritySummary = (page: Page) => page.getByText(/\d+ jogadores?, 1 prioridade/);
-const teamsRadio = (page: Page, count: number) =>
-  page.getByRole('radio', { name: `${count} times` });
+const playersPerTeam = (page: Page) => page.getByRole('spinbutton', { name: 'Jogadores por time' });
 const addButton = (page: Page) =>
   page.getByRole('button', { name: 'Adicionar jogador', exact: true });
 
@@ -87,14 +86,17 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     await snap(page, testInfo, '07-game-add-player');
   });
 
-  await test.step('change the team count from 2 to 3 and keep it after a reload', async () => {
-    await expect(teamsRadio(page, 2)).toBeChecked();
-    await teamsRadio(page, 3).click();
-    await expect(teamsRadio(page, 3)).toBeChecked();
-    // Let the save finish before reloading.
+  await test.step('change players per team from 6 to 2 and keep it after a reload', async () => {
+    await expect(playersPerTeam(page)).toHaveAttribute('aria-valuenow', '6');
+    await expect(page.getByText('6 jogadores, 2 times de 3')).toBeVisible();
+    for (let i = 0; i < 4; i += 1) {
+      await page.getByRole('button', { name: 'Diminuir jogadores por time' }).click();
+    }
+    await expect(playersPerTeam(page)).toHaveAttribute('aria-valuenow', '2');
+    await expect(page.getByText('6 jogadores, 3 times de 2')).toBeVisible();
     await page.waitForLoadState('networkidle');
     await page.reload();
-    await expect(teamsRadio(page, 3)).toBeChecked();
+    await expect(playersPerTeam(page)).toHaveAttribute('aria-valuenow', '2');
     await expect(page.getByText('Gabi', { exact: true }).first()).toBeVisible();
   });
 
