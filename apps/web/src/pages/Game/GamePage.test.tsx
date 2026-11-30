@@ -4,6 +4,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../../components/Toast';
+import { QueryClient } from '@tanstack/react-query';
+import { shouldRetry } from '../../lib/queryClient';
 import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as gamesApi from '../../api/games';
@@ -107,6 +109,28 @@ describe('GamePage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Voltar ao início/ })).toBeInTheDocument();
+  });
+
+  it('should show the not found state after a single request, without retrying', async () => {
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(404, 'GAME_NOT_FOUND', 'nope'));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: shouldRetry, retryDelay: 1000 } },
+    });
+    const Wrapper = createQueryWrapper(client);
+    render(
+      <Wrapper>
+        <MemoryRouter initialEntries={[`/game/${VALID_GAME_ID}`]}>
+          <Routes>
+            <Route path="/game/:gameId" element={<GamePage />} />
+          </Routes>
+        </MemoryRouter>
+      </Wrapper>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Jogo não encontrado' }, { timeout: 500 })
+    ).toBeInTheDocument();
+    expect(gamesApi.getGame).toHaveBeenCalledTimes(1);
   });
 
   it('should show a not found state when gameId is invalid without calling the API', () => {

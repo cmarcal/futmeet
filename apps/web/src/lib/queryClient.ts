@@ -14,10 +14,15 @@ export const isServiceUnavailable = (error: unknown): boolean =>
   error instanceof ApiError &&
   (error.code === 'SERVICE_UNAVAILABLE' || error.code === 'D1_QUOTA_EXCEEDED');
 
-// One retry for ordinary failures. A SERVICE_UNAVAILABLE or D1_QUOTA_EXCEEDED answer means D1 refuses
-// queries (overload or the free daily limit), so a retry would only add load.
+// A 404 or 400 answer is final: the same request cannot succeed, and retrying only delays the
+// not-found page behind a skeleton.
+export const isFinalClientError = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 404 || error.status === 400);
+
+// One retry for network errors and 5xx. A SERVICE_UNAVAILABLE or D1_QUOTA_EXCEEDED answer means D1
+// refuses queries (overload or the free daily limit), so a retry would only add load.
 export const shouldRetry = (failureCount: number, error: unknown): boolean =>
-  failureCount < 1 && !isServiceUnavailable(error);
+  failureCount < 1 && !isServiceUnavailable(error) && !isFinalClientError(error);
 
 interface PollState {
   updatedAt: number;
