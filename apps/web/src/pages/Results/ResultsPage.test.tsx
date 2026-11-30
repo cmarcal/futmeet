@@ -6,7 +6,10 @@ import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as gamesApi from '../../api/games';
 import ResultsPage from './ResultsPage';
+import { ToastProvider } from '../../components/Toast';
+import * as clipboard from '../../utils/clipboard';
 import type { Game, Player } from '../../types';
+import css from './ResultsPage.module.css?raw';
 
 vi.mock('../../api/games');
 
@@ -42,16 +45,20 @@ const sortedGame: Game = {
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
 };
 
+const RESULT_TEXT = '*Time 1* (1)\n1. Alice\n\n*Time 2* (1)\n1. Bob';
+
 const renderResultsPage = (gameId = VALID_GAME_ID) => {
   const Wrapper = createQueryWrapper();
   return render(
     <Wrapper>
-      <MemoryRouter initialEntries={[`/results/${gameId}`]}>
-        <Routes>
-          <Route path="/results/:gameId" element={<ResultsPage />} />
-          <Route path="/" element={<div>Home</div>} />
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        <MemoryRouter initialEntries={[`/results/${gameId}`]}>
+          <Routes>
+            <Route path="/results/:gameId" element={<ResultsPage />} />
+            <Route path="/" element={<div>Home</div>} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
     </Wrapper>
   );
 };
@@ -66,7 +73,7 @@ describe('ResultsPage', () => {
     vi.mocked(gamesApi.getGame).mockReturnValue(new Promise(() => undefined));
     renderResultsPage();
 
-    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
   });
 
   it('should render the teams from the query', async () => {
@@ -129,5 +136,47 @@ describe('ResultsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Voltar ao Jogo' }));
 
     expect(mockNavigate).toHaveBeenCalledWith(`/game/${VALID_GAME_ID}`);
+  });
+
+  it('shows the share actions with the formatted result', async () => {
+    renderResultsPage();
+
+    const link = await screen.findByRole('link', { name: /whatsapp/i });
+    expect(link).toHaveAttribute('href', `https://wa.me/?text=${encodeURIComponent(RESULT_TEXT)}`);
+  });
+
+  it('copies the result and confirms it', async () => {
+    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
+    renderResultsPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: /copiar resultado/i }));
+
+    expect(copy).toHaveBeenCalledWith(RESULT_TEXT);
+    expect(await screen.findByText('Resultado copiado')).toBeInTheDocument();
+  });
+
+  it('sorts again with the same players and stays on the page', async () => {
+    vi.mocked(gamesApi.sortTeams).mockResolvedValue(undefined as never);
+    renderResultsPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear de novo' }));
+
+    await waitFor(() => expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID));
+    expect(await screen.findByText('Times sorteados de novo')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('shows an alert when sorting again fails', async () => {
+    vi.mocked(gamesApi.sortTeams).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
+    renderResultsPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear de novo' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('leaves the column width and gutters to Layout', () => {
+    expect(css).not.toContain('max-width: var(--content-max-width');
+    expect(css).not.toMatch(/\n {2}padding: var\(--spacing-(md|lg|xl)\);/);
   });
 });

@@ -1,23 +1,24 @@
-﻿@import '../../styles/media.css';
+@import '../../styles/media.css';
 
+/* The column and its gutters come from Layout (up to 1200 px). The share bar is pinned on phones. */
 .container {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
   width: 100%;
-  margin: 0 auto;
-  padding: var(--spacing-md);
+  padding-bottom: calc(var(--spacing-xl) + var(--action-bar-clearance));
 
   @media (--tablet) {
     gap: var(--spacing-xl);
-    padding: var(--spacing-lg);
-    max-width: var(--content-max-width-wide);
+    padding-bottom: var(--spacing-xl);
   }
 
   @media (--desktop) {
     gap: var(--spacing-2xl);
-    padding: var(--spacing-xl);
-    max-width: var(--content-max-width-wide);
+  }
+
+  @media (max-height: 480px) {
+    padding-bottom: var(--spacing-xl);
   }
 }
 
@@ -47,7 +48,7 @@
 .actions {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
   width: 100%;
 
   @media (--tablet) {
@@ -58,10 +59,39 @@
 
 .button {
   width: 100%;
+  gap: var(--spacing-sm);
 
   @media (--tablet) {
     width: auto;
     min-width: 200px;
+  }
+}
+
+.newGame {
+  align-self: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--spacing-md);
+  border: none;
+  border-radius: var(--radius-control);
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--color-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 }
 

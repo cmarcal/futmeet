@@ -33,3 +33,20 @@ describe('Layout', () => {
     expect(screen.getByText('Child 2')).toBeInTheDocument();
   });
 });
+
+describe('Layout width', () => {
+  it('should default to the 800 px column', () => {
+    const { container } = render(<Layout>content</Layout>);
+    expect(container.querySelector('main')?.className).toMatch(/_default_/);
+  });
+
+  it.each(['narrow', 'default', 'wide'] as const)('should apply the %s width class', (width) => {
+    const { container } = render(<Layout width={width}>content</Layout>);
+    expect(container.querySelector('main')?.className).toMatch(new RegExp(`_${width}_`));
+  });
+
+  it('should keep the skip link target on the content column', () => {
+    const { container } = render(<Layout width="wide">content</Layout>);
+    expect(container.querySelector('#main-content')?.className).toMatch(/content/);
+  });
+});

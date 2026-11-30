@@ -4,6 +4,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../../components/Toast';
+import { QueryClient } from '@tanstack/react-query';
+import { shouldRetry } from '../../lib/queryClient';
 import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as gamesApi from '../../api/games';
@@ -108,6 +110,28 @@ describe('GamePage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Voltar ao início/ })).toBeInTheDocument();
+  });
+
+  it('should show the not found state after a single request, without retrying', async () => {
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(404, 'GAME_NOT_FOUND', 'nope'));
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: shouldRetry, retryDelay: 1000 } },
+    });
+    const Wrapper = createQueryWrapper(client);
+    render(
+      <Wrapper>
+        <MemoryRouter initialEntries={[`/game/${VALID_GAME_ID}`]}>
+          <Routes>
+            <Route path="/game/:gameId" element={<GamePage />} />
+          </Routes>
+        </MemoryRouter>
+      </Wrapper>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Jogo não encontrado' }, { timeout: 500 })
+    ).toBeInTheDocument();
+    expect(gamesApi.getGame).toHaveBeenCalledTimes(1);
   });
 
   it('should show a not found state when gameId is invalid without calling the API', () => {
@@ -375,9 +399,21 @@ describe('GamePage', () => {
     expect(block).not.toMatch(/var\(--color-priority\)/);
   });
 
-  it('gives the tablet sort bar an explicit width so left and right do not halve it', () => {
-    const tablet = css.slice(css.indexOf('@media (--tablet) {', css.indexOf('.actionBar {')));
-    expect(tablet).toContain('width: 100%;');
-    expect(tablet).toContain('left: 50%;');
+  it('keeps the Sortear action in the controls column next to the players per team stepper', async () => {
+    renderGamePage();
+
+    const sort = await screen.findByRole('button', { name: /Sortear Times/ });
+    const settings = screen.getByRole('spinbutton');
+    expect(sort.closest('[class*="aside"]')).toBe(settings.closest('[class*="aside"]'));
+    expect(sort.closest('[class*="aside"]')).not.toBeNull();
+  });
+
+  it('lays out two columns from tablet width and pins the action only on phones', () => {
+    expect(css).toMatch(/\.container \{[^]*@media \(--tablet\)[^]*display: grid/);
+    expect(css).toMatch(
+      /\.actionBar \{[^]*position: fixed[^]*@media \(--tablet\)[^]*position: static/
+    );
+    expect(css).toContain('(max-height: 480px)');
+    expect(css).not.toContain('left: 50%');
   });
 });

@@ -1,47 +1,50 @@
 import { memo } from 'react';
-import { Users } from 'lucide-react';
-import { PlayerCard } from '../PlayerCard';
+import { Star, Users } from 'lucide-react';
 import type { Team } from '../../types';
 import styles from './TeamCard.module.css';
 
 export interface TeamCardProps {
   team: Team;
-  showPlayerActions?: boolean;
-  teamColor?: string;
+  /** Position of the team in the list; picks the header color and wraps after 8. */
+  colorIndex?: number;
 }
 
 const teamColors = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--team-color-${n})`);
 
-export const TeamCard = memo(({ team, showPlayerActions = false, teamColor }: TeamCardProps) => {
-  const colorIndex = parseInt(team.id.replace(/\D/g, '')) || 0;
-  const cardColor = teamColor || teamColors[colorIndex % teamColors.length];
+export const TeamCard = memo(({ team, colorIndex = 0 }: TeamCardProps) => {
+  const cardColor = teamColors[colorIndex % teamColors.length];
 
   return (
     <article className={styles.card} style={{ '--team-color': cardColor } as React.CSSProperties}>
       <header className={styles.header}>
-        <div className={styles.titleRow}>
-          <div className={styles.iconWrapper}>
-            <Users size={24} aria-hidden="true" />
-          </div>
-          <div className={styles.titleInfo}>
-            <h3 className={styles.title}>{team.name}</h3>
-            <span className={styles.count}>
-              {team.players.length} jogador{team.players.length !== 1 ? 'es' : ''}
-            </span>
-          </div>
-        </div>
+        <Users size={20} aria-hidden="true" />
+        <h3 className={styles.title}>{team.name}</h3>
+        <span className={styles.count}>
+          {team.players.length} jogador{team.players.length !== 1 ? 'es' : ''}
+        </span>
       </header>
       <section className={styles.players}>
         {team.players.length === 0 ? (
           <p className={styles.emptyMessage}>Nenhum jogador atribuído</p>
         ) : (
-          <ul className={styles.playersList}>
+          <ol className={styles.playersList}>
             {team.players.map((player, index) => (
-              <li key={player.id}>
-                <PlayerCard player={player} index={index} showActions={showPlayerActions} />
+              <li key={player.id} className={styles.player} data-priority={player.priority}>
+                <span className={styles.position} aria-hidden="true">
+                  {index + 1}
+                </span>
+                <span className={styles.name} title={player.name}>
+                  {player.name}
+                </span>
+                {player.priority && (
+                  <span className={styles.priorityBadge}>
+                    <Star size={14} aria-hidden="true" />
+                    <span className={styles.srOnly}>Prioridade</span>
+                  </span>
+                )}
               </li>
             ))}
-          </ul>
+          </ol>
         )}
       </section>
     </article>

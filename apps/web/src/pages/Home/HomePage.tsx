@@ -4,6 +4,7 @@ import { Layout } from '../../components/Layout';
 import { Alert } from '../../components/Alert';
 import { useCreateGame } from '../../hooks/api/gameHooks';
 import { useCreateRoom } from '../../hooks/api/roomHooks';
+import { clearOtherErrors, firstMutationError } from '../../hooks/api/mutationErrors';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import styles from './HomePage.module.css';
 
@@ -49,13 +50,17 @@ const HomePage = () => {
   const createGame = useCreateGame();
   const createRoom = useCreateRoom();
   const isPending = createGame.isPending || createRoom.isPending;
-  const error = createGame.error ?? createRoom.error;
+  const actions = [createGame, createRoom];
+  const error = firstMutationError(actions);
 
+  // Only the latest attempt may show an error: starting one action clears the other's.
   const handleStartGame = () => {
+    clearOtherErrors(actions, createGame);
     createGame.mutate(undefined, { onSuccess: (gameId) => navigate(`/game/${gameId}`) });
   };
 
   const handleOpenWaitingRoom = () => {
+    clearOtherErrors(actions, createRoom);
     createRoom.mutate(undefined, { onSuccess: (roomId) => navigate(`/waiting-room/${roomId}`) });
   };
 
