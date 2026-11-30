@@ -59,6 +59,6 @@ describe('ShareBar', () => {
 
   it('keeps both labels on one line and drops the icons at 320 px', () => {
     expect(css).toContain('white-space: nowrap');
-    expect(css).toMatch(/@media \(max-width: 359px\)[^]*\.icon \{[^}]*display: none/);
+    expect(css).toMatch(/\.icon \{\s*display: none;[^}]*@media \(min-width: 360px\)/);
   });
 });
