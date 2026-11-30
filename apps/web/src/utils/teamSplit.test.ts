@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   getTeamSizes,
@@ -10,6 +8,7 @@ import {
 } from './teamSplit';
 import { sortTeams } from './teamSorter';
 import type { Player } from '../types';
+import source from '../../../../packages/shared/src/schemas/index.ts?raw';
 
 const makePlayers = (count: number): Player[] =>
   Array.from({ length: count }, (_, i) => ({
@@ -99,10 +98,6 @@ describe('deriveTeamCount', () => {
 
 describe('team count limits', () => {
   it('match the limits of the shared schema', () => {
-    const source = readFileSync(
-      resolve(process.cwd(), '../../packages/shared/src/schemas/index.ts'),
-      'utf8'
-    );
     expect(source).toContain(`export const TEAM_COUNT_MIN = ${MIN_TEAM_COUNT};`);
     expect(source).toContain(`export const TEAM_COUNT_MAX = ${MAX_TEAM_COUNT};`);
   });

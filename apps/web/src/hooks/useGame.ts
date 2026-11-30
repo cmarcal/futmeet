@@ -14,6 +14,7 @@ import type { Player, Team, GameStatus, PlayerListActions } from '../types';
 interface UseGameReturn extends PlayerListActions {
   teams: Team[];
   teamCount: number;
+  isSettingTeamCount: boolean;
   gameStatus: GameStatus;
   isLoading: boolean;
   error: Error | null;
