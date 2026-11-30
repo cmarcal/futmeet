@@ -77,6 +77,7 @@
   --color-hover-overlay: rgba(23, 33, 27, 0.06);
   --color-pressed-overlay: rgba(23, 33, 27, 0.12);
   --color-on-primary-overlay: rgba(255, 255, 255, 0.2);
+  --color-pitch-line: rgba(255, 255, 255, 0.16);
 
   /* Team identity colors, picked by position in the list: green, blue, purple, deep orange,
      teal, raspberry, indigo, slate. White text passes 4.5:1 on each, none is yellow. */
