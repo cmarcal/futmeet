@@ -194,4 +194,52 @@ describe('HomePage', () => {
   it('puts the two action cards side by side from tablet width', () => {
     expect(css).toMatch(/\.actions \{[^]*@media \(--tablet\)[^]*repeat\(2, 1fr\)/);
   });
+  it('draws a decorative pitch pattern in the hero', () => {
+    renderHomePage();
+
+    const pitch = screen.getByTestId('home-pitch');
+    expect(pitch).toHaveAttribute('aria-hidden', 'true');
+    expect(pitch).toHaveAttribute('stroke', 'currentColor');
+    expect(pitch.closest('header')).toBe(
+      screen.getByRole('heading', { name: 'FutMeet' }).parentElement
+    );
+    expect(css).toMatch(/[.]pitch [{][^]*var[(]--color-pitch-line[)]/);
+  });
+
+  it('shows a busy indicator on the card that is creating and announces it', async () => {
+    vi.mocked(roomsApi.createRoom).mockReturnValue(new Promise(() => undefined));
+    const user = userEvent.setup();
+    renderHomePage();
+
+    await user.click(screen.getByRole('button', { name: 'Sala de Espera' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Sala de Espera' })).toHaveAttribute(
+        'aria-busy',
+        'true'
+      )
+    );
+    expect(screen.getByRole('button', { name: 'Sala de Espera' })).toHaveAttribute(
+      'data-pending',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: 'Iniciar Partida' })).toHaveAttribute(
+      'aria-busy',
+      'false'
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Criando...');
+    expect(document.querySelector('svg.lucide-loader-circle, svg.lucide-loader2')).not.toBeNull();
+  });
+
+  it('keeps the busy spinner still for reduced motion and the how-it-works block at the bottom', () => {
+    expect(css).toMatch(/prefers-reduced-motion: reduce[)][^]*[.]spinner [{][^]*animation: none/);
+    expect(css).toMatch(/[.]hero [{][^]*margin-top: auto/);
+    expect(css).toMatch(/[.]actions [{][^]*margin-bottom: auto/);
+  });
+
+  it('uses the amber ink on the soft yellow tile for the priority step', () => {
+    expect(css).toMatch(
+      /[.]stepIconPriority [{][^]*--color-priority-ink[^]*--color-priority-container/
+    );
+  });
 });

@@ -3,24 +3,28 @@
 .container {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   width: 100%;
   flex: 1;
   gap: var(--spacing-md);
-  padding-block: var(--spacing-sm);
+  padding-top: var(--spacing-lg);
+  padding-bottom: var(--spacing-sm);
 
   @media (--tablet) {
     gap: var(--spacing-lg);
-    padding-block: var(--spacing-xl);
+    padding-top: var(--spacing-2xl);
+    padding-bottom: var(--spacing-xl);
   }
 }
 
 .hero {
+  position: relative;
+  margin-top: auto;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-xs);
-  padding: var(--spacing-lg) var(--spacing-md);
+  padding: var(--spacing-xl) var(--spacing-md);
   text-align: center;
   color: var(--color-on-primary);
   background-color: var(--color-primary);
@@ -32,7 +36,17 @@
   }
 }
 
+.pitch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--color-pitch-line);
+  pointer-events: none;
+}
+
 .mark {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -45,6 +59,7 @@
 }
 
 .title {
+  position: relative;
   margin: 0;
   font-size: var(--font-size-display);
   line-height: var(--line-height-display);
@@ -52,6 +67,7 @@
 }
 
 .subtitle {
+  position: relative;
   margin: 0;
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
@@ -59,6 +75,7 @@
 }
 
 .actions {
+  margin-bottom: auto;
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--spacing-smd);
@@ -109,6 +126,13 @@
     opacity: 0.6;
     cursor: not-allowed;
   }
+
+  &:disabled[data-pending='true'] {
+    opacity: 1;
+    cursor: progress;
+    border-color: var(--color-primary);
+    background-color: var(--color-primary-container);
+  }
 }
 
 .actionIcon {
@@ -148,10 +172,41 @@
   color: var(--color-text-muted);
 }
 
+.spinner {
+  flex: none;
+  color: var(--color-primary);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 .how {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-smd);
+  padding-top: var(--spacing-lg);
 }
 
 .howTitle {
@@ -175,7 +230,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-xs);
+  gap: var(--spacing-sm);
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
   text-align: center;
@@ -187,8 +242,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--size-touch);
-  height: var(--size-touch);
+  width: var(--size-touch-lg);
+  height: var(--size-touch-lg);
   border-radius: var(--radius-full);
 }
 
@@ -198,6 +253,6 @@
 }
 
 .stepIconPriority {
-  color: var(--color-on-priority);
+  color: var(--color-priority-ink);
   background-color: var(--color-priority-container);
 }
