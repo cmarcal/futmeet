@@ -25,6 +25,17 @@ describe('shouldRetry', () => {
     expect(shouldRetry(1, new ApiError(500, 'INTERNAL_ERROR', 'x'))).toBe(false);
   });
 
+  it('retries a network error once', () => {
+    expect(shouldRetry(0, new ApiError(0, 'NETWORK_ERROR', 'x'))).toBe(true);
+    expect(shouldRetry(0, new Error('boom'))).toBe(true);
+  });
+
+  it('never retries a 404 or 400 answer', () => {
+    expect(shouldRetry(0, new ApiError(404, 'GAME_NOT_FOUND', 'x'))).toBe(false);
+    expect(shouldRetry(0, new ApiError(404, 'ROOM_NOT_FOUND', 'x'))).toBe(false);
+    expect(shouldRetry(0, new ApiError(400, 'VALIDATION_ERROR', 'x'))).toBe(false);
+  });
+
   it('never retries a SERVICE_UNAVAILABLE answer', () => {
     expect(shouldRetry(0, new ApiError(503, 'SERVICE_UNAVAILABLE', 'x'))).toBe(false);
     expect(shouldRetry(0, new ApiError(503, 'D1_QUOTA_EXCEEDED', 'x'))).toBe(false);
