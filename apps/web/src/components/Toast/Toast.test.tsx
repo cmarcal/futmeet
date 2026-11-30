@@ -46,6 +46,62 @@ describe('Toast', () => {
     expect(onDismiss).toHaveBeenCalledWith(7);
   });
 
+  it('resumes with the remaining time, not a fresh duration', () => {
+    const onDismiss = setup();
+    const toast = screen.getByText('Link copiado').parentElement as HTMLElement;
+    act(() => vi.advanceTimersByTime(3000));
+    fireEvent.mouseEnter(toast);
+    act(() => vi.advanceTimersByTime(10_000));
+    fireEvent.mouseLeave(toast);
+    act(() => vi.advanceTimersByTime(999));
+    expect(onDismiss).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(onDismiss).toHaveBeenCalledWith(7);
+  });
+
+  it('pauses while pressed and resumes on release', () => {
+    const onDismiss = setup();
+    const toast = screen.getByText('Link copiado').parentElement as HTMLElement;
+    fireEvent.pointerDown(toast);
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS * 3));
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.pointerUp(toast);
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS));
+    expect(onDismiss).toHaveBeenCalledWith(7);
+  });
+
+  it('resumes when the pointer is cancelled', () => {
+    const onDismiss = setup();
+    const toast = screen.getByText('Link copiado').parentElement as HTMLElement;
+    fireEvent.pointerDown(toast);
+    fireEvent.pointerCancel(toast);
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS));
+    expect(onDismiss).toHaveBeenCalledWith(7);
+  });
+
+  it('stays paused while focus moves between the buttons inside', () => {
+    const onDismiss = setup({ actionLabel: 'Desfazer', onAction: vi.fn() });
+    const action = screen.getByRole('button', { name: 'Desfazer' });
+    const close = screen.getByRole('button', { name: 'Fechar aviso' });
+    fireEvent.focus(action);
+    fireEvent.blur(action, { relatedTarget: close });
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS * 2));
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.blur(close);
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS));
+    expect(onDismiss).toHaveBeenCalledWith(7);
+  });
+
+  it('keeps pausing while any one of hover, focus or press remains', () => {
+    const onDismiss = setup();
+    const toast = screen.getByText('Link copiado').parentElement as HTMLElement;
+    fireEvent.mouseEnter(toast);
+    fireEvent.pointerDown(toast);
+    fireEvent.mouseLeave(toast);
+    act(() => vi.advanceTimersByTime(TOAST_DURATION_MS * 2));
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
   it('runs the action and dismisses', () => {
     const onAction = vi.fn();
     const onDismiss = setup({ actionLabel: 'Desfazer', onAction });
