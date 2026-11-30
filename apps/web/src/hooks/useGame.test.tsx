@@ -85,6 +85,16 @@ describe('useGame', () => {
     expect(result.current.players).toHaveLength(2);
   });
 
+  it('reports a pending team count update', async () => {
+    vi.mocked(gamesApi.setTeamCount).mockReturnValue(new Promise(() => undefined));
+    const { result } = await renderUseGame();
+    expect(result.current.isSettingTeamCount).toBe(false);
+
+    act(() => result.current.setTeamCount(4));
+
+    await waitFor(() => expect(result.current.isSettingTeamCount).toBe(true));
+  });
+
   it('calls the API with the right ids', async () => {
     vi.mocked(gamesApi.addGamePlayer).mockResolvedValue(makePlayer('c'));
     vi.mocked(gamesApi.removeGamePlayer).mockResolvedValue(undefined);

@@ -14,6 +14,7 @@ import type { Player, Team, GameStatus, PlayerListActions } from '../types';
 interface UseGameReturn extends PlayerListActions {
   teams: Team[];
   teamCount: number;
+  isSettingTeamCount: boolean;
   gameStatus: GameStatus;
   isLoading: boolean;
   error: Error | null;
@@ -57,6 +58,7 @@ export const useGame = (gameId: string): UseGameReturn => {
     players: game?.players ?? EMPTY_PLAYERS,
     teams: game?.teams ?? EMPTY_TEAMS,
     teamCount: game?.teamCount ?? DEFAULT_TEAM_COUNT,
+    isSettingTeamCount: setTeamCount.isPending,
     gameStatus,
     isLoading: query.isPending,
     error: game ? null : query.error,

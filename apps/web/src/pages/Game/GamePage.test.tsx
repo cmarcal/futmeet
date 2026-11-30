@@ -58,6 +58,7 @@ const renderGamePage = (gameId = VALID_GAME_ID, withToasts = false) => {
 describe('GamePage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    window.localStorage.clear();
     game = {
       id: VALID_GAME_ID,
       roomId: null,
@@ -195,6 +196,15 @@ describe('GamePage', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
+  it('should disable sort while the team count update is still pending', async () => {
+    game.players = Array.from({ length: 13 }, (_, i) => makePlayer(`P${i}`));
+    vi.mocked(gamesApi.setTeamCount).mockReturnValue(new Promise(() => undefined));
+    renderGamePage();
+
+    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3));
+    expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
+  });
+
   it('should disable inputs and the sort button while sorting', async () => {
     game.players = [makePlayer('Alice'), makePlayer('Bob')];
     vi.mocked(gamesApi.sortTeams).mockReturnValue(new Promise(() => undefined));
@@ -255,16 +265,21 @@ describe('GamePage', () => {
   it('should show how many players each team gets and announce it', async () => {
     game.players = ['A', 'B', 'C', 'D', 'E', 'F'].map((n) => makePlayer(n));
     game.teamCount = 3;
+    window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '2');
     renderGamePage();
 
     const status = await screen.findByText('6 jogadores, 3 times de 2');
     expect(status).toHaveAttribute('role', 'status');
-    expect(screen.getByRole('radio', { name: '3 times' })).toBeChecked();
+    expect(screen.getByRole('spinbutton', { name: 'Jogadores por time' })).toHaveAttribute(
+      'aria-valuenow',
+      '2'
+    );
   });
 
   it('should hint when the teams do not divide evenly', async () => {
     game.players = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n));
     game.teamCount = 3;
+    window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '3');
     renderGamePage();
 
     expect(
@@ -282,7 +297,35 @@ describe('GamePage', () => {
     expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
   });
 
-  it('should change the team count through the segmented control', async () => {
+  it('should default to 6 players per team and keep the stored team count when it matches', async () => {
+    game.players = Array.from({ length: 12 }, (_, i) => makePlayer(`P${i}`));
+    renderGamePage();
+
+    expect(await screen.findByText('12 jogadores, 2 times de 6')).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Jogadores por time' })).toHaveAttribute(
+      'aria-valuenow',
+      '6'
+    );
+    expect(gamesApi.setTeamCount).not.toHaveBeenCalled();
+  });
+
+  it('should apply the derived team count once when the loaded game differs', async () => {
+    game.players = Array.from({ length: 13 }, (_, i) => makePlayer(`P${i}`));
+    vi.mocked(gamesApi.setTeamCount).mockImplementation(async (_id, count) => {
+      game.teamCount = count;
+      return { ...game };
+    });
+    renderGamePage();
+
+    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3));
+    expect(
+      await screen.findByText('13 jogadores, 3 times: 1 time de 5 e 2 de 4')
+    ).toBeInTheDocument();
+    expect(gamesApi.setTeamCount).toHaveBeenCalledTimes(1);
+  });
+
+  it('should send the derived team count when players per team changes and remember it', async () => {
+    game.players = Array.from({ length: 12 }, (_, i) => makePlayer(`P${i}`));
     vi.mocked(gamesApi.setTeamCount).mockImplementation(async (_id, count) => {
       game.teamCount = count;
       return { ...game };
@@ -290,9 +333,11 @@ describe('GamePage', () => {
     const user = userEvent.setup();
     renderGamePage();
 
-    await user.click(await screen.findByRole('radio', { name: '4 times' }));
+    await user.click(await screen.findByRole('button', { name: 'Diminuir jogadores por time' }));
 
-    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 4));
+    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3));
+    expect(await screen.findByText('12 jogadores, 3 times de 4')).toBeInTheDocument();
+    expect(window.localStorage.getItem(`futmeet:players-per-team:${VALID_GAME_ID}`)).toBe('5');
   });
 
   it('should summarise the list with a priority count only when there is one', async () => {
@@ -363,11 +408,11 @@ describe('GamePage', () => {
     expect(block).not.toMatch(/var\(--color-priority\)/);
   });
 
-  it('keeps the Sortear action in the controls column next to the team settings', async () => {
+  it('keeps the Sortear action in the controls column next to the players per team stepper', async () => {
     renderGamePage();
 
     const sort = await screen.findByRole('button', { name: /Sortear Times/ });
-    const settings = screen.getByRole('radiogroup');
+    const settings = screen.getByRole('spinbutton');
     expect(sort.closest('[class*="aside"]')).toBe(settings.closest('[class*="aside"]'));
     expect(sort.closest('[class*="aside"]')).not.toBeNull();
   });
