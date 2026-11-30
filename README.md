@@ -72,7 +72,7 @@ One Cloudflare Worker serves the web build (static assets) and the API on one or
 
 ## CI/CD
 
-GitHub Actions runs on every pull request and on pushes to `main`: Lint, Typecheck, Test, Sensors, D1 migrations, a Worker smoke test (`wrangler dev`), then Build with the bundle budget. All checks must pass before merging.
+GitHub Actions runs on every pull request and on pushes to `main`: Lint, Typecheck, Test, Sensors, D1 migrations, a Worker smoke test (`wrangler dev`), then Build with the bundle budget. An E2E mobile job (`npm run e2e`) also runs but is not blocking yet; every other check must pass before merging.
 
 ## Documentation
 

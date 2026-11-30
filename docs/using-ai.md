@@ -50,7 +50,7 @@ Work happens in an isolated git worktree on its own branch, never on `main` (`wo
 - `git worktree add .worktrees/<type>-<name> -b <type>/<name>`; the pre-commit hook rejects commits from the primary checkout and from `main`
 - Project conventions live in `.claude/skills/`: short `SKILL.md` files (100 lines or fewer) that point to `references/` for detail. `CLAUDE.md` holds the index, so the agent loads only the skill that matches the task
 - Every changed file ships with its tests in the same commit (`testing-vitest` skill)
-- Commits, branches and PR titles follow Conventional Commits (`git-conventional-commits` skill): `type(scope): subject`, lowercase, imperative, at most 50 characters, for example `docs: explain the project and how to use AI (fm-141)` or `fix(store): correct team sorting`; branches are `type/short-name`
+- Commits, branches and PR titles follow Conventional Commits (`git-conventional-commits` skill): `type(scope): subject`, lowercase, imperative, at most 50 characters, for example `docs: explain project and AI workflow` or `fix(store): correct team sorting`; branches are `type/short-name`
 
 ### 3. Sensors
 
@@ -97,7 +97,7 @@ To add one, create `.claude/skills/<name>/SKILL.md` with `name` equal to the fol
 
 ## Review
 
-Open pull requests can be reviewed by the `heimdall-review` skill (`/heimdall-review <PR link or number>`): several specialist agents (security, requirements, tests, architecture, regression, performance, standards) each verify their findings against the code. It starts as a dry run and publishes nothing until you confirm. The `security-pr-review` skill is the repository's own security checklist and posts findings as a PR review with `gh`. A human still decides the merge.
+Open pull requests can be reviewed by the `heimdall-review` skill (`/heimdall-review <PR link or number>`), a personal user-level skill that is not part of this repository: several specialist agents (security, requirements, tests, architecture, regression, performance, standards) each verify their findings against the code. It starts as a dry run and publishes nothing until you confirm. The `security-pr-review` skill is the repository's own security checklist and posts findings as a PR review with `gh`. A human still decides the merge.
 
 ## Diagrams and MCP setup
 
