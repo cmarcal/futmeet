@@ -1,5 +1,6 @@
-import { Link2, Share2 } from 'lucide-react';
+import { Link2 } from 'lucide-react';
 import { Button } from '../Button';
+import { WhatsAppIcon } from '../WhatsAppIcon';
 import { useToast } from '../Toast';
 import { copyText } from '../../utils/copyText';
 import styles from './ShareSection.module.css';
@@ -26,7 +27,8 @@ export const ShareSection = ({ onShareWhatsApp }: ShareSectionProps) => {
           className={styles.button}
           aria-label="Copiar link da sala"
         >
-          <Link2 size={18} aria-hidden="true" /> Copiar link
+          <Link2 size={16} aria-hidden="true" />
+          <span>Copiar link</span>
         </Button>
         <Button
           variant="secondary"
@@ -34,7 +36,8 @@ export const ShareSection = ({ onShareWhatsApp }: ShareSectionProps) => {
           className={styles.button}
           aria-label="Compartilhar sala de espera via WhatsApp"
         >
-          <Share2 size={18} aria-hidden="true" /> WhatsApp
+          <WhatsAppIcon size={16} />
+          <span>WhatsApp</span>
         </Button>
       </div>
     </section>

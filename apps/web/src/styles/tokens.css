@@ -120,6 +120,7 @@
 
   /* Sizes and layout */
   --size-touch: 44px;
+  --size-control-compact: 40px;
   --size-touch-lg: 48px;
   --content-max-width-narrow: 600px;
   --content-max-width: 800px;

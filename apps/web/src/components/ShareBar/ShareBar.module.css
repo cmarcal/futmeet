@@ -41,6 +41,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-sm);
   width: 100%;
 
@@ -49,10 +50,13 @@
   }
 }
 
-.action {
-  flex: 1 1 0;
+.actions .action {
+  flex: 1 1 auto;
   gap: var(--spacing-sm);
   padding: 0 var(--spacing-md);
+  min-height: var(--size-control-compact);
+  font-size: var(--font-size-body-sm);
+  white-space: nowrap;
 
   @media (--tablet) {
     flex: none;
@@ -64,7 +68,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: var(--size-touch);
   border-radius: var(--radius-control);
   background-color: var(--color-primary);
   color: var(--color-on-primary);

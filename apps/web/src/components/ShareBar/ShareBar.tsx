@@ -1,5 +1,6 @@
-import { Copy, MessageCircle } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { Button } from '../Button';
+import { WhatsAppIcon } from '../WhatsAppIcon';
 import { useToast } from '../Toast';
 import { copyText } from '../../utils/clipboard';
 import { buildWhatsAppUrl } from '../../utils/shareResult';
@@ -30,7 +31,7 @@ export const ShareBar = ({ text }: ShareBarProps) => {
           disabled={!text}
           aria-label="Copiar resultado como texto"
         >
-          <Copy size={18} aria-hidden="true" />
+          <Copy size={16} aria-hidden="true" />
           <span>Copiar texto</span>
         </Button>
         <a
@@ -41,7 +42,7 @@ export const ShareBar = ({ text }: ShareBarProps) => {
           aria-label="Enviar resultado pelo WhatsApp"
           tabIndex={0}
         >
-          <MessageCircle size={18} aria-hidden="true" />
+          <WhatsAppIcon size={16} />
           <span>WhatsApp</span>
         </a>
       </div>

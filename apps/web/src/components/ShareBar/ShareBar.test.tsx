@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ShareBar } from './ShareBar';
 import { ToastProvider } from '../Toast';
@@ -22,6 +22,12 @@ describe('ShareBar', () => {
   it('is a labelled group', () => {
     renderBar();
     expect(screen.getByRole('group', { name: 'Compartilhar resultado' })).toBeInTheDocument();
+  });
+
+  it('shows the WhatsApp brand icon on the WhatsApp link', () => {
+    renderBar();
+    const link = screen.getByRole('link', { name: 'Enviar resultado pelo WhatsApp' });
+    expect(within(link).getByTestId('whatsapp-icon')).toBeInTheDocument();
   });
 
   it('copies the text and confirms with a toast', async () => {
