@@ -57,6 +57,7 @@ export const useGame = (gameId: string): UseGameReturn => {
     players: game?.players ?? EMPTY_PLAYERS,
     teams: game?.teams ?? EMPTY_TEAMS,
     teamCount: game?.teamCount ?? DEFAULT_TEAM_COUNT,
+    isSettingTeamCount: setTeamCount.isPending,
     gameStatus,
     isLoading: query.isPending,
     error: game ? null : query.error,

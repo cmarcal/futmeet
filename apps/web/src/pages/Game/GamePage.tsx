@@ -56,6 +56,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
     removePlayer,
     togglePriority,
     reorderPlayers,
+    isSettingTeamCount,
     setTeamCount,
     sortTeams,
   } = useGame(gameId);
@@ -95,7 +96,8 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
 
   const split = describeTeamSplit(players.length, teamCount);
   const priorityCount = players.filter((p) => p.priority).length;
-  const canSort = split.ready && gameStatus !== 'sorting';
+  // The API sorts with the stored team count, so wait for a pending team count update.
+  const canSort = split.ready && gameStatus !== 'sorting' && !isSettingTeamCount;
   const shownError = actionError ?? createGame.error;
   const containerClasses = [styles.container, leaving ? styles.leaving : '']
     .filter(Boolean)

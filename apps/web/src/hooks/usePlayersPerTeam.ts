@@ -38,8 +38,11 @@ interface Options {
 }
 
 /**
- * Players per team is the input; the API still stores `teamCount`. Whenever the derived team count
- * differs from the stored one, send it once (also covers the first load of a game).
+ * Players per team is the input; the API still stores `teamCount`. The derived team count is sent
+ * on the first load of a game and whenever it changes (a stepper change or a player added or
+ * removed), but only when it differs from the stored one. A mismatch alone never sends: the stepper
+ * value is per browser, so two devices with different values would otherwise keep overwriting each
+ * other's team count after every poll.
  */
 export const usePlayersPerTeam = ({
   gameId,
@@ -51,19 +54,17 @@ export const usePlayersPerTeam = ({
   const [playersPerTeam, setValue] = useState(() => readStored(gameId));
   const setRef = useRef(setTeamCount);
   setRef.current = setTeamCount;
-  const lastSent = useRef<number | null>(null);
+  const handled = useRef<number | null>(null);
+  const teamCountRef = useRef(teamCount);
+  teamCountRef.current = teamCount;
   const derived = deriveTeamCount(playerCount, playersPerTeam);
 
   useEffect(() => {
     if (!enabled) return;
-    if (derived === teamCount) {
-      lastSent.current = null;
-      return;
-    }
-    if (lastSent.current === derived) return;
-    lastSent.current = derived;
-    setRef.current(derived);
-  }, [enabled, derived, teamCount]);
+    if (handled.current === derived) return;
+    handled.current = derived;
+    if (derived !== teamCountRef.current) setRef.current(derived);
+  }, [enabled, derived]);
 
   const setPlayersPerTeam = (value: number) => {
     if (!isValid(value)) return;

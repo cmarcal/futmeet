@@ -196,6 +196,15 @@ describe('GamePage', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
+  it('should disable sort while the team count update is still pending', async () => {
+    game.players = Array.from({ length: 13 }, (_, i) => makePlayer(`P${i}`));
+    vi.mocked(gamesApi.setTeamCount).mockReturnValue(new Promise(() => undefined));
+    renderGamePage();
+
+    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3));
+    expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
+  });
+
   it('should disable inputs and the sort button while sorting', async () => {
     game.players = [makePlayer('Alice'), makePlayer('Bob')];
     vi.mocked(gamesApi.sortTeams).mockReturnValue(new Promise(() => undefined));

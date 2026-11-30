@@ -62,11 +62,17 @@ describe('usePlayersPerTeam', () => {
     expect(window.localStorage.getItem(KEY)).toBe('4');
   });
 
-  it('can send the same value again after the team count caught up and moved away', () => {
+  it('does not send again when the polled team count changes without a new derived value', () => {
     const { setTeamCount, rerender } = setup({ playerCount: 13, teamCount: 2 });
     rerender({ playerCount: 13, teamCount: 3 });
     rerender({ playerCount: 13, teamCount: 2 });
-    expect(setTeamCount).toHaveBeenCalledTimes(2);
+    expect(setTeamCount).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not overwrite a team count set from another device', () => {
+    const { setTeamCount, rerender } = setup({ playerCount: 12, teamCount: 2 });
+    rerender({ playerCount: 12, teamCount: 4 });
+    expect(setTeamCount).not.toHaveBeenCalled();
   });
 
   it('ignores invalid per-team values', () => {

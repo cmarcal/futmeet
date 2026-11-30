@@ -1,5 +1,13 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { getTeamSizes, describeTeamSplit, deriveTeamCount } from './teamSplit';
+import {
+  getTeamSizes,
+  describeTeamSplit,
+  deriveTeamCount,
+  MIN_TEAM_COUNT,
+  MAX_TEAM_COUNT,
+} from './teamSplit';
 import { sortTeams } from './teamSorter';
 import type { Player } from '../types';
 
@@ -86,5 +94,16 @@ describe('deriveTeamCount', () => {
 
   it('treats a per-team value below 1 as 1', () => {
     expect(deriveTeamCount(4, 0)).toBe(4);
+  });
+});
+
+describe('team count limits', () => {
+  it('match the limits of the shared schema', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), '../../packages/shared/src/schemas/index.ts'),
+      'utf8'
+    );
+    expect(source).toContain(`export const TEAM_COUNT_MIN = ${MIN_TEAM_COUNT};`);
+    expect(source).toContain(`export const TEAM_COUNT_MAX = ${MAX_TEAM_COUNT};`);
   });
 });
