@@ -1,5 +1,6 @@
 export interface WhatsAppIconProps {
   size?: number;
+  className?: string;
 }
 
 const WHATSAPP_PATH =
