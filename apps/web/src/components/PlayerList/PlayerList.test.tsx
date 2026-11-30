@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { PlayerList } from './PlayerList';
+import css from './PlayerList.module.css?raw';
 import type { Player } from '../../types';
 
 const createPlayer = (id: string, name: string, priority = false): Player => ({
@@ -169,5 +170,11 @@ describe('PlayerList', () => {
     ];
     render(<PlayerList players={players} />);
     expect(screen.getAllByText('Prioridade')).toHaveLength(2);
+  });
+
+  it('lets the empty state fill the free space so it sits centered in the page', () => {
+    render(<PlayerList players={[]} />);
+    expect(screen.getByText('Nenhum jogador ainda')).toBeInTheDocument();
+    expect(css).toMatch(/[.]empty [{][^]*flex: 1[^]*justify-content: center/);
   });
 });

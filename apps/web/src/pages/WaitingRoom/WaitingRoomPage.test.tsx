@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactNode } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../../components/Toast';
@@ -383,5 +383,66 @@ describe('WaitingRoomPage', () => {
     );
     expect(rule(css, 'startGameButton')).toContain('font-size: var(--font-size-body-sm)');
     expect(rule(css, 'startGameButton')).not.toContain('min-height');
+  });
+
+  it('shows a Voltar link and a small Início pill in the top row', async () => {
+    renderWaitingRoomPage();
+
+    const nav = await screen.findByRole('navigation', { name: 'Navegação' });
+    expect(within(nav).getByRole('button', { name: 'Voltar' })).toHaveTextContent('Voltar');
+    expect(
+      within(nav).getByRole('button', { name: 'Voltar para página inicial' })
+    ).toHaveTextContent('Início');
+    expect(rule(css, 'homeButton')).toContain('border-radius: var(--radius-full)');
+  });
+
+  it('goes home with Voltar when there is no history to go back to', async () => {
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Voltar' }));
+
+    expect(mockNavigate).toHaveBeenCalledWith('/');
+  });
+
+  it('goes back one step with Voltar when the router has history', async () => {
+    globalThis.history.replaceState({ idx: 2 }, '');
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Voltar' }));
+    globalThis.history.replaceState(null, '');
+
+    expect(mockNavigate).toHaveBeenCalledWith(-1);
+  });
+
+  it('shows the invite row with Copiar and WhatsApp next to the Convidar label', async () => {
+    renderWaitingRoomPage(VALID_ROOM_ID, true);
+
+    const invite = await screen.findByRole('region', { name: 'Compartilhar sala' });
+    expect(within(invite).getByText('Convidar:')).toBeInTheDocument();
+    expect(within(invite).getByText('Copiar')).toBeInTheDocument();
+    expect(within(invite).getByText('WhatsApp')).toBeInTheDocument();
+  });
+
+  it('shows the empty state only while the list is empty', async () => {
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    expect(await screen.findByText('Nenhum jogador ainda')).toBeInTheDocument();
+    expect(screen.getByText('0 jogadores')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: 'Nome do jogador' }), 'Ana{Enter}');
+
+    await waitFor(() => expect(screen.queryByText('Nenhum jogador ainda')).not.toBeInTheDocument());
+    expect(screen.getByText('1 jogador')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Limpar lista de jogadores' })).toBeInTheDocument();
+  });
+
+  it('uses a large title, a column that fills the page and a pill start button', () => {
+    expect(rule(css, 'title')).toContain('font-size: var(--font-size-display)');
+    expect(rule(css, 'container')).toContain('flex: 1');
+    expect(rule(css, 'playerListSection')).toContain('flex: 1');
+    expect(rule(css, 'startGameButton')).toContain('border-radius: var(--radius-full)');
   });
 });
