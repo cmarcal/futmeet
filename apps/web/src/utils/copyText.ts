@@ -1,4 +1,5 @@
 const copyWithSelection = (text: string): boolean => {
+  const previouslyFocused = document.activeElement;
   const area = document.createElement('textarea');
   area.value = text;
   area.setAttribute('readonly', '');
@@ -15,6 +16,7 @@ const copyWithSelection = (text: string): boolean => {
     }
   })();
   area.remove();
+  if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
   return copied;
 };
 

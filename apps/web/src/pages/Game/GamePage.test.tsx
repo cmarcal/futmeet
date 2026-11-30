@@ -279,6 +279,13 @@ describe('GamePage', () => {
     expect(screen.getByLabelText('1 com prioridade')).toBeInTheDocument();
   });
 
+  it('should expose the priority count as a named image', async () => {
+    game.players = [makePlayer('Alice', true), makePlayer('Bob')];
+    renderGamePage();
+
+    expect(await screen.findByRole('img', { name: '1 com prioridade' })).toBeInTheDocument();
+  });
+
   it('should not show a priority count without priority players', async () => {
     game.players = [makePlayer('Alice')];
     renderGamePage();

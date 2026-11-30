@@ -167,7 +167,25 @@ describe('useGame', () => {
     await waitFor(() => expect(result.current.actionError).toBeNull());
     act(() => result.current.removePlayer('a'));
     await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
-    act(() => result.current.reorderPlayers(0, 1));
+    act(() => {
+      void result.current.reorderPlayers(0, 1);
+    });
     await waitFor(() => expect(result.current.actionError).toBeNull());
+  });
+
+  it('resolves reorderPlayers with true on success and false on failure', async () => {
+    vi.mocked(gamesApi.reorderGamePlayers).mockResolvedValueOnce(makeGame());
+    const { result } = await renderUseGame();
+    let ok: boolean | void = undefined;
+    await act(async () => {
+      ok = await result.current.reorderPlayers(0, 1);
+    });
+    expect(ok).toBe(true);
+
+    vi.mocked(gamesApi.reorderGamePlayers).mockRejectedValueOnce(new Error('reorder failed'));
+    await act(async () => {
+      ok = await result.current.reorderPlayers(0, 1);
+    });
+    expect(ok).toBe(false);
   });
 });

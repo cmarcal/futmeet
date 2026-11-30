@@ -17,6 +17,16 @@ describe('PlayerList accessibility', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('should have no violations when empty', async () => {
+    const { container } = render(<PlayerList players={[]} />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('should name the list Jogadores', () => {
+    const { getByRole } = render(<PlayerList players={players} />);
+    expect(getByRole('list', { name: 'Jogadores' })).toBeInTheDocument();
+  });
+
   it('should expose a polite live region for reorder announcements', () => {
     const { getByRole } = render(<PlayerList players={players} onReorder={() => {}} />);
     expect(getByRole('status')).toHaveAttribute('aria-live', 'polite');

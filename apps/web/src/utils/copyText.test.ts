@@ -40,4 +40,22 @@ describe('copyText', () => {
 
     expect(await copyText('abc')).toBe(false);
   });
+
+  it('should hand focus back to the previously focused element after the fallback', async () => {
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    button.focus();
+    document.execCommand = vi.fn().mockReturnValue(true);
+    // Browsers focus the textarea on select(); jsdom does not, so mirror it.
+    vi.spyOn(HTMLTextAreaElement.prototype, 'select').mockImplementation(function select(
+      this: HTMLTextAreaElement
+    ) {
+      this.focus();
+    });
+
+    await copyText('abc');
+
+    expect(document.activeElement).toBe(button);
+    button.remove();
+  });
 });

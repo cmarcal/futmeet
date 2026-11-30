@@ -25,7 +25,12 @@ export const GameMenu = ({ onNewGame, pending = false }: GameMenuProps) => {
   }, [open]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Escape' || !open) return;
+    if (!open) return;
+    if (event.key === 'Tab') {
+      setOpen(false);
+      return;
+    }
+    if (event.key !== 'Escape') return;
     event.preventDefault();
     setOpen(false);
     triggerRef.current?.focus();
@@ -35,6 +40,7 @@ export const GameMenu = ({ onNewGame, pending = false }: GameMenuProps) => {
 
   const handleNewGame = () => {
     setOpen(false);
+    triggerRef.current?.focus();
     onNewGame();
   };
 
