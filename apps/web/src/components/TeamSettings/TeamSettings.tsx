@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import styles from './TeamSettings.module.css';
 
@@ -19,10 +19,6 @@ export const TeamSettings = ({
 }: TeamSettingsProps) => {
   const refs = useRef(new Map<number, HTMLButtonElement>());
   const counts = Array.from({ length: maxTeams - minTeams + 1 }, (_, i) => minTeams + i);
-
-  useEffect(() => {
-    refs.current.get(teamCount)?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [teamCount]);
 
   const select = (count: number, moveFocus: boolean) => {
     if (count < minTeams || count > maxTeams) return;

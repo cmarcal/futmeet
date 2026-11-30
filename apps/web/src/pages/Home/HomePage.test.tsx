@@ -6,7 +6,9 @@ import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as gamesApi from '../../api/games';
 import * as roomsApi from '../../api/rooms';
+import { getApiErrorMessage } from '../../utils/apiErrors';
 import HomePage from './HomePage';
+import css from './HomePage.module.css?raw';
 
 vi.mock('../../api/games');
 vi.mock('../../api/rooms');
@@ -134,6 +136,50 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: 'Iniciar Partida' })).toBeEnabled();
   });
 
+  it('should clear a failed game error when a room attempt starts', async () => {
+    vi.mocked(gamesApi.createGame).mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'down'));
+    vi.mocked(roomsApi.createRoom).mockReturnValue(new Promise(() => undefined));
+    const user = userEvent.setup();
+    renderHomePage();
+
+    await user.click(screen.getByRole('button', { name: 'Iniciar Partida' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Sala de Espera' }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('should clear a failed room error when a game attempt starts', async () => {
+    vi.mocked(roomsApi.createRoom).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
+    vi.mocked(gamesApi.createGame).mockReturnValue(new Promise(() => undefined));
+    const user = userEvent.setup();
+    renderHomePage();
+
+    await user.click(screen.getByRole('button', { name: 'Sala de Espera' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Iniciar Partida' }));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('should show only the latest error when both actions fail in turn', async () => {
+    vi.mocked(gamesApi.createGame).mockRejectedValue(new ApiError(404, 'GAME_NOT_FOUND', 'game'));
+    vi.mocked(roomsApi.createRoom).mockRejectedValue(new ApiError(404, 'ROOM_NOT_FOUND', 'room'));
+    const user = userEvent.setup();
+    renderHomePage();
+
+    await user.click(screen.getByRole('button', { name: 'Iniciar Partida' }));
+    await screen.findByRole('alert');
+    await user.click(screen.getByRole('button', { name: 'Sala de Espera' }));
+
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1));
+    expect(screen.getByRole('alert').textContent).toBe(
+      getApiErrorMessage(new ApiError(404, 'ROOM_NOT_FOUND', 'room'))
+    );
+  });
+
   it('should show an alert and not navigate when creating a room fails', async () => {
     vi.mocked(roomsApi.createRoom).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
     const user = userEvent.setup();
@@ -143,5 +189,9 @@ describe('HomePage', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('puts the two action cards side by side from tablet width', () => {
+    expect(css).toMatch(/\.actions \{[^]*@media \(--tablet\)[^]*repeat\(2, 1fr\)/);
   });
 });

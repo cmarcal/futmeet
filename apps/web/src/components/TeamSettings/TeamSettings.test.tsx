@@ -87,3 +87,11 @@ describe('TeamSettings', () => {
     expect(handleChange).not.toHaveBeenCalled();
   });
 });
+
+describe('TeamSettings layout', () => {
+  it('should render every option from 2 to 10 so none depends on scrolling', () => {
+    render(<TeamSettings teamCount={3} onTeamCountChange={() => undefined} />);
+    const labels = screen.getAllByRole('radio').map((el) => el.textContent);
+    expect(labels).toEqual(['2', '3', '4', '5', '6', '7', '8', '9', '10']);
+  });
+});

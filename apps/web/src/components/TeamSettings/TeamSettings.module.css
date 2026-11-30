@@ -13,26 +13,18 @@
 }
 
 .segments {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--spacing-xs);
   padding: var(--spacing-xs);
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
   background-color: var(--color-surface-sunken);
   border-radius: var(--radius-control);
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
 }
 
 .segment {
-  flex: 1 0 var(--size-touch);
   min-width: var(--size-touch);
   min-height: var(--size-touch);
   padding: 0;
-  scroll-snap-align: center;
   border: 0;
   border-radius: var(--radius-md);
   background-color: transparent;
