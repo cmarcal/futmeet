@@ -148,12 +148,12 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
           <div className={styles.actionBar}>
             <Button
               variant="primary"
-              size="large"
+              size="medium"
               onClick={handleViewResults}
               disabled={!canSort}
               className={styles.sortButton}
             >
-              <Shuffle size={20} aria-hidden="true" />
+              <Shuffle size={18} aria-hidden="true" />
               Sortear Times
             </Button>
           </div>

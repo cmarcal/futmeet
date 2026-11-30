@@ -26,6 +26,7 @@ export const ShareBar = ({ text }: ShareBarProps) => {
       <div className={styles.actions}>
         <Button
           variant="secondary"
+          size="compact"
           className={styles.action}
           onClick={handleCopy}
           disabled={!text}

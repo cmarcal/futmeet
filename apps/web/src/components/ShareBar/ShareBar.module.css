@@ -61,21 +61,21 @@
 .actions .action {
   flex: 1 1 0;
   min-width: 0;
-  gap: var(--spacing-sm);
-  padding: 0 var(--spacing-sm);
-  min-height: var(--size-control-compact);
-  font-size: var(--font-size-body-sm);
-  white-space: nowrap;
 
   @media (--tablet) {
-    padding: 0 var(--spacing-md);
     flex: none;
     min-width: 160px;
   }
 }
 
+/* Mirrors Button .compact (an anchor cannot render a <button>): keep both in sync so the link and buttons share one height. */
 .whatsapp {
   display: inline-flex;
+  gap: var(--spacing-sm);
+  padding: 0 var(--spacing-md);
+  min-height: var(--size-control-compact);
+  font-size: var(--font-size-body-sm);
+  white-space: nowrap;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-control);

@@ -6,6 +6,9 @@ import { ToastProvider } from '../Toast';
 import * as clipboard from '../../utils/clipboard';
 import css from './ShareBar.module.css?raw';
 
+const rule = (sheet: string, name: string) =>
+  sheet.slice(sheet.indexOf(`.${name} {`)).split(/\r?\n\}/)[0];
+
 const TEXT = '*Time 1* (1)\n1. Ana';
 
 const renderBar = (text = TEXT) =>
@@ -66,5 +69,18 @@ describe('ShareBar', () => {
   it('keeps both labels on one line and drops the icons at 320 px', () => {
     expect(css).toContain('white-space: nowrap');
     expect(css).toMatch(/\.icon \{\s*display: none;[^}]*@media \(min-width: 360px\)/);
+  });
+
+  it('uses the compact Button size and keeps the WhatsApp link the same height', () => {
+    renderBar();
+    expect(screen.getByRole('button', { name: /copiar resultado/i }).className).toContain(
+      'compact'
+    );
+    expect(rule(css, 'whatsapp')).toContain('min-height: var(--size-control-compact)');
+    expect(rule(css, 'actions .action')).not.toContain('min-height');
+  });
+
+  it('documents that the WhatsApp link mirrors the Button compact size', () => {
+    expect(css).toContain('Mirrors Button .compact');
   });
 });
