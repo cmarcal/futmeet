@@ -12,6 +12,7 @@ import { PageState, NotFoundState } from '../../components/PageState';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { useWaitingRoom } from '../../hooks/useWaitingRoom';
 import { isValidGameId } from '../../utils/gameId';
+import { buildWhatsAppUrl } from '../../utils/shareResult';
 import styles from './WaitingRoomPage.module.css';
 
 const WaitingRoomPage = () => {
@@ -80,11 +81,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
       if (shared) return;
     }
 
-    globalThis.open(
-      `https://wa.me/?text=${encodeURIComponent(shareText)}`,
-      '_blank',
-      'noopener,noreferrer'
-    );
+    globalThis.open(buildWhatsAppUrl(shareText), '_blank', 'noopener,noreferrer');
   };
 
   const handleClearRequest = () => {
