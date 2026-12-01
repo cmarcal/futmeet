@@ -73,19 +73,19 @@ describe('TeamCard', () => {
   };
 
   it('uses the first palette color when no index is given', () => {
-    expect(colorOf()).toBe('var(--team-color-1)');
+    expect(colorOf()).toBe('var(--results-team-1)');
   });
 
   it('picks the color from the position, not from the team id', () => {
-    expect(colorOf(0)).toBe('var(--team-color-1)');
-    expect(colorOf(1)).toBe('var(--team-color-2)');
-    expect(colorOf(2)).toBe('var(--team-color-3)');
+    expect(colorOf(0)).toBe('var(--results-team-1)');
+    expect(colorOf(1)).toBe('var(--results-team-2)');
+    expect(colorOf(2)).toBe('var(--results-team-3)');
   });
 
   it('wraps around the palette after 8 teams', () => {
-    expect(colorOf(7)).toBe('var(--team-color-8)');
-    expect(colorOf(8)).toBe('var(--team-color-1)');
-    expect(colorOf(9)).toBe('var(--team-color-2)');
+    expect(colorOf(7)).toBe('var(--results-team-8)');
+    expect(colorOf(8)).toBe('var(--results-team-1)');
+    expect(colorOf(9)).toBe('var(--results-team-2)');
   });
 
   it('lists players in order with their position', () => {
@@ -106,10 +106,18 @@ describe('TeamCard', () => {
     expect(items[1]).toHaveAttribute('data-priority', 'true');
   });
 
-  it('styles the priority badge with the soft tokens, not solid yellow', () => {
+  it('shows the priority pill with a visible label', () => {
+    const team = createTeam('1', 'Team 1', 1);
+    team.players[0] = { ...team.players[0], priority: true };
+    render(<TeamCard team={team} />);
+    expect(screen.getByText('Prioridade')).toBeVisible();
+  });
+
+  it('styles the priority pill and the card with the results tokens', () => {
     const block = css.slice(css.indexOf('.priorityBadge {'), css.indexOf('.emptyMessage'));
-    expect(block).toContain('var(--color-priority-tint)');
-    expect(block).toContain('var(--color-priority-ink)');
-    expect(block).not.toMatch(/var\(--color-priority\)/);
+    expect(block).toContain('var(--results-priority-bg)');
+    expect(block).toContain('var(--results-priority-ink)');
+    expect(css).toContain('var(--results-card)');
+    expect(css).toContain('var(--team-color, ');
   });
 });

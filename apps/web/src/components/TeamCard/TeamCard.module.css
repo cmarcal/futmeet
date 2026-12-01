@@ -1,13 +1,14 @@
 @import '../../styles/media.css';
 
+/* Dark card. --team-color is set per card from the results palette. */
 .card {
   display: flex;
   flex-direction: column;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
+  background-color: var(--results-card);
+  border: 1px solid var(--results-divider);
+  border-radius: var(--radius-2xl);
   overflow: hidden;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--results-shadow-card);
 }
 
 .header {
@@ -15,26 +16,35 @@
   align-items: center;
   gap: var(--spacing-smd);
   padding: var(--spacing-md);
-  background-color: var(--team-color, var(--color-primary));
-  color: var(--color-on-primary);
+  background-color: var(--results-card-header);
+  border-bottom: 3px solid var(--team-color, var(--results-accent));
+  color: var(--results-text);
+}
+
+.dot {
+  width: var(--spacing-smd);
+  height: var(--spacing-smd);
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background-color: var(--team-color, var(--results-accent));
 }
 
 .title {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--font-size-heading);
-  line-height: var(--line-height-heading);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   color: inherit;
 }
 
 .count {
-  padding: var(--spacing-xs) var(--spacing-smd);
-  border-radius: var(--radius-full);
-  background-color: var(--color-on-primary-overlay);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
+  color: var(--team-color, var(--results-accent));
   white-space: nowrap;
 }
 
@@ -51,9 +61,9 @@
 .player {
   display: flex;
   align-items: center;
-  gap: var(--spacing-smd);
-  min-height: var(--size-touch);
-  border-bottom: 1px solid var(--color-border-subtle);
+  gap: var(--spacing-md);
+  min-height: var(--size-touch-lg);
+  border-bottom: 1px solid var(--results-divider);
 
   &:last-child {
     border-bottom: none;
@@ -61,12 +71,11 @@
 }
 
 .position {
-  width: var(--spacing-lg);
+  width: var(--spacing-md);
   flex-shrink: 0;
   font-size: var(--font-size-body-sm);
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted);
-  text-align: center;
+  color: var(--results-text-muted);
 }
 
 .name {
@@ -76,43 +85,32 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--font-size-body);
-  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  color: var(--results-text);
 }
 
-/* The only yellow on the results page: a soft tint with an amber outline. */
+/* The only yellow on the results page: a pill with a star and the word. */
 .priorityBadge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: var(--spacing-lg);
-  height: var(--spacing-lg);
+  gap: var(--spacing-xs);
   flex-shrink: 0;
-  border: 1px solid var(--color-priority-border);
+  padding: var(--spacing-xs) var(--spacing-smd);
   border-radius: var(--radius-full);
-  background-color: var(--color-priority-tint);
-  color: var(--color-priority-ink);
+  background-color: var(--results-priority-bg);
+  color: var(--results-priority-ink);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .priorityBadge svg {
-  fill: none;
+  fill: currentcolor;
 }
 
 .emptyMessage {
   text-align: center;
-  color: var(--color-text-muted);
+  color: var(--results-text-muted);
   font-size: var(--font-size-body-sm);
   padding: var(--spacing-lg);
   margin: 0;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
 }
