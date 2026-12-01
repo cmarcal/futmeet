@@ -173,6 +173,19 @@ describe('design tokens: contrast', () => {
     textRoles.forEach((role) => expect(resolve(role)).not.toBe(resolve('--color-priority')));
   });
 
+  it('keeps the game not found text and button readable on the dark screen', () => {
+    expect(ratio('--game-not-found-text', '--game-not-found-bg-bottom')).toBeGreaterThanOrEqual(7);
+    expect(
+      ratio('--game-not-found-text-muted', '--game-not-found-bg-bottom')
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('--game-not-found-on-accent', '--game-not-found-accent')).toBeGreaterThanOrEqual(
+      7
+    );
+    expect(ratio('--game-not-found-accent', '--game-not-found-bg-bottom')).toBeGreaterThanOrEqual(
+      3
+    );
+  });
+
   it('computes known WCAG ratios correctly', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
     expect(contrast('#FFFFFF', '#FFFFFF')).toBeCloseTo(1, 5);

@@ -1,0 +1,164 @@
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: max(var(--spacing-lg), env(safe-area-inset-top))
+    max(var(--spacing-lg), env(safe-area-inset-right))
+    max(var(--spacing-lg), env(safe-area-inset-bottom))
+    max(var(--spacing-lg), env(safe-area-inset-left));
+  background: linear-gradient(
+    180deg,
+    var(--game-not-found-bg-top) 0%,
+    var(--game-not-found-bg-bottom) 55%
+  );
+  color: var(--game-not-found-text);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-smd);
+  width: 100%;
+  max-width: var(--content-max-width-narrow);
+  margin-inline: auto;
+}
+
+.brandMark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch-lg);
+  height: var(--size-touch-lg);
+  border-radius: var(--radius-xl);
+  background-color: var(--game-not-found-accent);
+  color: var(--game-not-found-on-accent);
+}
+
+.brandName {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.01em;
+}
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-lg);
+  width: 100%;
+  max-width: var(--content-max-width-narrow);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.art {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  height: 150px;
+  border-radius: var(--radius-2xl);
+  background-color: var(--game-not-found-pitch);
+  overflow: hidden;
+}
+
+.halfwayLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background-color: var(--game-not-found-line);
+}
+
+.centerCircle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 96px;
+  height: 96px;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--game-not-found-line);
+  border-radius: var(--radius-full);
+}
+
+.yellowCard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 54px;
+  height: 74px;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  border-radius: var(--radius-md);
+  background-color: var(--game-not-found-card);
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.mark {
+  font-size: 4.5rem;
+  line-height: 1;
+  font-weight: var(--font-weight-bold);
+  color: var(--game-not-found-accent);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  color: var(--game-not-found-text);
+}
+
+.message {
+  margin: 0;
+  max-width: 24ch;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--game-not-found-text-muted);
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  max-width: var(--content-max-width-narrow);
+  min-height: var(--size-touch-lg);
+  margin-inline: auto;
+  padding: var(--spacing-smd) var(--spacing-lg);
+  border: 0;
+  border-radius: var(--radius-full);
+  background-color: var(--game-not-found-accent);
+  color: var(--game-not-found-on-accent);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: filter var(--transition-fast);
+}
+
+.action:hover {
+  filter: brightness(0.94);
+}
+
+.action:focus-visible {
+  outline: 3px solid var(--game-not-found-text);
+  outline-offset: 3px;
+}
+
+@media (min-width: 768px) {
+  .screen {
+    padding-inline: var(--spacing-xl);
+  }
+}
