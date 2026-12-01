@@ -148,6 +148,12 @@
   --shadow-button-hover: 0 1px 2px rgba(23, 33, 27, 0.1), 0 4px 12px rgba(46, 125, 50, 0.3);
   --shadow-danger-hover: 0 1px 2px rgba(23, 33, 27, 0.1), 0 4px 12px rgba(198, 40, 40, 0.3);
 
+  /* Pitch theme extras (used by the Players screen, see [data-theme='pitch'] below) */
+  --shadow-pitch-cta: 0 8px 24px rgba(198, 244, 50, 0.28);
+  --pitch-backdrop: linear-gradient(180deg, #1c4a26 0%, #0c2415 38%, #08170e 100%);
+  --pitch-fade: linear-gradient(0deg, #08170e 55%, rgba(8, 23, 14, 0));
+  --pitch-card-fill: rgba(255, 255, 255, 0.05);
+
   /* Motion */
   --transition-fast: 150ms ease;
   --transition-base: 200ms ease-in-out;
@@ -167,4 +173,45 @@
   :root {
     --page-gutter: var(--spacing-xl);
   }
+}
+
+/* Pitch theme: dark green surfaces with a lime accent. A screen opts in with data-theme="pitch";
+   everything inside keeps using the same semantic roles, only their values change. */
+[data-theme='pitch'] {
+  --color-background: #0c2415;
+  --color-surface: #162b1f;
+  --color-surface-raised: #1d382a;
+  --color-surface-sunken: #274034;
+  --color-text: #f3f8f3;
+  --color-text-muted: #a8c0ae;
+  --color-border: #4a6a55;
+  --color-border-subtle: #2f4a3a;
+  --color-focus-ring: #c6f432;
+
+  --color-primary: #c6f432;
+  --color-primary-hover: #d8ff5c;
+  --color-primary-container: #2f4a1c;
+  --color-on-primary: #10200a;
+  --color-on-primary-container: #c6f432;
+
+  --color-priority: #f5b82e;
+  --color-priority-container: #2f2a14;
+  --color-priority-tint: #44380f;
+  --color-priority-border: #7a6420;
+  --color-priority-ink: #ffcf4a;
+  --color-on-priority: #2e2200;
+
+  --color-error: #ff8f8f;
+  --color-error-hover: #ffb3b3;
+  --color-error-container: #4a2323;
+  --color-on-error: #2a0a0a;
+  --color-on-error-container: #ffd6d6;
+
+  --color-hover-overlay: rgba(255, 255, 255, 0.07);
+  --color-pressed-overlay: rgba(255, 255, 255, 0.14);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-raised: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.35);
+  --shadow-sheet: 0 -1px 2px rgba(0, 0, 0, 0.3), 0 -6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-button-hover: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(198, 244, 50, 0.35);
 }
