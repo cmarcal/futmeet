@@ -112,6 +112,56 @@ describe('wrangler.toml vars', () => {
   });
 });
 
+describe('wrangler.toml d1 databases', () => {
+  const PLACEHOLDER = '00000000-0000-0000-0000-000000000000';
+
+  const databases = (): Record<string, { name?: string; id?: string }> => {
+    const result: Record<string, { name?: string; id?: string }> = {};
+    let current: { name?: string; id?: string } | undefined;
+    for (const raw of read('wrangler.toml').split(/\r?\n/)) {
+      const line = raw.trim();
+      const header = /^\[\[((?:env\.[\w-]+\.)?d1_databases)\]\]$/.exec(line);
+      if (header) {
+        current = {};
+        result[header[1] as string] = current;
+        continue;
+      }
+      if (line.startsWith('[')) {
+        current = undefined;
+        continue;
+      }
+      const pair = /^(database_name|database_id)\s*=\s*"([^"]+)"/.exec(line);
+      if (pair && current) {
+        if (pair[1] === 'database_name') current.name = pair[2] as string;
+        else current.id = pair[2] as string;
+      }
+    }
+    return result;
+  };
+
+  it('declares one database per environment under its own name', () => {
+    const dbs = databases();
+    expect(dbs['d1_databases']?.name).toBe('futmeet');
+    expect(dbs['env.preview.d1_databases']?.name).toBe('futmeet-preview');
+    expect(dbs['env.production.d1_databases']?.name).toBe('futmeet-production');
+  });
+
+  it('uses real, distinct UUIDs for preview and production, never the placeholder', () => {
+    const dbs = databases();
+    const preview = dbs['env.preview.d1_databases']?.id;
+    const production = dbs['env.production.d1_databases']?.id;
+    for (const id of [preview, production]) {
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+      expect(id).not.toBe(PLACEHOLDER);
+    }
+    expect(preview).not.toBe(production);
+  });
+
+  it('keeps the placeholder only in the local top-level binding', () => {
+    expect(databases()['d1_databases']?.id).toBe(PLACEHOLDER);
+  });
+});
+
 describe('wrangler.toml custom domains', () => {
   const sectionBody = (header: string): string => {
     const lines = read('wrangler.toml').split(/\r?\n/);
