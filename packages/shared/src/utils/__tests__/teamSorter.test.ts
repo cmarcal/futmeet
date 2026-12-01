@@ -257,6 +257,76 @@ describe('sortTeams', () => {
       expect(teams[3].players.filter((p) => p.priority)).toHaveLength(0);
     });
 
+    it('lets the priority players higher in the list take the first two teams', () => {
+      const stars = Array.from({ length: 7 }, (_, i) => makePlayer(`S${i}`, true));
+      for (let run = 0; run < 20; run++) {
+        const teams = sortTeams([...stars, ...fill(2)], 3, 3);
+        const firstMatch = [...teams[0].players, ...teams[1].players].map((p) => p.name);
+        expect(firstMatch.sort()).toEqual(['S0', 'S1', 'S2', 'S3', 'S4', 'S5']);
+        expect(teams[2].players.filter((p) => p.priority).map((p) => p.name)).toEqual(['S6']);
+      }
+    });
+
+    it('uses the order of the priority players in the list, whatever sits between them', () => {
+      const stars = Array.from({ length: 9 }, (_, i) => makePlayer(`S${i}`, true));
+      const [r1, r2, r3] = fill(3);
+      const mixed = [
+        stars[0],
+        r1,
+        stars[1],
+        stars[2],
+        r2,
+        stars[3],
+        stars[4],
+        stars[5],
+        r3,
+        stars[6],
+        stars[7],
+        stars[8],
+      ];
+      for (let run = 0; run < 20; run++) {
+        const teams = sortTeams(mixed, 3, 4);
+        expect(teams.map((t) => t.players.length)).toEqual([4, 4, 4]);
+        const firstMatch = [...teams[0].players, ...teams[1].players].filter((p) => p.priority);
+        expect(firstMatch.map((p) => p.name).sort()).toEqual([
+          'S0',
+          'S1',
+          'S2',
+          'S3',
+          'S4',
+          'S5',
+          'S6',
+          'S7',
+        ]);
+        expect(teams[2].players.filter((p) => p.priority).map((p) => p.name)).toEqual(['S8']);
+      }
+    });
+
+    it('fills Time 3 and then Time 4 with the next priority players in list order', () => {
+      const stars = Array.from({ length: 11 }, (_, i) => makePlayer(`S${i}`, true));
+      const teams = sortTeams([...stars, ...fill(1)], 4, 3);
+      expect(teams.map((t) => t.players.length)).toEqual([3, 3, 3, 3]);
+      const names = (i: number) => teams[i].players.filter((p) => p.priority).map((p) => p.name);
+      expect(names(2)).toEqual(['S6', 'S7', 'S8']);
+      expect(names(3)).toEqual(['S9', 'S10']);
+    });
+
+    it('still shuffles the priority players that make the first two teams', () => {
+      const stars = Array.from({ length: 7 }, (_, i) => makePlayer(`S${i}`, true));
+      const splits = new Set<string>();
+      for (let run = 0; run < 40; run++) {
+        const teams = sortTeams([...stars, ...fill(2)], 3, 3);
+        splits.add(
+          teams[0].players
+            .filter((p) => p.priority)
+            .map((p) => p.name)
+            .sort()
+            .join()
+        );
+      }
+      expect(splits.size).toBeGreaterThan(1);
+    });
+
     it('gives the places the priority players leave to the other players, from Time 1', () => {
       const priority = [makePlayer('S1', true), makePlayer('S2', true)];
       const teams = sortTeams([...priority, ...fill(7)], 3, 3);

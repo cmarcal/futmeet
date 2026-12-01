@@ -93,17 +93,24 @@ describe('deploy.yml supply chain and permissions', () => {
     expect(deploy).not.toMatch(/: write/);
   });
 
-  it('uses only the two Cloudflare secrets, always through the secrets context', () => {
+  it('uses only the two Cloudflare secrets and the smoke token, always through the secrets context', () => {
     const names = new Set([...deploy.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]));
-    expect([...names].sort()).toEqual(['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']);
+    expect([...names].sort()).toEqual([
+      'CLOUDFLARE_ACCOUNT_ID',
+      'CLOUDFLARE_API_TOKEN',
+      'SMOKE_TOKEN',
+    ]);
     expect(deploy).not.toMatch(/(TOKEN|SECRET|KEY|ACCOUNT_ID):\s*(?!\$\{\{)[A-Za-z0-9]{12,}/);
   });
 
-  it('gives secrets only to the wrangler steps and never to a shell', () => {
+  it('gives secrets only to the wrangler steps and the smoke step env, never to a shell', () => {
     expect(runBlocks.length).toBeGreaterThan(1);
     for (const block of runBlocks) expect(block).not.toContain('secrets.');
     const secretLines = deploy.split('\n').filter((line) => line.includes('secrets.'));
-    expect(secretLines).toHaveLength(4);
+    expect(secretLines).toHaveLength(5);
+    expect(secretLines.filter((line) => line.includes('SMOKE_TOKEN'))).toEqual([
+      '          SMOKE_TOKEN: ${{ secrets.SMOKE_TOKEN }}',
+    ]);
     expect(deploy).not.toContain('--api-token');
   });
 

@@ -1,6 +1,6 @@
 # Priority players share the first two teams
 
-* Status: accepted
+* Status: accepted (which priority players make the first two teams is now decided by list order: see ADR 20261201-033)
 * Date: 2026-12-01
 * Branch/PR: fix/priority-first-match
 
