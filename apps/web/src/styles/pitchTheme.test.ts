@@ -3,7 +3,8 @@ import tokensCss from './tokens.css?raw';
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-const pitchBlock = /\[data-theme='pitch'\]\s*\{([\s\S]*?)\n\}/.exec(stripComments(tokensCss))?.[1] ?? '';
+const pitchBlock =
+  /\[data-theme='pitch'\]\s*\{([\s\S]*?)\n\}/.exec(stripComments(tokensCss))?.[1] ?? '';
 
 const pitch = new Map(
   [...pitchBlock.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [
@@ -83,7 +84,7 @@ describe('pitch theme', () => {
   it.each(['--pitch-backdrop', '--pitch-fade', '--pitch-card-fill', '--shadow-pitch-cta'])(
     'declares %s in :root for the Players screen',
     (name) => {
-      expect(stripComments(tokensCss)).toMatch(new RegExp(`${name}\s*:`));
+      expect(stripComments(tokensCss)).toContain(`${name}:`);
     }
   );
 

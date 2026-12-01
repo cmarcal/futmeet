@@ -100,6 +100,26 @@ describe('GamePage', () => {
     expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
   });
 
+  it('should render inside the pitch theme with a visible subtitle', async () => {
+    const { container } = renderGamePage();
+
+    const subtitle = await screen.findByRole('heading', {
+      name: 'Adicionar jogadores e definir times',
+    });
+    expect(container.querySelector('[data-theme="pitch"]')).toContainElement(subtitle);
+    expect(subtitle.className).toMatch(/subtitle/);
+    expect(rule(css, 'subtitle')).not.toMatch(/clip/);
+  });
+
+  it('should pin the sort button to the bottom on phones with a fade behind it', async () => {
+    renderGamePage();
+
+    await screen.findByRole('button', { name: 'Sortear Times' });
+    const bar = rule(css, 'actionBar');
+    expect(bar).toMatch(/position: fixed/);
+    expect(bar).toContain('var(--pitch-fade)');
+  });
+
   it('should show an error state when the request fails', async () => {
     vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
     renderGamePage();
@@ -445,16 +465,16 @@ describe('GamePage', () => {
     expect(css).not.toContain('left: 50%');
   });
 
-  it('keeps the Sortear bar slim: 44px button, small icon, soft border, left/right centering', async () => {
+  it('keeps the Sortear bar a 48px button, small icon, fade instead of a border, left/right centering', async () => {
     renderGamePage();
 
     const sort = await screen.findByRole('button', { name: 'Sortear Times' });
     expect(sort.className).toContain('medium');
     expect(sort.className).not.toContain('large');
     expect(sort.querySelector('svg')).toHaveAttribute('width', '18');
-    expect(rule(css, 'actionBar')).toContain('border-top: 1px solid var(--color-border-subtle)');
+    expect(rule(css, 'actionBar')).not.toContain('border-top');
     expect(rule(css, 'actionBar')).toContain('left: 0;');
     expect(rule(css, 'actionBar')).toContain('right: 0;');
-    expect(rule(css, 'sortButton')).toContain('font-size: var(--font-size-body-sm)');
+    expect(rule(css, 'sortButton')).toContain('min-height: var(--size-touch-lg)');
   });
 });
