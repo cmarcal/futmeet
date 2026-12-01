@@ -1,6 +1,6 @@
 # Priority players fill the first teams
 
-* Status: accepted
+* Status: superseded by ADR 20261201-032 (priority players share the first two teams instead of filling Time 1)
 * Date: 2026-12-01
 * Branch/PR: fix/priority-first-teams
 
