@@ -113,6 +113,7 @@ describe('GamePage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Voltar ao início/ })).toBeInTheDocument();
+    expect(screen.getByTestId('game-not-found-art')).toBeInTheDocument();
   });
 
   it('should show the not found state after a single request, without retrying', async () => {
@@ -141,6 +142,7 @@ describe('GamePage', () => {
     renderGamePage('invalid-id');
 
     expect(screen.getByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
+    expect(screen.getByTestId('game-not-found-art')).toBeInTheDocument();
     expect(gamesApi.getGame).not.toHaveBeenCalled();
   });
 

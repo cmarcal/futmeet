@@ -100,12 +100,14 @@ describe('ResultsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Voltar ao início/ })).toBeInTheDocument();
+    expect(screen.getByTestId('game-not-found-art')).toBeInTheDocument();
   });
 
   it('should show a not found state when gameId is invalid without calling the API', () => {
     renderResultsPage('invalid-id');
 
     expect(screen.getByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
+    expect(screen.getByTestId('game-not-found-art')).toBeInTheDocument();
     expect(gamesApi.getGame).not.toHaveBeenCalled();
   });
 
