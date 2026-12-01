@@ -27,6 +27,19 @@ jar="$work/cookies"
 body="$work/body"
 headers="$work/headers"
 
+# diagnose: on a failed check, say who answered. A Cloudflare edge block (cf-mitigated, a cloudflare Server header
+# with an HTML body) looks different from an app error (x-request-id and a JSON body). Prints to stderr, never fails.
+diagnose() {
+  local name value excerpt
+  for name in server cf-mitigated cf-ray x-request-id content-type; do
+    value="$(grep -i "^$name:" "$headers" 2>/dev/null | head -n 1 | cut -d: -f2- | tr -d '\r' | sed 's/^ *//')" || value=""
+    [ -n "$value" ] && echo "smoke:      $name: $value" >&2
+  done
+  excerpt="$(head -c 300 "$body" 2>/dev/null | tr '\r\n\t' '   ' | sed 's/  */ /g')" || excerpt=""
+  [ -n "$excerpt" ] && echo "smoke:      body: $excerpt" >&2
+  return 0
+}
+
 # request <label> <expected-status> <curl args...>; leaves the response body in $body and headers in $headers.
 request() {
   local label="$1" expected="$2" status
@@ -34,6 +47,8 @@ request() {
   status="$(curl -sS --max-time 15 -o "$body" -D "$headers" -w '%{http_code}' -b "$jar" -c "$jar" "$@")" || status="000"
   if [ "$status" != "$expected" ]; then
     echo "smoke: FAIL $label (expected $expected, got $status)" >&2
+    # 000 means nothing answered, so the header and body files still hold the previous request.
+    [ "$status" = "000" ] || diagnose
     return 1
   fi
   echo "smoke: ok   $label"
