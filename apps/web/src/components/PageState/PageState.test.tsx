@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { PageState } from './PageState';
+import { PageState, NotFoundState } from './PageState';
 import type { PageStateProps } from './PageState';
 import { ApiError } from '../../api/client';
 import { ERROR_MESSAGES } from '../../utils/errorMessages';
@@ -40,6 +40,16 @@ describe('PageState', () => {
     renderState({ isLoading: false, error: new ApiError(404, 'X', 'x'), subject: 'room' });
     expect(screen.getByRole('heading', { name: 'Sala não encontrada' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGES.ROOM_NOT_FOUND);
+  });
+
+  it('names the page when the subject is a page', () => {
+    render(
+      <MemoryRouter>
+        <NotFoundState subject="page" />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('heading', { name: 'Página não encontrada' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGES.PAGE_NOT_FOUND);
   });
 
   it('treats an invalid id (400) as not found', () => {
