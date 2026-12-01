@@ -104,7 +104,7 @@ There is no push channel; other players' changes arrive by polling. `pollingOpti
 
 1. `POST /api/v1/rooms` creates a room and returns its id; the id in the link is the room id.
 2. `POST /api/v1/rooms/:roomId/players` adds players (`PATCH` toggles priority, `DELETE` removes, `POST .../reorder` reorders).
-3. `POST /api/v1/rooms/:roomId/start` creates a game from the room's players in one batch; a room can start only one game.
+3. `POST /api/v1/rooms/:roomId/start` creates a game from the room's players in one batch; a room starts only one game, so repeating the call returns that game with 200 instead of 201.
 4. `PATCH /api/v1/games/:gameId` sets the team count and `POST /api/v1/games/:gameId/sort` sorts.
 5. The results page reads `GET /api/v1/games/:gameId`.
 

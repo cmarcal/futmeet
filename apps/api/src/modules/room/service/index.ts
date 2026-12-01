@@ -1,4 +1,4 @@
-import type { Room, Player } from '@futmeet/shared/types';
+import type { Room, Player, Game } from '@futmeet/shared/types';
 import type { RoomRepository, WriteResult } from '@modules/room/repository/index.js';
 import type { GameRepository } from '@modules/game/repository/index.js';
 import {
@@ -54,15 +54,18 @@ export class RoomService {
     this.unwrapRoomResult(result, roomId);
   }
 
-  async startGame(roomId: string) {
+  /** Starting an already started room is idempotent: it returns the game the room already has. */
+  async startGame(roomId: string): Promise<{ game: Game; created: boolean }> {
     const room = await this.roomRepo.findById(roomId);
     if (!room) throw new RoomNotFound(roomId);
     const result = await this.gameRepo.createFromRoom(roomId, room.players);
     if (!result.ok) {
       if (result.reason === 'room_not_found') throw new RoomNotFound(roomId);
-      throw new RoomAlreadyStarted(roomId);
+      const existing = await this.gameRepo.findByRoomId(roomId);
+      if (!existing) throw new RoomAlreadyStarted(roomId);
+      return { game: existing, created: false };
     }
-    return result.data;
+    return { game: result.data, created: true };
   }
 
   private unwrapRoomResult<T>(result: WriteResult<T>, roomId: string, playerId?: string): T {

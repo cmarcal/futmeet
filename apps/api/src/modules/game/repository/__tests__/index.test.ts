@@ -163,6 +163,24 @@ describe('createFromRoom', () => {
   });
 });
 
+describe('findByRoomId', () => {
+  it('returns the game started from the room, with its players', async () => {
+    const room = await rooms.create();
+    await rooms.addPlayer(room.id, 'Ana');
+    const started = await repo.createFromRoom(room.id, (await rooms.findById(room.id))!.players);
+    if (!started.ok) throw new Error('expected the game to start');
+    const found = await repo.findByRoomId(room.id);
+    expect(found!.id).toBe(started.data.id);
+    expect(found!.players.map((p) => p.name)).toEqual(['Ana']);
+  });
+
+  it('returns null when the room has no game or does not exist', async () => {
+    const room = await rooms.create();
+    expect(await repo.findByRoomId(room.id)).toBeNull();
+    expect(await repo.findByRoomId('nope')).toBeNull();
+  });
+});
+
 describe('addPlayer', () => {
   it('appends with the next position and stores notes', async () => {
     const id = await gameWith('A');
