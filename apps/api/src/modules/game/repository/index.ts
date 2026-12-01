@@ -51,6 +51,12 @@ export class GameRepository {
     );
   }
 
+  /** The game started from a room, or null while the room has none. */
+  async findByRoomId(roomId: string): Promise<Game | null> {
+    const row = await this.q.selectGameByRoom(roomId).first<GameRow>();
+    return row ? this.findById(row.id) : null;
+  }
+
   /**
    * One batch: the game row (guarded by "room exists and has no game") and a player insert per room
    * player, each guarded by "the new game row exists". A rejected guard leaves nothing behind, and a

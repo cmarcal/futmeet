@@ -59,7 +59,7 @@ export class RoomController {
   };
 
   startGame = async (c: Context): Promise<Response> => {
-    const game = await this.service.startGame(c.req.param('roomId') ?? '');
-    return c.json(game, 201);
+    const { game, created } = await this.service.startGame(c.req.param('roomId') ?? '');
+    return c.json(game, created ? 201 : 200);
   };
 }

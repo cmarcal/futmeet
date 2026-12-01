@@ -121,10 +121,18 @@ describe('RoomController.clearPlayers', () => {
 describe('RoomController.startGame', () => {
   it('calls service.startGame with the roomId and replies 201 with the game', async () => {
     const game = { id: 'game-1' };
-    mockService.startGame.mockResolvedValue(game);
+    mockService.startGame.mockResolvedValue({ game, created: true });
     const res = await app.request('/rooms/room-abc/start', { method: 'POST' });
     expect(mockService.startGame).toHaveBeenCalledWith('room-abc');
     expect(res.status).toBe(201);
+    expect(await res.json()).toEqual(game);
+  });
+
+  it('replies 200 with the existing game when the room was already started', async () => {
+    const game = { id: 'game-1' };
+    mockService.startGame.mockResolvedValue({ game, created: false });
+    const res = await app.request('/rooms/room-abc/start', { method: 'POST' });
+    expect(res.status).toBe(200);
     expect(await res.json()).toEqual(game);
   });
 });
