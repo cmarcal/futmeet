@@ -28,6 +28,13 @@
   --palette-amber-700: #a04a00;
   --palette-amber-900: #5c2b00;
 
+  --palette-lime-400: #c6f432;
+  --palette-forest-950: #06160c;
+  --palette-forest-900: #0d2414;
+  --palette-forest-800: #1f4a22;
+  --palette-forest-700: #2d5a31;
+  --palette-forest-100: #b9cbbd;
+
   /* Brand */
   --color-primary: var(--palette-green-600);
   --color-primary-hover: var(--palette-green-800);
@@ -78,6 +85,19 @@
   --color-pressed-overlay: rgba(23, 33, 27, 0.12);
   --color-on-primary-overlay: rgba(255, 255, 255, 0.2);
   --color-pitch-line: rgba(255, 255, 255, 0.16);
+
+  /* Home screen: dark green field with a lime accent */
+  --color-home-bg-top: var(--palette-forest-800);
+  --color-home-bg-bottom: var(--palette-forest-950);
+  --color-home-card: var(--palette-forest-900);
+  --color-home-card-border: var(--palette-forest-700);
+  --color-home-text: var(--palette-neutral-0);
+  --color-home-text-muted: var(--palette-forest-100);
+  --color-home-accent: var(--palette-lime-400);
+  --color-on-home-accent: var(--palette-forest-950);
+  --color-home-pitch-line: rgba(255, 255, 255, 0.14);
+  --color-home-accent-glow: rgba(198, 244, 50, 0.35);
+  --color-home-card-overlay: rgba(255, 255, 255, 0.06);
 
   /* Team identity colors, picked by position in the list: green, blue, purple, deep orange,
      teal, raspberry, indigo, slate. White text passes 4.5:1 on each, none is yellow. */
