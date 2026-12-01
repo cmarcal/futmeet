@@ -160,19 +160,13 @@ test('arrow keys on the focused handle move a player', async ({ page }) => {
   await expect.poll(() => playerOrder(page, names)).toEqual(['Bruno', 'Ana', 'Carla']);
 });
 
-test('unknown routes do not crash and a missing game shows a not found state', async ({
-  page,
-}, testInfo) => {
+test('unknown routes and a missing game show a not found state', async ({ page }, testInfo) => {
   const errors = watchErrors(page);
-  // There is no not-found page yet: an unmatched path renders an empty shell, not an error. The
-  // router reporting that nothing matched is the signal that the app booted and routed the path.
-  const unmatched = page.waitForEvent('console', (message) =>
-    message.text().includes('No routes matched location')
-  );
   await page.goto('/nao-existe');
-  await unmatched;
-  await expect(page.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
   await snap(page, testInfo, '11-unknown-route');
+  await page.getByRole('button', { name: 'Voltar ao início' }).click();
+  await expect(page.getByRole('button', { name: 'Iniciar Partida' })).toBeVisible();
 
   await page.goto('/game/AAAAAAAAAAAAAAAAAAAAA');
   // A game that does not exist shows a not found state with a way back home.
