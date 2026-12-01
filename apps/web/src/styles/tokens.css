@@ -27,6 +27,10 @@
   --palette-amber-50: #fff1dd;
   --palette-amber-700: #a04a00;
   --palette-amber-900: #5c2b00;
+  --palette-lime-400: #c6f432;
+  --palette-forest-700: #234a25;
+  --palette-forest-900: #0d2418;
+  --palette-forest-950: #061a0f;
 
   /* Brand */
   --color-primary: var(--palette-green-600);
@@ -72,6 +76,15 @@
   --color-inverse-surface: var(--palette-neutral-900);
   --color-on-inverse-surface: var(--palette-neutral-0);
   --color-inverse-action: var(--palette-green-50);
+
+  /* Not found screen: dark green field with a lime accent */
+  --color-notfound-background: var(--palette-forest-950);
+  --color-notfound-background-glow: var(--palette-forest-700);
+  --color-notfound-panel: var(--palette-forest-900);
+  --color-notfound-text: var(--palette-neutral-0);
+  --color-notfound-text-muted: var(--palette-neutral-200);
+  --color-notfound-accent: var(--palette-lime-400);
+  --color-on-notfound-accent: var(--palette-neutral-900);
 
   /* Interaction overlays */
   --color-hover-overlay: rgba(23, 33, 27, 0.06);
