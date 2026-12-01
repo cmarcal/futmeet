@@ -90,6 +90,31 @@
   --team-color-7: #3f3fa8;
   --team-color-8: #455a64;
 
+  /* Results page (dark theme, lime accent). Used only by the results screen. */
+  --results-page-bg: #0b1f12;
+  --results-page-glow: #1f4a29;
+  --results-card: #16291d;
+  --results-card-header: #101e15;
+  --results-divider: #2a3d30;
+  --results-outline: #3d5645;
+  --results-text: #ffffff;
+  --results-text-muted: #a9bcae;
+  --results-accent: #c6f432;
+  --results-on-accent: #10200f;
+  --results-whatsapp: #25d366;
+  --results-on-whatsapp: #06210f;
+  --results-priority-bg: #3a3320;
+  --results-priority-ink: #f5b82e;
+  --results-team-1: #c6f432;
+  --results-team-2: #5bbcf5;
+  --results-team-3: #ff9f43;
+  --results-team-4: #ff7eb6;
+  --results-team-5: #b794f6;
+  --results-team-6: #4fd1c5;
+  --results-team-7: #ff6b6b;
+  --results-team-8: #a0b4c0;
+  --results-shadow-card: 0 2px 4px rgba(0, 0, 0, 0.2), 0 8px 24px rgba(0, 0, 0, 0.25);
+
   /* Typography: system UI stack, no web font */
   --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-weight-regular: 400;
