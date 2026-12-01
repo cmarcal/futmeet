@@ -10,6 +10,7 @@ describe('README team sorting rule', () => {
 
   it('says priority players are shuffled between the first two teams, then go to Time 3', () => {
     expect(readme).toContain('Priority players are shuffled between the first two teams');
+    expect(readme).toContain('the ones higher in the list get in');
     expect(readme).toContain('the rest go to Time 3');
   });
 
@@ -24,6 +25,7 @@ describe('README team sorting rule', () => {
     expect(readme).toContain('docs/how-it-works.md#team-sorting');
     expect(howItWorks).toContain('## Team sorting');
     expect(howItWorks).toContain('dealt alternately to the first two teams');
-    expect(howItWorks).toContain('go to `Time 3`, then `Time 4`');
+    expect(howItWorks).toContain('the ones higher in the list get in');
+    expect(howItWorks).toContain('go to `Time 3`, then `Time 4`, in list order');
   });
 });
