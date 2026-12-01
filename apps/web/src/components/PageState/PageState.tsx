@@ -14,7 +14,7 @@ import type { ApiErrorKind } from '../../utils/apiErrors';
 import { ERROR_MESSAGES } from '../../utils/errorMessages';
 import styles from './PageState.module.css';
 
-export type PageStateSubject = 'game' | 'room';
+export type PageStateSubject = 'game' | 'room' | 'page';
 
 export interface PageStateProps {
   isLoading: boolean;
@@ -33,6 +33,7 @@ const ERROR_ICONS: Record<ApiErrorKind, LucideIcon> = {
 const NOT_FOUND_COPY: Record<PageStateSubject, { title: string; message: string }> = {
   game: { title: 'Jogo não encontrado', message: ERROR_MESSAGES.GAME_NOT_FOUND },
   room: { title: 'Sala não encontrada', message: ERROR_MESSAGES.ROOM_NOT_FOUND },
+  page: { title: 'Página não encontrada', message: ERROR_MESSAGES.PAGE_NOT_FOUND },
 };
 
 const reloadPage = () => globalThis.location.reload();
