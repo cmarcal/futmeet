@@ -1,6 +1,6 @@
 # Fill teams to the chosen size in order and shuffle every draw
 
-* Status: accepted
+* Status: accepted (the priority players are no longer spread over the teams: see ADR 20261201-031)
 * Date: 2026-12-01
 * Branch/PR: fix/sequential-team-fill
 

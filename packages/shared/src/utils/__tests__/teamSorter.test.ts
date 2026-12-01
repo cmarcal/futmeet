@@ -81,17 +81,12 @@ describe('sortTeams', () => {
   });
 
   it('priority players are placed before regular players', () => {
-    // 1 priority + 1 regular + 2 teams:
-    // round-robin assigns priority player to team 0, then regular player to team 1
     const priority = makePlayer('PriorityPlayer', true);
     const regular = makePlayer('RegularPlayer', false);
-    const teams = sortTeams([priority, regular], 2);
+    const teams = sortTeams([regular, priority], 2);
 
-    const team0Ids = teams[0].players.map((p) => p.id);
-    const team1Ids = teams[1].players.map((p) => p.id);
-
-    expect(team0Ids).toContain(priority.id);
-    expect(team1Ids).toContain(regular.id);
+    expect(teams[0].players.map((p) => p.id)).toEqual([priority.id]);
+    expect(teams[1].players.map((p) => p.id)).toEqual([regular.id]);
   });
 
   it('with 4 priority players and 2 teams: all 4 are distributed across teams', () => {
@@ -133,16 +128,13 @@ describe('sortTeams', () => {
       expect(new Set(ids).size).toBe(16);
     });
 
-    it('still spreads priority players over the teams', () => {
-      const players = [
-        makePlayer('A', true),
-        makePlayer('B', true),
-        makePlayer('C', true),
-        ...fill(13),
-      ];
-      const teams = sortTeams(players, 3, 6);
-      expect(teams.map((t) => t.players.filter((p) => p.priority).length)).toEqual([1, 1, 1]);
+    it('puts priority players in the first teams, filling Time 1 before Time 2', () => {
+      const priority = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n, true));
+      const teams = sortTeams([...fill(9), ...priority], 3, 6);
       expect(teams.map((t) => t.players.length)).toEqual([6, 6, 4]);
+      expect(teams[0].players.every((p) => p.priority)).toBe(true);
+      expect(teams[1].players.filter((p) => p.priority)).toHaveLength(1);
+      expect(teams[2].players.some((p) => p.priority)).toBe(false);
     });
 
     it('splits evenly when the team size does not match the team count', () => {
@@ -163,11 +155,11 @@ describe('sortTeams', () => {
     const fill = (count: number) =>
       Array.from({ length: count }, (_, i) => makePlayer(`P${i + 1}`));
 
-    it('deals in list order when the random source never swaps', () => {
+    it('fills the teams in list order when the random source never swaps', () => {
       const teams = sortTeams(fill(6), 2, undefined, keepOrder);
       expect(names(teams)).toEqual([
-        ['P1', 'P3', 'P5'],
-        ['P2', 'P4', 'P6'],
+        ['P1', 'P2', 'P3'],
+        ['P4', 'P5', 'P6'],
       ]);
     });
 
@@ -202,12 +194,35 @@ describe('sortTeams', () => {
       expect(players.map((p) => p.name)).toEqual(before);
     });
 
-    it('still deals priority players first, one per team, after shuffling', () => {
+    it('keeps the priority players in the first teams on every shuffle', () => {
       const players = [makePlayer('S1', true), makePlayer('S2', true), ...fill(6)];
       for (let run = 0; run < 20; run++) {
         const teams = sortTeams(players, 2);
-        expect(teams.map((t) => t.players.filter((p) => p.priority).length)).toEqual([1, 1]);
+        expect(teams[0].players.filter((p) => p.priority)).toHaveLength(2);
+        expect(teams[1].players.filter((p) => p.priority)).toHaveLength(0);
       }
+    });
+
+    it('lists priority players first inside their team', () => {
+      const players = [...fill(3), makePlayer('S1', true), makePlayer('S2', true)];
+      const teams = sortTeams(players, 2, 3);
+      expect(teams[0].players.map((p) => p.priority)).toEqual([true, true, false]);
+    });
+
+    it('moves on to the next team when the priority players fill the first one', () => {
+      const priority = Array.from({ length: 4 }, (_, i) => makePlayer(`S${i}`, true));
+      const teams = sortTeams([...priority, ...fill(5)], 3, 3);
+      expect(teams.map((t) => t.players.length)).toEqual([3, 3, 3]);
+      expect(teams[0].players.every((p) => p.priority)).toBe(true);
+      expect(teams[1].players.filter((p) => p.priority)).toHaveLength(1);
+      expect(teams[2].players.some((p) => p.priority)).toBe(false);
+    });
+
+    it('shuffles the priority players among themselves', () => {
+      const priority = Array.from({ length: 4 }, (_, i) => makePlayer(`S${i}`, true));
+      const keep = sortTeams(priority, 2, 2, keepOrder).map((t) => t.players.map((p) => p.name));
+      const swapped = sortTeams(priority, 2, 2, () => 0).map((t) => t.players.map((p) => p.name));
+      expect(swapped).not.toEqual(keep);
     });
   });
 });

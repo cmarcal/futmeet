@@ -15,9 +15,10 @@ const shuffle = <T>(items: T[], random: () => number): T[] => {
 };
 
 /**
- * Shuffles the priority players and the other players separately, then deals them round-robin with the
- * priority players first, so that the starred ones spread over the teams. A team that has reached its
- * size (see `getTeamSizes`) is skipped. Every call gives a new result unless `random` is fixed.
+ * Shuffles the priority players and the other players separately, puts the priority players first, and
+ * fills the teams in order, Time 1 first, each to its size (see `getTeamSizes`). Priority players
+ * therefore take the first teams, and the others take the places left after them. Every call gives a
+ * new result unless `random` is fixed.
  */
 export const sortTeams = (
   players: Player[],
@@ -36,21 +37,22 @@ export const sortTeams = (
   }
 
   const sizes = getTeamSizes(players.length, teamCount, playersPerTeam);
-  const priorityPlayers = shuffle(
-    players.filter((p) => p.priority),
-    random
-  );
-  const regularPlayers = shuffle(
-    players.filter((p) => !p.priority),
-    random
-  );
+  const ordered = [
+    ...shuffle(
+      players.filter((p) => p.priority),
+      random
+    ),
+    ...shuffle(
+      players.filter((p) => !p.priority),
+      random
+    ),
+  ];
 
-  let cursor = 0;
-  for (const player of [...priorityPlayers, ...regularPlayers]) {
-    cursor = nextOpenTeam(teams, sizes, cursor);
-    teams[cursor].players.push(player);
-    cursor = (cursor + 1) % teams.length;
-  }
+  let next = 0;
+  teams.forEach((team, i) => {
+    team.players.push(...ordered.slice(next, next + sizes[i]));
+    next += sizes[i];
+  });
 
   return teams;
 };
@@ -61,11 +63,3 @@ const createEmptyTeams = (teamCount: number): Team[] =>
     name: `Time ${i + 1}`,
     players: [],
   }));
-
-const nextOpenTeam = (teams: Team[], sizes: number[], from: number): number => {
-  for (let step = 0; step < teams.length; step++) {
-    const index = (from + step) % teams.length;
-    if (teams[index].players.length < sizes[index]) return index;
-  }
-  return from;
-};
