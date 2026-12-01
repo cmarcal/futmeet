@@ -1,5 +1,16 @@
 @import '../../styles/media.css';
 
+/* Dark green field behind the whole screen. The doubled class beats the Layout background. */
+.page.page {
+  color: var(--color-home-text);
+  background-color: var(--color-home-bg-bottom);
+  background-image: linear-gradient(
+    180deg,
+    var(--color-home-bg-top) 0%,
+    var(--color-home-bg-bottom) 70%
+  );
+}
+
 .container {
   display: flex;
   flex-direction: column;
@@ -18,108 +29,109 @@
 
 .hero {
   position: relative;
-  margin-top: auto;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-xl) var(--spacing-md);
-  text-align: center;
-  color: var(--color-on-primary);
-  background-color: var(--color-primary);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-
-  @media (--tablet) {
-    padding: var(--spacing-xl) var(--spacing-lg);
-  }
+  gap: var(--spacing-xl);
+  padding-top: var(--spacing-md);
 }
 
 .pitch {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: calc(-1 * var(--page-gutter));
+  right: calc(-1 * var(--page-gutter));
+  left: calc(-1 * var(--page-gutter));
+  width: calc(100% + 2 * var(--page-gutter));
   height: 100%;
-  color: var(--color-pitch-line);
+  color: var(--color-home-pitch-line);
   pointer-events: none;
 }
 
-.mark {
+.brand {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-smd);
+}
+
+.mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--size-touch-lg);
   height: var(--size-touch-lg);
-  margin-bottom: var(--spacing-xs);
-  color: var(--color-on-primary);
-  background-color: var(--color-on-primary-overlay);
-  border-radius: var(--radius-full);
+  color: var(--color-on-home-accent);
+  background-color: var(--color-home-accent);
+  border-radius: var(--radius-lg);
 }
 
-.title {
-  position: relative;
-  margin: 0;
-  font-size: var(--font-size-display);
-  line-height: var(--line-height-display);
+.wordmark {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
   font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
 }
 
-.subtitle {
+.headline {
   position: relative;
   margin: 0;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--color-on-primary);
+  max-width: 8ch;
+  font-size: 3.5rem;
+  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+
+  @media (--tablet) {
+    font-size: 5rem;
+  }
+}
+
+.headlineAccent {
+  color: var(--color-home-accent);
 }
 
 .actions {
-  margin-bottom: auto;
+  margin-top: auto;
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--spacing-smd);
+  gap: var(--spacing-md);
 
   /* The two cards sit side by side from tablet width. */
   @media (--tablet) {
     grid-template-columns: repeat(2, 1fr);
-    gap: var(--spacing-md);
   }
 }
 
-.action {
+.actionPrimary,
+.actionSecondary {
   display: flex;
   align-items: center;
   min-width: 0;
   gap: var(--spacing-md);
   width: 100%;
   min-height: var(--size-touch-lg);
-  padding: var(--spacing-smd) var(--spacing-md);
+  padding: var(--spacing-md);
   font: inherit;
   text-align: left;
-  color: var(--color-text);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border: 1px solid transparent;
+  border-radius: var(--radius-2xl);
   cursor: pointer;
   transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    transform var(--transition-fast),
+    filter var(--transition-fast),
+    border-color var(--transition-fast);
 
   &:hover:not(:disabled) {
-    border-color: var(--color-primary);
-    background-color: var(--color-primary-container);
+    filter: brightness(1.06);
   }
 
   &:active:not(:disabled) {
-    background-color: var(--color-pressed-overlay);
+    transform: scale(0.99);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-home-text);
+    outline-offset: 3px;
   }
 
   &:disabled {
@@ -130,9 +142,20 @@
   &:disabled[data-pending='true'] {
     opacity: 1;
     cursor: progress;
-    border-color: var(--color-primary);
-    background-color: var(--color-primary-container);
   }
+}
+
+.actionPrimary {
+  color: var(--color-on-home-accent);
+  background-color: var(--color-home-accent);
+  box-shadow: 0 8px 28px var(--color-home-accent-glow);
+}
+
+.actionSecondary {
+  color: var(--color-home-text);
+  background-color: var(--color-home-card);
+  background-image: linear-gradient(var(--color-home-card-overlay), var(--color-home-card-overlay));
+  border-color: var(--color-home-card-border);
 }
 
 .actionIcon {
@@ -142,9 +165,17 @@
   justify-content: center;
   width: var(--size-touch-lg);
   height: var(--size-touch-lg);
-  color: var(--color-on-primary-container);
-  background-color: var(--color-primary-container);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+}
+
+.actionPrimary .actionIcon {
+  color: var(--color-home-accent);
+  background-color: var(--color-on-home-accent);
+}
+
+.actionSecondary .actionIcon {
+  color: var(--color-home-accent);
+  background-color: var(--color-home-card-overlay);
 }
 
 .actionText {
@@ -158,23 +189,28 @@
 .actionTitle {
   font-size: var(--font-size-heading);
   line-height: var(--line-height-heading);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
 }
 
 .actionDescription {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  color: var(--color-text-muted);
+}
+
+.actionPrimary .actionDescription {
+  color: var(--color-on-home-accent);
+}
+
+.actionSecondary .actionDescription {
+  color: var(--color-home-text-muted);
 }
 
 .chevron {
   flex: none;
-  color: var(--color-text-muted);
 }
 
 .spinner {
   flex: none;
-  color: var(--color-primary);
   animation: spin 0.8s linear infinite;
 }
 
@@ -187,6 +223,11 @@
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation: none;
+  }
+
+  .actionPrimary,
+  .actionSecondary {
+    transition: none;
   }
 }
 
@@ -205,7 +246,7 @@
 .how {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-smd);
+  gap: var(--spacing-md);
   padding-top: var(--spacing-lg);
 }
 
@@ -214,10 +255,13 @@
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-home-text-muted);
 }
 
 .steps {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-sm);
@@ -226,33 +270,36 @@
   list-style: none;
 }
 
+/* Dashed line behind the three circles, drawn at the circle midline. */
+.steps::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--size-touch-lg) / 2 + var(--spacing-md) - 1px);
+  right: 16%;
+  left: 16%;
+  border-top: 2px dashed var(--color-home-card-border);
+}
+
 .step {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-sm);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
+  gap: var(--spacing-smd);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
   text-align: center;
-  color: var(--color-text);
-}
-
-.stepIcon,
-.stepIconPriority {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-touch-lg);
-  height: var(--size-touch-lg);
-  border-radius: var(--radius-full);
+  color: var(--color-home-text);
 }
 
 .stepIcon {
-  color: var(--color-primary);
-  background-color: var(--color-primary-container);
-}
-
-.stepIconPriority {
-  color: var(--color-priority-ink);
-  background-color: var(--color-priority-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--size-touch-lg) + var(--spacing-lg));
+  height: calc(var(--size-touch-lg) + var(--spacing-lg));
+  color: var(--color-home-accent);
+  background-color: var(--color-home-bg-bottom);
+  border: 2px solid var(--color-home-accent);
+  border-radius: var(--radius-full);
 }

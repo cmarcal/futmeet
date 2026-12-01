@@ -9,9 +9,9 @@ import { getApiErrorMessage } from '../../utils/apiErrors';
 import styles from './HomePage.module.css';
 
 const STEPS = [
-  { id: 'players', label: 'Adicione os jogadores', Icon: UserPlus, isPriority: false },
-  { id: 'priority', label: 'Marque a prioridade', Icon: Star, isPriority: true },
-  { id: 'sort', label: 'Sorteie os times', Icon: Shuffle, isPriority: false },
+  { id: 'players', label: 'Adicione os jogadores', Icon: UserPlus },
+  { id: 'priority', label: 'Marque a prioridade', Icon: Star },
+  { id: 'sort', label: 'Sorteie os times', Icon: Shuffle },
 ];
 
 interface ActionCardProps {
@@ -19,6 +19,7 @@ interface ActionCardProps {
   label: string;
   description: string;
   icon: React.ReactNode;
+  variant: 'primary' | 'secondary';
   onClick: () => void;
   disabled: boolean;
   pending: boolean;
@@ -27,8 +28,8 @@ interface ActionCardProps {
 const PitchPattern = () => (
   <svg
     className={styles.pitch}
-    viewBox="0 0 360 180"
-    preserveAspectRatio="xMidYMid slice"
+    viewBox="0 0 360 400"
+    preserveAspectRatio="xMidYMin slice"
     fill="none"
     stroke="currentColor"
     strokeWidth="1.5"
@@ -36,17 +37,10 @@ const PitchPattern = () => (
     focusable="false"
     data-testid="home-pitch"
   >
-    <path d="M180 0V24M180 156V180" vectorEffect="non-scaling-stroke" />
-    <path
-      d="M-2 46H54V134H-2M-2 70H24V110H-2M54 68A24 24 0 0 1 54 112"
-      vectorEffect="non-scaling-stroke"
-    />
-    <path
-      d="M362 46H306V134H362M362 70H336V110H362M306 68A24 24 0 0 0 306 112"
-      vectorEffect="non-scaling-stroke"
-    />
-    <circle cx="40" cy="90" r="1.5" />
-    <circle cx="320" cy="90" r="1.5" />
+    <circle cx="300" cy="190" r="140" vectorEffect="non-scaling-stroke" />
+    <circle cx="300" cy="190" r="5" vectorEffect="non-scaling-stroke" />
+    <path d="M300 0V370" vectorEffect="non-scaling-stroke" />
+    <path d="M-2 0V300M-2 280H60" vectorEffect="non-scaling-stroke" />
   </svg>
 );
 
@@ -55,13 +49,15 @@ const ActionCard = ({
   label,
   description,
   icon,
+  variant,
   onClick,
   disabled,
   pending,
 }: ActionCardProps) => (
   <button
     type="button"
-    className={styles.action}
+    className={variant === 'primary' ? styles.actionPrimary : styles.actionSecondary}
+    data-variant={variant}
     onClick={onClick}
     disabled={disabled}
     aria-label={label}
@@ -106,15 +102,19 @@ const HomePage = () => {
   };
 
   return (
-    <Layout>
+    <Layout className={styles.page}>
       <div className={styles.container}>
         <header className={styles.hero}>
           <PitchPattern />
-          <span className={styles.mark} aria-hidden="true">
-            <Trophy size={24} />
-          </span>
-          <h1 className={styles.title}>FutMeet</h1>
-          <p className={styles.subtitle}>Organize suas peladas</p>
+          <div className={styles.brand}>
+            <span className={styles.mark} aria-hidden="true">
+              <Trophy size={24} />
+            </span>
+            <span className={styles.wordmark}>FutMeet</span>
+          </div>
+          <h1 className={styles.headline}>
+            Organize suas <span className={styles.headlineAccent}>peladas</span>
+          </h1>
         </header>
 
         {error && <Alert variant="error">{getApiErrorMessage(error)}</Alert>}
@@ -124,7 +124,8 @@ const HomePage = () => {
             id="home-start"
             label="Iniciar Partida"
             description="Monte os times agora, direto no celular."
-            icon={<Play size={24} />}
+            icon={<Play size={24} fill="currentColor" />}
+            variant="primary"
             onClick={handleStartGame}
             disabled={isPending}
             pending={createGame.isPending}
@@ -134,6 +135,7 @@ const HomePage = () => {
             label="Sala de Espera"
             description="Crie uma sala e compartilhe o link com o grupo."
             icon={<Link2 size={24} />}
+            variant="secondary"
             onClick={handleOpenWaitingRoom}
             disabled={isPending}
             pending={createRoom.isPending}
@@ -149,13 +151,10 @@ const HomePage = () => {
             Como funciona
           </h2>
           <ol className={styles.steps} role="list">
-            {STEPS.map(({ id, label, Icon, isPriority }) => (
+            {STEPS.map(({ id, label, Icon }) => (
               <li key={id} className={styles.step}>
-                <span
-                  className={isPriority ? styles.stepIconPriority : styles.stepIcon}
-                  aria-hidden="true"
-                >
-                  <Icon size={20} />
+                <span className={styles.stepIcon} aria-hidden="true">
+                  <Icon size={24} />
                 </span>
                 <span>{label}</span>
               </li>
