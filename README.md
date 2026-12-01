@@ -9,7 +9,7 @@ FutMeet helps casual football players organize pickup games. One person opens a 
 3. **Start the game** and mark priority players
 4. **Sort into teams** and see the results
 
-Priority players are dealt to the teams first, so they are spread across the teams before everyone else is placed. Details: [how it works](docs/how-it-works.md#team-sorting).
+Priority players fill the first teams, Time 1 first, and the other players take the places left. Details: [how it works](docs/how-it-works.md#team-sorting).
 
 ## Monorepo layout
 
