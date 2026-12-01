@@ -4,12 +4,11 @@
 .page.page {
   flex-shrink: 0;
   background-color: var(--results-page-bg);
-  background-image:
-    radial-gradient(
-      ellipse at 50% 0%,
-      var(--results-page-glow) 0%,
-      var(--results-page-bg) 60%
-    );
+  background-image: radial-gradient(
+    ellipse at 50% 0%,
+    var(--results-page-glow) 0%,
+    var(--results-page-bg) 60%
+  );
   background-repeat: no-repeat;
   color: var(--results-text);
 }
