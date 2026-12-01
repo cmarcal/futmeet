@@ -83,7 +83,7 @@ describe('sortTeams', () => {
   it('priority players are placed before regular players', () => {
     const priority = makePlayer('PriorityPlayer', true);
     const regular = makePlayer('RegularPlayer', false);
-    const teams = sortTeams([regular, priority], 2);
+    const teams = sortTeams([regular, priority], 2, undefined, () => 0);
 
     expect(teams[0].players.map((p) => p.id)).toEqual([priority.id]);
     expect(teams[1].players.map((p) => p.id)).toEqual([regular.id]);
@@ -128,13 +128,14 @@ describe('sortTeams', () => {
       expect(new Set(ids).size).toBe(16);
     });
 
-    it('puts priority players in the first teams, filling Time 1 before Time 2', () => {
+    it('shares the priority players between the first two teams and keeps them out of Time 3', () => {
       const priority = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n, true));
       const teams = sortTeams([...fill(9), ...priority], 3, 6);
       expect(teams.map((t) => t.players.length)).toEqual([6, 6, 4]);
-      expect(teams[0].players.every((p) => p.priority)).toBe(true);
-      expect(teams[1].players.filter((p) => p.priority)).toHaveLength(1);
-      expect(teams[2].players.some((p) => p.priority)).toBe(false);
+      const stars = teams.map((t) => t.players.filter((p) => p.priority).length);
+      expect(stars[0] + stars[1]).toBe(7);
+      expect(Math.abs(stars[0] - stars[1])).toBeLessThanOrEqual(1);
+      expect(stars[2]).toBe(0);
     });
 
     it('splits evenly when the team size does not match the team count', () => {
@@ -194,27 +195,72 @@ describe('sortTeams', () => {
       expect(players.map((p) => p.name)).toEqual(before);
     });
 
-    it('keeps the priority players in the first teams on every shuffle', () => {
+    it('splits the priority players between the first two teams on every shuffle', () => {
       const players = [makePlayer('S1', true), makePlayer('S2', true), ...fill(6)];
       for (let run = 0; run < 20; run++) {
         const teams = sortTeams(players, 2);
-        expect(teams[0].players.filter((p) => p.priority)).toHaveLength(2);
-        expect(teams[1].players.filter((p) => p.priority)).toHaveLength(0);
+        expect(teams.map((t) => t.players.filter((p) => p.priority).length)).toEqual([1, 1]);
       }
+    });
+
+    it('does not always give the extra priority player to Time 1', () => {
+      const players = [
+        makePlayer('S1', true),
+        makePlayer('S2', true),
+        makePlayer('S3', true),
+        ...fill(5),
+      ];
+      const extra = new Set<number>();
+      for (let run = 0; run < 40; run++) {
+        const teams = sortTeams(players, 2);
+        extra.add(teams[0].players.filter((p) => p.priority).length);
+      }
+      expect(extra).toEqual(new Set([1, 2]));
+    });
+
+    it('picks which of the first two teams starts with the random source', () => {
+      const players = [
+        makePlayer('S1', true),
+        makePlayer('S2', true),
+        makePlayer('S3', true),
+        ...fill(5),
+      ];
+      const starts0 = sortTeams(players, 2, undefined, () => 0);
+      const starts1 = sortTeams(players, 2, undefined, keepOrder);
+      expect(starts0[0].players.filter((p) => p.priority)).toHaveLength(2);
+      expect(starts1[1].players.filter((p) => p.priority)).toHaveLength(2);
     });
 
     it('lists priority players first inside their team', () => {
       const players = [...fill(3), makePlayer('S1', true), makePlayer('S2', true)];
       const teams = sortTeams(players, 2, 3);
-      expect(teams[0].players.map((p) => p.priority)).toEqual([true, true, false]);
+      for (const team of teams) {
+        expect(team.players[0].priority).toBe(true);
+        expect(team.players.slice(1).some((p) => p.priority)).toBe(false);
+      }
     });
 
-    it('moves on to the next team when the priority players fill the first one', () => {
-      const priority = Array.from({ length: 4 }, (_, i) => makePlayer(`S${i}`, true));
-      const teams = sortTeams([...priority, ...fill(5)], 3, 3);
+    it('sends priority players that do not fit in the first two teams to Time 3 first', () => {
+      const priority = Array.from({ length: 7 }, (_, i) => makePlayer(`S${i}`, true));
+      const teams = sortTeams([...priority, ...fill(2)], 3, 3);
       expect(teams.map((t) => t.players.length)).toEqual([3, 3, 3]);
       expect(teams[0].players.every((p) => p.priority)).toBe(true);
-      expect(teams[1].players.filter((p) => p.priority)).toHaveLength(1);
+      expect(teams[1].players.every((p) => p.priority)).toBe(true);
+      expect(teams[2].players.filter((p) => p.priority)).toHaveLength(1);
+    });
+
+    it('fills Time 3 before Time 4 when the priority players overflow further', () => {
+      const priority = Array.from({ length: 8 }, (_, i) => makePlayer(`S${i}`, true));
+      const teams = sortTeams([...priority, ...fill(4)], 4, 3);
+      expect(teams.map((t) => t.players.length)).toEqual([3, 3, 3, 3]);
+      expect(teams[2].players.filter((p) => p.priority)).toHaveLength(2);
+      expect(teams[3].players.filter((p) => p.priority)).toHaveLength(0);
+    });
+
+    it('gives the places the priority players leave to the other players, from Time 1', () => {
+      const priority = [makePlayer('S1', true), makePlayer('S2', true)];
+      const teams = sortTeams([...priority, ...fill(7)], 3, 3);
+      expect(teams.map((t) => t.players.length)).toEqual([3, 3, 3]);
       expect(teams[2].players.some((p) => p.priority)).toBe(false);
     });
 

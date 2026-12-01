@@ -14,11 +14,20 @@ const shuffle = <T>(items: T[], random: () => number): T[] => {
   return result;
 };
 
+/** The first match is played by the first two teams, so those two share the priority players. */
+const FIRST_MATCH_TEAMS = 2;
+
 /**
- * Shuffles the priority players and the other players separately, puts the priority players first, and
- * fills the teams in order, Time 1 first, each to its size (see `getTeamSizes`). Priority players
- * therefore take the first teams, and the others take the places left after them. Every call gives a
- * new result unless `random` is fixed.
+ * Shuffles the priority players and the other players separately, then places them so that each team
+ * keeps the size from `getTeamSizes`:
+ *
+ * 1. The priority players are dealt alternately to the first two teams (the first match), starting with
+ *    a random one of them, so the two teams get the same number of them, give or take one.
+ * 2. Priority players that do not fit in those two teams go to Time 3, then Time 4, and so on, each
+ *    filled before the next.
+ * 3. The other players take the places that are left, from Time 1 onwards.
+ *
+ * Every call gives a new result unless `random` is fixed.
  */
 export const sortTeams = (
   players: Player[],
@@ -36,26 +45,45 @@ export const sortTeams = (
     return teams;
   }
 
-  const sizes = getTeamSizes(players.length, teamCount, playersPerTeam);
-  const ordered = [
-    ...shuffle(
-      players.filter((p) => p.priority),
-      random
-    ),
-    ...shuffle(
-      players.filter((p) => !p.priority),
-      random
-    ),
-  ];
+  const open = getTeamSizes(players.length, teamCount, playersPerTeam);
+  const place = (teamIndex: number, player: Player): void => {
+    teams[teamIndex].players.push(player);
+    open[teamIndex] -= 1;
+  };
 
-  let next = 0;
-  teams.forEach((team, i) => {
-    team.players.push(...ordered.slice(next, next + sizes[i]));
-    next += sizes[i];
-  });
+  const priority = shuffle(
+    players.filter((p) => p.priority),
+    random
+  );
+  const regular = shuffle(
+    players.filter((p) => !p.priority),
+    random
+  );
+
+  let turn = Math.floor(random() * FIRST_MATCH_TEAMS);
+  const overflow: Player[] = [];
+  for (const player of priority) {
+    const target = [turn, 1 - turn].find((index) => open[index] > 0);
+    if (target === undefined) {
+      overflow.push(player);
+      continue;
+    }
+    place(target, player);
+    turn = 1 - target;
+  }
+
+  for (const player of overflow) {
+    place(firstOpenTeam(open, FIRST_MATCH_TEAMS), player);
+  }
+  for (const player of regular) {
+    place(firstOpenTeam(open, 0), player);
+  }
 
   return teams;
 };
+
+const firstOpenTeam = (open: number[], from: number): number =>
+  open.findIndex((n, i) => i >= from && n > 0);
 
 const createEmptyTeams = (teamCount: number): Team[] =>
   Array.from({ length: teamCount }, (_, i) => ({
