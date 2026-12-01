@@ -2,6 +2,7 @@
 
 /* Dark pitch background. Doubled selector so it wins over Layout's own background. */
 .page.page {
+  flex-shrink: 0;
   background-color: var(--results-page-bg);
   background-image:
     radial-gradient(

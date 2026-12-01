@@ -200,6 +200,10 @@ describe('ResultsPage', () => {
     expect(css).toContain('var(--results-accent)');
   });
 
+  it('lets the dark background grow with the content inside the flex root', () => {
+    expect(css).toMatch(/\.page\.page \{\s*flex-shrink: 0;/);
+  });
+
   it('puts the share actions before the teams and the page actions after them', async () => {
     renderResultsPage();
     const copy = await screen.findByRole('button', { name: /copiar resultado/i });
