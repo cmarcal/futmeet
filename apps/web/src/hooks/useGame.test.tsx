@@ -136,7 +136,18 @@ describe('useGame', () => {
       await sortPromise;
     });
     await waitFor(() => expect(result.current.gameStatus).toBe('complete'));
-    expect(gamesApi.sortTeams).toHaveBeenCalledWith(GAME_ID);
+    expect(gamesApi.sortTeams).toHaveBeenCalledWith(GAME_ID, undefined);
+  });
+
+  it('passes the players per team to the sort', async () => {
+    vi.mocked(gamesApi.sortTeams).mockResolvedValue(makeGame({ gameStatus: 'complete' }));
+    const { result } = await renderUseGame();
+
+    await act(async () => {
+      await result.current.sortTeams(6);
+    });
+
+    expect(gamesApi.sortTeams).toHaveBeenCalledWith(GAME_ID, 6);
   });
 
   it('exposes action errors and rejects sortTeams on failure', async () => {

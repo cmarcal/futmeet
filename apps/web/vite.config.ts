@@ -43,6 +43,9 @@ export default defineConfig(({ mode }) => {
         '@futmeet/shared/types': fileURLToPath(
           new URL('../../packages/shared/src/types/index.ts', import.meta.url)
         ),
+        '@futmeet/shared/utils': fileURLToPath(
+          new URL('../../packages/shared/src/utils/index.ts', import.meta.url)
+        ),
       },
       globals: true,
       environment: 'jsdom',

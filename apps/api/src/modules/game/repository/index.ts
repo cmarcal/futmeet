@@ -129,16 +129,17 @@ export class GameRepository {
   }
 
   /**
-   * Reads the game, sorts in memory, then replaces the teams in one batch. Two concurrent sorts each
+   * Reads the game, sorts in memory (teams of `playersPerTeam` filled one after another when it is given
+   * and matches the stored team count), then replaces the teams in one batch. Two concurrent sorts each
    * replace the previous teams completely, so the last one wins and the result is never a mix. A player
    * added between the read and the write is not on a team until the next sort; a player removed in
    * between makes the team_players insert fail its foreign key and the batch rolls back.
    */
-  async sort(gameId: string): Promise<Game | null> {
+  async sort(gameId: string, playersPerTeam?: number): Promise<Game | null> {
     const game = await this.findById(gameId);
     if (!game) return null;
 
-    const sortedTeams = sortTeams(game.players, game.teamCount);
+    const sortedTeams = sortTeams(game.players, game.teamCount, playersPerTeam);
     const statements = [this.q.deleteTeamsByGame(gameId)];
     sortedTeams.forEach((team, i) => {
       const teamId = generatePlayerId();

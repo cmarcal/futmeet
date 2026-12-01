@@ -117,4 +117,97 @@ describe('sortTeams', () => {
       expect(Array.isArray(team.players)).toBe(true);
     });
   });
+
+  describe('with players per team', () => {
+    const fill = (count: number) =>
+      Array.from({ length: count }, (_, i) => makePlayer(`P${i + 1}`));
+
+    it('fills teams of the given size and leaves the rest to the last team', () => {
+      const teams = sortTeams(fill(16), 3, 6);
+      expect(teams.map((t) => t.players.length)).toEqual([6, 6, 4]);
+    });
+
+    it('keeps every player exactly once', () => {
+      const teams = sortTeams(fill(16), 3, 6);
+      const ids = teams.flatMap((t) => t.players.map((p) => p.id));
+      expect(new Set(ids).size).toBe(16);
+    });
+
+    it('still spreads priority players over the teams', () => {
+      const players = [
+        makePlayer('A', true),
+        makePlayer('B', true),
+        makePlayer('C', true),
+        ...fill(13),
+      ];
+      const teams = sortTeams(players, 3, 6);
+      expect(teams.map((t) => t.players.filter((p) => p.priority).length)).toEqual([1, 1, 1]);
+      expect(teams.map((t) => t.players.length)).toEqual([6, 6, 4]);
+    });
+
+    it('splits evenly when the team size does not match the team count', () => {
+      const teams = sortTeams(fill(5), 2, 6);
+      expect(teams.map((t) => t.players.length)).toEqual([3, 2]);
+    });
+
+    it('splits evenly without a team size, as before', () => {
+      const teams = sortTeams(fill(16), 3);
+      expect(teams.map((t) => t.players.length)).toEqual([6, 5, 5]);
+    });
+  });
+
+  describe('shuffling', () => {
+    const names = (teams: ReturnType<typeof sortTeams>) =>
+      teams.map((t) => t.players.map((p) => p.name));
+    const keepOrder = () => 0.999999;
+    const fill = (count: number) =>
+      Array.from({ length: count }, (_, i) => makePlayer(`P${i + 1}`));
+
+    it('deals in list order when the random source never swaps', () => {
+      const teams = sortTeams(fill(6), 2, undefined, keepOrder);
+      expect(names(teams)).toEqual([
+        ['P1', 'P3', 'P5'],
+        ['P2', 'P4', 'P6'],
+      ]);
+    });
+
+    it('gives a different result when the random source differs', () => {
+      const players = fill(8);
+      const ordered = names(sortTeams(players, 2, undefined, keepOrder));
+      const swapped = names(sortTeams(players, 2, undefined, () => 0));
+      expect(swapped).not.toEqual(ordered);
+    });
+
+    it('does not give the same teams on every sort with the real random source', () => {
+      const players = fill(12);
+      const results = new Set(
+        Array.from({ length: 20 }, () => JSON.stringify(names(sortTeams(players, 3))))
+      );
+      expect(results.size).toBeGreaterThan(1);
+    });
+
+    it('keeps the team sizes and every player whatever the random source gives', () => {
+      const players = fill(16);
+      for (const random of [keepOrder, () => 0, () => 0.5]) {
+        const teams = sortTeams(players, 3, 6, random);
+        expect(teams.map((t) => t.players.length)).toEqual([6, 6, 4]);
+        expect(new Set(teams.flatMap((t) => t.players.map((p) => p.id))).size).toBe(16);
+      }
+    });
+
+    it('does not change the order of the players it was given', () => {
+      const players = fill(6);
+      const before = players.map((p) => p.name);
+      sortTeams(players, 2, undefined, () => 0);
+      expect(players.map((p) => p.name)).toEqual(before);
+    });
+
+    it('still deals priority players first, one per team, after shuffling', () => {
+      const players = [makePlayer('S1', true), makePlayer('S2', true), ...fill(6)];
+      for (let run = 0; run < 20; run++) {
+        const teams = sortTeams(players, 2);
+        expect(teams.map((t) => t.players.filter((p) => p.priority).length)).toEqual([1, 1]);
+      }
+    });
+  });
 });

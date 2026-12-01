@@ -68,4 +68,9 @@ describe('games api', () => {
     await sortTeams('g1');
     expect(requestMock).toHaveBeenCalledWith('/games/g1/sort', { method: 'POST' });
   });
+
+  it('sortTeams sends the players per team as a query', async () => {
+    await sortTeams('g1', 6);
+    expect(requestMock).toHaveBeenCalledWith('/games/g1/sort?playersPerTeam=6', { method: 'POST' });
+  });
 });

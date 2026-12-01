@@ -192,8 +192,16 @@ describe('GameService.sortTeams', () => {
 
     const result = await service.sortTeams('game123');
 
-    expect(mockGameRepo.sort).toHaveBeenCalledWith('game123');
+    expect(mockGameRepo.sort).toHaveBeenCalledWith('game123', undefined);
     expect(result).toBe(sortedGame);
+  });
+
+  it('passes playersPerTeam on to the repository', async () => {
+    mockGameRepo.sort.mockResolvedValue({ ...mockGame });
+
+    await service.sortTeams('game123', 6);
+
+    expect(mockGameRepo.sort).toHaveBeenCalledWith('game123', 6);
   });
 
   it('throws GameNotFound when sort returns null', async () => {

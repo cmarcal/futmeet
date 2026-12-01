@@ -114,9 +114,15 @@ describe('GameController.sortTeams', () => {
     const game = { id: 'game123', teams: [] };
     mockService.sortTeams.mockResolvedValue(game);
     const res = await app.request('/games/game123/sort', { method: 'POST' });
-    expect(mockService.sortTeams).toHaveBeenCalledWith('game123');
+    expect(mockService.sortTeams).toHaveBeenCalledWith('game123', undefined);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(game);
+  });
+
+  it('passes the playersPerTeam query to the service as a number', async () => {
+    mockService.sortTeams.mockResolvedValue({ id: 'game123', teams: [] });
+    await app.request('/games/game123/sort?playersPerTeam=6', { method: 'POST' });
+    expect(mockService.sortTeams).toHaveBeenCalledWith('game123', 6);
   });
 });
 
@@ -146,6 +152,6 @@ describe('GameController without route params', () => {
     expect(mockService.togglePriority).toHaveBeenCalledWith('', '');
     expect(mockService.reorderPlayers).toHaveBeenCalledWith('', 0, 1);
     expect(mockService.setTeamCount).toHaveBeenCalledWith('', 2);
-    expect(mockService.sortTeams).toHaveBeenCalledWith('');
+    expect(mockService.sortTeams).toHaveBeenCalledWith('', undefined);
   });
 });

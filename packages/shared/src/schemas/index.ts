@@ -5,6 +5,8 @@ export const NAME_MAX_LENGTH = 50;
 export const NOTES_MAX_LENGTH = 500;
 export const TEAM_COUNT_MIN = 2;
 export const TEAM_COUNT_MAX = 10;
+export const PLAYERS_PER_TEAM_MIN = 1;
+export const PLAYERS_PER_TEAM_MAX = 15;
 
 /** Room and Game ids: 21 alphanumeric characters (nanoid, see generateGameId). */
 export const ID_PATTERN = /^[A-Za-z0-9]{21}$/;
@@ -32,6 +34,17 @@ export const teamCountBodySchema = z.object({
   teamCount: z.number().int().min(TEAM_COUNT_MIN).max(TEAM_COUNT_MAX),
 });
 
+/** Optional query of the sort request: fill teams of this size one after another. */
+export const sortQuerySchema = z.object({
+  playersPerTeam: z.coerce
+    .number()
+    .int()
+    .min(PLAYERS_PER_TEAM_MIN)
+    .max(PLAYERS_PER_TEAM_MAX)
+    .optional(),
+});
+
 export type AddPlayerBody = z.infer<typeof addPlayerBodySchema>;
 export type ReorderBody = z.infer<typeof reorderBodySchema>;
 export type TeamCountBody = z.infer<typeof teamCountBodySchema>;
+export type SortQuery = z.infer<typeof sortQuerySchema>;

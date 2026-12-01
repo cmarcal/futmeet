@@ -176,8 +176,14 @@ describe('game hooks', () => {
     it('calls sort and invalidates the game key', async () => {
       vi.mocked(gamesApi.sortTeams).mockResolvedValue(makeGame([]));
       const invalidate = await runMutation(() => useSortTeams('g1'), undefined);
-      expect(gamesApi.sortTeams).toHaveBeenCalledWith('g1');
+      expect(gamesApi.sortTeams).toHaveBeenCalledWith('g1', undefined);
       expect(invalidate).toHaveBeenCalledWith({ queryKey: gameKey('g1') });
+    });
+
+    it('passes the players per team to the API', async () => {
+      vi.mocked(gamesApi.sortTeams).mockResolvedValue(makeGame([]));
+      await runMutation(() => useSortTeams('g1'), 6);
+      expect(gamesApi.sortTeams).toHaveBeenCalledWith('g1', 6);
     });
 
     it('surfaces errors', async () => {

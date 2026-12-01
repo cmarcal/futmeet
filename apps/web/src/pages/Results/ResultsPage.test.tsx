@@ -66,6 +66,7 @@ const renderResultsPage = (gameId = VALID_GAME_ID) => {
 describe('ResultsPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    window.localStorage.clear();
     vi.mocked(gamesApi.getGame).mockResolvedValue(sortedGame);
   });
 
@@ -161,9 +162,19 @@ describe('ResultsPage', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Sortear de novo' }));
 
-    await waitFor(() => expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID));
+    await waitFor(() => expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID, 6));
     expect(await screen.findByText('Times sorteados de novo')).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('sorts again with the players per team chosen on the game page', async () => {
+    window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '4');
+    vi.mocked(gamesApi.sortTeams).mockResolvedValue(undefined as never);
+    renderResultsPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear de novo' }));
+
+    await waitFor(() => expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID, 4));
   });
 
   it('shows an alert when sorting again fails', async () => {

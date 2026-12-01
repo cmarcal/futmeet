@@ -13,7 +13,7 @@ interface SetTeamCountBody {
   teamCount: number;
 }
 
-// Routes validate params and body (zod) before these run.
+// Routes validate params, query and body (zod) before these run.
 export class GameController {
   constructor(private readonly service: GameService) {}
 
@@ -63,7 +63,11 @@ export class GameController {
   };
 
   sortTeams = async (c: Context): Promise<Response> => {
-    const game = await this.service.sortTeams(c.req.param('gameId') ?? '');
+    const perTeam = c.req.query('playersPerTeam');
+    const game = await this.service.sortTeams(
+      c.req.param('gameId') ?? '',
+      perTeam === undefined ? undefined : Number(perTeam)
+    );
     return c.json(game);
   };
 }

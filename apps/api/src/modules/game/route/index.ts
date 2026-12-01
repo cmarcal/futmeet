@@ -5,6 +5,7 @@ import {
   gameParamsSchema,
   gamePlayerParamsSchema,
   reorderBodySchema,
+  sortQuerySchema,
   teamCountBodySchema,
 } from '@futmeet/shared/schemas';
 import { validate } from '@core/validation/index.js';
@@ -13,6 +14,7 @@ import type { GameController } from '@modules/game/controller/index.js';
 const gameIdParam = validate('param', gameParamsSchema);
 const playerIdParam = validate('param', gamePlayerParamsSchema);
 const teamCountBody = validate('json', teamCountBodySchema);
+const sortQuery = validate('query', sortQuerySchema);
 
 export const gameRoutes = (controller: GameController): Hono<AppEnv> => {
   const app = new Hono<AppEnv>();
@@ -42,8 +44,8 @@ export const gameRoutes = (controller: GameController): Hono<AppEnv> => {
   // PATCH /api/v1/games/:gameId — set teamCount only
   app.patch('/:gameId', gameIdParam, teamCountBody, (c) => controller.setTeamCount(c));
 
-  // POST /api/v1/games/:gameId/sort — run sort (setup → complete, re-sort safe)
-  app.post('/:gameId/sort', gameIdParam, (c) => controller.sortTeams(c));
+  // POST /api/v1/games/:gameId/sort[?playersPerTeam=N] — run sort (setup → complete, re-sort safe)
+  app.post('/:gameId/sort', gameIdParam, sortQuery, (c) => controller.sortTeams(c));
 
   return app;
 };

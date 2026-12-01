@@ -1,13 +1,4 @@
-/**
- * How many players each team gets. Mirrors the sorter in `@futmeet/shared`, which deals players
- * round-robin: the first `players % teams` teams get one extra player.
- */
-export const getTeamSizes = (playerCount: number, teamCount: number): number[] => {
-  if (teamCount < 2) return [];
-  const base = Math.floor(playerCount / teamCount);
-  const extra = playerCount % teamCount;
-  return Array.from({ length: teamCount }, (_, i) => (i < extra ? base + 1 : base));
-};
+import { getTeamSizes } from '@futmeet/shared/utils';
 
 export interface TeamSplit {
   summary: string;
@@ -16,7 +7,15 @@ export interface TeamSplit {
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
-export const describeTeamSplit = (playerCount: number, teamCount: number): TeamSplit => {
+/**
+ * The sentence under the stepper. Given `playersPerTeam` it describes the draw the server makes: full
+ * teams one after another and the rest in the last one (16 players, 6 per team: 2 teams of 6 and 1 of 4).
+ */
+export const describeTeamSplit = (
+  playerCount: number,
+  teamCount: number,
+  playersPerTeam?: number
+): TeamSplit => {
   const players = `${playerCount} ${plural(playerCount, 'jogador', 'jogadores')}`;
   const teams = `${teamCount} times`;
 
@@ -28,7 +27,7 @@ export const describeTeamSplit = (playerCount: number, teamCount: number): TeamS
     };
   }
 
-  const sizes = getTeamSizes(playerCount, teamCount);
+  const sizes = getTeamSizes(playerCount, teamCount, playersPerTeam);
   const large = Math.max(...sizes);
   const small = Math.min(...sizes);
   if (large === small) {

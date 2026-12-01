@@ -47,6 +47,7 @@ describe('game routes: valid requests reach the controller', () => {
     ['PATCH', `/games/${GAME}`, { teamCount: 2 }, 'setTeamCount', 200],
     ['PATCH', `/games/${GAME}`, { teamCount: 10 }, 'setTeamCount', 200],
     ['POST', `/games/${GAME}/sort`, undefined, 'sortTeams', 200],
+    ['POST', `/games/${GAME}/sort?playersPerTeam=6`, undefined, 'sortTeams', 200],
   ] as const)('%s %s calls %s', async (method, path, body, handler, status) => {
     const { app, controller } = build();
     const res = await send(app, method, path, body);
@@ -75,6 +76,9 @@ describe('game routes: validation answers 400 VALIDATION_ERROR and skips the con
     ['PATCH', `/games/${GAME}`, { teamCount: 2.5 }],
     ['PATCH', `/games/${TOO_LONG}`, { teamCount: 2 }],
     ['POST', `/games/${TOO_LONG}/sort`, undefined],
+    ['POST', `/games/${GAME}/sort?playersPerTeam=0`, undefined],
+    ['POST', `/games/${GAME}/sort?playersPerTeam=16`, undefined],
+    ['POST', `/games/${GAME}/sort?playersPerTeam=abc`, undefined],
   ])('%s %s with %j', async (method, path, body) => {
     const { app, controller } = build();
     const res = await send(app, method, path, body);

@@ -188,7 +188,21 @@ describe('GamePage', () => {
     await user.click(await screen.findByRole('button', { name: 'Sortear Times' }));
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(`/results/${VALID_GAME_ID}`));
-    expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID);
+    expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID, 6);
+  });
+
+  it('should sort with the players per team chosen in the stepper', async () => {
+    game.players = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n));
+    game.teamCount = 3;
+    window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '3');
+    vi.mocked(gamesApi.sortTeams).mockResolvedValue({ ...game, gameStatus: 'complete' });
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.click(await screen.findByRole('button', { name: 'Sortear Times' }));
+
+    await waitFor(() => expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID, 3));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(`/results/${VALID_GAME_ID}`));
   });
 
   it('should disable sort when there are fewer players than teams', async () => {
@@ -286,7 +300,7 @@ describe('GamePage', () => {
     renderGamePage();
 
     expect(
-      await screen.findByText('7 jogadores, 3 times: 1 time de 3 e 2 de 2')
+      await screen.findByText('7 jogadores, 3 times: 2 times de 3 e 1 de 1')
     ).toBeInTheDocument();
   });
 
@@ -322,7 +336,7 @@ describe('GamePage', () => {
 
     await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3));
     expect(
-      await screen.findByText('13 jogadores, 3 times: 1 time de 5 e 2 de 4')
+      await screen.findByText('13 jogadores, 3 times: 2 times de 6 e 1 de 1')
     ).toBeInTheDocument();
     expect(gamesApi.setTeamCount).toHaveBeenCalledTimes(1);
   });
@@ -339,7 +353,9 @@ describe('GamePage', () => {
     await user.click(await screen.findByRole('button', { name: 'Diminuir jogadores por time' }));
 
     await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3));
-    expect(await screen.findByText('12 jogadores, 3 times de 4')).toBeInTheDocument();
+    expect(
+      await screen.findByText('12 jogadores, 3 times: 2 times de 5 e 1 de 2')
+    ).toBeInTheDocument();
     expect(window.localStorage.getItem(`futmeet:players-per-team:${VALID_GAME_ID}`)).toBe('5');
   });
 
