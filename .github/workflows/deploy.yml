@@ -104,6 +104,7 @@ jobs:
       - name: Smoke test
         env:
           SMOKE_CHECK_SPA: '1'
+          SMOKE_TOKEN: ${{ secrets.SMOKE_TOKEN }}
         run: |
           if ! bash scripts/smoke-test.sh "$SMOKE_BASE_URL"; then
             echo "::error::Smoke test failed after the deploy. Roll back with 'wrangler rollback --env $DEPLOY_ENV' (see docs/runbooks/cloudflare-first-deploy.md)."

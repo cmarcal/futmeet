@@ -74,6 +74,17 @@ Do the steps in order. Steps 1 to 7 are account work only you can do.
 
    The `preview` and `production` secrets must hold different tokens. The `production` environment requires reviewers, so a production deploy (and the production token) is never used without your approval; pull requests cannot reach it. The workflow also fails any pull request run that targets an environment other than `preview`.
 
+   **If a Cloudflare rule blocks countries** (for example "block when not Brazil"), the GitHub runners and the uptime probe are blocked too: they run in the United States and get a 403 on `/health`, so the smoke test fails right after a good deploy. Let them through with a shared secret header instead of opening a whole network:
+
+   ```
+   # one random value, stored as an environment secret per deploy environment and as a repository secret for uptime.yml
+   gh secret set SMOKE_TOKEN --env preview
+   gh secret set SMOKE_TOKEN --env production
+   gh secret set SMOKE_TOKEN
+   ```
+
+   In Cloudflare (Security > WAF > Custom rules) change the block rule so it skips requests that carry the header: `(not ip.geoip.country eq "BR") and not (http.request.headers["x-smoke-token"][0] eq "<the same value>")`, action Block. `scripts/smoke-test.sh` and `.github/workflows/uptime.yml` send `x-smoke-token` when `SMOKE_TOKEN` is set; the API ignores the header. The token is a bypass of the geo rule only: the API still needs a session. Rotate it by setting the new value in GitHub and in the rule. The script passes it to curl from a file and never prints it, so a failed run does not leak it.
+
 8. Commit the `wrangler.toml` changes from steps 2 to 4 on a branch and open a pull request. Merge it once CI is green.
 
 9. Run the preview deploy by hand and read the result.

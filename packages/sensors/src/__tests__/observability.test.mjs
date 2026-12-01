@@ -144,6 +144,47 @@ describe('scripts/smoke-test.sh', () => {
     expect(bodyLine.length).toBeLessThan(400);
   });
 
+  it('sends SMOKE_TOKEN as x-smoke-token on every request and never prints it', async () => {
+    const seen = [];
+    const url = await startServer((req, res) => {
+      seen.push(req.headers['x-smoke-token']);
+      if (req.headers['x-smoke-token'] !== 'tok-123') {
+        res.writeHead(403, { 'content-type': 'text/html' });
+        return res.end('blocked');
+      }
+      return healthyApi(req, res);
+    });
+    const result = await runSmoke([url], { SMOKE_TOKEN: 'tok-123' });
+    expect(result.code).toBe(0);
+    expect(result.output).toContain('all checks passed');
+    expect(result.output).not.toContain('tok-123');
+    expect(seen.length).toBeGreaterThan(5);
+    expect(seen.every((value) => value === 'tok-123')).toBe(true);
+  });
+
+  const edgeRule = (req, res) => {
+    if (req.headers['x-smoke-token'] !== 'tok-123') {
+      res.writeHead(403, { 'content-type': 'text/html' });
+      return res.end('blocked');
+    }
+    return healthyApi(req, res);
+  };
+
+  it('is blocked by an edge rule when no token is configured', async () => {
+    const url = await startServer(edgeRule);
+    const result = await runSmoke([url], { SMOKE_TOKEN: '' });
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('FAIL GET /health (expected 200, got 403)');
+  });
+
+  it('does not print a wrong token when the edge rule still blocks', async () => {
+    const url = await startServer(edgeRule);
+    const result = await runSmoke([url], { SMOKE_TOKEN: 'wrong-value-999' });
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('got 403');
+    expect(result.output).not.toContain('wrong-value-999');
+  });
+
   it('fails when the created room cannot be read back', async () => {
     const url = await startServer((req, res) => {
       if (req.url === `/api/v1/rooms/${ROOM_ID}`) {
@@ -303,11 +344,11 @@ describe('old deploy paths are gone', () => {
     }
   });
 
-  it('keeps the smoke test in deploy.yml, with no secret exposed to the script', () => {
+  it('keeps the smoke test in deploy.yml, exposing only SMOKE_TOKEN to the script', () => {
     const deploy = read('.github/workflows/deploy.yml');
     const smoke = deploy.slice(deploy.indexOf('- name: Smoke test'));
     expect(smoke).toContain('bash scripts/smoke-test.sh');
-    expect(smoke).not.toContain('secrets.');
+    expect(smoke.match(/secrets\.[A-Z_]+/g)).toEqual(['secrets.SMOKE_TOKEN']);
   });
 });
 
@@ -333,8 +374,9 @@ describe('uptime.yml', () => {
     expect(uptime).toContain('grep -q \'id="root"\'');
   });
 
-  it('uses no secrets and read-only permissions', () => {
-    expect(uptime).not.toContain('secrets.');
+  it('uses only the SMOKE_TOKEN secret, sends it as x-smoke-token, and has read-only permissions', () => {
+    expect(uptime.match(/secrets\.[A-Z_]+/g)).toEqual(['secrets.SMOKE_TOKEN']);
+    expect(uptime.match(/-H "x-smoke-token: \$SMOKE_TOKEN"/g)).toHaveLength(2);
     expect(uptime).toMatch(/\npermissions:\n {2}contents: read\n/);
   });
 
