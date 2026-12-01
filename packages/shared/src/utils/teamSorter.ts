@@ -18,16 +18,17 @@ const shuffle = <T>(items: T[], random: () => number): T[] => {
 const FIRST_MATCH_TEAMS = 2;
 
 /**
- * Shuffles the priority players and the other players separately, then places them so that each team
- * keeps the size from `getTeamSizes`:
+ * Places the players so that each team keeps the size from `getTeamSizes`:
  *
- * 1. The priority players are dealt alternately to the first two teams (the first match), starting with
- *    a random one of them, so the two teams get the same number of them, give or take one.
- * 2. Priority players that do not fit in those two teams go to Time 3, then Time 4, and so on, each
- *    filled before the next.
- * 3. The other players take the places that are left, from Time 1 onwards.
+ * 1. The priority players take the places of the first two teams (the first match) in list order: when
+ *    there are more of them than those places, the ones higher in the list get in. Those chosen are
+ *    shuffled and dealt alternately to the two teams, starting with a random one, so the two teams get
+ *    the same number of them, give or take one.
+ * 2. The priority players that do not fit go to Time 3, then Time 4, and so on, each filled before the
+ *    next, in list order.
+ * 3. The other players are shuffled and take the places that are left, from Time 1 onwards.
  *
- * Every call gives a new result unless `random` is fixed.
+ * Every call gives a new split of the first two teams unless `random` is fixed.
  */
 export const sortTeams = (
   players: Player[],
@@ -51,23 +52,18 @@ export const sortTeams = (
     open[teamIndex] -= 1;
   };
 
-  const priority = shuffle(
-    players.filter((p) => p.priority),
-    random
-  );
+  const priority = players.filter((p) => p.priority);
+  const firstMatchPlaces = open[0] + open[1];
+  const firstMatch = shuffle(priority.slice(0, firstMatchPlaces), random);
+  const overflow = priority.slice(firstMatchPlaces);
   const regular = shuffle(
     players.filter((p) => !p.priority),
     random
   );
 
   let turn = Math.floor(random() * FIRST_MATCH_TEAMS);
-  const overflow: Player[] = [];
-  for (const player of priority) {
-    const target = [turn, 1 - turn].find((index) => open[index] > 0);
-    if (target === undefined) {
-      overflow.push(player);
-      continue;
-    }
+  for (const player of firstMatch) {
+    const target = open[turn] > 0 ? turn : 1 - turn;
     place(target, player);
     turn = 1 - target;
   }
