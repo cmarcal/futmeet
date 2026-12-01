@@ -20,7 +20,8 @@ interface UseGameReturn extends PlayerListActions {
   error: Error | null;
   actionError: Error | null;
   setTeamCount: (count: number) => void;
-  sortTeams: () => Promise<void>;
+  /** `playersPerTeam` makes the server fill teams of that size one after another. */
+  sortTeams: (playersPerTeam?: number) => Promise<void>;
 }
 
 const EMPTY_PLAYERS: Player[] = [];
@@ -91,9 +92,9 @@ export const useGame = (gameId: string): UseGameReturn => {
       clearOtherErrors(actions, setTeamCount);
       setTeamCount.mutate(count);
     },
-    sortTeams: async () => {
+    sortTeams: async (playersPerTeam?: number) => {
       clearOtherErrors(actions, sortTeams);
-      await sortTeams.mutateAsync();
+      await sortTeams.mutateAsync(playersPerTeam);
     },
   };
 };

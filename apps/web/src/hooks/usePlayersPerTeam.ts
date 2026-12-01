@@ -11,7 +11,8 @@ const storageKey = (gameId: string) => `futmeet:players-per-team:${gameId}`;
 const isValid = (value: number) =>
   Number.isInteger(value) && value >= MIN_PLAYERS_PER_TEAM && value <= MAX_PLAYERS_PER_TEAM;
 
-const readStored = (gameId: string): number => {
+/** The players-per-team choice of this browser for a game, or the default. */
+export const readPlayersPerTeam = (gameId: string): number => {
   try {
     const stored = Number(window.localStorage.getItem(storageKey(gameId)));
     return isValid(stored) ? stored : DEFAULT_PLAYERS_PER_TEAM;
@@ -51,7 +52,7 @@ export const usePlayersPerTeam = ({
   setTeamCount,
   enabled,
 }: Options) => {
-  const [playersPerTeam, setValue] = useState(() => readStored(gameId));
+  const [playersPerTeam, setValue] = useState(() => readPlayersPerTeam(gameId));
   const setRef = useRef(setTeamCount);
   setRef.current = setTeamCount;
   const handled = useRef<number | null>(null);

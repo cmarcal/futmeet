@@ -10,6 +10,7 @@ import { useToast } from '../../components/Toast';
 import { formatResultText } from '../../utils/shareResult';
 import { useGame } from '../../hooks/useGame';
 import { useCreateGame } from '../../hooks/api/gameHooks';
+import { readPlayersPerTeam } from '../../hooks/usePlayersPerTeam';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { isValidGameId } from '../../utils/gameId';
 import styles from './ResultsPage.module.css';
@@ -39,7 +40,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
   };
 
   const handleResort = () => {
-    sortTeams().then(
+    sortTeams(readPlayersPerTeam(gameId)).then(
       () => showToast({ message: 'Times sorteados de novo' }),
       () => undefined
     );

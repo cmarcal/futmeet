@@ -32,5 +32,8 @@ export const reorderGamePlayers = (
 export const setTeamCount = (gameId: string, teamCount: number): Promise<Game> =>
   request<Game>(base(gameId), { method: 'PATCH', body: { teamCount } });
 
-export const sortTeams = (gameId: string): Promise<Game> =>
-  request<Game>(`${base(gameId)}/sort`, { method: 'POST' });
+export const sortTeams = (gameId: string, playersPerTeam?: number): Promise<Game> =>
+  request<Game>(
+    `${base(gameId)}/sort${playersPerTeam === undefined ? '' : `?playersPerTeam=${playersPerTeam}`}`,
+    { method: 'POST' }
+  );

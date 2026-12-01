@@ -55,8 +55,8 @@ export class GameService {
     return game;
   }
 
-  async sortTeams(gameId: string): Promise<Game> {
-    const game = await this.gameRepo.sort(gameId);
+  async sortTeams(gameId: string, playersPerTeam?: number): Promise<Game> {
+    const game = await this.gameRepo.sort(gameId, playersPerTeam);
     if (!game) throw new GameNotFound(gameId);
     return game;
   }

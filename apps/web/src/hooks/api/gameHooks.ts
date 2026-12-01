@@ -55,7 +55,7 @@ export const useSetTeamCount = (gameId: string) =>
 
 export const useSortTeams = (gameId: string) =>
   useMutation({
-    mutationFn: () => sortTeams(gameId),
+    mutationFn: (playersPerTeam?: number) => sortTeams(gameId, playersPerTeam),
     onSuccess: useInvalidateGame(gameId),
   });
 

@@ -315,6 +315,21 @@ describe('sort', () => {
     expect(sorted!.teams.map((t) => t.id)).toEqual(stored!.teams.map((t) => t.id));
   });
 
+  it('fills teams of playersPerTeam one after another when it needs exactly the team count', async () => {
+    const id = await gameWith('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J');
+    await repo.setTeamCount(id, 3);
+    const sorted = await repo.sort(id, 4);
+    expect(sorted!.teams.map((t) => t.players.length)).toEqual([4, 4, 2]);
+    const stored = await repo.findById(id);
+    expect(stored!.teams.map((t) => t.players.length)).toEqual([4, 4, 2]);
+  });
+
+  it('splits evenly when playersPerTeam does not match the team count', async () => {
+    const id = await gameWith('A', 'B', 'C', 'D', 'E');
+    const sorted = await repo.sort(id, 6);
+    expect(sorted!.teams.map((t) => t.players.length)).toEqual([3, 2]);
+  });
+
   it('replaces the teams on a second sort and after a team count change', async () => {
     const id = await gameWith('A', 'B', 'C', 'D', 'E', 'F');
     const first = await repo.sort(id);

@@ -1,7 +1,30 @@
 import type { Player, Team } from '../types/index.js';
 import { generatePlayerId } from './playerId.js';
+import { getTeamSizes } from './teamSizes.js';
 
-export const sortTeams = (players: Player[], teamCount: number): Team[] => {
+const secureRandom = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
+
+/** Fisher-Yates shuffle into a new array. `random` returns a number in [0, 1). */
+const shuffle = <T>(items: T[], random: () => number): T[] => {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [result[i], result[j]] = [result[j]!, result[i]!];
+  }
+  return result;
+};
+
+/**
+ * Shuffles the priority players and the other players separately, then deals them round-robin with the
+ * priority players first, so that the starred ones spread over the teams. A team that has reached its
+ * size (see `getTeamSizes`) is skipped. Every call gives a new result unless `random` is fixed.
+ */
+export const sortTeams = (
+  players: Player[],
+  teamCount: number,
+  playersPerTeam?: number,
+  random: () => number = secureRandom
+): Team[] => {
   if (teamCount < 2) {
     return [];
   }
@@ -12,12 +35,22 @@ export const sortTeams = (players: Player[], teamCount: number): Team[] => {
     return teams;
   }
 
-  const priorityPlayers = players.filter((p) => p.priority);
-  const regularPlayers = players.filter((p) => !p.priority);
+  const sizes = getTeamSizes(players.length, teamCount, playersPerTeam);
+  const priorityPlayers = shuffle(
+    players.filter((p) => p.priority),
+    random
+  );
+  const regularPlayers = shuffle(
+    players.filter((p) => !p.priority),
+    random
+  );
 
-  let currentIndex = 0;
-  currentIndex = distributeRoundRobin(priorityPlayers, teams, currentIndex);
-  distributeRoundRobin(regularPlayers, teams, currentIndex);
+  let cursor = 0;
+  for (const player of [...priorityPlayers, ...regularPlayers]) {
+    cursor = nextOpenTeam(teams, sizes, cursor);
+    teams[cursor].players.push(player);
+    cursor = (cursor + 1) % teams.length;
+  }
 
   return teams;
 };
@@ -29,10 +62,10 @@ const createEmptyTeams = (teamCount: number): Team[] =>
     players: [],
   }));
 
-const distributeRoundRobin = (players: Player[], teams: Team[], startIndex: number): number => {
-  players.forEach((player, i) => {
-    const teamIndex = (startIndex + i) % teams.length;
-    teams[teamIndex].players.push(player);
-  });
-  return (startIndex + players.length) % teams.length;
+const nextOpenTeam = (teams: Team[], sizes: number[], from: number): number => {
+  for (let step = 0; step < teams.length; step++) {
+    const index = (from + step) % teams.length;
+    if (teams[index].players.length < sizes[index]) return index;
+  }
+  return from;
 };
