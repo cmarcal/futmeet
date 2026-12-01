@@ -1,6 +1,6 @@
 # Cloudflare deploy pipeline: one Worker, gated workflow, shared preview
 
-* Status: accepted
+* Status: accepted (the push and pull request triggers are superseded by ADR 20261201-029; the rest stands)
 * Date: 2026-11-29
 * Branch/PR: refactor/fm-103 (issue #103, epic #93)
 

@@ -121,7 +121,7 @@ flowchart LR
   Dep --> Smoke["Smoke test"]
 ```
 
-CI (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main`, including a non-blocking E2E mobile job. The deploy workflow (`.github/workflows/deploy.yml`) runs check, web build, D1 migrations, Worker deploy and smoke test; it stays off until `CLOUDFLARE_DEPLOY_ENABLED` is set after the [first deploy](runbooks/cloudflare-first-deploy.md). Migrations run before the new Worker goes live, so each migration must work with the Worker version still serving. Pushes to `main` target `production` (with approval on the `production` GitHub environment) and pull requests target the `preview` environment. Rollback and restore: [production runbook](runbooks/README.md), [cutover and rollback](runbooks/cloudflare-cutover-and-rollback.md).
+CI (`.github/workflows/ci.yml`) runs on pull requests and on pushes to `main`, including a non-blocking E2E mobile job. The deploy workflow (`.github/workflows/deploy.yml`) runs check, web build, D1 migrations, Worker deploy and smoke test; it runs only when the repository owner starts it by hand, never on push or pull request ([ADR 029](../src/docs/adr/20261201-029-manual-owner-only-deploys.md), setup in the [first deploy](runbooks/cloudflare-first-deploy.md)). Migrations run before the new Worker goes live, so each migration must work with the Worker version still serving. The `environment` input picks `preview` or `production`, and `production` waits for approval on the GitHub environment of that name. Rollback and restore: [production runbook](runbooks/README.md), [cutover and rollback](runbooks/cloudflare-cutover-and-rollback.md).
 
 ## More
 

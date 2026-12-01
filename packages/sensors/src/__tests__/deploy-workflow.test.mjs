@@ -23,33 +23,36 @@ const runBlocks = [...deploy.matchAll(/run: (?:\|\n((?: {10}.*\n?)+)|(.+))/g)].m
 describe('deploy.yml triggers', () => {
   const on = deploy.slice(deploy.indexOf('\non:'), deploy.indexOf('\nconcurrency:'));
 
-  it('runs on main, on pull requests and on demand', () => {
-    expect(on).toMatch(/push:\s*\n\s*branches: \[main\]/);
-    expect(on).toContain('pull_request:');
+  it('runs only on demand, never on push or pull request', () => {
     expect(on).toContain('workflow_dispatch:');
+    expect(on).not.toContain('push:');
+    expect(on).not.toContain('pull_request');
+    expect(deploy).not.toContain('github.event_name');
+    expect(deploy).not.toContain('CLOUDFLARE_DEPLOY_ENABLED');
   });
 
-  it('stays off on push and pull request until CLOUDFLARE_DEPLOY_ENABLED is "true"', () => {
-    expect(check).toContain("vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'");
-    expect(check).toContain("github.event_name == 'workflow_dispatch'");
+  it('offers preview and production, with preview as the default', () => {
+    expect(on).toContain('options: [preview, production]');
+    expect(on).toContain('default: preview');
   });
 
-  it('does not deploy pull requests from forks', () => {
-    expect(check).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+  it('starts both jobs only for the repository owner, including on a re-run', () => {
+    const guard = 'if: github.triggering_actor == github.repository_owner';
+    expect(check).toContain(guard);
+    expect(job).toContain(guard);
+    expect(deploy).not.toContain('github.actor');
   });
 
   it('never cancels a running deploy and serializes per target', () => {
     expect(deploy).toContain('cancel-in-progress: false');
-    expect(deploy).toMatch(/group: deploy-\$\{\{/);
+    expect(deploy).toContain('group: deploy-${{ inputs.environment }}');
   });
 });
 
 describe('deploy.yml targets', () => {
-  it('sends main and manual production runs to production, everything else to preview', () => {
-    const target =
-      "(github.event_name == 'push' || inputs.environment == 'production') && 'production' || 'preview'";
-    expect(job).toContain(`environment: \${{ ${target} }}`);
-    expect(job).toContain(`DEPLOY_ENV: \${{ ${target} }}`);
+  it('deploys the environment chosen in the input and nothing else', () => {
+    expect(job).toContain('environment: ${{ inputs.environment }}');
+    expect(job).toContain('DEPLOY_ENV: ${{ inputs.environment }}');
   });
 
   it('runs lint, typecheck and test before anything is deployed', () => {
@@ -62,11 +65,8 @@ describe('deploy.yml targets', () => {
     expect(deploy).not.toContain('node-version-file');
   });
 
-  it('never targets production from a pull request', () => {
-    expect(job).toContain("github.event_name == 'pull_request' && env.DEPLOY_ENV != 'preview'");
-    expect(job).toContain('Pull requests may only deploy to preview');
-    expect(deploy).not.toMatch(/--env production/);
-    expect(job).not.toMatch(/pull_request[^\n]*'production'/);
+  it('never hard-codes an environment in a wrangler command', () => {
+    expect(deploy).not.toMatch(/--env (production|preview)/);
   });
 
   it('uses the environment selected by DEPLOY_ENV for every wrangler command', () => {

@@ -1,24 +1,18 @@
 name: Deploy
 
-# Cloudflare deploy of the combined Worker (static web build + API), see ADR 20261129-025 and
+# Cloudflare deploy of the combined Worker (static web build + API), see ADR 20261129-025, ADR 20261201-029 and
 # docs/runbooks/cloudflare-first-deploy.md.
 #
-# Off until the owner turns it on: pushes to main and pull requests run it only when the repository
-# variable CLOUDFLARE_DEPLOY_ENABLED is "true" (set it after the first-deploy runbook, once the real
-# Cloudflare ids are in apps/api/wrangler.toml). A manual run always goes ahead.
+# Manual only: run it from the Actions tab or with `gh workflow run deploy.yml -f environment=<preview|production>`.
+# Nothing deploys on push or pull request. Both jobs are skipped unless the person who started (or re-ran) the
+# workflow is the repository owner. Production also waits for approval on the GitHub `production` environment.
 #
-# Targets: pushes to main and manual runs of "production" deploy to the production environment (approval on
-# the GitHub `production` environment); pull requests from this repository deploy to the shared `preview`
-# environment, which has its own Worker and its own D1 database.
+# Targets: "preview" is the shared preview Worker with its own D1 database; "production" is the live site.
 #
 # Order: check (lint, typecheck, test) > build web > apply D1 migrations > deploy Worker > smoke test.
 # Migrations run first, so every migration must work with the Worker version that is still live.
 # Roll back a bad release with `wrangler rollback`, see the runbook.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       environment:
@@ -28,7 +22,7 @@ on:
         default: preview
 
 concurrency:
-  group: deploy-${{ (github.event_name == 'push' || inputs.environment == 'production') && 'production' || 'preview' }}
+  group: deploy-${{ inputs.environment }}
   cancel-in-progress: false
 
 permissions:
@@ -37,10 +31,7 @@ permissions:
 jobs:
   check:
     name: Check
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (vars.CLOUDFLARE_DEPLOY_ENABLED == 'true' &&
-      (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository))
+    if: github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -62,11 +53,12 @@ jobs:
   deploy:
     name: Deploy
     needs: [check]
+    if: github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ${{ (github.event_name == 'push' || inputs.environment == 'production') && 'production' || 'preview' }}
+    environment: ${{ inputs.environment }}
     env:
-      DEPLOY_ENV: ${{ (github.event_name == 'push' || inputs.environment == 'production') && 'production' || 'preview' }}
+      DEPLOY_ENV: ${{ inputs.environment }}
       SMOKE_BASE_URL: ${{ vars.SMOKE_BASE_URL }}
     steps:
       - name: Checkout repository
@@ -80,12 +72,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Refuse pull requests that target production
-        if: github.event_name == 'pull_request' && env.DEPLOY_ENV != 'preview'
-        run: |
-          echo "::error::Pull requests may only deploy to preview, not $DEPLOY_ENV."
-          exit 1
 
       - name: Require the smoke test URL
         run: |

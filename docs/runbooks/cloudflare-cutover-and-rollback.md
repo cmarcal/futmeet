@@ -26,7 +26,7 @@ Do the steps in order. Every one needs your accounts. Tick each box in the pull 
 - [ ] 7. If the hostname used to point at the old host, remove or replace the old DNS record first, because a custom domain route needs the hostname to be free. The site is unreachable from this moment until the deploy in step 8 finishes, so do both back to back.
 - [ ] 8. Attach the production route: put the real host in `[[env.production.routes]]` in `apps/api/wrangler.toml` (`custom_domain = true`), set `ALLOWED_ORIGINS` to its origin, merge, and run the deploy (`gh workflow run deploy.yml -f environment=production`, approve the `production` environment). Cloudflare creates the DNS record for a custom domain on a zone in your account.
 - [ ] 9. Verify right away: `SMOKE_CHECK_SPA=1 bash scripts/smoke-test.sh https://<production-host>`, then the browser flow from step 3.
-- [ ] 10. Turn on automatic deploys and the uptime probe: `gh variable set CLOUDFLARE_DEPLOY_ENABLED --body true`, `gh variable set UPTIME_URL --body "https://<production-host>"`, `gh variable set UPTIME_CHECK_SPA --body true`.
+- [ ] 10. Turn on the uptime probe: `gh variable set UPTIME_URL --body "https://<production-host>"`, `gh variable set UPTIME_CHECK_SPA --body true`.
 
 ### C. Watch window
 
@@ -83,7 +83,7 @@ Only possible if the old host still exists (step 13 not done).
 
 1. Re-point DNS (or the route) to the old host: delete the `[[env.production.routes]]` custom domain or detach it in the dashboard (Workers & Pages > futmeet > Settings > Domains & Routes), then restore the old DNS record. With the low TTL from step 6 it takes effect within minutes.
 2. If the old database was changed or lost, restore the pre-cutover Postgres snapshot from step 5 into a new database, update the `DATABASE_URL` the old host uses, and restart it. Otherwise the old database still has its data.
-3. Set the repository variable `CLOUDFLARE_DEPLOY_ENABLED` to `false` so pushes to `main` stop deploying.
+3. Do not run the deploy workflow again until the cutover is retried. It only runs when started by hand, so nothing deploys on its own.
 4. Check the old site: `/health`, `/ready`, create a room.
 5. Writes made to D1 during the window are not copied back. By ADR 027 they are disposable. If someone needs a room, export it first with `wrangler d1 export` (above) and read it from the SQL file, or tell the users the link is gone.
 6. The old code is no longer in `main`. Redeploy it from the commit before fm-104 (`git checkout <commit>`), which still has the Dockerfile, compose file and `cd.yml`.

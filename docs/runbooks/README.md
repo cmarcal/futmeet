@@ -19,7 +19,7 @@ Honesty note: no Cloudflare account, domain or Worker secret existed when this w
 ## Facts you need first
 
 - One Worker serves the web app (static assets) and the API (`/api/*`, `/health`, `/ready`) on one origin. The database is Cloudflare D1. Decisions: [ADR 026](../../src/docs/adr/20261129-026-cloudflare-workers-and-d1-as-hosting-target.md) and [ADR 025](../../src/docs/adr/20261129-025-cloudflare-deploy-pipeline.md).
-- The `.github/workflows/deploy.yml` run order: check (lint, typecheck, test), build the web, apply D1 migrations, deploy the Worker, smoke test. Production waits for approval on the `production` GitHub environment.
+- The `.github/workflows/deploy.yml` run order: check (lint, typecheck, test), build the web, apply D1 migrations, deploy the Worker, smoke test. It starts only by hand (`gh workflow run deploy.yml -f environment=<preview|production>`), only for the repository owner, and production also waits for approval on the `production` GitHub environment.
 - `GET /health` is liveness (the Worker answers). `GET /ready` is readiness and runs `SELECT 1` on D1, so it returns 503 `{"status":"unavailable"}` when the database is unreachable. Neither needs an API key. `/health` is exempt from the rate limit; `/ready` is rate limited per client IP (30 per minute, the `RL_READY` binding in `wrangler.toml`), so a monitor polling every few minutes is fine.
 - Logs are JSON lines. Every response carries `x-request-id`, and log lines carry the same value as `requestId`. Read them with `npx wrangler tail --env production` (in `apps/api`) or Workers Logs in the dashboard.
 

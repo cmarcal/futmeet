@@ -4,7 +4,7 @@ Design: [ADR 025](../../src/docs/adr/20261129-025-cloudflare-deploy-pipeline.md)
 
 Honesty note: no Cloudflare account existed when this was written. The commands below were checked against the Wrangler version in the lockfile and the workflow tests, not run against an account. When you run a step for the first time and it differs, fix this page.
 
-The deploy workflow is off for pushes and pull requests until you set the repository variable `CLOUDFLARE_DEPLOY_ENABLED` to `true` (step 10). The old Docker and bucket deploys were removed from the repository by the cutover change; to cut over and retire the old host, follow [cutover and rollback](cloudflare-cutover-and-rollback.md) after step 9.
+The deploy workflow runs only when you start it by hand, and only for the repository owner ([ADR 029](../../src/docs/adr/20261201-029-manual-owner-only-deploys.md)). Nothing deploys on push or pull request. The old Docker and bucket deploys were removed from the repository by the cutover change; to cut over and retire the old host, follow [cutover and rollback](cloudflare-cutover-and-rollback.md) after step 9.
 
 Run every `npx wrangler` command from `apps/api`.
 
@@ -85,15 +85,15 @@ Do the steps in order. Steps 1 to 7 are account work only you can do.
 
    The run checks, builds the web, applies migrations to `futmeet-preview`, deploys and runs the smoke test. Then open the preview address in a browser, create a room, and confirm that the session cookie is set for the preview host and that a page refresh on `/rooms/<id>` still loads.
 
-10. Turn on automatic deploys and monitoring.
+10. Deploy production and turn on monitoring.
 
     ```
-    gh variable set CLOUDFLARE_DEPLOY_ENABLED --body true
+    gh workflow run deploy.yml -f environment=production
     gh variable set UPTIME_URL --body "https://<production-host>"
     gh variable set UPTIME_CHECK_SPA --body true
     ```
 
-    From now on a push to main deploys to production (after you approve the `production` environment) and pull requests from this repository deploy to preview. Do the cutover checklist before this step if an old host serves users.
+    Approve the run on the `production` environment. Every later release is the same command: nothing deploys on push or pull request, and only the repository owner can start the workflow. Do the cutover checklist before this step if an old host serves users.
 
 ## What the workflow does
 
@@ -101,7 +101,7 @@ Order: lint, typecheck, test; build the web with a same-origin API base; `wrangl
 
 Migrations run before the new Worker is live, so write each migration to work with both the old and the new Worker version: add columns and tables first, remove them in a later release.
 
-Preview is one shared environment (one Worker, one D1 database). The last pull request deployed wins, and its migrations stay in the preview database. To start over, create a new database with step 2 and update the id.
+Preview is one shared environment (one Worker, one D1 database). The last run wins, and its migrations stay in the preview database. To start over, create a new database with step 2 and update the id.
 
 ## Rollback
 
