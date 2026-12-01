@@ -36,8 +36,8 @@ ALLOWED_ORIGINS = "http://localhost:5173"
 TRUST_PROXY = "true"
 LOG_LEVEL = "info"
 
-# D1 (SQLite). The ids below are placeholders: `wrangler ... --local` ignores them, and the first-deploy
-# runbook replaces them with the real ids of the preview and production databases. Wrangler does not
+# D1 (SQLite). The top-level id below is a placeholder: `wrangler ... --local` ignores it. The preview and
+# production ids are the real databases created in the first-deploy runbook. Wrangler does not
 # inherit bindings into [env.*] either, so each environment declares its own.
 # Schema: ./migrations/*.sql, applied with `npm run d1:migrate` (local) or `wrangler d1 migrations apply`.
 [[d1_databases]]
@@ -97,7 +97,7 @@ custom_domain = true
 [[env.preview.d1_databases]]
 binding = "DB"
 database_name = "futmeet-preview"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "4f60492b-eefd-4eae-a983-a19b5f0c3ab6"
 migrations_dir = "migrations"
 
 [[env.preview.ratelimits]]
@@ -148,7 +148,7 @@ custom_domain = true
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "futmeet-production"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "8fe89df1-55b5-42d1-8883-d832ac13d45d"
 migrations_dir = "migrations"
 
 [[env.production.ratelimits]]
