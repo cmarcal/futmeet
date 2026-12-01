@@ -93,6 +93,98 @@ describe('scripts/smoke-test.sh', () => {
     expect(result.output).toContain('FAIL GET /ready');
   });
 
+  it('prints who answered when a check fails, to tell an edge block from an app error', async () => {
+    const url = await startServer((req, res) => {
+      if (req.url === '/health') {
+        res.writeHead(403, {
+          'content-type': 'text/html',
+          server: 'cloudflare',
+          'cf-mitigated': 'challenge',
+          'cf-ray': 'abc123-GIG',
+        });
+        return res.end('<html><body>Just a moment...</body></html>');
+      }
+      return healthyApi(req, res);
+    });
+    const result = await runSmoke([url]);
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('FAIL GET /health (expected 200, got 403)');
+    expect(result.output).toContain('server: cloudflare');
+    expect(result.output).toContain('cf-mitigated: challenge');
+    expect(result.output).toContain('cf-ray: abc123-GIG');
+    expect(result.output).toContain('content-type: text/html');
+    expect(result.output).toContain('body: <html><body>Just a moment...</body></html>');
+  });
+
+  it('prints the request id and JSON body for an app error, and stays quiet about absent headers', async () => {
+    const url = await startServer((req, res) => {
+      if (req.url === '/ready') {
+        res.writeHead(503, { 'content-type': 'application/json', 'x-request-id': 'req-42' });
+        return res.end('{"status":"unavailable"}');
+      }
+      return healthyApi(req, res);
+    });
+    const result = await runSmoke([url]);
+    expect(result.output).toContain('x-request-id: req-42');
+    expect(result.output).toContain('body: {"status":"unavailable"}');
+    expect(result.output).not.toContain('cf-mitigated');
+  });
+
+  it('keeps the body excerpt to one short line', async () => {
+    const url = await startServer((req, res) => {
+      if (req.url === '/health') {
+        res.writeHead(403, { 'content-type': 'text/html' });
+        return res.end(`line one\nline two\n${'x'.repeat(1000)}`);
+      }
+      return healthyApi(req, res);
+    });
+    const result = await runSmoke([url]);
+    const bodyLine = result.output.split('\n').find((line) => line.includes('body: line one'));
+    expect(bodyLine).toContain('body: line one line two');
+    expect(bodyLine.length).toBeLessThan(400);
+  });
+
+  it('sends SMOKE_TOKEN as x-smoke-token on every request and never prints it', async () => {
+    const seen = [];
+    const url = await startServer((req, res) => {
+      seen.push(req.headers['x-smoke-token']);
+      if (req.headers['x-smoke-token'] !== 'tok-123') {
+        res.writeHead(403, { 'content-type': 'text/html' });
+        return res.end('blocked');
+      }
+      return healthyApi(req, res);
+    });
+    const result = await runSmoke([url], { SMOKE_TOKEN: 'tok-123' });
+    expect(result.code).toBe(0);
+    expect(result.output).toContain('all checks passed');
+    expect(result.output).not.toContain('tok-123');
+    expect(seen.length).toBeGreaterThan(5);
+    expect(seen.every((value) => value === 'tok-123')).toBe(true);
+  });
+
+  const edgeRule = (req, res) => {
+    if (req.headers['x-smoke-token'] !== 'tok-123') {
+      res.writeHead(403, { 'content-type': 'text/html' });
+      return res.end('blocked');
+    }
+    return healthyApi(req, res);
+  };
+
+  it('is blocked by an edge rule when no token is configured', async () => {
+    const url = await startServer(edgeRule);
+    const result = await runSmoke([url], { SMOKE_TOKEN: '' });
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('FAIL GET /health (expected 200, got 403)');
+  });
+
+  it('does not print a wrong token when the edge rule still blocks', async () => {
+    const url = await startServer(edgeRule);
+    const result = await runSmoke([url], { SMOKE_TOKEN: 'wrong-value-999' });
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('got 403');
+    expect(result.output).not.toContain('wrong-value-999');
+  });
+
   it('fails when the created room cannot be read back', async () => {
     const url = await startServer((req, res) => {
       if (req.url === `/api/v1/rooms/${ROOM_ID}`) {
@@ -223,6 +315,22 @@ describe('scripts/smoke-test.sh', () => {
     });
   });
 
+  it('prints no diagnostics from an earlier response when the connection is dropped', async () => {
+    const url = await startServer((req, res) => {
+      if (req.url === '/health') {
+        res.writeHead(200, { 'content-type': 'application/json', 'x-request-id': 'earlier-id' });
+        return res.end('{"status":"ok"}');
+      }
+      if (req.url === '/ready') return req.socket.destroy();
+      return healthyApi(req, res);
+    });
+    const result = await runSmoke([url]);
+    expect(result.code).not.toBe(0);
+    expect(result.output).toContain('FAIL GET /ready (expected 200, got 000)');
+    expect(result.output).not.toContain('earlier-id');
+    expect(result.output).not.toContain('{"status":"ok"}');
+  });
+
   it('fails when the API is unreachable', async () => {
     const result = await runSmoke(['http://127.0.0.1:1']);
     expect(result.code).not.toBe(0);
@@ -236,11 +344,11 @@ describe('old deploy paths are gone', () => {
     }
   });
 
-  it('keeps the smoke test in deploy.yml, with no secret exposed to the script', () => {
+  it('keeps the smoke test in deploy.yml, exposing only SMOKE_TOKEN to the script', () => {
     const deploy = read('.github/workflows/deploy.yml');
     const smoke = deploy.slice(deploy.indexOf('- name: Smoke test'));
     expect(smoke).toContain('bash scripts/smoke-test.sh');
-    expect(smoke).not.toContain('secrets.');
+    expect(smoke.match(/secrets\.[A-Z_]+/g)).toEqual(['secrets.SMOKE_TOKEN']);
   });
 });
 
@@ -266,8 +374,9 @@ describe('uptime.yml', () => {
     expect(uptime).toContain('grep -q \'id="root"\'');
   });
 
-  it('uses no secrets and read-only permissions', () => {
-    expect(uptime).not.toContain('secrets.');
+  it('uses only the SMOKE_TOKEN secret, sends it as x-smoke-token, and has read-only permissions', () => {
+    expect(uptime.match(/secrets\.[A-Z_]+/g)).toEqual(['secrets.SMOKE_TOKEN']);
+    expect(uptime.match(/-H "x-smoke-token: \$SMOKE_TOKEN"/g)).toHaveLength(2);
     expect(uptime).toMatch(/\npermissions:\n {2}contents: read\n/);
   });
 
