@@ -126,12 +126,15 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
       const sizes = await teams.evaluateAll((cards) =>
         cards.map((card) => card.querySelectorAll('li').length)
       );
-      expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(5);
-      expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
-      // Priority players are dealt first, so Ana opens Time 1.
-      await expect(
-        teams.filter({ has: page.getByRole('heading', { name: 'Time 1' }) })
-      ).toContainText('Ana');
+      // Teams fill to the chosen size one after another: 2 per team gives 2, 2 and 1.
+      expect(sizes).toEqual([2, 2, 1]);
+      // Ana is the only priority player. She is shuffled between the first two teams, the ones that
+      // play the first match, so she is in Time 1 or Time 2 and never in Time 3.
+      const firstMatch = teams
+        .filter({ has: page.getByRole('heading', { name: 'Time 1' }) })
+        .or(teams.filter({ has: page.getByRole('heading', { name: 'Time 2' }) }));
+      await expect(firstMatch).toHaveCount(2);
+      await expect(firstMatch.filter({ hasText: 'Ana' })).toHaveCount(1);
     };
 
     await verifyTeams();
