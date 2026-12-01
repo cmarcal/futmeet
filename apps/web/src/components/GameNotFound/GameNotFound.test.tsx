@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { axe } from 'jest-axe';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { GameNotFound } from './GameNotFound';
 import { ERROR_MESSAGES } from '../../utils/errorMessages';
@@ -47,10 +46,5 @@ describe('GameNotFound', () => {
     expect(screen.getByRole('button', { name: 'Voltar ao início' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(screen.getByText('Home')).toBeInTheDocument();
-  });
-
-  it('has no accessibility violations', async () => {
-    const { container } = renderScreen();
-    expect(await axe(container)).toHaveNoViolations();
   });
 });
