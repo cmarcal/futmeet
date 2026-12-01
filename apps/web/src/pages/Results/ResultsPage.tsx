@@ -1,7 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { RefreshCw } from 'lucide-react';
+import { Check, RefreshCw } from 'lucide-react';
 import { Layout } from '../../components/Layout';
-import { Button } from '../../components/Button';
 import { TeamList } from '../../components/TeamList';
 import { PageState, NotFoundState } from '../../components/PageState';
 import { Alert } from '../../components/Alert';
@@ -58,7 +57,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
   }
 
   return (
-    <Layout width="wide">
+    <Layout width="wide" className={styles.page}>
       <div className={styles.container}>
         {shownError && <Alert variant="error">{getApiErrorMessage(shownError)}</Alert>}
         <header className={styles.header}>
@@ -72,38 +71,39 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
 
         <ShareBar text={formatResultText(teams)} />
 
-        <div role="status" aria-live="polite" aria-atomic="true" className={styles.srOnly}>
+        <p className={styles.status} role="status" aria-live="polite" aria-atomic="true">
+          <Check size={16} aria-hidden="true" />
           {teams.length > 0
             ? `${teams.length} ${teams.length === 1 ? 'time' : 'times'} pronto${teams.length === 1 ? '' : 's'}`
             : 'Sorteando times...'}
-        </div>
+        </p>
 
         <section className={styles.teamsSection}>
           <TeamList teams={teams} />
         </section>
 
         <div className={styles.actions}>
-          <Button
-            variant="secondary"
+          <button
+            type="button"
+            className={styles.resort}
             onClick={handleResort}
             disabled={isSorting || teams.length === 0}
-            className={styles.button}
           >
-            <RefreshCw size={18} aria-hidden="true" />
+            <RefreshCw size={20} aria-hidden="true" />
             {isSorting ? 'Sorteando...' : 'Sortear de novo'}
-          </Button>
-          <Button variant="secondary" onClick={handleBackToGame} className={styles.button}>
+          </button>
+          <button type="button" className={styles.secondary} onClick={handleBackToGame}>
             Voltar ao Jogo
-          </Button>
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={handleNewGame}
+            disabled={createGame.isPending}
+          >
+            Nova Partida
+          </button>
         </div>
-        <button
-          type="button"
-          className={styles.newGame}
-          onClick={handleNewGame}
-          disabled={createGame.isPending}
-        >
-          Nova Partida
-        </button>
       </div>
     </Layout>
   );

@@ -1,44 +1,70 @@
 @import '../../styles/media.css';
 
-/* The column and its gutters come from Layout (up to 1200 px). The share bar is pinned on phones. */
+/* Dark pitch background. Doubled selector so it wins over Layout's own background. */
+.page.page {
+  background-color: var(--results-page-bg);
+  background-image:
+    radial-gradient(
+      ellipse at 50% 0%,
+      var(--results-page-glow) 0%,
+      var(--results-page-bg) 60%
+    );
+  background-repeat: no-repeat;
+  color: var(--results-text);
+}
+
+/* The column and its gutters come from Layout (up to 1200 px). */
 .container {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
   width: 100%;
-  padding-bottom: calc(var(--spacing-xl) + var(--action-bar-clearance));
+  padding-top: var(--spacing-lg);
+  padding-bottom: var(--spacing-xl);
 
   @media (--tablet) {
     gap: var(--spacing-xl);
-    padding-bottom: var(--spacing-xl);
   }
 
   @media (--desktop) {
     gap: var(--spacing-2xl);
   }
-
-  @media (max-height: 480px) {
-    padding-bottom: var(--spacing-xl);
-  }
 }
 
 .header {
-  text-align: center;
-  margin-bottom: var(--spacing-md);
+  text-align: left;
 }
 
 .title {
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
   font-weight: var(--font-weight-bold);
-  color: var(--color-text);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--results-text);
   margin: 0 0 var(--spacing-sm);
 }
 
 .subtitle {
   font-size: var(--font-size-body);
-  color: var(--color-text-muted);
+  color: var(--results-text-muted);
   margin: 0;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0;
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--results-text-muted);
+
+  & svg {
+    color: var(--results-accent);
+  }
 }
 
 .teamsSection {
@@ -46,47 +72,38 @@
 }
 
 .actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-  width: 100%;
-
-  @media (--tablet) {
-    flex-direction: row;
-    justify-content: center;
-  }
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md);
+  width: min(100%, var(--content-max-width-narrow));
+  margin-inline: auto;
 }
 
-.button {
-  width: 100%;
+.resort,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: var(--spacing-sm);
-
-  @media (--tablet) {
-    width: auto;
-    min-width: 200px;
-  }
-}
-
-.newGame {
-  align-self: center;
-  min-height: var(--size-touch);
+  min-height: var(--size-touch-lg);
   padding: 0 var(--spacing-md);
-  border: none;
-  border-radius: var(--radius-control);
-  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
   font-family: inherit;
-  font-size: var(--font-size-body-sm);
-  color: var(--color-text-muted);
-  text-decoration: underline;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
-
-  &:hover:not(:disabled) {
-    color: var(--color-text);
-  }
+  transition:
+    background-color var(--transition-base),
+    transform var(--transition-fast);
 
   &:focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--results-accent);
     outline-offset: 2px;
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
   }
 
   &:disabled {
@@ -95,14 +112,25 @@
   }
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
+.resort {
+  grid-column: 1 / -1;
+  min-height: calc(var(--size-touch-lg) + var(--spacing-sm));
+  background-color: var(--results-accent);
+  color: var(--results-on-accent);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+
+  &:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+}
+
+.secondary {
+  background-color: var(--results-card);
+  border-color: var(--results-outline);
+  color: var(--results-text);
+
+  &:hover:not(:disabled) {
+    background-color: var(--results-card-header);
+  }
 }

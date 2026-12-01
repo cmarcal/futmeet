@@ -190,4 +190,42 @@ describe('ResultsPage', () => {
     expect(css).not.toContain('max-width: var(--content-max-width');
     expect(css).not.toMatch(/\n {2}padding: var\(--spacing-(md|lg|xl)\);/);
   });
+
+  it('uses the dark results page theme', async () => {
+    const { container } = renderResultsPage();
+    await screen.findByRole('heading', { name: 'Resultado dos Times' });
+
+    expect(container.querySelector('[class*="page"]')).toBeInTheDocument();
+    expect(css).toContain('var(--results-page-bg)');
+    expect(css).toContain('var(--results-accent)');
+  });
+
+  it('puts the share actions before the teams and the page actions after them', async () => {
+    renderResultsPage();
+    const copy = await screen.findByRole('button', { name: /copiar resultado/i });
+    const team = screen.getByText('Alice');
+    const resort = screen.getByRole('button', { name: 'Sortear de novo' });
+    const back = screen.getByRole('button', { name: 'Voltar ao Jogo' });
+    const newGame = screen.getByRole('button', { name: 'Nova Partida' });
+
+    const before = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(before(copy, team)).toBe(true);
+    expect(before(team, resort)).toBe(true);
+    expect(before(resort, back)).toBe(true);
+    expect(before(back, newGame)).toBe(true);
+  });
+
+  it('shows Sorteando while sorting and disables the button', async () => {
+    vi.mocked(gamesApi.sortTeams).mockReturnValue(new Promise(() => undefined));
+    renderResultsPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear de novo' }));
+
+    expect(await screen.findByRole('button', { name: 'Sorteando...' })).toBeDisabled();
+  });
+
+  it('does not reserve room for a pinned share bar', () => {
+    expect(css).not.toContain('--action-bar-clearance');
+  });
 });
