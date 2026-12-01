@@ -1,5 +1,39 @@
 @import '../../styles/media.css';
 
+/* Dark pitch backdrop. The Layout background is cleared so the gradient and the arc show. */
+.page {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--color-text);
+  background: linear-gradient(
+    180deg,
+    var(--color-background-glow) 0,
+    var(--color-background) 280px
+  );
+  background-color: var(--color-background);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--spacing-3xl) * -1);
+    right: calc(var(--spacing-2xl) * -2);
+    width: 220px;
+    height: 220px;
+    border: 1px solid var(--color-pitch-line);
+    border-radius: var(--radius-full);
+    pointer-events: none;
+  }
+}
+
+.page > .layout {
+  position: relative;
+  flex: 1;
+  background: none;
+}
+
 /* One comfortable column (Layout caps it at 600 px). The Criar Partida bar stays pinned. */
 .container {
   display: flex;
@@ -66,6 +100,8 @@
   font-size: var(--font-size-display);
   line-height: var(--line-height-display);
   font-weight: var(--font-weight-bold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   color: var(--color-text);
   margin: 0;
 }
@@ -152,7 +188,7 @@
   padding: var(--spacing-sm) max(var(--spacing-md), env(safe-area-inset-right))
     max(var(--spacing-sm), env(safe-area-inset-bottom))
     max(var(--spacing-md), env(safe-area-inset-left));
-  background-color: var(--color-background);
+  background-color: var(--color-surface-sunken);
   border-top: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-sheet);
   z-index: 100;
@@ -181,10 +217,26 @@
 }
 
 .startHint {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: var(--spacing-sm);
   margin: 0;
   font-size: var(--font-size-body-sm);
   color: var(--color-text-muted);
+
+  &[data-ready='true'] {
+    color: var(--color-text);
+  }
+
+  &[data-ready='true']::before {
+    content: '';
+    flex-shrink: 0;
+    width: var(--spacing-smd);
+    height: var(--spacing-smd);
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary);
+  }
 }
 
 .startGameButton {

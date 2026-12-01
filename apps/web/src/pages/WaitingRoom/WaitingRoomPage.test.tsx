@@ -89,6 +89,30 @@ const renderWaitingRoomPage = (roomId = VALID_ROOM_ID, withToasts = false, hasHi
 };
 
 describe('WaitingRoomPage', () => {
+  it('should render on the pitch surface with a pinned bar', async () => {
+    const { container } = renderWaitingRoomPage();
+
+    await screen.findByRole('heading', { name: 'Sala de Espera' });
+    expect(container.querySelector('[data-surface="pitch"]')).toBeInTheDocument();
+    expect(rule(css, 'page')).toContain('flex: 1');
+    expect(rule(css, 'actionsSection')).toContain('position: fixed');
+  });
+
+  it('should mark the start hint ready only with enough players', async () => {
+    room.players = [makePlayer('Ana'), makePlayer('Bia')];
+    renderWaitingRoomPage();
+
+    const hint = await screen.findByText('2 jogadores prontos');
+    expect(hint).toHaveAttribute('data-ready', 'true');
+  });
+
+  it('should not mark the start hint ready below two players', async () => {
+    renderWaitingRoomPage();
+
+    const hint = await screen.findByText('Mínimo de 2 jogadores');
+    expect(hint).toHaveAttribute('data-ready', 'false');
+  });
+
   it('should show a loading state first', () => {
     vi.mocked(roomsApi.getRoom).mockReturnValue(new Promise(() => undefined));
     renderWaitingRoomPage();
