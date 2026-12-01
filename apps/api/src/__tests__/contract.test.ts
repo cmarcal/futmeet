@@ -34,6 +34,7 @@ const gameRepo = {
   create: vi.fn(),
   findById: vi.fn(),
   createFromRoom: vi.fn(),
+  findByRoomId: vi.fn(),
   addPlayer: vi.fn(),
   removePlayer: vi.fn(),
   setPriority: vi.fn(),
@@ -228,6 +229,15 @@ describe('contract: /api/v1/rooms', () => {
     gameRepo.createFromRoom.mockResolvedValue({ ok: true, data: game });
     const res = await call('POST', `/api/v1/rooms/${ROOM}/start`);
     expect(res.status).toBe(201);
+    expect((await res.json()) as Record<string, unknown>).toEqual(game);
+  });
+
+  it('POST /:roomId/start on a started room -> 200 with the existing game', async () => {
+    roomRepo.findById.mockResolvedValue(room);
+    gameRepo.createFromRoom.mockResolvedValue({ ok: false, reason: 'room_already_started' });
+    gameRepo.findByRoomId.mockResolvedValue(game);
+    const res = await call('POST', `/api/v1/rooms/${ROOM}/start`);
+    expect(res.status).toBe(200);
     expect((await res.json()) as Record<string, unknown>).toEqual(game);
   });
 

@@ -45,6 +45,10 @@ export class GameQuery {
     return this.db.prepare(`SELECT ${GAME_COLUMNS} FROM games WHERE id = ?`).bind(gameId);
   }
 
+  selectGameByRoom(roomId: string): D1PreparedStatement {
+    return this.db.prepare(`SELECT ${GAME_COLUMNS} FROM games WHERE room_id = ?`).bind(roomId);
+  }
+
   selectRoomExists(roomId: string): D1PreparedStatement {
     return this.db.prepare('SELECT 1 AS found FROM rooms WHERE id = ?').bind(roomId);
   }
