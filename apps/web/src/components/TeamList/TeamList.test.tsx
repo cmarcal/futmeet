@@ -57,9 +57,9 @@ describe('TeamList', () => {
 
     it('gives the first three teams three different colors', () => {
       expect(colorsFor(3)).toEqual([
-        'var(--team-color-1)',
-        'var(--team-color-2)',
-        'var(--team-color-3)',
+        'var(--results-team-1)',
+        'var(--results-team-2)',
+        'var(--results-team-3)',
       ]);
     });
 
