@@ -1,5 +1,4 @@
 import { Copy } from 'lucide-react';
-import { Button } from '../Button';
 import { WhatsAppIcon } from '../WhatsAppIcon';
 import { useToast } from '../Toast';
 import { copyText } from '../../utils/clipboard';
@@ -20,21 +19,20 @@ export const ShareBar = ({ text }: ShareBarProps) => {
 
   return (
     <div className={styles.bar} role="group" aria-labelledby="share-result-label">
-      <p id="share-result-label" className={styles.label}>
+      <p id="share-result-label" className={styles.srOnly}>
         Compartilhar resultado
       </p>
       <div className={styles.actions}>
-        <Button
-          variant="secondary"
-          size="compact"
-          className={styles.action}
+        <button
+          type="button"
+          className={`${styles.action} ${styles.copy}`}
           onClick={handleCopy}
           disabled={!text}
           aria-label="Copiar resultado como texto"
         >
-          <Copy size={16} className={styles.icon} aria-hidden="true" />
+          <Copy size={18} className={styles.icon} aria-hidden="true" />
           <span>Copiar texto</span>
-        </Button>
+        </button>
         <a
           className={`${styles.action} ${styles.whatsapp}`}
           href={buildWhatsAppUrl(text)}
@@ -43,7 +41,7 @@ export const ShareBar = ({ text }: ShareBarProps) => {
           aria-label="Enviar resultado pelo WhatsApp"
           tabIndex={0}
         >
-          <WhatsAppIcon size={16} className={styles.icon} />
+          <WhatsAppIcon size={18} className={styles.icon} />
           <span>WhatsApp</span>
         </a>
       </div>
