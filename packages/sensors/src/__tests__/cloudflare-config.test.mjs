@@ -60,7 +60,7 @@ describe('first-deploy runbook', () => {
       'wrangler secret put API_KEY --env production',
       'gh secret set CLOUDFLARE_API_TOKEN --env production',
       'gh secret set CLOUDFLARE_ACCOUNT_ID --env production',
-      'gh variable set CLOUDFLARE_DEPLOY_ENABLED --body true',
+      'gh workflow run deploy.yml -f environment=production',
     ];
     const positions = commands.map((command) => runbook.indexOf(command));
     positions.forEach((position, i) => expect(position, commands[i]).toBeGreaterThan(-1));

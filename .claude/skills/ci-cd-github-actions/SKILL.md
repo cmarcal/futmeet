@@ -19,7 +19,7 @@ The `d1-migrations` job applies the D1 migrations and the seed to an empty local
 
 ## Deploy workflow
 
-`.github/workflows/deploy.yml` deploys the single Worker (web assets plus API) to Cloudflare: check, build the web, apply D1 migrations, deploy, smoke test. It runs on pushes to `main` and pull requests only when the repository variable `CLOUDFLARE_DEPLOY_ENABLED` is `true`; production waits for approval on the `production` environment. See `docs/runbooks/cloudflare-first-deploy.md`, `docs/runbooks/cloudflare-cutover-and-rollback.md` and ADR 20261129-025. There is no Docker, GHCR or SSH workflow any more; do not add one.
+`.github/workflows/deploy.yml` deploys the single Worker (web assets plus API) to Cloudflare: check, build the web, apply D1 migrations, deploy, smoke test. It is manual only (`gh workflow run deploy.yml -f environment=<preview|production>`), starts only for the repository owner, and production waits for approval on the `production` environment. Nothing deploys on push or pull request (ADR 20261201-029). See `docs/runbooks/cloudflare-first-deploy.md`, `docs/runbooks/cloudflare-cutover-and-rollback.md` and ADR 20261129-025. There is no Docker, GHCR or SSH workflow any more; do not add one.
 
 ## Local Verification (Always Run Before Pushing)
 
