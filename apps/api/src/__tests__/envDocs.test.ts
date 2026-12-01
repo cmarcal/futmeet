@@ -112,6 +112,37 @@ describe('wrangler.toml vars', () => {
   });
 });
 
+describe('wrangler.toml custom domains', () => {
+  const sectionBody = (header: string): string => {
+    const lines = read('wrangler.toml').split(/\r?\n/);
+    const start = lines.findIndex((line) => line.trim() === header);
+    if (start === -1) return '';
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((line) => line.trim().startsWith('['));
+    return (end === -1 ? rest : rest.slice(0, end)).join('\n');
+  };
+
+  it('routes each environment to its own host as a custom domain', () => {
+    expect(sectionBody('[[env.production.routes]]')).toMatch(/pattern = "futmeet\.com"/);
+    expect(sectionBody('[[env.production.routes]]')).toMatch(/custom_domain = true/);
+    expect(sectionBody('[[env.preview.routes]]')).toMatch(/pattern = "preview\.futmeet\.com"/);
+    expect(sectionBody('[[env.preview.routes]]')).toMatch(/custom_domain = true/);
+  });
+
+  it('allows only the https origin of that environment host', () => {
+    expect(sectionBody('[env.production.vars]')).toContain(
+      'ALLOWED_ORIGINS = "https://futmeet.com"'
+    );
+    expect(sectionBody('[env.preview.vars]')).toContain(
+      'ALLOWED_ORIGINS = "https://preview.futmeet.com"'
+    );
+  });
+
+  it('keeps routes out of the default section, which is for local development', () => {
+    expect(read('wrangler.toml')).not.toMatch(/^\[\[routes\]\]/m);
+  });
+});
+
 describe('wrangler.toml ratelimits', () => {
   interface Binding {
     name: string;
