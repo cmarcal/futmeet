@@ -46,7 +46,7 @@
   width: 100px;
   height: 75px;
   transform: translate(-50%, -50%);
-  color: var(--game-not-found-card);
+  color: var(--game-not-found-whistle);
 }
 
 .copy {

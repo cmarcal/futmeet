@@ -291,6 +291,16 @@ describe('GamePage', () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/game/freshGameId'));
   });
 
+  it('should navigate home when Voltar ao início is clicked', async () => {
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.click(await screen.findByRole('button', { name: 'Mais opções' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Voltar ao início' }));
+
+    expect(mockNavigate).toHaveBeenCalledWith('/');
+  });
+
   it('should show an alert when creating a new game fails', async () => {
     vi.mocked(gamesApi.createGame).mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'down'));
     const user = userEvent.setup();
