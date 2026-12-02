@@ -4,6 +4,7 @@ export const ERROR_MESSAGES = {
   UNKNOWN_ERROR: 'Algo deu errado. Atualize a página.',
   GAME_NOT_FOUND: 'Esta sessão de jogo não foi encontrada.',
   ROOM_NOT_FOUND: 'Esta sala de espera não foi encontrada.',
+  ROOM_ALREADY_STARTED: 'O jogo já está começando.',
   PAGE_NOT_FOUND: 'Esta página não existe ou foi removida.',
   D1_QUOTA_EXCEEDED:
     'O serviço atingiu o limite de uso diário e está indisponível por enquanto. Tente novamente mais tarde.',

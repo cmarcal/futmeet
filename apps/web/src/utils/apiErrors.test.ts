@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ApiError } from '../api/client';
 import {
   isNotFoundError,
+  isRoomStartedError,
   getApiErrorMessage,
   getApiErrorKind,
   getApiErrorTitle,
@@ -19,6 +20,16 @@ describe('apiErrors', () => {
     expect(isNotFoundError(new ApiError(0, 'NETWORK_ERROR', 'x'))).toBe(false);
     expect(isNotFoundError(new Error('x'))).toBe(false);
     expect(isNotFoundError(null)).toBe(false);
+  });
+
+  it('recognizes the room already started rejection', () => {
+    expect(isRoomStartedError(new ApiError(409, 'ROOM_ALREADY_STARTED', 'x'))).toBe(true);
+    expect(isRoomStartedError(new ApiError(409, 'OTHER', 'x'))).toBe(false);
+    expect(isRoomStartedError(new ApiError(500, 'ROOM_ALREADY_STARTED', 'x'))).toBe(false);
+    expect(isRoomStartedError(new Error('x'))).toBe(false);
+    expect(getApiErrorMessage(new ApiError(409, 'ROOM_ALREADY_STARTED', 'x'))).toBe(
+      ERROR_MESSAGES.ROOM_ALREADY_STARTED
+    );
   });
 
   it('maps errors to user messages', () => {

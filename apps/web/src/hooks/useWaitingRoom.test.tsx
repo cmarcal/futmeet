@@ -3,6 +3,7 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 import { createQueryWrapper, createTestQueryClient } from '../test/queryWrapper';
 import * as roomsApi from '../api/rooms';
 import { useWaitingRoom } from './useWaitingRoom';
+import { ApiError } from '../api/client';
 import type { Player, Room } from '../types';
 
 vi.mock('../api/rooms');
@@ -19,6 +20,7 @@ const makeRoom = (ids: string[] = ['a', 'b']): Room => ({
   id: ROOM_ID,
   players: ids.map(makePlayer),
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  gameId: null,
 });
 
 const renderUseWaitingRoom = async () => {
@@ -76,6 +78,53 @@ describe('useWaitingRoom', () => {
     await waitFor(() => expect(result.current.actionError?.message).toBe('blip'));
     expect(result.current.error).toBeNull();
     expect(result.current.players).toHaveLength(2);
+  });
+
+  it('reports the game id when the room read says it was started', async () => {
+    vi.mocked(roomsApi.getRoom).mockResolvedValue({ ...makeRoom(), gameId: 'game1' });
+    const { result } = renderHook(() => useWaitingRoom(ROOM_ID), { wrapper: createQueryWrapper() });
+    await waitFor(() => expect(result.current.startedGameId).toBe('game1'));
+    expect(result.current.isRoomStarted).toBe(true);
+  });
+
+  it('is not started for an open room', async () => {
+    const { result } = await renderUseWaitingRoom();
+    expect(result.current.startedGameId).toBeNull();
+    expect(result.current.isRoomStarted).toBe(false);
+  });
+
+  const rejections: [
+    string,
+    (r: ReturnType<typeof useWaitingRoom>) => void,
+    keyof typeof roomsApi,
+  ][] = [
+    ['add', (r) => r.addPlayer('Ana'), 'addRoomPlayer'],
+    ['remove', (r) => r.removePlayer('a'), 'removeRoomPlayer'],
+    ['priority', (r) => r.togglePriority('a'), 'toggleRoomPriority'],
+    ['reorder', (r) => void r.reorderPlayers(0, 1), 'reorderRoomPlayers'],
+    ['clear', (r) => r.clearWaitingRoom(), 'clearRoomPlayers'],
+  ];
+
+  it.each(rejections)(
+    'marks the room started and reads it again after a rejected %s',
+    async (_name, run, api) => {
+      const { result } = await renderUseWaitingRoom();
+      vi.mocked(roomsApi[api] as (...args: unknown[]) => unknown).mockRejectedValue(
+        new ApiError(409, 'ROOM_ALREADY_STARTED', 'started')
+      );
+      vi.mocked(roomsApi.getRoom).mockResolvedValue({ ...makeRoom(), gameId: 'game9' });
+      act(() => run(result.current));
+      await waitFor(() => expect(result.current.isRoomStarted).toBe(true));
+      await waitFor(() => expect(result.current.startedGameId).toBe('game9'));
+    }
+  );
+
+  it('does not mark the room started for other rejections', async () => {
+    vi.mocked(roomsApi.addRoomPlayer).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
+    const { result } = await renderUseWaitingRoom();
+    act(() => result.current.addPlayer('Ana'));
+    await waitFor(() => expect(result.current.actionError).not.toBeNull());
+    expect(result.current.isRoomStarted).toBe(false);
   });
 
   it('calls the API with the right ids', async () => {
