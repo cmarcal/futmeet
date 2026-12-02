@@ -4,7 +4,6 @@ import {
   useRemoveRoomPlayer,
   useToggleRoomPriority,
   useReorderRoomPlayers,
-  useClearRoomPlayers,
   useStartGame,
 } from './api/roomHooks';
 import { useUndoRemove } from './useUndoRemove';
@@ -18,7 +17,6 @@ interface UseWaitingRoomReturn extends PlayerListActions {
   error: Error | null;
   actionError: Error | null;
   isStarting: boolean;
-  clearWaitingRoom: () => void;
   startGame: () => Promise<string>;
 }
 
@@ -28,14 +26,13 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
   const removePlayer = useRemoveRoomPlayer(roomId);
   const togglePriority = useToggleRoomPriority(roomId);
   const reorderPlayers = useReorderRoomPlayers(roomId);
-  const clearPlayers = useClearRoomPlayers(roomId);
   const start = useStartGame(roomId);
   const announceRemoval = useUndoRemove({
     addPlayer: addPlayer.mutateAsync,
     togglePriority: togglePriority.mutateAsync,
   });
 
-  const actions = [addPlayer, removePlayer, togglePriority, reorderPlayers, clearPlayers, start];
+  const actions = [addPlayer, removePlayer, togglePriority, reorderPlayers, start];
   const actionError = firstMutationError(actions);
   // A failed background poll keeps the cached room on screen; surface it as a non-blocking error.
   const pollError = query.data ? query.error : null;
@@ -69,10 +66,6 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
         () => true,
         () => false
       );
-    },
-    clearWaitingRoom: () => {
-      clearOtherErrors(actions, clearPlayers);
-      clearPlayers.mutate();
     },
     startGame: () => {
       clearOtherErrors(actions, start);
