@@ -18,7 +18,7 @@ export const ShareSection = ({ onShareWhatsApp }: ShareSectionProps) => {
 
   return (
     <section className={styles.section} aria-label="Compartilhar sala">
-      <span className={styles.label}>Convidar:</span>
+      <span className={styles.label}>Convidar</span>
       <div className={styles.actions}>
         <button
           type="button"
@@ -29,7 +29,6 @@ export const ShareSection = ({ onShareWhatsApp }: ShareSectionProps) => {
           <Link2 size={16} aria-hidden="true" />
           <span>Copiar</span>
         </button>
-        <span className={styles.divider} aria-hidden="true" />
         <button
           type="button"
           className={styles.action}

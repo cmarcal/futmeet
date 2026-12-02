@@ -89,6 +89,50 @@ const renderWaitingRoomPage = (roomId = VALID_ROOM_ID, withToasts = false, hasHi
 };
 
 describe('WaitingRoomPage', () => {
+  it('should render on the pitch surface with a pinned bar', async () => {
+    const { container } = renderWaitingRoomPage();
+
+    await screen.findByRole('heading', { name: 'Sala de Espera' });
+    expect(container.querySelector('[data-surface="pitch"]')).toBeInTheDocument();
+    expect(rule(css, 'page')).toContain('flex: 1');
+    expect(rule(css, 'actionsSection')).toContain('position: fixed');
+  });
+
+  it('shows a house icon in the Início pill and pads the top row', async () => {
+    renderWaitingRoomPage();
+
+    const home = await screen.findByRole('button', { name: 'Voltar para página inicial' });
+    expect(home.querySelector('svg')).not.toBeNull();
+    expect(rule(css, 'container')).toContain('padding-top: var(--spacing-xl)');
+  });
+
+  it('uses 24px side gutters on the column and the bar', () => {
+    expect(rule(css, 'container')).toContain('padding-inline: var(--spacing-sm)');
+    expect(rule(css, 'actionsSection')).toContain(
+      'max(var(--spacing-lg), env(safe-area-inset-right))'
+    );
+  });
+
+  it('draws the pitch circle and halfway line', () => {
+    expect(css).toMatch(/&::before \{[^}]*border: 1px solid var\(--color-pitch-line\)/);
+    expect(css).toMatch(/&::after \{[^}]*height: 1px/);
+  });
+
+  it('should mark the start hint ready only with enough players', async () => {
+    room.players = [makePlayer('Ana'), makePlayer('Bia')];
+    renderWaitingRoomPage();
+
+    const hint = await screen.findByText('2 jogadores prontos');
+    expect(hint).toHaveAttribute('data-ready', 'true');
+  });
+
+  it('should not mark the start hint ready below two players', async () => {
+    renderWaitingRoomPage();
+
+    const hint = await screen.findByText('Mínimo de 2 jogadores');
+    expect(hint).toHaveAttribute('data-ready', 'false');
+  });
+
   it('should show a loading state first', () => {
     vi.mocked(roomsApi.getRoom).mockReturnValue(new Promise(() => undefined));
     renderWaitingRoomPage();
@@ -422,7 +466,7 @@ describe('WaitingRoomPage', () => {
     renderWaitingRoomPage(VALID_ROOM_ID, true);
 
     const invite = await screen.findByRole('region', { name: 'Compartilhar sala' });
-    expect(within(invite).getByText('Convidar:')).toBeInTheDocument();
+    expect(within(invite).getByText('Convidar')).toBeInTheDocument();
     expect(within(invite).getByText('Copiar')).toBeInTheDocument();
     expect(within(invite).getByText('WhatsApp')).toBeInTheDocument();
   });
