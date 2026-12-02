@@ -91,6 +91,8 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
     navigate(`/results/${gameId}`);
   };
 
+  const handleGoHome = () => navigate('/');
+
   const handleNewGame = () => {
     createGame.mutate(undefined, { onSuccess: (newGameId) => navigate(`/game/${newGameId}`) });
   };
@@ -123,7 +125,11 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                 Adicionar jogadores e definir times
               </h2>
             </div>
-            <GameMenu onNewGame={handleNewGame} pending={createGame.isPending} />
+            <GameMenu
+              onNewGame={handleNewGame}
+              onGoHome={handleGoHome}
+              pending={createGame.isPending}
+            />
           </header>
 
           <div className={styles.aside}>

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { EllipsisVertical, Plus } from 'lucide-react';
+import { EllipsisVertical, House, Plus } from 'lucide-react';
 import styles from './GameMenu.module.css';
 
 export interface GameMenuProps {
   onNewGame: () => void;
+  onGoHome: () => void;
   pending?: boolean;
 }
 
-export const GameMenu = ({ onNewGame, pending = false }: GameMenuProps) => {
+export const GameMenu = ({ onNewGame, onGoHome, pending = false }: GameMenuProps) => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -44,6 +45,12 @@ export const GameMenu = ({ onNewGame, pending = false }: GameMenuProps) => {
     onNewGame();
   };
 
+  const handleGoHome = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+    onGoHome();
+  };
+
   return (
     <div ref={rootRef} className={styles.root} onKeyDown={handleKeyDown}>
       <button
@@ -71,6 +78,16 @@ export const GameMenu = ({ onNewGame, pending = false }: GameMenuProps) => {
           >
             <Plus size={18} aria-hidden="true" />
             Nova Partida
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.item}
+            tabIndex={0}
+            onClick={handleGoHome}
+          >
+            <House size={18} aria-hidden="true" />
+            Voltar ao início
           </button>
         </div>
       )}
