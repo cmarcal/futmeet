@@ -43,6 +43,7 @@ describe('App routes', () => {
     expect(
       await screen.findByRole('heading', { name: 'Página não encontrada' })
     ).toBeInTheDocument();
+    expect(screen.getByText('404')).toBeInTheDocument();
     expect(screen.queryByText('Home page')).not.toBeInTheDocument();
   });
 

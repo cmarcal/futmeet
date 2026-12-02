@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoadingSpinner } from './components/LoadingSpinner';
-import { NotFoundState } from './components/PageState';
+import { PageNotFound } from './components/PageNotFound';
 
 const HomePage = lazy(() => import('./pages/Home/HomePage'));
 const GamePage = lazy(() => import('./pages/Game/GamePage'));
@@ -18,7 +18,7 @@ const App = () => {
           <Route path="/game/:gameId" element={<GamePage />} />
           <Route path="/results/:gameId" element={<ResultsPage />} />
           <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
-          <Route path="*" element={<NotFoundState subject="page" />} />
+          <Route path="*" element={<PageNotFound />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>
