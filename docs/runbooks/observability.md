@@ -52,4 +52,12 @@ The Worker reports unexpected failures to the `futmeet-api` Sentry project throu
 - **Traces:** 10% in `preview` and `production`, 100% elsewhere.
 - **Check it works:** after setting the secret and deploying, trigger a 500 in preview and look for the issue in the `futmeet-api` project. Remove the secret to turn reporting off.
 
-The web app is covered by its own change (`VITE_SENTRY_DSN`); source map upload and releases (a `SENTRY_AUTH_TOKEN` GitHub secret) are not wired yet.
+## Error tracking (Sentry, web)
+
+The browser reports errors to the `futmeet-web` Sentry project through a lazily loaded SDK (`apps/web/src/lib/sentry.ts`). The DSN is read at build time from `VITE_SENTRY_DSN`, so turning it on means rebuilding and deploying.
+
+- **Enable:** set the variable `VITE_SENTRY_DSN` on the GitHub environment (`production`, and `preview` if wanted) with the DSN of `futmeet-web` (Sentry, Settings, Projects, `futmeet-web`, Client Keys). It is public in the bundle, so a variable is enough: `gh variable set VITE_SENTRY_DSN --env production`. `deploy.yml` passes it to the web build; run Deploy afterwards.
+- **Disable:** delete the variable and deploy again. Unset or empty means off.
+- **Bundle budget:** the SDK is a separate lazy chunk (about 29 kB gzip), so the entry stays under 100 kB; total JS is capped at 200 kB in `packages/sensors/bundle-budget.json`.
+
+Source map upload and releases (a `SENTRY_AUTH_TOKEN` GitHub secret) are not wired yet.

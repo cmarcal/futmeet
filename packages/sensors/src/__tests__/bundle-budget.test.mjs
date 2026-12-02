@@ -50,4 +50,12 @@ describe('committed budget file', () => {
     const file = new URL('../../bundle-budget.json', import.meta.url);
     expect(JSON.parse(readFileSync(file, 'utf8')).maxTotalCssKb).toBe(17);
   });
+
+  it('allows 200 kB of total JS, for the lazy Sentry chunk, and keeps entry and chunk at 100 kB', () => {
+    const file = new URL('../../bundle-budget.json', import.meta.url);
+    const committed = JSON.parse(readFileSync(file, 'utf8'));
+    expect(committed.maxTotalJsKb).toBe(200);
+    expect(committed.maxEntryJsKb).toBe(100);
+    expect(committed.maxChunkJsKb).toBe(100);
+  });
 });
