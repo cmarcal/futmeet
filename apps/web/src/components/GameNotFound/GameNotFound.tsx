@@ -20,9 +20,11 @@ export const GameNotFound = () => {
   return (
     <div className={styles.screen}>
       <SkipLink />
+      <span className={styles.decorLine} aria-hidden="true" />
+      <span className={styles.decorCircle} aria-hidden="true" />
       <div className={styles.brand}>
         <span className={styles.brandMark} aria-hidden="true">
-          <Trophy size={22} />
+          <Trophy size={20} />
         </span>
         <span className={styles.brandName}>FutMeet</span>
       </div>

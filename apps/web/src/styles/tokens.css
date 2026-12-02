@@ -80,11 +80,14 @@
   --color-pitch-line: rgba(255, 255, 255, 0.16);
 
   /* Game not found screen: dark pitch palette with a lime accent and a yellow card */
-  --game-not-found-bg-top: #123d16;
+  --game-not-found-bg-top: #11301f;
   --game-not-found-bg-bottom: #07190f;
-  --game-not-found-pitch: #14291e;
+  --game-not-found-glow: #264f28;
+  --game-not-found-pitch: rgba(255, 255, 255, 0.06);
   --game-not-found-line: rgba(255, 255, 255, 0.3);
+  --game-not-found-decor: rgba(255, 255, 255, 0.08);
   --game-not-found-accent: #c6f432;
+  --game-not-found-accent-glow: rgba(198, 244, 50, 0.28);
   --game-not-found-on-accent: #07190f;
   --game-not-found-card: #f5c542;
   --game-not-found-text: #ffffff;

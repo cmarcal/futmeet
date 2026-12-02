@@ -33,6 +33,18 @@ describe('GameNotFound', () => {
     expect(screen.getByTestId('game-not-found-art')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('hides the pitch corner decoration from assistive tech', () => {
+    const { container } = renderScreen();
+    const decor = container.querySelectorAll('[aria-hidden="true"]');
+    expect(decor.length).toBeGreaterThanOrEqual(5);
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('renders no light loading state', () => {
+    renderScreen();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('goes home on click', async () => {
     renderScreen();
     await userEvent.click(screen.getByRole('button', { name: 'Voltar ao início' }));

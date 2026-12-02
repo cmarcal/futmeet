@@ -138,6 +138,15 @@ describe('GamePage', () => {
     expect(gamesApi.getGame).toHaveBeenCalledTimes(1);
   });
 
+  it('should end on the dark not found screen, with no skeleton left, for a valid id the API 404s', async () => {
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(404, 'GAME_NOT_FOUND', 'nope'));
+    renderGamePage();
+
+    expect(await screen.findByTestId('game-not-found-art')).toBeInTheDocument();
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(gamesApi.getGame).toHaveBeenCalledWith(VALID_GAME_ID);
+  });
+
   it('should show a not found state when gameId is invalid without calling the API', () => {
     renderGamePage('invalid-id');
 
