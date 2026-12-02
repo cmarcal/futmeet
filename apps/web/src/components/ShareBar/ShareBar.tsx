@@ -1,4 +1,4 @@
-import { Copy } from 'lucide-react';
+import { Copy, Share2 } from 'lucide-react';
 import { WhatsAppIcon } from '../WhatsAppIcon';
 import { useToast } from '../Toast';
 import { copyText } from '../../utils/clipboard';
@@ -12,9 +12,20 @@ export interface ShareBarProps {
 export const ShareBar = ({ text }: ShareBarProps) => {
   const { showToast } = useToast();
 
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
   const handleCopy = async () => {
     const copied = await copyText(text);
     showToast({ message: copied ? 'Resultado copiado' : 'Não foi possível copiar o resultado' });
+  };
+
+  const handleShare = async () => {
+    try {
+      await navigator.share({ text });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      await handleCopy();
+    }
   };
 
   return (
@@ -23,6 +34,18 @@ export const ShareBar = ({ text }: ShareBarProps) => {
         Compartilhar resultado
       </p>
       <div className={styles.actions}>
+        {canShare && (
+          <button
+            type="button"
+            className={`${styles.action} ${styles.share}`}
+            onClick={handleShare}
+            tabIndex={0}
+            aria-label="Compartilhar resultado"
+          >
+            <Share2 size={18} className={styles.icon} aria-hidden="true" />
+            <span>Compartilhar</span>
+          </button>
+        )}
         <button
           type="button"
           className={`${styles.action} ${styles.copy}`}

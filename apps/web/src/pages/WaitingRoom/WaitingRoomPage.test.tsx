@@ -446,6 +446,31 @@ describe('WaitingRoomPage', () => {
     expect(copied).toContain('2 confirmados');
   });
 
+  it('puts the match details under the title in the copied and shared invite', async () => {
+    room.details = {
+      date: '2026-12-08',
+      time: '19:00',
+      placeName: 'Quadra do Parque',
+      mapUrl: null,
+      costPerPlayerCents: 1200,
+    };
+    const { copied, shared } = await sharedTexts([makePlayer('Ana')]);
+
+    expect(copied).toBe(shared);
+    expect(copied.split('\n').slice(0, 4)).toEqual([
+      'FutMeet - Sala de Espera',
+      '⚽ terça-feira, 8 de dezembro, 19:00',
+      '📍 Quadra do Parque',
+      '💰 R$ 12 por jogador',
+    ]);
+  });
+
+  it('keeps the old invite text when the room has no details', async () => {
+    const { copied } = await sharedTexts([makePlayer('Ana')]);
+
+    expect(copied.split('\n').slice(0, 3)).toEqual(['FutMeet - Sala de Espera', '', '1. Ana']);
+  });
+
   it('has no clear button styles left', () => {
     expect(css).not.toContain('.clearButton');
     expect(css).not.toContain('.clearConfirm');

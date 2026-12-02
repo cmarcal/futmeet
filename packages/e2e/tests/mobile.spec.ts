@@ -96,6 +96,11 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     await page.getByRole('button', { name: 'Editar detalhes da partida' }).click();
   });
 
+  await test.step('copy the invite with the match details', async () => {
+    await page.getByRole('button', { name: 'Copiar link da sala' }).click();
+    await expect(page.getByText('Convite copiado')).toBeVisible();
+  });
+
   await test.step('create the game with players and priority', async () => {
     await page.getByRole('button', { name: /Criar partida com os jogadores/ }).click();
     await expect(page).toHaveURL(/\/game\//);
@@ -170,6 +175,8 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     };
 
     await verifyTeams();
+    await page.getByRole('button', { name: 'Copiar resultado como texto' }).click();
+    await expect(page.getByText('Resultado copiado')).toBeVisible();
     await snap(page, testInfo, '09-results');
     await page.reload();
     await verifyTeams();

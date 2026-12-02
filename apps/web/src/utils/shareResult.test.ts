@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildWhatsAppUrl, formatResultText, formatWaitingRoomText } from './shareResult';
+import type { RoomDetails } from '@futmeet/shared/types';
 import type { Team } from '../types';
 
 const player = (name: string, priority = false) => ({
@@ -9,25 +10,74 @@ const player = (name: string, priority = false) => ({
   timestamp: new Date(0),
 });
 
+const noDetails: RoomDetails = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
+
 const teams: Team[] = [
   { id: 't1', name: 'Time 1', players: [player('Carla', true), player('Ana'), player('Bia')] },
   { id: 't2', name: 'Time 2', players: [player('Davi'), player('Edu', true)] },
 ];
 
 describe('formatResultText', () => {
-  it('writes one block per team with the count, numbered players and a star for priority', () => {
+  it('writes one block per team with the count and numbered players, no star', () => {
     expect(formatResultText(teams)).toBe(
       [
         '*Time 1* (3)',
-        '1. Carla ⭐',
+        '1. Carla',
         '2. Ana',
         '3. Bia',
         '',
         '*Time 2* (2)',
         '1. Davi',
-        '2. Edu ⭐',
+        '2. Edu',
       ].join('\n')
     );
+  });
+
+  it.each([
+    [
+      { date: '2026-12-08', time: '19:00', placeName: 'Quadra' },
+      '⚽ Times de terça-feira, 8 de dezembro, 19:00 · Quadra',
+    ],
+    [{ date: '2026-12-08' }, '⚽ Times de terça-feira, 8 de dezembro'],
+    [{ placeName: 'Quadra' }, '⚽ Times · Quadra'],
+  ])('puts the header %j on the first line', (patch, header) => {
+    const text = formatResultText(teams, { ...noDetails, ...patch });
+    expect(text.startsWith(`${header}\n\n*Time 1* (3)`)).toBe(true);
+  });
+
+  it('has no header without a when or a place', () => {
+    expect(formatResultText(teams, { ...noDetails, costPerPlayerCents: 1200 })).toBe(
+      formatResultText(teams)
+    );
+    expect(formatResultText(teams, noDetails)).toBe(formatResultText(teams));
+  });
+
+  it('ends with the result link only when a url is given', () => {
+    expect(formatResultText(teams).includes('Resultado:')).toBe(false);
+    expect(
+      formatResultText(teams, undefined, 'http://x/results/1').endsWith(
+        '\n\nResultado: http://x/results/1'
+      )
+    ).toBe(true);
+  });
+
+  it('keeps every player of 10 teams of 15 in one message', () => {
+    const big: Team[] = Array.from({ length: 10 }, (_, t) => ({
+      id: `t${t}`,
+      name: `Time ${t + 1}`,
+      players: Array.from({ length: 15 }, (_, p) => player(`J${t}x${p}`)),
+    }));
+    const text = formatResultText(big, { ...noDetails, placeName: 'Quadra' }, 'http://x');
+    big.forEach((team) => team.players.forEach((p) => expect(text).toContain(`. ${p.name}\n`)));
+    expect(text.match(/^\*Time /gm)).toHaveLength(10);
+    expect(text).not.toContain('...');
+    expect(text.split('\n').every((line) => line === line.trimEnd())).toBe(true);
   });
 
   it('has no trailing spaces on any line', () => {
@@ -71,6 +121,52 @@ describe('formatWaitingRoomText', () => {
         '',
         'Adicione seu nome e confirme sua presença:',
         'http://x/r',
+      ].join('\n')
+    );
+  });
+
+  it('is unchanged without details or with all-null details', () => {
+    const players = [player('Ana', true), player('Bia')];
+    const base = formatWaitingRoomText(players, 'http://x/r');
+    expect(formatWaitingRoomText(players, 'http://x/r', noDetails)).toBe(base);
+    expect(formatWaitingRoomText([], 'http://x/r', noDetails)).toBe(
+      formatWaitingRoomText([], 'http://x/r')
+    );
+  });
+
+  it('puts the detail lines under the title', () => {
+    const details = {
+      date: '2026-12-08',
+      time: '19:00',
+      placeName: 'Quadra do Parque',
+      mapUrl: null,
+      costPerPlayerCents: 1200,
+    };
+    expect(formatWaitingRoomText([player('Ana'), player('Bia')], 'http://x/r', details)).toBe(
+      [
+        'FutMeet - Sala de Espera',
+        '⚽ terça-feira, 8 de dezembro, 19:00',
+        '📍 Quadra do Parque',
+        '💰 R$ 12 por jogador',
+        '',
+        '1. Ana',
+        '2. Bia',
+        '',
+        '2 confirmados',
+        '',
+        'Adicione seu nome e confirme sua presença:',
+        'http://x/r',
+      ].join('\n')
+    );
+    expect(formatWaitingRoomText([], 'u', details)).toBe(
+      [
+        'FutMeet - Sala de Espera',
+        '⚽ terça-feira, 8 de dezembro, 19:00',
+        '📍 Quadra do Parque',
+        '💰 R$ 12 por jogador',
+        '',
+        'Adicione seu nome e confirme sua presença:',
+        'u',
       ].join('\n')
     );
   });
