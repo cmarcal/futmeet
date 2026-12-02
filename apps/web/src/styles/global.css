@@ -9,9 +9,9 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* The document is the only scroller: it scrolls when #root outgrows the viewport and never
+   otherwise. A height or overflow-y on html/body would add a second scroll container. */
 html {
-  height: 100%;
-  overflow-y: auto;
   overflow-x: hidden;
 }
 
@@ -21,8 +21,6 @@ body {
   line-height: var(--line-height-body);
   color: var(--color-text);
   background-color: var(--color-background);
-  height: 100%;
-  overflow-y: auto;
   overflow-x: hidden;
 }
 
