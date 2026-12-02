@@ -29,9 +29,6 @@ export const reorderRoomPlayers = (
     body: { fromIndex, toIndex },
   });
 
-export const clearRoomPlayers = (roomId: string): Promise<void> =>
-  request<void>(`${base(roomId)}/players`, { method: 'DELETE' });
-
 export const startGame = async (roomId: string): Promise<string> => {
   const game = await request<Game>(`${base(roomId)}/start`, { method: 'POST' });
   return game.id;

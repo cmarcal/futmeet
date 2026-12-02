@@ -7,7 +7,6 @@ import {
   removeRoomPlayer,
   toggleRoomPriority,
   reorderRoomPlayers,
-  clearRoomPlayers,
   startGame,
 } from './rooms';
 
@@ -54,11 +53,6 @@ describe('rooms api', () => {
       method: 'POST',
       body: { fromIndex: 1, toIndex: 0 },
     });
-  });
-
-  it('clearRoomPlayers deletes all players', async () => {
-    await clearRoomPlayers('r1');
-    expect(requestMock).toHaveBeenCalledWith('/rooms/r1/players', { method: 'DELETE' });
   });
 
   it('startGame posts to start and returns the new game id', async () => {

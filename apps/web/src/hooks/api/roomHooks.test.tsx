@@ -10,7 +10,6 @@ import {
   useAddRoomPlayer,
   useRemoveRoomPlayer,
   useToggleRoomPriority,
-  useClearRoomPlayers,
   useStartGame,
   useReorderRoomPlayers,
 } from './roomHooks';
@@ -117,13 +116,6 @@ describe('room hooks', () => {
     vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(makePlayer('p1'));
     const invalidate = await runMutation(() => useToggleRoomPriority('r1'), 'p1');
     expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith('r1', 'p1');
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: roomKey('r1') });
-  });
-
-  it('useClearRoomPlayers calls the API and invalidates the room key', async () => {
-    vi.mocked(roomsApi.clearRoomPlayers).mockResolvedValue(undefined);
-    const invalidate = await runMutation(() => useClearRoomPlayers('r1'), undefined);
-    expect(roomsApi.clearRoomPlayers).toHaveBeenCalledWith('r1');
     expect(invalidate).toHaveBeenCalledWith({ queryKey: roomKey('r1') });
   });
 

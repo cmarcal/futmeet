@@ -49,7 +49,6 @@ describe('useWaitingRoom', () => {
       'removePlayer',
       'togglePriority',
       'reorderPlayers',
-      'clearWaitingRoom',
       'startGame',
     ]) {
       expect(typeof result.current[action as keyof typeof result.current]).toBe('function');
@@ -83,7 +82,6 @@ describe('useWaitingRoom', () => {
     vi.mocked(roomsApi.removeRoomPlayer).mockResolvedValue(undefined);
     vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(makePlayer('a'));
     vi.mocked(roomsApi.reorderRoomPlayers).mockResolvedValue(makeRoom());
-    vi.mocked(roomsApi.clearRoomPlayers).mockResolvedValue(undefined);
     const { result } = await renderUseWaitingRoom();
 
     act(() => {
@@ -91,11 +89,9 @@ describe('useWaitingRoom', () => {
       result.current.removePlayer('a');
       result.current.togglePriority('b');
       result.current.reorderPlayers(1, 0);
-      result.current.clearWaitingRoom();
     });
 
-    await waitFor(() => expect(roomsApi.clearRoomPlayers).toHaveBeenCalledWith(ROOM_ID));
-    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(ROOM_ID, 'Ana');
+    await waitFor(() => expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(ROOM_ID, 'Ana'));
     expect(roomsApi.removeRoomPlayer).toHaveBeenCalledWith(ROOM_ID, 'a');
     expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(ROOM_ID, 'b');
     expect(roomsApi.reorderRoomPlayers).toHaveBeenCalledWith(ROOM_ID, 1, 0);
@@ -125,7 +121,6 @@ describe('useWaitingRoom', () => {
     vi.mocked(roomsApi.removeRoomPlayer).mockRejectedValue(new Error('remove failed'));
     vi.mocked(roomsApi.addRoomPlayer).mockResolvedValue(makePlayer('c'));
     vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(undefined as never);
-    vi.mocked(roomsApi.clearRoomPlayers).mockResolvedValue(undefined as never);
     vi.mocked(roomsApi.reorderRoomPlayers).mockResolvedValue(undefined as never);
     const { result } = await renderUseWaitingRoom();
     const fail = async () => {
@@ -138,7 +133,6 @@ describe('useWaitingRoom', () => {
       () => {
         void result.current.reorderPlayers(0, 1);
       },
-      () => result.current.clearWaitingRoom(),
     ];
     for (const action of actions) {
       await fail();
