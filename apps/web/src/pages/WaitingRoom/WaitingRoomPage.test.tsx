@@ -395,7 +395,8 @@ describe('WaitingRoomPage', () => {
     expect(input).toHaveFocus();
   });
 
-  it('should copy the room link and confirm it', async () => {
+  const sharedTexts = async (players: Player[]) => {
+    room.players = players;
     const writeText = vi.fn().mockResolvedValue(undefined);
     const user = userEvent.setup();
     Object.defineProperty(globalThis.navigator, 'clipboard', {
@@ -405,9 +406,35 @@ describe('WaitingRoomPage', () => {
     renderWaitingRoomPage(VALID_ROOM_ID, true);
 
     await user.click(await screen.findByRole('button', { name: 'Copiar link da sala' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Compartilhar sala de espera via WhatsApp' })
+    );
 
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('http'));
-    expect(await screen.findByText('Link copiado')).toBeInTheDocument();
+    const copied = writeText.mock.calls[0][0] as string;
+    const whatsappUrl = mockOpen.mock.calls[0][0] as string;
+    return { copied, shared: decodeURIComponent(whatsappUrl.replace('https://wa.me/?text=', '')) };
+  };
+
+  it('should copy the invite text and confirm it', async () => {
+    const { copied } = await sharedTexts([makePlayer('Ana')]);
+
+    expect(copied).toContain('FutMeet - Sala de Espera');
+    expect(await screen.findByText('Convite copiado')).toBeInTheDocument();
+  });
+
+  it('copies exactly the text WhatsApp shares for an empty list', async () => {
+    const { copied, shared } = await sharedTexts([]);
+
+    expect(copied).toBe(shared);
+    expect(copied).toContain('Adicione seu nome e confirme sua presença:');
+  });
+
+  it('copies exactly the text WhatsApp shares with priority players', async () => {
+    const { copied, shared } = await sharedTexts([makePlayer('Ana', true), makePlayer('Bia')]);
+
+    expect(copied).toBe(shared);
+    expect(copied).toContain('1. Ana (prioridade)');
+    expect(copied).toContain('2 confirmados');
   });
 
   it('has no clear button styles left', () => {

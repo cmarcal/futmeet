@@ -12,7 +12,7 @@ import { PageState, NotFoundState } from '../../components/PageState';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { useWaitingRoom } from '../../hooks/useWaitingRoom';
 import { isValidGameId } from '../../utils/gameId';
-import { buildWhatsAppUrl } from '../../utils/shareResult';
+import { buildWhatsAppUrl, formatWaitingRoomText } from '../../utils/shareResult';
 import styles from './WaitingRoomPage.module.css';
 
 const WaitingRoomPage = () => {
@@ -58,20 +58,10 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     if (gameId) navigate(`/game/${gameId}`);
   };
 
+  const buildShareText = () => formatWaitingRoomText(players, globalThis.location.href);
+
   const handleShareWhatsApp = async () => {
-    const url = globalThis.location.href;
-    const playerLabel = players.length === 1 ? 'confirmado' : 'confirmados';
-
-    const lines: string[] = ['FutMeet - Sala de Espera', ''];
-    if (players.length > 0) {
-      players.forEach((p, i) => {
-        lines.push(`${i + 1}. ${p.name}${p.priority ? ' (prioridade)' : ''}`);
-      });
-      lines.push('', `${players.length} ${playerLabel}`, '');
-    }
-    lines.push('Adicione seu nome e confirme sua presença:', url);
-
-    const shareText = lines.join('\n');
+    const shareText = buildShareText();
 
     const isMobile = /Android|iPhone|iPad|iPod/i.test(globalThis.navigator?.userAgent ?? '');
     if (isMobile && globalThis.navigator?.share) {
@@ -141,7 +131,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
             <PlayerInput onSubmit={handleAddPlayer} placeholder="Nome do jogador..." />
           </section>
 
-          <ShareSection onShareWhatsApp={handleShareWhatsApp} />
+          <ShareSection getShareText={buildShareText} onShareWhatsApp={handleShareWhatsApp} />
 
           <output aria-live="polite" aria-atomic="true" className={styles.srOnly}>
             {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} na sala de espera
