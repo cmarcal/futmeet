@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { ErrorEvent } from '@sentry/cloudflare';
-import { buildSentryOptions, scrubEvent } from '@core/sentry/index.js';
+import { buildSentryOptions, scrubEvent, scrubUrl } from '@core/sentry/index.js';
 
 describe('buildSentryOptions', () => {
   it('disables the SDK when the DSN is missing or blank', () => {
@@ -51,7 +51,7 @@ describe('scrubEvent', () => {
       user: { ip_address: '1.2.3.4' },
       request: {
         method: 'POST',
-        url: 'https://futmeet.test/api/v1/rooms',
+        url: 'https://futmeet.test/api/v1/rooms/AbCdEfGhIjKlMnOpQrStU?code=1#x',
         cookies: { fm_session: 'secret' },
         headers: { 'x-api-key': 'secret' },
         query_string: 'a=1',
@@ -60,13 +60,31 @@ describe('scrubEvent', () => {
     };
     expect(scrubEvent(event as unknown as ErrorEvent)).toEqual({
       message: 'boom',
-      request: { method: 'POST', url: 'https://futmeet.test/api/v1/rooms' },
+      request: { method: 'POST', url: 'https://futmeet.test/api/v1/rooms/:id' },
     });
+  });
+
+  it('scrubs ids from the transaction name', () => {
+    const event = { transaction: 'GET /api/v1/games/AbCdEfGhIjKlMnOpQrStU' };
+    expect(scrubEvent(event as unknown as ErrorEvent).transaction).toBe('GET /api/v1/games/:id');
   });
 
   it('handles events without a request', () => {
     expect(scrubEvent({ message: 'boom', user: { id: '1' } } as unknown as ErrorEvent)).toEqual({
       message: 'boom',
     });
+  });
+});
+
+describe('scrubUrl', () => {
+  it('strips the query string and hash', () => {
+    expect(scrubUrl('https://futmeet.test/health?a=1#b')).toBe('https://futmeet.test/health');
+  });
+
+  it('replaces 21-character id segments, including a trailing one, and nothing shorter or longer', () => {
+    const id = 'AbCdEfGhIjKlMnOpQrStU';
+    expect(scrubUrl(`/api/v1/rooms/${id}/games/${id}`)).toBe('/api/v1/rooms/:id/games/:id');
+    expect(scrubUrl('/api/v1/rooms/short')).toBe('/api/v1/rooms/short');
+    expect(scrubUrl(`/api/v1/rooms/${id}x`)).toBe(`/api/v1/rooms/${id}x`);
   });
 });
