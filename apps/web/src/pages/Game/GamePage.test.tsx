@@ -117,7 +117,8 @@ describe('GamePage', () => {
 
     await screen.findByRole('button', { name: 'Sortear Times' });
     const bar = rule(css, 'actionBar');
-    expect(bar).toMatch(/position: fixed/);
+    expect(bar).toMatch(/position: sticky/);
+    expect(bar).toMatch(/bottom: 0/);
     expect(bar).toContain('var(--pitch-fade)');
   });
 
@@ -465,13 +466,13 @@ describe('GamePage', () => {
   it('lays out two columns from tablet width and pins the action only on phones', () => {
     expect(css).toMatch(/\.container \{[^]*@media \(--tablet\)[^]*display: grid/);
     expect(css).toMatch(
-      /\.actionBar \{[^]*position: fixed[^]*@media \(--tablet\)[^]*position: static/
+      /\.actionBar \{[^]*position: sticky[^]*@media \(--tablet\)[^]*position: static/
     );
     expect(css).toContain('(max-height: 480px)');
     expect(css).not.toContain('left: 50%');
   });
 
-  it('keeps the Sortear bar a 48px button, small icon, fade instead of a border, left/right centering', async () => {
+  it('keeps the Sortear bar a 48px button, small icon, fade instead of a border, full-bleed fade', async () => {
     renderGamePage();
 
     const sort = await screen.findByRole('button', { name: 'Sortear Times' });
@@ -479,8 +480,7 @@ describe('GamePage', () => {
     expect(sort.className).not.toContain('large');
     expect(sort.querySelector('svg')).toHaveAttribute('width', '18');
     expect(rule(css, 'actionBar')).not.toContain('border-top');
-    expect(rule(css, 'actionBar')).toContain('left: 0;');
-    expect(rule(css, 'actionBar')).toContain('right: 0;');
+    expect(rule(css, 'actionBar')).toContain('margin-inline: calc(-1 * var(--page-gutter))');
     expect(rule(css, 'sortButton')).toContain('min-height: var(--size-touch-lg)');
   });
 });
