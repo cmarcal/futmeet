@@ -109,6 +109,7 @@ describe('GamePage', () => {
     expect(container.querySelector('[data-surface="pitch"]')).toContainElement(subtitle);
     expect(subtitle.className).toMatch(/subtitle/);
     expect(rule(css, 'subtitle')).not.toMatch(/clip/);
+    expect(rule(css, 'subtitle')).toContain('font-weight: var(--font-weight-regular)');
   });
 
   it('should pin the sort button to the bottom on phones with a fade behind it', async () => {

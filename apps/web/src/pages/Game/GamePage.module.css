@@ -103,6 +103,7 @@
 .subtitle {
   margin: 0;
   font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
 }
 
