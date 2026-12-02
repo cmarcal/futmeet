@@ -28,8 +28,8 @@ interface ActionCardProps {
 const PitchPattern = () => (
   <svg
     className={styles.pitch}
-    viewBox="0 0 360 400"
-    preserveAspectRatio="xMidYMin slice"
+    viewBox="0 0 390 400"
+    preserveAspectRatio="xMinYMin meet"
     fill="none"
     stroke="currentColor"
     strokeWidth="1.5"
@@ -37,10 +37,10 @@ const PitchPattern = () => (
     focusable="false"
     data-testid="home-pitch"
   >
-    <circle cx="300" cy="190" r="140" vectorEffect="non-scaling-stroke" />
-    <circle cx="300" cy="190" r="5" vectorEffect="non-scaling-stroke" />
-    <path d="M300 0V370" vectorEffect="non-scaling-stroke" />
-    <path d="M-2 0V300M-2 280H60" vectorEffect="non-scaling-stroke" />
+    <circle cx="330" cy="190" r="130" vectorEffect="non-scaling-stroke" />
+    <circle cx="330" cy="190" r="5" vectorEffect="non-scaling-stroke" />
+    <path data-part="halfway-line" d="M330 0V400" vectorEffect="non-scaling-stroke" />
+    <path data-part="penalty-box" d="M0 150H70V300H0" vectorEffect="non-scaling-stroke" />
   </svg>
 );
 
@@ -108,7 +108,7 @@ const HomePage = () => {
           <PitchPattern />
           <div className={styles.brand}>
             <span className={styles.mark} aria-hidden="true">
-              <Trophy size={24} />
+              <Trophy size={20} />
             </span>
             <span className={styles.wordmark}>FutMeet</span>
           </div>
@@ -154,7 +154,7 @@ const HomePage = () => {
             {STEPS.map(({ id, label, Icon }) => (
               <li key={id} className={styles.step}>
                 <span className={styles.stepIcon} aria-hidden="true">
-                  <Icon size={24} />
+                  <Icon size={20} />
                 </span>
                 <span>{label}</span>
               </li>

@@ -35,15 +35,19 @@
   padding-top: var(--spacing-md);
 }
 
+/* Drawn from the top-left corner of the page: the hero starts 40px below it on phones. */
 .pitch {
   position: absolute;
-  top: calc(-1 * var(--page-gutter));
-  right: calc(-1 * var(--page-gutter));
+  top: -40px;
   left: calc(-1 * var(--page-gutter));
-  width: calc(100% + 2 * var(--page-gutter));
-  height: 100%;
+  width: 390px;
+  height: 400px;
   color: var(--color-home-pitch-line);
   pointer-events: none;
+
+  @media (--tablet) {
+    top: -88px;
+  }
 }
 
 .brand {
@@ -57,32 +61,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--size-touch-lg);
-  height: var(--size-touch-lg);
+  width: 36px;
+  height: 36px;
   color: var(--color-on-home-accent);
   background-color: var(--color-home-accent);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
 }
 
 .wordmark {
   font-size: var(--font-size-title);
   line-height: var(--line-height-title);
-  font-weight: var(--font-weight-bold);
+  font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .headline {
   position: relative;
   margin: 0;
-  max-width: 8ch;
-  font-size: 3.5rem;
-  line-height: 0.95;
+  max-width: 6.5em;
+  font-size: 2.75rem;
+  line-height: 1.05;
   font-weight: 800;
   letter-spacing: -0.02em;
   text-transform: uppercase;
 
   @media (--tablet) {
-    font-size: 5rem;
+    font-size: 4rem;
   }
 }
 
@@ -94,7 +98,7 @@
   margin-top: auto;
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--spacing-md);
+  gap: var(--spacing-smd);
 
   /* The two cards sit side by side from tablet width. */
   @media (--tablet) {
@@ -163,8 +167,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--size-touch-lg);
-  height: var(--size-touch-lg);
+  width: calc(var(--size-touch-lg) + var(--spacing-xs));
+  height: calc(var(--size-touch-lg) + var(--spacing-xs));
   border-radius: var(--radius-xl);
 }
 
@@ -175,7 +179,7 @@
 
 .actionSecondary .actionIcon {
   color: var(--color-home-accent);
-  background-color: var(--color-home-card-overlay);
+  background-color: var(--color-home-accent-tint);
 }
 
 .actionText {
@@ -189,16 +193,17 @@
 .actionTitle {
   font-size: var(--font-size-heading);
   line-height: var(--line-height-heading);
-  font-weight: var(--font-weight-bold);
+  font-weight: 800;
 }
 
 .actionDescription {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
+  font-weight: var(--font-weight-regular);
 }
 
 .actionPrimary .actionDescription {
-  color: var(--color-on-home-accent);
+  color: var(--color-on-home-accent-muted);
 }
 
 .actionSecondary .actionDescription {
@@ -248,14 +253,15 @@
   flex-direction: column;
   gap: var(--spacing-md);
   padding-top: var(--spacing-lg);
+  padding-bottom: var(--spacing-md);
 }
 
 .howTitle {
   margin: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.16em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--color-home-text-muted);
 }
@@ -270,13 +276,13 @@
   list-style: none;
 }
 
-/* Dashed line behind the three circles, drawn at the circle midline. */
-.steps::before {
+/* Dashed segment from each circle to the next, with a 6px gap at both ends. */
+.step:not(:last-child)::after {
   content: '';
   position: absolute;
-  top: calc(var(--size-touch-lg) / 2 + var(--spacing-md) - 1px);
-  right: 16%;
-  left: 16%;
+  top: calc(var(--size-touch-lg) / 2 - 1px);
+  left: calc(50% + 30px);
+  width: calc(100% + var(--spacing-sm) - 60px);
   border-top: 2px dashed var(--color-home-card-border);
 }
 
@@ -296,8 +302,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(var(--size-touch-lg) + var(--spacing-lg));
-  height: calc(var(--size-touch-lg) + var(--spacing-lg));
+  width: 48px;
+  height: 48px;
   color: var(--color-home-accent);
   background-color: var(--color-home-bg-bottom);
   border: 2px solid var(--color-home-accent);

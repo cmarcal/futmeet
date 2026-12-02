@@ -243,7 +243,7 @@ describe('HomePage', () => {
   });
 
   it('joins the three step circles with a dashed line', () => {
-    expect(css).toMatch(/[.]steps::before [{][^]*dashed/);
+    expect(css).toMatch(/[.]step:not[(]:last-child[)]::after [{][^]*dashed/);
     expect(css).toMatch(/[.]stepIcon [{][^]*border: 2px solid var[(]--color-home-accent[)]/);
   });
 
@@ -258,5 +258,38 @@ describe('HomePage', () => {
       'data-variant',
       'secondary'
     );
+  });
+  it('sizes the headline to fit a phone: 2.75rem on mobile, larger only from tablet', () => {
+    expect(css).toMatch(/[.]headline [{][^]*font-size: 2[.]75rem[^]*@media [(]--tablet[)][^]*font-size: 4rem/);
+    expect(css).not.toMatch(/[.]headline [{][^}]*max-width: 8ch/);
+  });
+
+  it('keeps the logo tile at 36px', () => {
+    expect(css).toMatch(/[.]mark [{][^}]*width: 36px[^}]*height: 36px/);
+  });
+
+  it('sets the card title bold and the description regular and smaller', () => {
+    expect(css).toMatch(/[.]actionTitle [{][^}]*font-weight: 800/);
+    expect(css).toMatch(/[.]actionDescription [{][^}]*font-weight: var[(]--font-weight-regular[)]/);
+    expect(css).toMatch(/[.]actionPrimary [.]actionDescription [{][^}]*var[(]--color-on-home-accent-muted[)]/);
+  });
+
+  it('tints the secondary icon tile green', () => {
+    expect(css).toMatch(/[.]actionSecondary [.]actionIcon [{][^}]*var[(]--color-home-accent-tint[)]/);
+  });
+
+  it('uses 48px step circles, a 12px section label and a gap around the dashed line', () => {
+    expect(css).toMatch(/[.]stepIcon [{][^}]*width: 48px[^}]*height: 48px/);
+    expect(css).toMatch(/[.]howTitle [{][^}]*font-size: var[(]--font-size-caption[)]/);
+    expect(css).toMatch(/[.]step:not[(]:last-child[)]::after [{][^}]*left: calc[(]50% [+] 30px[)]/);
+  });
+
+  it('draws the center circle, the center dot and the left penalty box in the pitch', () => {
+    renderHomePage();
+
+    const pitch = screen.getByTestId('home-pitch');
+    expect(pitch.querySelectorAll('circle')).toHaveLength(2);
+    expect(pitch.querySelector('path[data-part="penalty-box"]')).not.toBeNull();
+    expect(pitch.querySelector('path[data-part="halfway-line"]')).not.toBeNull();
   });
 });
