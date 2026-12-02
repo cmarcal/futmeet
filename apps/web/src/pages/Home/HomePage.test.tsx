@@ -260,7 +260,9 @@ describe('HomePage', () => {
     );
   });
   it('sizes the headline to fit a phone: 2.75rem on mobile, larger only from tablet', () => {
-    expect(css).toMatch(/[.]headline [{][^]*font-size: 2[.]75rem[^]*@media [(]--tablet[)][^]*font-size: 4rem/);
+    expect(css).toMatch(
+      /[.]headline [{][^]*font-size: 2[.]75rem[^]*@media [(]--tablet[)][^]*font-size: 4rem/
+    );
     expect(css).not.toMatch(/[.]headline [{][^}]*max-width: 8ch/);
   });
 
@@ -271,11 +273,15 @@ describe('HomePage', () => {
   it('sets the card title bold and the description regular and smaller', () => {
     expect(css).toMatch(/[.]actionTitle [{][^}]*font-weight: 800/);
     expect(css).toMatch(/[.]actionDescription [{][^}]*font-weight: var[(]--font-weight-regular[)]/);
-    expect(css).toMatch(/[.]actionPrimary [.]actionDescription [{][^}]*var[(]--color-on-home-accent-muted[)]/);
+    expect(css).toMatch(
+      /[.]actionPrimary [.]actionDescription [{][^}]*var[(]--color-on-home-accent-muted[)]/
+    );
   });
 
   it('tints the secondary icon tile green', () => {
-    expect(css).toMatch(/[.]actionSecondary [.]actionIcon [{][^}]*var[(]--color-home-accent-tint[)]/);
+    expect(css).toMatch(
+      /[.]actionSecondary [.]actionIcon [{][^}]*var[(]--color-home-accent-tint[)]/
+    );
   });
 
   it('uses 48px step circles, a 12px section label and a gap around the dashed line', () => {
