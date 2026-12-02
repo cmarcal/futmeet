@@ -337,8 +337,11 @@ describe('GamePage', () => {
     window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '2');
     renderGamePage();
 
-    const status = await screen.findByText('6 jogadores, 3 times de 2');
+    const status = (await screen.findByText('Total: 6 jogadores · 3 times')).closest(
+      '[role="status"]'
+    );
     expect(status).toHaveAttribute('role', 'status');
+    expect(status).toHaveTextContent('3 times de 2');
     expect(screen.getByRole('spinbutton', { name: 'Jogadores por time' })).toHaveAttribute(
       'aria-valuenow',
       '2'
@@ -351,18 +354,16 @@ describe('GamePage', () => {
     window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '3');
     renderGamePage();
 
-    expect(
-      await screen.findByText('7 jogadores, 3 times: 2 times de 3 e 1 de 1')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Total: 7 jogadores · 3 times')).toBeInTheDocument();
+    expect(screen.getByText('2 times de 3 e 1 de 1')).toBeInTheDocument();
   });
 
   it('should say how many players are missing and keep sort disabled', async () => {
     game.players = [makePlayer('Alice')];
     renderGamePage();
 
-    expect(
-      await screen.findByText('1 jogador, 2 times: faltam 1 jogador para sortear')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Total: 1 jogador · 2 times')).toBeInTheDocument();
+    expect(screen.getByText('Faltam 1 jogador para sortear')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
   });
 
@@ -370,7 +371,8 @@ describe('GamePage', () => {
     game.players = Array.from({ length: 12 }, (_, i) => makePlayer(`P${i}`));
     renderGamePage();
 
-    expect(await screen.findByText('12 jogadores, 2 times de 6')).toBeInTheDocument();
+    expect(await screen.findByText('Total: 12 jogadores · 2 times')).toBeInTheDocument();
+    expect(screen.getByText('2 times de 6')).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Jogadores por time' })).toHaveAttribute(
       'aria-valuenow',
       '6'
@@ -387,9 +389,8 @@ describe('GamePage', () => {
     renderGamePage();
 
     await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3));
-    expect(
-      await screen.findByText('13 jogadores, 3 times: 2 times de 6 e 1 de 1')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Total: 13 jogadores · 3 times')).toBeInTheDocument();
+    expect(screen.getByText('2 times de 6 e 1 de 1')).toBeInTheDocument();
     expect(gamesApi.setTeamCount).toHaveBeenCalledTimes(1);
   });
 
@@ -405,9 +406,8 @@ describe('GamePage', () => {
     await user.click(await screen.findByRole('button', { name: 'Diminuir jogadores por time' }));
 
     await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3));
-    expect(
-      await screen.findByText('12 jogadores, 3 times: 2 times de 5 e 1 de 2')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Total: 12 jogadores · 3 times')).toBeInTheDocument();
+    expect(screen.getByText('2 times de 5 e 1 de 2')).toBeInTheDocument();
     expect(window.localStorage.getItem(`futmeet:players-per-team:${VALID_GAME_ID}`)).toBe('5');
   });
 

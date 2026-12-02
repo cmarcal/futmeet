@@ -4,53 +4,61 @@ import source from '../../../../packages/shared/src/schemas/index.ts?raw';
 
 describe('describeTeamSplit', () => {
   it('describes an even split', () => {
-    expect(describeTeamSplit(6, 3)).toEqual({ summary: '6 jogadores, 3 times de 2', ready: true });
-  });
-
-  it('describes an uneven split with the larger teams first', () => {
-    expect(describeTeamSplit(7, 3)).toEqual({
-      summary: '7 jogadores, 3 times: 1 time de 3 e 2 de 2',
+    expect(describeTeamSplit(6, 3)).toEqual({
+      total: 'Total: 6 jogadores · 3 times',
+      detail: '3 times de 2',
       ready: true,
     });
   });
 
-  it('describes several larger teams', () => {
-    expect(describeTeamSplit(8, 3).summary).toBe('8 jogadores, 3 times: 2 times de 3 e 1 de 2');
+  it('describes an uneven split with the larger teams first', () => {
+    expect(describeTeamSplit(7, 3).detail).toBe('1 time de 3 e 2 de 2');
+    expect(describeTeamSplit(8, 3).detail).toBe('2 times de 3 e 1 de 2');
   });
 
   it('fills teams of the chosen size and leaves the rest to the last team', () => {
     expect(describeTeamSplit(16, 3, 6)).toEqual({
-      summary: '16 jogadores, 3 times: 2 times de 6 e 1 de 4',
+      total: 'Total: 16 jogadores · 3 times',
+      detail: '2 times de 6 e 1 de 4',
       ready: true,
     });
   });
 
   it('can leave a single player in the last team', () => {
-    expect(describeTeamSplit(13, 3, 6).summary).toBe(
-      '13 jogadores, 3 times: 2 times de 6 e 1 de 1'
-    );
+    expect(describeTeamSplit(13, 3, 6).detail).toBe('2 times de 6 e 1 de 1');
   });
 
   it('describes an even split with a team size', () => {
-    expect(describeTeamSplit(12, 2, 6).summary).toBe('12 jogadores, 2 times de 6');
+    expect(describeTeamSplit(12, 2, 6)).toEqual({
+      total: 'Total: 12 jogadores · 2 times',
+      detail: '2 times de 6',
+      ready: true,
+    });
   });
 
   it('splits evenly when the team size does not need that many teams', () => {
-    expect(describeTeamSplit(5, 2, 6).summary).toBe('5 jogadores, 2 times: 1 time de 3 e 1 de 2');
+    expect(describeTeamSplit(5, 2, 6).detail).toBe('1 time de 3 e 1 de 2');
   });
 
   it('uses the singular for one player', () => {
     expect(describeTeamSplit(1, 2)).toEqual({
-      summary: '1 jogador, 2 times: faltam 1 jogador para sortear',
+      total: 'Total: 1 jogador · 2 times',
+      detail: 'Faltam 1 jogador para sortear',
       ready: false,
     });
   });
 
-  it('asks for the missing players when there are too few', () => {
+  it('asks for the missing players when there are none', () => {
     expect(describeTeamSplit(0, 2)).toEqual({
-      summary: '0 jogadores, 2 times: faltam 2 jogadores para sortear',
+      total: 'Total: 0 jogadores · 2 times',
+      detail: 'Faltam 2 jogadores para sortear',
       ready: false,
     });
+  });
+
+  it('is ready when players equal teams and not one below', () => {
+    expect(describeTeamSplit(2, 2).ready).toBe(true);
+    expect(describeTeamSplit(1, 2).ready).toBe(false);
   });
 });
 
