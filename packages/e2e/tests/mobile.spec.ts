@@ -23,7 +23,10 @@ const addButton = (page: Page) =>
 test('home loads with both actions and no console errors', async ({ page }, testInfo) => {
   const errors = watchErrors(page);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'FutMeet' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /organize suas peladas/i })
+  ).toBeVisible();
+  await expect(page.getByText('FutMeet', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Iniciar Partida' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Sala de Espera/ })).toBeVisible();
   await page.waitForLoadState('networkidle');

@@ -27,12 +27,13 @@
   --palette-amber-50: #fff1dd;
   --palette-amber-700: #a04a00;
   --palette-amber-900: #5c2b00;
-  --palette-lime-400: #c6f432;
-  --palette-forest-700: #234a25;
-  --palette-forest-800: #1a2f24;
   --palette-forest-850: #14271e;
-  --palette-forest-900: #0d2418;
-  --palette-forest-950: #061a0f;
+
+  --palette-lime-400: #c6f432;
+  --palette-forest-950: #06160c;
+  --palette-forest-900: #0d2414;
+  --palette-forest-800: #1f4a22;
+  --palette-forest-700: #2d5a31;
 
   /* Brand */
   --color-primary: var(--palette-green-600);
@@ -81,9 +82,9 @@
   --color-inverse-action: var(--palette-green-50);
 
   /* Not found screen: dark green field with a lime accent */
-  --color-notfound-background: var(--palette-forest-950);
-  --color-notfound-background-glow: var(--palette-forest-700);
-  --color-notfound-panel: var(--palette-forest-800);
+  --color-notfound-background: #06160c;
+  --color-notfound-background-glow: #2d5a31;
+  --color-notfound-panel: #1f4a22;
   --color-notfound-panel-lower: var(--palette-forest-850);
   --color-notfound-pitch-line: rgba(255, 255, 255, 0.32);
   --color-notfound-decoration: rgba(255, 255, 255, 0.08);
@@ -91,7 +92,7 @@
   --shadow-notfound-action: 0 8px 24px rgba(198, 244, 50, 0.22);
   --color-notfound-text: var(--palette-neutral-0);
   --color-notfound-text-muted: var(--palette-neutral-200);
-  --color-notfound-accent: var(--palette-lime-400);
+  --color-notfound-accent: #c6f432;
   --color-on-notfound-accent: var(--palette-neutral-900);
 
   /* Interaction overlays */
@@ -99,6 +100,20 @@
   --color-pressed-overlay: rgba(23, 33, 27, 0.12);
   --color-on-primary-overlay: rgba(255, 255, 255, 0.2);
   --color-pitch-line: rgba(255, 255, 255, 0.16);
+
+  /* Home screen: dark green field with a lime accent */
+  --color-home-bg-top: #1f4a22;
+  --color-home-bg-bottom: #06160c;
+  --color-home-card: #0d2414;
+  --color-home-card-border: #2d5a31;
+  --color-home-text: var(--palette-neutral-0);
+  --color-home-text-muted: #b9cbbd;
+  --color-home-accent: #c6f432;
+  --color-on-home-accent: #06160c;
+  --color-on-home-accent-muted: #34500d;
+  --color-home-pitch-line: rgba(255, 255, 255, 0.14);
+  --color-home-accent-glow: rgba(198, 244, 50, 0.35);
+  --color-home-accent-tint: rgba(198, 244, 50, 0.18);
 
   /* Game not found screen: dark pitch palette with a lime accent and a yellow card */
   --game-not-found-bg-top: #11301f;
