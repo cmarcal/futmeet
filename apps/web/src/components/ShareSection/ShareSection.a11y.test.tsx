@@ -8,7 +8,7 @@ describe('ShareSection accessibility', () => {
   it('has no violations', async () => {
     const { container } = render(
       <ToastProvider>
-        <ShareSection onShareWhatsApp={vi.fn()} />
+        <ShareSection getShareText={() => 'texto'} onShareWhatsApp={vi.fn()} />
       </ToastProvider>
     );
     expect(await axe(container)).toHaveNoViolations();

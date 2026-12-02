@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildWhatsAppUrl, formatResultText } from './shareResult';
+import { buildWhatsAppUrl, formatResultText, formatWaitingRoomText } from './shareResult';
 import type { Team } from '../types';
 
 const player = (name: string, priority = false) => ({
@@ -49,5 +49,33 @@ describe('buildWhatsAppUrl', () => {
     const url = buildWhatsAppUrl('*Time 1* (1)\n1. Ana');
     expect(url).toBe('https://wa.me/?text=*Time%201*%20(1)%0A1.%20Ana');
     expect(decodeURIComponent(url.split('text=')[1])).toBe('*Time 1* (1)\n1. Ana');
+  });
+});
+
+describe('formatWaitingRoomText', () => {
+  it('has only the header and invite line for an empty list', () => {
+    expect(formatWaitingRoomText([], 'http://x/r')).toBe(
+      'FutMeet - Sala de Espera\n\nAdicione seu nome e confirme sua presença:\nhttp://x/r'
+    );
+  });
+
+  it('numbers players, marks priority and counts confirmados', () => {
+    expect(formatWaitingRoomText([player('Ana', true), player('Bia')], 'http://x/r')).toBe(
+      [
+        'FutMeet - Sala de Espera',
+        '',
+        '1. Ana (prioridade)',
+        '2. Bia',
+        '',
+        '2 confirmados',
+        '',
+        'Adicione seu nome e confirme sua presença:',
+        'http://x/r',
+      ].join('\n')
+    );
+  });
+
+  it('uses the singular for one player', () => {
+    expect(formatWaitingRoomText([player('Ana')], 'u')).toContain('1 confirmado\n');
   });
 });

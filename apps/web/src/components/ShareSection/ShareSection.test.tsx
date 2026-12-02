@@ -8,10 +8,12 @@ import css from './ShareSection.module.css?raw';
 
 vi.mock('../../utils/copyText');
 
+const TEXT = 'FutMeet - Sala de Espera\n\nhttp://x/room';
+
 const renderSection = (onShareWhatsApp = vi.fn()) =>
   render(
     <ToastProvider>
-      <ShareSection onShareWhatsApp={onShareWhatsApp} />
+      <ShareSection getShareText={() => TEXT} onShareWhatsApp={onShareWhatsApp} />
     </ToastProvider>
   );
 
@@ -20,16 +22,16 @@ beforeEach(() => {
 });
 
 describe('ShareSection', () => {
-  it('should copy the current link and confirm it in a live region', async () => {
+  it('should copy the invite text and confirm it in a live region', async () => {
     vi.mocked(copyModule.copyText).mockResolvedValue(true);
     const user = userEvent.setup();
     renderSection();
 
     await user.click(screen.getByRole('button', { name: 'Copiar link da sala' }));
 
-    expect(copyModule.copyText).toHaveBeenCalledWith(globalThis.location.href);
-    expect(await screen.findByText('Link copiado')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Link copiado');
+    expect(copyModule.copyText).toHaveBeenCalledWith(TEXT);
+    expect(await screen.findByText('Convite copiado')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Convite copiado');
   });
 
   it('should tell the user when copying fails', async () => {
@@ -39,7 +41,7 @@ describe('ShareSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Copiar link da sala' }));
 
-    expect(await screen.findByText('Não foi possível copiar o link')).toBeInTheDocument();
+    expect(await screen.findByText('Não foi possível copiar o convite')).toBeInTheDocument();
   });
 
   it('should show the WhatsApp brand icon on the WhatsApp button', () => {

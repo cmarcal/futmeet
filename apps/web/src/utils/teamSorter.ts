@@ -44,7 +44,11 @@ const createEmptyTeams = (teamCount: number): Team[] => {
  * Distributes players across teams using round-robin algorithm, starting from a given index.
  * Returns the next index to continue from.
  */
-const distributePlayersRoundRobin = (players: Player[], teams: Team[], startIndex: number): number => {
+const distributePlayersRoundRobin = (
+  players: Player[],
+  teams: Team[],
+  startIndex: number
+): number => {
   players.forEach((player, i) => {
     const teamIndex = (startIndex + i) % teams.length;
     teams[teamIndex].players.push(player);
