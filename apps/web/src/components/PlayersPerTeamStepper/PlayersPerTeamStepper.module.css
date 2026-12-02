@@ -1,7 +1,9 @@
 .container {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
   width: 100%;
   min-width: 0;
 }
@@ -13,11 +15,12 @@
 }
 
 .stepper {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
   padding: var(--spacing-xs);
-  background-color: var(--color-surface-sunken);
+  background-color: var(--color-control-track);
   border-radius: var(--radius-control);
 }
 
@@ -31,7 +34,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
-  background-color: var(--color-surface);
+  background-color: var(--color-control-key);
   color: var(--color-text);
   box-shadow: var(--shadow-card);
   cursor: pointer;
@@ -53,7 +56,8 @@
 }
 
 .value {
-  flex: 1;
+  flex: 0 0 auto;
+  min-width: var(--spacing-2xl);
   min-height: var(--size-touch);
   display: flex;
   align-items: center;

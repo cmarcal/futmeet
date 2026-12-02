@@ -78,8 +78,7 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     for (const name of ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa']) {
       await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     }
-    // The game page names its priority count on a chip instead of a one-line summary.
-    await expect(page.getByRole('img', { name: '1 com prioridade' })).toBeVisible();
+    // The priority shows only as a filled star: one toggle reads "Remover prioridade".
     await expect(page.getByRole('button', { name: 'Remover prioridade' })).toHaveCount(1);
     await snap(page, testInfo, '06-game');
   });

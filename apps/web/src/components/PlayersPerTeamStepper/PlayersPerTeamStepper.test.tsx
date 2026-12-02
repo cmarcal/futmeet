@@ -77,4 +77,22 @@ describe('PlayersPerTeamStepper', () => {
     expect(css).toContain('var(--size-touch)');
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
+
+  it('puts the label and the stepper on one row, with the stepper kept compact on the right', () => {
+    const container = css.slice(css.indexOf('.container {'), css.indexOf('.label {'));
+    expect(container).toContain('flex-direction: row');
+    expect(container).toContain('justify-content: space-between');
+    expect(css.slice(css.indexOf('.stepper {'), css.indexOf('.button {'))).toContain(
+      'flex: 0 0 auto'
+    );
+  });
+
+  it('draws the keys lighter than the track', () => {
+    expect(css.slice(css.indexOf('.stepper {'), css.indexOf('.button {'))).toContain(
+      'var(--color-control-track)'
+    );
+    expect(css.slice(css.indexOf('.button {'), css.indexOf('.value {'))).toContain(
+      'var(--color-control-key)'
+    );
+  });
 });

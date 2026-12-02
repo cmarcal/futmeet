@@ -100,6 +100,27 @@ describe('GamePage', () => {
     expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
   });
 
+  it('should render inside the pitch theme with a visible subtitle', async () => {
+    const { container } = renderGamePage();
+
+    const subtitle = await screen.findByRole('heading', {
+      name: 'Adicionar jogadores e definir times',
+    });
+    expect(container.querySelector('[data-surface="pitch"]')).toContainElement(subtitle);
+    expect(subtitle.className).toMatch(/subtitle/);
+    expect(rule(css, 'subtitle')).not.toMatch(/clip/);
+    expect(rule(css, 'subtitle')).toContain('font-weight: var(--font-weight-regular)');
+  });
+
+  it('should pin the sort button to the bottom on phones with a fade behind it', async () => {
+    renderGamePage();
+
+    await screen.findByRole('button', { name: 'Sortear Times' });
+    const bar = rule(css, 'actionBar');
+    expect(bar).toMatch(/position: fixed/);
+    expect(bar).toContain('var(--pitch-fade)');
+  });
+
   it('should show an error state when the request fails', async () => {
     vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
     renderGamePage();
@@ -370,26 +391,11 @@ describe('GamePage', () => {
     expect(window.localStorage.getItem(`futmeet:players-per-team:${VALID_GAME_ID}`)).toBe('5');
   });
 
-  it('should summarise the list with a priority count only when there is one', async () => {
+  it('should show only the player count in the list header, with no priority chip', async () => {
     game.players = [makePlayer('Alice', true), makePlayer('Bob')];
     renderGamePage();
 
     expect(await screen.findByText('2 jogadores')).toBeInTheDocument();
-    expect(screen.getByLabelText('1 com prioridade')).toBeInTheDocument();
-  });
-
-  it('should expose the priority count as a named image', async () => {
-    game.players = [makePlayer('Alice', true), makePlayer('Bob')];
-    renderGamePage();
-
-    expect(await screen.findByRole('img', { name: '1 com prioridade' })).toBeInTheDocument();
-  });
-
-  it('should not show a priority count without priority players', async () => {
-    game.players = [makePlayer('Alice')];
-    renderGamePage();
-
-    await screen.findByText('1 jogador');
     expect(screen.queryByLabelText(/com prioridade/)).not.toBeInTheDocument();
   });
 
@@ -431,11 +437,10 @@ describe('GamePage', () => {
     );
   });
 
-  it('styles the priority chip with the soft tokens, not solid yellow', () => {
-    const block = css.slice(css.indexOf('.priorityChip {'), css.indexOf('.actionBar'));
-    expect(block).toContain('var(--color-priority-tint)');
-    expect(block).toContain('var(--color-priority-ink)');
-    expect(block).not.toMatch(/var\(--color-priority\)/);
+  it('paints the whole document with the pitch base color, not only the page box', () => {
+    const block = css.slice(css.indexOf(':global(body:has('));
+    expect(block).toContain("[data-surface='pitch']");
+    expect(block.split('}')[0]).toContain('background-color: var(--pitch-base)');
   });
 
   it('keeps the Sortear action in the controls column next to the players per team stepper', async () => {
@@ -456,16 +461,16 @@ describe('GamePage', () => {
     expect(css).not.toContain('left: 50%');
   });
 
-  it('keeps the Sortear bar slim: 44px button, small icon, soft border, left/right centering', async () => {
+  it('keeps the Sortear bar a 48px button, small icon, fade instead of a border, left/right centering', async () => {
     renderGamePage();
 
     const sort = await screen.findByRole('button', { name: 'Sortear Times' });
     expect(sort.className).toContain('medium');
     expect(sort.className).not.toContain('large');
     expect(sort.querySelector('svg')).toHaveAttribute('width', '18');
-    expect(rule(css, 'actionBar')).toContain('border-top: 1px solid var(--color-border-subtle)');
+    expect(rule(css, 'actionBar')).not.toContain('border-top');
     expect(rule(css, 'actionBar')).toContain('left: 0;');
     expect(rule(css, 'actionBar')).toContain('right: 0;');
-    expect(rule(css, 'sortButton')).toContain('font-size: var(--font-size-body-sm)');
+    expect(rule(css, 'sortButton')).toContain('min-height: var(--size-touch-lg)');
   });
 });

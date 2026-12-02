@@ -55,6 +55,25 @@
   }
 }
 
+/* The page box only covers the content, so the document itself needs the dark base too. */
+:global(body:has([data-surface='pitch'])) {
+  background-color: var(--pitch-base);
+}
+
+/* The pitch theme (tokens.css) supplies the dark surfaces; the page paints the backdrop. */
+.page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100dvh;
+  background: var(--pitch-backdrop);
+}
+
+.layout {
+  flex: 1;
+  background: transparent;
+}
+
 .leaving {
   opacity: 0;
 }
@@ -66,12 +85,26 @@
   gap: var(--spacing-md);
 }
 
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
 .title {
-  font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-display);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
   margin: 0;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
 }
 
 .controlCard {
@@ -79,20 +112,24 @@
   flex-direction: column;
   gap: var(--spacing-md);
   padding: var(--spacing-md);
-  background-color: var(--color-surface);
+  background-color: var(--pitch-card-fill);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-card);
 }
 
 .split {
   margin: 0;
+  padding: var(--spacing-smd) var(--spacing-md);
+  border-radius: var(--radius-control);
+  background-color: var(--color-primary-container);
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-on-primary-container);
 }
 
 .splitPending {
+  background-color: var(--color-surface-sunken);
   color: var(--color-text-muted);
 }
 
@@ -115,9 +152,11 @@
 }
 
 .sectionTitle {
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
   margin: 0;
 }
 
@@ -131,23 +170,6 @@
   color: var(--color-text-muted);
 }
 
-.priorityChip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: 2px var(--spacing-sm);
-  border: 1px solid var(--color-priority-border);
-  border-radius: var(--radius-full);
-  background-color: var(--color-priority-tint);
-  color: var(--color-priority-ink);
-  font-weight: var(--font-weight-medium);
-
-  svg {
-    fill: none;
-    stroke: currentColor;
-  }
-}
-
 .actionBar {
   position: fixed;
   bottom: 0;
@@ -155,12 +177,11 @@
   right: 0;
   display: flex;
   flex-direction: column;
-  padding: var(--spacing-sm) max(var(--spacing-md), env(safe-area-inset-right))
-    max(var(--spacing-sm), env(safe-area-inset-bottom))
+  padding: var(--spacing-lg) max(var(--spacing-md), env(safe-area-inset-right))
+    max(var(--spacing-md), env(safe-area-inset-bottom))
     max(var(--spacing-md), env(safe-area-inset-left));
-  background-color: var(--color-background);
-  border-top: 1px solid var(--color-border-subtle);
-  box-shadow: var(--shadow-sheet);
+  background: var(--pitch-fade);
+  pointer-events: none;
   z-index: 100;
 
   /* From tablet width the action sits under the controls instead of covering the list. */
@@ -168,16 +189,12 @@
     position: static;
     padding: 0;
     background: none;
-    border: 0;
-    box-shadow: none;
   }
 
   @media (max-height: 480px) {
     position: static;
     padding: 0;
     background: none;
-    border: 0;
-    box-shadow: none;
   }
 }
 
@@ -187,18 +204,11 @@
   justify-content: center;
   gap: var(--spacing-sm);
   width: 100%;
+  min-height: var(--size-touch-lg);
   padding-block: 0;
-  font-size: var(--font-size-body-sm);
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
+  border-radius: var(--radius-card);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+  box-shadow: var(--shadow-pitch-cta);
+  pointer-events: auto;
 }

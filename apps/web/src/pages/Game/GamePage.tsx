@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Shuffle, Star } from 'lucide-react';
+import { Shuffle } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
@@ -96,7 +96,6 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   };
 
   const split = describeTeamSplit(players.length, teamCount, playersPerTeam);
-  const priorityCount = players.filter((p) => p.priority).length;
   // The API sorts with the stored team count, so wait for a pending team count update.
   const canSort = split.ready && gameStatus !== 'sorting' && !isSettingTeamCount;
   const shownError = actionError ?? createGame.error;
@@ -113,87 +112,81 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   }
 
   return (
-    <Layout width="wide">
-      <div className={containerClasses}>
-        {shownError && <Alert variant="error">{getApiErrorMessage(shownError)}</Alert>}
-        <header className={styles.header}>
-          <h1 className={styles.title}>Jogadores</h1>
-          <GameMenu onNewGame={handleNewGame} pending={createGame.isPending} />
-        </header>
+    <div data-surface="pitch" className={styles.page}>
+      <Layout width="wide" className={styles.layout}>
+        <div className={containerClasses}>
+          {shownError && <Alert variant="error">{getApiErrorMessage(shownError)}</Alert>}
+          <header className={styles.header}>
+            <div className={styles.heading}>
+              <h1 className={styles.title}>Jogadores</h1>
+              <h2 id="game-controls-title" className={styles.subtitle}>
+                Adicionar jogadores e definir times
+              </h2>
+            </div>
+            <GameMenu onNewGame={handleNewGame} pending={createGame.isPending} />
+          </header>
 
-        <div className={styles.aside}>
-          <section className={styles.controlCard} aria-labelledby="game-controls-title">
-            <h2 id="game-controls-title" className={styles.srOnly}>
-              Adicionar jogadores e definir times
-            </h2>
-            <PlayerInput
-              onSubmit={handleAddPlayer}
-              disabled={gameStatus === 'sorting'}
-              placeholder="Digite o nome do jogador..."
-            />
-            <PlayersPerTeamStepper
-              value={playersPerTeam}
-              onChange={setPlayersPerTeam}
-              min={MIN_PLAYERS_PER_TEAM}
-              max={MAX_PLAYERS_PER_TEAM}
-              disabled={gameStatus === 'sorting'}
-            />
-            <p
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-              className={[styles.split, split.ready ? '' : styles.splitPending]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {split.summary}
-            </p>
-          </section>
+          <div className={styles.aside}>
+            <section className={styles.controlCard} aria-labelledby="game-controls-title">
+              <PlayerInput
+                onSubmit={handleAddPlayer}
+                disabled={gameStatus === 'sorting'}
+                placeholder="Digite o nome do jogador..."
+              />
+              <PlayersPerTeamStepper
+                value={playersPerTeam}
+                onChange={setPlayersPerTeam}
+                min={MIN_PLAYERS_PER_TEAM}
+                max={MAX_PLAYERS_PER_TEAM}
+                disabled={gameStatus === 'sorting'}
+              />
+              <p
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                className={[styles.split, split.ready ? '' : styles.splitPending]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {split.summary}
+              </p>
+            </section>
 
-          <div className={styles.actionBar}>
-            <Button
-              variant="primary"
-              size="medium"
-              onClick={handleViewResults}
-              disabled={!canSort}
-              className={styles.sortButton}
-            >
-              <Shuffle size={18} aria-hidden="true" />
-              Sortear Times
-            </Button>
+            <div className={styles.actionBar}>
+              <Button
+                variant="primary"
+                size="medium"
+                onClick={handleViewResults}
+                disabled={!canSort}
+                className={styles.sortButton}
+              >
+                <Shuffle size={18} aria-hidden="true" />
+                Sortear Times
+              </Button>
+            </div>
           </div>
-        </div>
 
-        <section className={styles.playerListSection}>
-          <div className={styles.sectionHeader}>
-            <h2 className={styles.sectionTitle}>Lista de Jogadores</h2>
-            <p className={styles.summaryLine}>
-              <span>
-                {players.length} {players.length === 1 ? 'jogador' : 'jogadores'}
-              </span>
-              {priorityCount > 0 && (
-                <span
-                  className={styles.priorityChip}
-                  role="img"
-                  aria-label={`${priorityCount} com prioridade`}
-                >
-                  <Star size={14} aria-hidden="true" />
-                  {priorityCount}
+          <section className={styles.playerListSection}>
+            <div className={styles.sectionHeader}>
+              <h2 className={styles.sectionTitle}>Lista de Jogadores</h2>
+              <p className={styles.summaryLine}>
+                <span>
+                  {players.length} {players.length === 1 ? 'jogador' : 'jogadores'}
                 </span>
-              )}
-            </p>
-          </div>
-          <PlayerList
-            players={players}
-            onTogglePriority={togglePriority}
-            onRemove={removePlayer}
-            onReorder={reorderPlayers}
-            showActions={gameStatus !== 'sorting'}
-            emptyMessage="Nenhum jogador ainda"
-          />
-        </section>
-      </div>
-    </Layout>
+              </p>
+            </div>
+            <PlayerList
+              players={players}
+              onTogglePriority={togglePriority}
+              onRemove={removePlayer}
+              onReorder={reorderPlayers}
+              showActions={gameStatus !== 'sorting'}
+              emptyMessage="Nenhum jogador ainda"
+            />
+          </section>
+        </div>
+      </Layout>
+    </div>
   );
 };
 

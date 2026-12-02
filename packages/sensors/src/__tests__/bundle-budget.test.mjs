@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { checkBudget } from '../bundle-budget.mjs';
 
@@ -41,5 +42,12 @@ describe('checkBudget', () => {
   it('flags total CSS over budget', () => {
     const assets = [asset('index-abc.js', 10), asset('a.css', 6), asset('b.css', 6)];
     expect(checkBudget({ assets, budget })).toEqual(['total CSS is 12 kB gzip, budget 10 kB']);
+  });
+});
+
+describe('committed budget file', () => {
+  it('allows 17 kB of total CSS', () => {
+    const file = new URL('../../bundle-budget.json', import.meta.url);
+    expect(JSON.parse(readFileSync(file, 'utf8')).maxTotalCssKb).toBe(17);
   });
 });
