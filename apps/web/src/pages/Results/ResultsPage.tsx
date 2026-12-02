@@ -94,7 +94,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
         </header>
 
         <div data-surface="pitch" className={styles.details}>
-          <RoomDetailsSummary details={details} playerCount={players.length} />
+          <RoomDetailsSummary details={details} />
         </div>
 
         <ShareBar text={formatResultText(teams)} />

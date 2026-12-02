@@ -67,7 +67,13 @@ describe('RoomService.getRoom', () => {
 });
 
 describe('RoomService.updateDetails', () => {
-  const details = { date: '2026-12-05', time: null, placeName: null, mapUrl: null, cost: null };
+  const details = {
+    date: '2026-12-05',
+    time: null,
+    placeName: null,
+    mapUrl: null,
+    costPerPlayerCents: null,
+  };
 
   it('saves through roomRepo.setDetails and returns the saved details', async () => {
     mockRoomRepo.setDetails.mockResolvedValue({ ok: true, data: details });

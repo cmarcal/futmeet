@@ -31,7 +31,13 @@ const renderUseWaitingRoom = async () => {
   return hook;
 };
 
-const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+const NO_DETAILS = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
 
 describe('useWaitingRoom', () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import type { FieldErrors, Resolver } from 'react-hook-form';
 import { roomDetailsBodySchema, type RoomDetailsBody } from '@futmeet/shared/schemas';
-import type { CostType, RoomDetails } from '../types';
+import type { RoomDetails } from '../types';
 
 /** What the form holds: every input is text, so an empty input is an empty string. */
 export interface RoomDetailsFormValues {
@@ -10,7 +10,6 @@ export interface RoomDetailsFormValues {
   mapUrl: string;
   /** Amount in reais as typed, for example "120" or "12,50". */
   costAmount: string;
-  costType: CostType;
 }
 
 export const EMPTY_DETAILS_FORM: RoomDetailsFormValues = {
@@ -19,7 +18,6 @@ export const EMPTY_DETAILS_FORM: RoomDetailsFormValues = {
   placeName: '',
   mapUrl: '',
   costAmount: '',
-  costType: 'total',
 };
 
 export const EMPTY_DETAILS_BODY: RoomDetailsBody = {
@@ -27,7 +25,7 @@ export const EMPTY_DETAILS_BODY: RoomDetailsBody = {
   time: null,
   placeName: null,
   mapUrl: null,
-  cost: null,
+  costPerPlayerCents: null,
 };
 
 const REAIS_PATTERN = /^\d{1,7}(?:[.,]\d{1,2})?$/;
@@ -52,7 +50,7 @@ const emptyToNull = (text: string): string | null => {
   return trimmed === '' ? null : trimmed;
 };
 
-/** Empty inputs become null. A cost needs an amount; the type alone does not make one. */
+/** Empty inputs become null. */
 export const formToBody = (values: RoomDetailsFormValues): RoomDetailsBody => {
   const amount = emptyToNull(values.costAmount);
   return {
@@ -60,7 +58,7 @@ export const formToBody = (values: RoomDetailsFormValues): RoomDetailsBody => {
     time: emptyToNull(values.time),
     placeName: emptyToNull(values.placeName),
     mapUrl: emptyToNull(values.mapUrl),
-    cost: amount === null ? null : { amountCents: reaisToCents(amount), type: values.costType },
+    costPerPlayerCents: amount === null ? null : reaisToCents(amount),
   };
 };
 
@@ -69,8 +67,7 @@ export const detailsToForm = (details: RoomDetails): RoomDetailsFormValues => ({
   time: details.time ?? '',
   placeName: details.placeName ?? '',
   mapUrl: details.mapUrl ?? '',
-  costAmount: details.cost ? centsToReais(details.cost.amountCents) : '',
-  costType: details.cost?.type ?? 'total',
+  costAmount: details.costPerPlayerCents === null ? '' : centsToReais(details.costPerPlayerCents),
 });
 
 type FieldName = 'date' | 'time' | 'placeName' | 'mapUrl' | 'costAmount';
@@ -80,11 +77,11 @@ const MESSAGES: Record<FieldName, string> = {
   time: 'Horário inválido. Use o formato HH:mm.',
   placeName: 'O local deve ter de 1 a 100 caracteres.',
   mapUrl: 'Use um endereço ou um link https:// com até 500 caracteres.',
-  costAmount: 'Valor inválido. Use reais, por exemplo 120 ou 12,50.',
+  costAmount: 'Valor inválido. Use reais, por exemplo 12 ou 12,50.',
 };
 
 const fieldOf = (path: readonly PropertyKey[]): FieldName =>
-  path[0] === 'cost' ? 'costAmount' : (path[0] as FieldName);
+  path[0] === 'costPerPlayerCents' ? 'costAmount' : (path[0] as FieldName);
 
 /**
  * Validates with the same schema the API uses, so the form and the server agree. Issue paths are

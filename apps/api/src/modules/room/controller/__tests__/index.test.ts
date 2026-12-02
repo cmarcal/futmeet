@@ -65,7 +65,7 @@ describe('RoomController.updateDetails', () => {
       time: null,
       placeName: 'Quadra',
       mapUrl: null,
-      cost: null,
+      costPerPlayerCents: null,
     };
     mockService.updateDetails.mockResolvedValue(details);
     const res = await app.request('/rooms/room-abc/details', { ...json(details), method: 'PUT' });

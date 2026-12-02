@@ -23,35 +23,13 @@ describe('formatDate', () => {
 });
 
 describe('formatCost', () => {
-  it('shows a total first and the per-player value after it', () => {
-    expect(formatCost({ amountCents: 12000, type: 'total' }, 10)).toBe(
-      'R$ 120 no total · R$ 12 por jogador (10 jogadores)'
-    );
-  });
-
-  it('shows a per-player price first and the total after it', () => {
-    expect(formatCost({ amountCents: 1500, type: 'per_player' }, 8)).toBe(
-      'R$ 15 por jogador · R$ 120 no total (8 jogadores)'
-    );
-  });
-
-  it('rounds the per-player value up to the cent', () => {
-    expect(formatCost({ amountCents: 10000, type: 'total' }, 3)).toBe(
-      'R$ 100 no total · R$ 33,34 por jogador (3 jogadores)'
-    );
-  });
-
-  it('uses the singular for one player', () => {
-    expect(formatCost({ amountCents: 1000, type: 'total' }, 1)).toContain('(1 jogador)');
-  });
-
-  it('shows only the typed value when there are no players', () => {
-    expect(formatCost({ amountCents: 12000, type: 'total' }, 0)).toBe('R$ 120 no total');
-    expect(formatCost({ amountCents: 1500, type: 'per_player' }, 0)).toBe('R$ 15 por jogador');
+  it('shows the price per player and nothing else', () => {
+    expect(formatCost(1200)).toBe('R$ 12 por jogador');
+    expect(formatCost(1250)).toBe('R$ 12,50 por jogador');
+    expect(formatCost(0)).toBe('R$ 0 por jogador');
   });
 
   it('never uses payment wording', () => {
-    const text = formatCost({ amountCents: 12000, type: 'total' }, 10);
-    expect(text).not.toMatch(/pag|pix/i);
+    expect(formatCost(1200)).not.toMatch(/pag|pix|total/i);
   });
 });

@@ -1,12 +1,10 @@
 import type { Player } from '@futmeet/shared/types';
 
 export type {
-  CostType,
   Game,
   GameStatus,
   Player,
   Room,
-  RoomCost,
   RoomDetails,
   ServerGameStatus,
   Team,

@@ -135,7 +135,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
           </header>
 
           <div className={styles.details}>
-            <RoomDetailsSummary details={details} playerCount={players.length} />
+            <RoomDetailsSummary details={details} />
           </div>
 
           <div className={styles.aside}>

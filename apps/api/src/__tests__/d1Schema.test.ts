@@ -128,7 +128,7 @@ describe('D1 migrations', () => {
       expect(
         db
           .prepare(
-            'SELECT play_date, play_time, place_name, map_url, cost_cents, cost_type FROM rooms'
+            'SELECT play_date, play_time, place_name, map_url, cost_per_player_cents FROM rooms'
           )
           .get()
       ).toEqual({
@@ -136,12 +136,13 @@ describe('D1 migrations', () => {
         play_time: null,
         place_name: null,
         map_url: null,
-        cost_cents: null,
-        cost_type: null,
+        cost_per_player_cents: null,
       });
       db.exec(`UPDATE rooms SET play_date = '2026-12-05', play_time = '19:30', place_name = 'Quadra',
-        map_url = 'https://maps.example.com', cost_cents = 0, cost_type = 'per_player'`);
-      expect(db.prepare('SELECT cost_cents FROM rooms').get()).toEqual({ cost_cents: 0 });
+        map_url = 'https://maps.example.com', cost_per_player_cents = 0`);
+      expect(db.prepare('SELECT cost_per_player_cents FROM rooms').get()).toEqual({
+        cost_per_player_cents: 0,
+      });
     });
 
     it.each([
@@ -150,10 +151,7 @@ describe('D1 migrations', () => {
       ["place_name = ''"],
       [`place_name = '${'a'.repeat(101)}'`],
       [`map_url = '${'a'.repeat(501)}'`],
-      ["cost_cents = -1, cost_type = 'total'"],
-      ["cost_cents = 100, cost_type = 'each'"],
-      ['cost_cents = 100'],
-      ["cost_type = 'total'"],
+      ['cost_per_player_cents = -1'],
     ])('rejects room details %s', (assignment) => {
       expect(() => db.exec(`UPDATE rooms SET ${assignment}`)).toThrow(/CHECK constraint failed/);
     });

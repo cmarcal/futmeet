@@ -92,7 +92,13 @@ const renderApp = (initialPath = '/') => {
   );
 };
 
-const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+const NO_DETAILS = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
 
 describe('Game Flow Integration', () => {
   beforeEach(() => {

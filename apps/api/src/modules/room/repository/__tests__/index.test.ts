@@ -359,9 +359,9 @@ describe('details', () => {
     time: '19:30',
     placeName: 'Quadra do Parque',
     mapUrl: 'https://maps.example.com/q',
-    cost: { amountCents: 12000, type: 'total' as const },
+    costPerPlayerCents: 12000,
   };
-  const empty = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+  const empty = { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null };
 
   it('gives a new room all-null details', async () => {
     expect((await repo.create()).details).toEqual(empty);
@@ -378,7 +378,7 @@ describe('details', () => {
   it('replaces the whole set, so a null clears a field', async () => {
     const id = await roomWith();
     await repo.setDetails(id, full);
-    const partial = { ...full, date: null, time: null, mapUrl: null, cost: null };
+    const partial = { ...full, date: null, time: null, mapUrl: null, costPerPlayerCents: null };
     expect(await repo.setDetails(id, partial)).toEqual({ ok: true, data: partial });
     expect((await repo.findById(id))!.details).toEqual(partial);
     await repo.setDetails(id, empty);
@@ -387,9 +387,9 @@ describe('details', () => {
 
   it('keeps a zero cost', async () => {
     const id = await roomWith();
-    const free = { ...full, cost: { amountCents: 0, type: 'per_player' as const } };
+    const free = { ...full, costPerPlayerCents: 0 };
     await repo.setDetails(id, free);
-    expect((await repo.findById(id))!.details.cost).toEqual({ amountCents: 0, type: 'per_player' });
+    expect((await repo.findById(id))!.details.costPerPlayerCents).toBe(0);
   });
 
   it('returns room_not_found for an unknown room', async () => {

@@ -109,9 +109,15 @@ describe('Worker in workerd with a real local D1', () => {
       time: '19:30',
       placeName: 'Quadra do Parque',
       mapUrl: 'https://maps.example.com/q',
-      cost: { amountCents: 12000, type: 'total' },
+      costPerPlayerCents: 12000,
     };
-    const empty = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+    const empty = {
+      date: null,
+      time: null,
+      placeName: null,
+      mapUrl: null,
+      costPerPlayerCents: null,
+    };
     const put = (id: string, body: unknown) =>
       call(`/api/v1/rooms/${id}/details`, jsonInit('PUT', body, { cookie }), ip);
     const detailsOf = async (res: Response) => ((await res.json()) as { details: unknown }).details;
@@ -131,9 +137,7 @@ describe('Worker in workerd with a real local D1', () => {
     expect((await put(roomId, { ...details, mapUrl: 'http://insecure.example.com' })).status).toBe(
       400
     );
-    expect(
-      (await put(roomId, { ...details, cost: { amountCents: -5, type: 'total' } })).status
-    ).toBe(400);
+    expect((await put(roomId, { ...details, costPerPlayerCents: -5 })).status).toBe(400);
     const missing = await put('m'.repeat(21), details);
     expect(missing.status).toBe(404);
     expect(((await missing.json()) as { code: string }).code).toBe('ROOM_NOT_FOUND');
@@ -171,7 +175,7 @@ describe('Worker in workerd with a real local D1', () => {
       time: null,
       placeName: null,
       mapUrl: null,
-      cost: null,
+      costPerPlayerCents: null,
     });
   });
 

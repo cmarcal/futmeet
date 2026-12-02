@@ -40,13 +40,13 @@ export class RoomQuery {
 
   /**
    * Replaces all six detail columns in one statement, only while the room exists and has no game.
-   * Returns no row otherwise. Cost amount and type are written together, so they stay paired.
+   * Returns no row otherwise.
    */
   updateDetails(roomId: string, details: RoomDetails): D1PreparedStatement {
     return this.db
       .prepare(
         `UPDATE rooms
-         SET play_date = ?, play_time = ?, place_name = ?, map_url = ?, cost_cents = ?, cost_type = ?
+         SET play_date = ?, play_time = ?, place_name = ?, map_url = ?, cost_per_player_cents = ?
          WHERE id = ? AND ${ROOM_OPEN}
          RETURNING id, ${detailsColumns()}`
       )
@@ -55,8 +55,7 @@ export class RoomQuery {
         details.time,
         details.placeName,
         details.mapUrl,
-        details.cost?.amountCents ?? null,
-        details.cost?.type ?? null,
+        details.costPerPlayerCents,
         roomId,
         roomId,
         roomId

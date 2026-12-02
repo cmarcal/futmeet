@@ -51,7 +51,6 @@ export type SortQuery = z.infer<typeof sortQuerySchema>;
 
 export const PLACE_NAME_MAX_LENGTH = 100;
 export const MAP_URL_MAX_LENGTH = 500;
-export const COST_TYPES = ['total', 'per_player'] as const;
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -97,12 +96,8 @@ export const roomDetailsBodySchema = z.object({
     .max(MAP_URL_MAX_LENGTH)
     .refine(isLinkOrPlainText, { message: 'A link must be https' })
     .nullable(),
-  cost: z
-    .object({
-      amountCents: z.number().int().min(0),
-      type: z.enum(COST_TYPES),
-    })
-    .nullable(),
+  // Price per player in BRL cents. Informational only; the site never handles money.
+  costPerPlayerCents: z.number().int().min(0).nullable(),
 });
 
 export type RoomDetailsBody = z.infer<typeof roomDetailsBodySchema>;

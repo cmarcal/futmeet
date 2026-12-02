@@ -58,7 +58,13 @@ const renderGamePage = (gameId = VALID_GAME_ID, withToasts = false) => {
   );
 };
 
-const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+const NO_DETAILS = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
 
 describe('GamePage', () => {
   beforeEach(() => {
@@ -512,16 +518,14 @@ describe('GamePage match details', () => {
         time: '19:30',
         placeName: 'Quadra do Parque',
         mapUrl: 'https://maps.example.com/q',
-        cost: { amountCents: 12000, type: 'total' },
+        costPerPlayerCents: 1200,
       },
     };
     renderGamePage();
 
     expect(await screen.findByText('sábado, 5 de dezembro de 2026 às 19:30')).toBeInTheDocument();
     expect(screen.getByText('Quadra do Parque')).toBeInTheDocument();
-    expect(
-      screen.getByText('R$ 120 no total · R$ 60 por jogador (2 jogadores)')
-    ).toBeInTheDocument();
+    expect(screen.getByText('R$ 12 por jogador')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir Quadra do Parque no mapa' })).toHaveAttribute(
       'href',
       'https://maps.example.com/q'

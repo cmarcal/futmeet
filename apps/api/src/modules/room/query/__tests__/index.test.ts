@@ -57,7 +57,7 @@ describe('row mapping', () => {
       players: [],
       createdAt: new Date('2026-03-15T12:00:00.000Z'),
       gameId: null,
-      details: { date: null, time: null, placeName: null, mapUrl: null, cost: null },
+      details: { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null },
     });
   });
 
@@ -69,15 +69,14 @@ describe('row mapping', () => {
       play_time: '19:30',
       place_name: 'Quadra',
       map_url: 'https://maps.example.com',
-      cost_cents: 1500,
-      cost_type: 'per_player',
+      cost_per_player_cents: 1500,
     };
     expect(rowToRoom(row, []).details).toEqual({
       date: '2026-12-05',
       time: '19:30',
       placeName: 'Quadra',
       mapUrl: 'https://maps.example.com',
-      cost: { amountCents: 1500, type: 'per_player' },
+      costPerPlayerCents: 1500,
     });
   });
 
@@ -123,7 +122,7 @@ describe('statements', () => {
       time: '19:30',
       placeName: 'Quadra do Parque',
       mapUrl: 'https://maps.example.com/q',
-      cost: { amountCents: 12000, type: 'total' as const },
+      costPerPlayerCents: 12000,
     };
     expect(await q.updateDetails('room1', details).first()).toMatchObject({
       id: 'room1',
@@ -131,8 +130,7 @@ describe('statements', () => {
       play_time: '19:30',
       place_name: 'Quadra do Parque',
       map_url: 'https://maps.example.com/q',
-      cost_cents: 12000,
-      cost_type: 'total',
+      cost_per_player_cents: 12000,
     });
     expect(await q.selectRoom('room1').first()).toMatchObject({ place_name: 'Quadra do Parque' });
     const cleared = await q
@@ -141,14 +139,13 @@ describe('statements', () => {
         time: null,
         placeName: 'So o local',
         mapUrl: null,
-        cost: null,
+        costPerPlayerCents: null,
       })
       .first();
     expect(cleared).toMatchObject({
       play_date: null,
       place_name: 'So o local',
-      cost_cents: null,
-      cost_type: null,
+      cost_per_player_cents: null,
     });
   });
 
@@ -158,7 +155,7 @@ describe('statements', () => {
       time: '19:30',
       placeName: 'Quadra do Parque',
       mapUrl: 'https://maps.example.com/q',
-      cost: { amountCents: 12000, type: 'total' as const },
+      costPerPlayerCents: 12000,
     };
     expect(await q.updateDetails('nope', details).first()).toBeNull();
     await d1.db.prepare("INSERT INTO games (id, room_id) VALUES ('g', 'room1')").run();

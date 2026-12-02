@@ -29,7 +29,7 @@ const makeRoom = (ids: string[]): Room => ({
   players: ids.map(makePlayer),
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   gameId: null,
-  details: { date: null, time: null, placeName: null, mapUrl: null, cost: null },
+  details: { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null },
 });
 
 describe('room hooks', () => {
@@ -123,7 +123,13 @@ describe('room hooks', () => {
   });
 
   it('useUpdateRoomDetails sends the details and invalidates the room key', async () => {
-    const details = { date: null, time: null, placeName: 'Quadra', mapUrl: null, cost: null };
+    const details = {
+      date: null,
+      time: null,
+      placeName: 'Quadra',
+      mapUrl: null,
+      costPerPlayerCents: null,
+    };
     vi.mocked(roomsApi.updateRoomDetails).mockResolvedValue(details);
     const invalidate = await runMutation(() => useUpdateRoomDetails('r1'), details);
     expect(roomsApi.updateRoomDetails).toHaveBeenCalledWith('r1', details);

@@ -93,7 +93,13 @@ const renderWaitingRoomPage = (roomId = VALID_ROOM_ID, withToasts = false, hasHi
   );
 };
 
-const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+const NO_DETAILS = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
 
 describe('WaitingRoomPage', () => {
   it('should render on the pitch surface with a pinned bar', async () => {
@@ -602,7 +608,7 @@ describe('WaitingRoomPage match details', () => {
     time: '19:30',
     placeName: 'Quadra do Parque',
     mapUrl: 'https://maps.example.com/q',
-    cost: { amountCents: 12000, type: 'total' as const },
+    costPerPlayerCents: 1200,
   };
 
   it('offers to add details and shows no summary when the room has none', async () => {
@@ -629,7 +635,7 @@ describe('WaitingRoomPage match details', () => {
       'true'
     );
     await user.type(screen.getByLabelText('Local'), 'Quadra do Parque');
-    await user.type(screen.getByLabelText('Valor (R$)'), '120');
+    await user.type(screen.getByLabelText('Valor por jogador (R$)'), '12');
     await user.click(screen.getByRole('button', { name: 'Salvar detalhes da partida' }));
 
     await waitFor(() =>
@@ -638,25 +644,23 @@ describe('WaitingRoomPage match details', () => {
         time: null,
         placeName: 'Quadra do Parque',
         mapUrl: null,
-        cost: { amountCents: 12000, type: 'total' },
+        costPerPlayerCents: 1200,
       })
     );
-    expect(await screen.findByText('R$ 120 no total')).toBeInTheDocument();
+    expect(await screen.findByText('R$ 12 por jogador')).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('form', { name: 'Detalhes da partida' })).not.toBeInTheDocument()
     );
     expect(screen.getByRole('button', { name: 'Editar detalhes da partida' })).toBeInTheDocument();
   });
 
-  it('shows saved details, with the cost split by the current players', async () => {
+  it('shows saved details, with the price per player', async () => {
     room = { ...room, details: DETAILS, players: [makePlayer('Ana'), makePlayer('Bia')] };
     renderWaitingRoomPage();
 
     expect(await screen.findByText('sábado, 5 de dezembro de 2026 às 19:30')).toBeInTheDocument();
     expect(screen.getByText('Quadra do Parque')).toBeInTheDocument();
-    expect(
-      screen.getByText('R$ 120 no total · R$ 60 por jogador (2 jogadores)')
-    ).toBeInTheDocument();
+    expect(screen.getByText('R$ 12 por jogador')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir Quadra do Parque no mapa' })).toHaveAttribute(
       'rel',
       'noopener noreferrer'
@@ -670,7 +674,7 @@ describe('WaitingRoomPage match details', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Editar detalhes da partida' }));
     expect(screen.getByLabelText('Local')).toHaveValue('Quadra do Parque');
-    expect(screen.getByLabelText('Valor (R$)')).toHaveValue('120');
+    expect(screen.getByLabelText('Valor por jogador (R$)')).toHaveValue('12');
   });
 
   it('keeps the form open and shows the error when the save fails', async () => {

@@ -52,8 +52,8 @@ describe('formToBody', () => {
     expect(formToBody(form({ placeName: '   ', costAmount: ' ' }))).toEqual(EMPTY_DETAILS_BODY);
   });
 
-  it('keeps the cost out when there is no amount, whatever the type', () => {
-    expect(formToBody(form({ costType: 'per_player' })).cost).toBeNull();
+  it('sends a null price when the amount is empty', () => {
+    expect(formToBody(form({ costAmount: '' })).costPerPlayerCents).toBeNull();
   });
 
   it('builds a full body with the cost in cents', () => {
@@ -64,14 +64,13 @@ describe('formToBody', () => {
         placeName: ' Quadra ',
         mapUrl: 'https://maps.example.com',
         costAmount: '12,50',
-        costType: 'per_player',
       })
     ).toEqual({
       date: '2026-12-05',
       time: '19:30',
       placeName: 'Quadra',
       mapUrl: 'https://maps.example.com',
-      cost: { amountCents: 1250, type: 'per_player' },
+      costPerPlayerCents: 1250,
     });
   });
 });
@@ -85,15 +84,14 @@ describe('detailsToForm', () => {
         time: '19:30',
         placeName: 'Quadra',
         mapUrl: 'https://maps.example.com',
-        cost: { amountCents: 12000, type: 'per_player' },
+        costPerPlayerCents: 1200,
       })
     ).toEqual({
       date: '2026-12-05',
       time: '19:30',
       placeName: 'Quadra',
       mapUrl: 'https://maps.example.com',
-      costAmount: '120',
-      costType: 'per_player',
+      costAmount: '12',
     });
   });
 });

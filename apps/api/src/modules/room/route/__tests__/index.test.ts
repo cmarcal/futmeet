@@ -7,7 +7,13 @@ import { roomRoutes } from '../index.js';
 const VALID_UUID = '550e8400-e29b-41d4-a716-446655440000';
 const ROOM = 'a'.repeat(21);
 
-const EMPTY_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+const EMPTY_DETAILS = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
 
 const ok = (status: 200 | 201 = 200) => vi.fn(async (c: Context) => c.json({}, status));
 const empty = () => vi.fn(async (c: Context) => c.body(null, 204));
@@ -116,8 +122,8 @@ describe('room routes: body validation', () => {
 describe('room routes: details body validation', () => {
   it.each([
     ['a non-https link', { ...EMPTY_DETAILS, mapUrl: 'http://maps.example.com' }],
-    ['a negative cost', { ...EMPTY_DETAILS, cost: { amountCents: -1, type: 'total' } }],
-    ['an unknown cost type', { ...EMPTY_DETAILS, cost: { amountCents: 1, type: 'each' } }],
+    ['a negative price', { ...EMPTY_DETAILS, costPerPlayerCents: -1 }],
+    ['a fractional price', { ...EMPTY_DETAILS, costPerPlayerCents: 10.5 }],
     ['an overlong place', { ...EMPTY_DETAILS, placeName: 'a'.repeat(101) }],
     ['a bad date', { ...EMPTY_DETAILS, date: '2026-02-30' }],
     ['a bad time', { ...EMPTY_DETAILS, time: '25:00' }],

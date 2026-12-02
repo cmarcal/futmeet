@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { RoomDetailsForm } from './RoomDetailsForm';
 
-const EMPTY = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+const EMPTY = { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null };
 
 describe('RoomDetailsForm accessibility', () => {
   it('has no violations', async () => {

@@ -169,9 +169,9 @@ describe('details', () => {
     time: '19:30',
     placeName: 'Quadra do Parque',
     mapUrl: null,
-    cost: { amountCents: 12000, type: 'total' as const },
+    costPerPlayerCents: 12000,
   };
-  const empty = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+  const empty = { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null };
 
   it('returns the room details on the started game, findById, findByRoomId, setTeamCount and sort', async () => {
     const room = await rooms.create();

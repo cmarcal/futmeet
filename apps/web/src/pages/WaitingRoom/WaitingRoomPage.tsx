@@ -149,7 +149,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
           </section>
 
           <section className={styles.detailsSection} aria-label="Detalhes da partida">
-            <RoomDetailsSummary details={details} playerCount={players.length} />
+            <RoomDetailsSummary details={details} />
             <Button
               variant="secondary"
               size="compact"

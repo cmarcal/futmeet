@@ -16,21 +16,13 @@ export interface Team {
   players: Player[];
 }
 
-export type CostType = 'total' | 'per_player';
-
-/** Cost the host typed, in BRL cents. `type` says whether `amountCents` is the total or the price per player. */
-export interface RoomCost {
-  amountCents: number;
-  type: CostType;
-}
-
 /** Optional match details. Every field is null when the host left it empty. */
 export interface RoomDetails {
   date: string | null; // YYYY-MM-DD, the local date the host typed
   time: string | null; // HH:mm, the local time the host typed
   placeName: string | null;
   mapUrl: string | null; // address as free text, or an https map link
-  cost: RoomCost | null;
+  costPerPlayerCents: number | null; // BRL cents, price per player; informational only
 }
 
 export interface Room {

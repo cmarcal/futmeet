@@ -64,7 +64,7 @@ describe('row mapping', () => {
       gameStatus: 'complete',
       teams: [],
       createdAt: new Date('2026-03-15T12:00:00.000Z'),
-      details: { date: null, time: null, placeName: null, mapUrl: null, cost: null },
+      details: { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null },
     });
   });
 
@@ -98,7 +98,7 @@ describe('statements', () => {
   it('selectGame joins the details of the room, and gives null details without a room', async () => {
     await d1.db
       .prepare(
-        "INSERT INTO rooms (id, play_date, place_name, cost_cents, cost_type) VALUES ('roomD', '2026-12-05', 'Quadra', 900, 'per_player')"
+        "INSERT INTO rooms (id, play_date, place_name, cost_per_player_cents) VALUES ('roomD', '2026-12-05', 'Quadra', 900)"
       )
       .run();
     await q.insertGameForRoom('gameD', 'roomD').run();
@@ -108,15 +108,14 @@ describe('statements', () => {
       play_date: '2026-12-05',
       play_time: null,
       place_name: 'Quadra',
-      cost_cents: 900,
-      cost_type: 'per_player',
+      cost_per_player_cents: 900,
     });
     expect(await q.selectRoomDetails('roomD').first()).toMatchObject({ place_name: 'Quadra' });
     expect(await q.selectRoomDetails('nope').first()).toBeNull();
     expect(await q.selectGame('game1').first()).toMatchObject({
       room_id: null,
       play_date: null,
-      cost_cents: null,
+      cost_per_player_cents: null,
     });
   });
 

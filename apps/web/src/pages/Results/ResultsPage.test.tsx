@@ -14,7 +14,13 @@ import css from './ResultsPage.module.css?raw';
 vi.mock('../../api/games');
 
 const VALID_GAME_ID = 'V1StGXR8_Z5jdHi6B-myT';
-const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+const NO_DETAILS = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
 
 const mockNavigate = vi.fn();
 
@@ -97,7 +103,7 @@ describe('ResultsPage', () => {
         time: null,
         placeName: 'Quadra do Parque',
         mapUrl: null,
-        cost: { amountCents: 12000, type: 'total' },
+        costPerPlayerCents: 1200,
       },
     });
     renderResultsPage();
@@ -105,9 +111,7 @@ describe('ResultsPage', () => {
     expect(await screen.findByRole('region', { name: 'Detalhes da partida' })).toBeInTheDocument();
     expect(screen.getByText('sábado, 5 de dezembro de 2026')).toBeInTheDocument();
     expect(screen.getByText('Quadra do Parque')).toBeInTheDocument();
-    expect(
-      screen.getByText('R$ 120 no total · R$ 60 por jogador (2 jogadores)')
-    ).toBeInTheDocument();
+    expect(screen.getByText('R$ 12 por jogador')).toBeInTheDocument();
   });
 
   it('should not render a details section when the game has none', async () => {

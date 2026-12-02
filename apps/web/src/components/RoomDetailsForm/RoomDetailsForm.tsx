@@ -118,29 +118,18 @@ export const RoomDetailsForm = ({
 
       <div className={styles.field}>
         <label htmlFor="details-cost" className={styles.label}>
-          Valor (R$)
+          Valor por jogador (R$)
         </label>
         <Input
           id="details-cost"
           type="text"
           inputMode="decimal"
-          placeholder="120"
+          placeholder="12"
           autoComplete="off"
           error={!!errors.costAmount}
           errorMessage={errors.costAmount?.message}
           {...register('costAmount')}
         />
-        <fieldset className={styles.choice}>
-          <legend className={styles.legend}>O valor informado é</legend>
-          <label className={styles.option}>
-            <input type="radio" value="total" {...register('costType')} />
-            <span>Total da partida</span>
-          </label>
-          <label className={styles.option}>
-            <input type="radio" value="per_player" {...register('costType')} />
-            <span>Por jogador</span>
-          </label>
-        </fieldset>
       </div>
 
       <div className={styles.actions}>

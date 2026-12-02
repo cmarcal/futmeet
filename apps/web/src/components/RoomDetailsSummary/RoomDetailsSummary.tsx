@@ -6,17 +6,16 @@ import styles from './RoomDetailsSummary.module.css';
 
 export interface RoomDetailsSummaryProps {
   details: RoomDetails;
-  playerCount: number;
 }
 
 export const hasRoomDetails = (details: RoomDetails): boolean =>
   Object.values(details).some((value) => value !== null);
 
 /** Read-only match details. Empty fields are not rendered, and no details renders nothing. */
-export const RoomDetailsSummary = ({ details, playerCount }: RoomDetailsSummaryProps) => {
+export const RoomDetailsSummary = ({ details }: RoomDetailsSummaryProps) => {
   if (!hasRoomDetails(details)) return null;
 
-  const { date, time, placeName, mapUrl, cost } = details;
+  const { date, time, placeName, mapUrl, costPerPlayerCents } = details;
   const when = [date ? formatDate(date) : null, time].filter(Boolean).join(' às ');
 
   return (
@@ -52,10 +51,10 @@ export const RoomDetailsSummary = ({ details, playerCount }: RoomDetailsSummaryP
             </span>
           </li>
         )}
-        {cost && (
+        {costPerPlayerCents !== null && (
           <li className={styles.item}>
             <Banknote size={18} className={styles.icon} aria-hidden="true" />
-            <span>{formatCost(cost, playerCount)}</span>
+            <span>{formatCost(costPerPlayerCents)}</span>
           </li>
         )}
       </ul>

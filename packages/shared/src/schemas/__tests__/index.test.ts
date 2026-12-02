@@ -106,9 +106,9 @@ describe('roomDetailsBodySchema', () => {
     time: '19:30',
     placeName: 'Quadra do Parque',
     mapUrl: 'https://maps.example.com/q?x=1',
-    cost: { amountCents: 12000, type: 'total' },
+    costPerPlayerCents: 12000,
   };
-  const empty = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+  const empty = { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null };
   const withField = (field: string, value: unknown) => ({ ...valid, [field]: value });
 
   it('accepts a full set and a set where every field is null', () => {
@@ -174,26 +174,23 @@ describe('roomDetailsBodySchema', () => {
     expect(ok(roomDetailsBodySchema, withField('mapUrl', long + 'a'))).toBe(false);
   });
 
-  it('accepts a zero cost and both cost types', () => {
-    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: 0, type: 'total' }))).toBe(
-      true
-    );
-    expect(
-      ok(roomDetailsBodySchema, withField('cost', { amountCents: 1500, type: 'per_player' }))
-    ).toBe(true);
+  it('accepts a zero price per player and a whole number of cents', () => {
+    expect(ok(roomDetailsBodySchema, withField('costPerPlayerCents', 0))).toBe(true);
+    expect(ok(roomDetailsBodySchema, withField('costPerPlayerCents', 1250))).toBe(true);
   });
 
-  it('rejects negative, fractional and unknown costs', () => {
-    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: -1, type: 'total' }))).toBe(
+  it('rejects a negative, fractional or non-number price per player', () => {
+    expect(ok(roomDetailsBodySchema, withField('costPerPlayerCents', -1))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('costPerPlayerCents', 10.5))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('costPerPlayerCents', '12'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('costPerPlayerCents', { amountCents: 100 }))).toBe(
       false
     );
-    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: 10.5, type: 'total' }))).toBe(
-      false
-    );
-    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: 100, type: 'each' }))).toBe(
-      false
-    );
-    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: 100 }))).toBe(false);
-    expect(ok(roomDetailsBodySchema, withField('cost', { type: 'total' }))).toBe(false);
+  });
+
+  it('requires the price key, null clears it', () => {
+    const { costPerPlayerCents: _omit, ...withoutCost } = valid;
+    expect(ok(roomDetailsBodySchema, withoutCost)).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('costPerPlayerCents', null))).toBe(true);
   });
 });

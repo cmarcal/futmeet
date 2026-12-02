@@ -35,7 +35,13 @@ const makeGame = (ids: string[]): Game => ({
   details: NO_DETAILS,
 });
 
-const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+const NO_DETAILS = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
 
 describe('game hooks', () => {
   beforeEach(() => {
