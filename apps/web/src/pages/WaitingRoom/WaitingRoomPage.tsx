@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, House } from 'lucide-react';
 import { Layout } from '../../components/Layout';
@@ -45,10 +44,8 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     removePlayer,
     togglePriority,
     reorderPlayers,
-    clearWaitingRoom,
     startGame,
   } = useWaitingRoom(roomId);
-  const [showClearConfirm, setShowClearConfirm] = useState(false);
   const canStart = players.length >= 2;
 
   const handleAddPlayer = (name: string) => {
@@ -86,19 +83,6 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     }
 
     globalThis.open(buildWhatsAppUrl(shareText), '_blank', 'noopener,noreferrer');
-  };
-
-  const handleClearRequest = () => {
-    setShowClearConfirm(true);
-  };
-
-  const handleClearConfirm = () => {
-    clearWaitingRoom();
-    setShowClearConfirm(false);
-  };
-
-  const handleClearCancel = () => {
-    setShowClearConfirm(false);
   };
 
   const handleBack = () => {
@@ -159,22 +143,6 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
 
           <ShareSection onShareWhatsApp={handleShareWhatsApp} />
 
-          {showClearConfirm && (
-            <Alert variant="warning" className={styles.clearConfirmAlert}>
-              <div className={styles.clearConfirmContent}>
-                <span>Remover todos os jogadores da lista?</span>
-                <div className={styles.clearConfirmActions}>
-                  <Button variant="secondary" size="small" onClick={handleClearCancel}>
-                    Cancelar
-                  </Button>
-                  <Button variant="primary" size="small" onClick={handleClearConfirm}>
-                    Remover todos
-                  </Button>
-                </div>
-              </div>
-            </Alert>
-          )}
-
           <output aria-live="polite" aria-atomic="true" className={styles.srOnly}>
             {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} na sala de espera
           </output>
@@ -183,16 +151,6 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
             <h2 className={styles.srOnly}>Lista de Jogadores</h2>
             <div className={styles.sectionHeader}>
               <PlayerStatistics players={players} />
-              {players.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.clearButton}
-                  onClick={handleClearRequest}
-                  aria-label="Limpar lista de jogadores"
-                >
-                  Limpar lista
-                </button>
-              )}
             </div>
             <PlayerList
               players={players}

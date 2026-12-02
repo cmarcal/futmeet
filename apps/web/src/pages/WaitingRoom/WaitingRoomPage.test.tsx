@@ -64,7 +64,6 @@ beforeEach(() => {
   });
   vi.mocked(roomsApi.removeRoomPlayer).mockResolvedValue(undefined);
   vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(makePlayer('x'));
-  vi.mocked(roomsApi.clearRoomPlayers).mockResolvedValue(undefined);
   Object.defineProperty(globalThis, 'open', { value: mockOpen, writable: true });
   Object.defineProperty(globalThis.navigator, 'share', {
     value: mockShare,
@@ -257,15 +256,13 @@ describe('WaitingRoomPage', () => {
     );
   });
 
-  it('should clear the list through the API after confirmation', async () => {
+  it('has no clear list button, with or without players', async () => {
     room.players = [makePlayer('Alice'), makePlayer('Bob')];
-    const user = userEvent.setup();
     renderWaitingRoomPage();
 
-    await user.click(await screen.findByRole('button', { name: 'Limpar lista de jogadores' }));
-    await user.click(screen.getByRole('button', { name: 'Remover todos' }));
-
-    await waitFor(() => expect(roomsApi.clearRoomPlayers).toHaveBeenCalledWith(VALID_ROOM_ID));
+    expect(await screen.findByText('2 jogadores')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /limpar lista/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Limpar lista')).not.toBeInTheDocument();
   });
 
   it('should navigate to home when Início is clicked', async () => {
@@ -413,10 +410,9 @@ describe('WaitingRoomPage', () => {
     expect(await screen.findByText('Link copiado')).toBeInTheDocument();
   });
 
-  it('keeps the clear button on one line next to the summary', () => {
-    const block = css.slice(css.indexOf('.clearButton {'), css.indexOf('.clearButton {') + 120);
-    expect(block).toContain('white-space: nowrap');
-    expect(block).toContain('flex-shrink: 0');
+  it('has no clear button styles left', () => {
+    expect(css).not.toContain('.clearButton');
+    expect(css).not.toContain('.clearConfirm');
   });
 
   it('centers the pinned action bar under the narrow column and frees it in short landscape', () => {
@@ -487,7 +483,7 @@ describe('WaitingRoomPage', () => {
 
     await waitFor(() => expect(screen.queryByText('Nenhum jogador ainda')).not.toBeInTheDocument());
     expect(screen.getByText('1 jogador')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Limpar lista de jogadores' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /limpar lista/i })).not.toBeInTheDocument();
   });
 
   it('uses a large title, a column that fills the page and a pill start button', () => {

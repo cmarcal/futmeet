@@ -148,51 +148,6 @@
   gap: var(--spacing-md);
 }
 
-.clearButton {
-  flex-shrink: 0;
-  white-space: nowrap;
-  background: none;
-  border: none;
-  padding: var(--spacing-xs) var(--spacing-sm);
-  font-size: var(--font-size-caption);
-  color: var(--color-error);
-  cursor: pointer;
-  border-radius: var(--radius-control);
-  min-height: var(--size-touch);
-  transition: background-color var(--transition-fast);
-
-  &:hover {
-    background-color: var(--color-error-container);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-error);
-    outline-offset: 2px;
-  }
-}
-
-.clearConfirmAlert {
-  margin: 0;
-}
-
-.clearConfirmContent {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-
-  @media (--tablet) {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-.clearConfirmActions {
-  display: flex;
-  gap: var(--spacing-sm);
-  flex-shrink: 0;
-}
-
 .actionsSection {
   position: fixed;
   bottom: 0;
