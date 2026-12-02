@@ -83,6 +83,9 @@ jobs:
       - name: Build web
         env:
           VITE_API_URL: ''
+          # Public DSN of the futmeet-web Sentry project, kept as a variable of the target environment.
+          # Unset or empty leaves browser error reporting off.
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
         run: npx turbo run build --filter=@futmeet/web
 
       - name: Apply D1 migrations

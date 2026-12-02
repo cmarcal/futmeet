@@ -148,6 +148,7 @@ describe('deploy.yml order of operations', () => {
 
   it('builds the web with a same-origin API base before the deploy uploads it', () => {
     expect(job).toContain("VITE_API_URL: ''");
+    expect(job).toContain('VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}');
     expect(job).toContain('npx turbo run build --filter=@futmeet/web');
   });
 
