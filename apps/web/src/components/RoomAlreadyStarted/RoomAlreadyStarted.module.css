@@ -39,8 +39,14 @@
   composes: centerCircle from '../GameNotFound/GameNotFound.module.css';
 }
 
-.yellowCard {
-  composes: yellowCard from '../GameNotFound/GameNotFound.module.css';
+.whistle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 96px;
+  height: 62px;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  color: var(--game-not-found-card);
 }
 
 .copy {

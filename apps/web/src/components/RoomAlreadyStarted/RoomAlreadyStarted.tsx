@@ -41,7 +41,19 @@ export const RoomAlreadyStarted = ({ gameId }: RoomAlreadyStartedProps) => {
         <div className={styles.art} data-testid="room-already-started-art" aria-hidden="true">
           <span className={styles.halfwayLine} />
           <span className={styles.centerCircle} />
-          <span className={styles.yellowCard} />
+          <svg
+            className={styles.whistle}
+            data-testid="room-already-started-whistle"
+            viewBox="2 18 74 48"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              fill="currentColor"
+              fillRule="evenodd"
+              d="M26 20a22 22 0 1 0 0 44a22 22 0 0 0 0-44zM26 36a6 6 0 1 1 0 12a6 6 0 0 1 0-12zM44 24h26a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H48z"
+            />
+          </svg>
         </div>
         <div className={styles.copy} role="status">
           <h1 className={styles.title}>Partida já iniciada</h1>

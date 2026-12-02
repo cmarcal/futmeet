@@ -31,6 +31,17 @@ describe('RoomAlreadyStarted', () => {
     expect(screen.getByTestId('room-already-started-art')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('draws a referee whistle and no yellow card on the pitch', () => {
+    renderScreen();
+    const art = screen.getByTestId('room-already-started-art');
+    const whistle = screen.getByTestId('room-already-started-whistle');
+    expect(art).toContainElement(whistle);
+    expect(whistle.tagName.toLowerCase()).toBe('svg');
+    expect(whistle).toHaveAttribute('aria-hidden', 'true');
+    expect(art.querySelectorAll('span')).toHaveLength(2);
+    expect(art.innerHTML).not.toMatch(/yellowCard/);
+  });
+
   it('goes to the game on click', async () => {
     renderScreen();
     await userEvent.click(screen.getByRole('button', { name: 'Ir para o jogo' }));
