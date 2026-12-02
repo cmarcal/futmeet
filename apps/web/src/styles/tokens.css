@@ -122,6 +122,20 @@
   --color-home-accent-tint: rgba(198, 244, 50, 0.18);
   --color-home-card-overlay: rgba(255, 255, 255, 0.06);
 
+  /* Game not found screen: dark pitch palette with a lime accent and a yellow card */
+  --game-not-found-bg-top: #11301f;
+  --game-not-found-bg-bottom: #07190f;
+  --game-not-found-glow: #264f28;
+  --game-not-found-pitch: rgba(255, 255, 255, 0.035);
+  --game-not-found-line: rgba(255, 255, 255, 0.3);
+  --game-not-found-decor: rgba(255, 255, 255, 0.08);
+  --game-not-found-accent: #c6f432;
+  --game-not-found-accent-glow: rgba(198, 244, 50, 0.28);
+  --game-not-found-on-accent: #07190f;
+  --game-not-found-card: #f5c542;
+  --game-not-found-text: #ffffff;
+  --game-not-found-text-muted: #c5d1c8;
+
   /* Team identity colors, picked by position in the list: green, blue, purple, deep orange,
      teal, raspberry, indigo, slate. White text passes 4.5:1 on each, none is yellow. */
   --team-color-1: var(--palette-green-600);
