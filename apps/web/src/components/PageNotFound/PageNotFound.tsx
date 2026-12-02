@@ -39,11 +39,11 @@ const PitchIllustration = () => (
         <path data-ball-seam className={styles.ballSeam} d="M4.7 6.5 L12.3 17.0" />
         <path data-ball-seam className={styles.ballSeam} d="M-4.7 6.5 L-12.3 17.0" />
         <path data-ball-seam className={styles.ballSeam} d="M-7.6 -2.5 L-20.0 -6.5" />
-        <circle data-ball-rim className={styles.ballPatch} cx="12.3" cy="-17.0" r="5" />
-        <circle data-ball-rim className={styles.ballPatch} cx="20.0" cy="6.5" r="5" />
-        <circle data-ball-rim className={styles.ballPatch} cx="0.0" cy="21.0" r="5" />
-        <circle data-ball-rim className={styles.ballPatch} cx="-20.0" cy="6.5" r="5" />
-        <circle data-ball-rim className={styles.ballPatch} cx="-12.3" cy="-17.0" r="5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="12.3" cy="-17.0" r="3.5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="20.0" cy="6.5" r="3.5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="0.0" cy="21.0" r="3.5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="-20.0" cy="6.5" r="3.5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="-12.3" cy="-17.0" r="3.5" />
       </g>
       <polygon
         data-ball-panel

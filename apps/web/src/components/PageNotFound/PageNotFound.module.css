@@ -13,7 +13,7 @@
   color: var(--color-notfound-text);
   position: relative;
   overflow: hidden;
-  padding-top: max(var(--spacing-2xl), env(safe-area-inset-top));
+  padding-top: max(3.5rem, env(safe-area-inset-top));
   padding-bottom: max(var(--spacing-xl), env(safe-area-inset-bottom));
   padding-left: max(var(--spacing-lg), env(safe-area-inset-left));
   padding-right: max(var(--spacing-lg), env(safe-area-inset-right));
@@ -88,7 +88,7 @@
   align-items: center;
   justify-content: center;
   flex: 1;
-  gap: var(--spacing-sm);
+  gap: 0;
   text-align: center;
 }
 
@@ -144,10 +144,10 @@
 }
 
 .code {
-  margin: 0;
+  margin: 0 0 var(--spacing-md);
   font-size: 6rem;
   font-weight: var(--font-weight-bold);
-  line-height: 1;
+  line-height: 0.9;
   letter-spacing: 0.02em;
   color: var(--color-notfound-accent);
 }
@@ -162,7 +162,7 @@
 }
 
 .message {
-  margin: 0;
+  margin: var(--spacing-md) 0 0;
   max-width: 24ch;
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
