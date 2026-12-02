@@ -15,10 +15,7 @@ const handleError = (error: unknown, errorInfo: ErrorInfo) => {
 
 const ErrorBoundary = ({ children }: ErrorBoundaryProps) => {
   return (
-    <ReactErrorBoundary
-      FallbackComponent={ErrorFallback}
-      onError={handleError}
-    >
+    <ReactErrorBoundary FallbackComponent={ErrorFallback} onError={handleError}>
       {children}
     </ReactErrorBoundary>
   );

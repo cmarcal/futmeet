@@ -98,6 +98,19 @@ describe('WaitingRoomPage', () => {
     expect(rule(css, 'actionsSection')).toContain('position: fixed');
   });
 
+  it('shows a house icon in the Início pill and pads the top row', async () => {
+    renderWaitingRoomPage();
+
+    const home = await screen.findByRole('button', { name: 'Voltar para página inicial' });
+    expect(home.querySelector('svg')).not.toBeNull();
+    expect(rule(css, 'container')).toContain('padding-top: var(--spacing-xl)');
+  });
+
+  it('draws the pitch circle and halfway line', () => {
+    expect(css).toMatch(/&::before \{[^}]*border: 1px solid var\(--color-pitch-line\)/);
+    expect(css).toMatch(/&::after \{[^}]*height: 1px/);
+  });
+
   it('should mark the start hint ready only with enough players', async () => {
     room.players = [makePlayer('Ana'), makePlayer('Bia')];
     renderWaitingRoomPage();
@@ -446,7 +459,7 @@ describe('WaitingRoomPage', () => {
     renderWaitingRoomPage(VALID_ROOM_ID, true);
 
     const invite = await screen.findByRole('region', { name: 'Compartilhar sala' });
-    expect(within(invite).getByText('Convidar:')).toBeInTheDocument();
+    expect(within(invite).getByText('Convidar')).toBeInTheDocument();
     expect(within(invite).getByText('Copiar')).toBeInTheDocument();
     expect(within(invite).getByText('WhatsApp')).toBeInTheDocument();
   });

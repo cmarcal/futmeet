@@ -15,15 +15,28 @@
   );
   background-color: var(--color-background);
 
+  /* Center circle, partly off screen at the top right. */
   &::before {
     content: '';
     position: absolute;
     top: calc(var(--spacing-3xl) * -1);
-    right: calc(var(--spacing-2xl) * -2);
+    right: calc(var(--spacing-3xl) * -1);
     width: 220px;
     height: 220px;
     border: 1px solid var(--color-pitch-line);
     border-radius: var(--radius-full);
+    pointer-events: none;
+  }
+
+  /* Halfway line across the full width, through the circle center. */
+  &::after {
+    content: '';
+    position: absolute;
+    top: var(--spacing-xl);
+    left: 0;
+    right: 0;
+    height: 1px;
+    background-color: var(--color-pitch-line);
     pointer-events: none;
   }
 }
@@ -41,6 +54,7 @@
   flex: 1;
   gap: var(--spacing-md);
   width: 100%;
+  padding-top: var(--spacing-xl);
   padding-bottom: calc(var(--spacing-2xl) + var(--action-bar-clearance));
 
   @media (--tablet) {
@@ -84,6 +98,7 @@
 }
 
 .homeButton {
+  gap: var(--spacing-xs);
   flex-shrink: 0;
   border-radius: var(--radius-full);
   border-color: var(--color-border);

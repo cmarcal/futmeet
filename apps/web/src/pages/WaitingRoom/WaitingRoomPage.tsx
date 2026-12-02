@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, House } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
@@ -134,7 +134,8 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               className={styles.homeButton}
               aria-label="Voltar para página inicial"
             >
-              Início
+              <House size={16} aria-hidden="true" />
+              <span>Início</span>
             </Button>
           </nav>
 
