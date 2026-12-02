@@ -1,0 +1,75 @@
+/* Same pitch screen as GameNotFound: its rules are reused, only the actions area is new. */
+.screen {
+  composes: screen from '../GameNotFound/GameNotFound.module.css';
+}
+
+.decorLine {
+  composes: decorLine from '../GameNotFound/GameNotFound.module.css';
+}
+
+.decorCircle {
+  composes: decorCircle from '../GameNotFound/GameNotFound.module.css';
+}
+
+.brand {
+  composes: brand from '../GameNotFound/GameNotFound.module.css';
+}
+
+.brandMark {
+  composes: brandMark from '../GameNotFound/GameNotFound.module.css';
+}
+
+.brandName {
+  composes: brandName from '../GameNotFound/GameNotFound.module.css';
+}
+
+.content {
+  composes: content from '../GameNotFound/GameNotFound.module.css';
+}
+
+.art {
+  composes: art from '../GameNotFound/GameNotFound.module.css';
+}
+
+.halfwayLine {
+  composes: halfwayLine from '../GameNotFound/GameNotFound.module.css';
+}
+
+.centerCircle {
+  composes: centerCircle from '../GameNotFound/GameNotFound.module.css';
+}
+
+.yellowCard {
+  composes: yellowCard from '../GameNotFound/GameNotFound.module.css';
+}
+
+.copy {
+  composes: copy from '../GameNotFound/GameNotFound.module.css';
+}
+
+.title {
+  composes: title from '../GameNotFound/GameNotFound.module.css';
+}
+
+.message {
+  composes: message from '../GameNotFound/GameNotFound.module.css';
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-smd);
+}
+
+.action {
+  composes: action from '../GameNotFound/GameNotFound.module.css';
+}
+
+.secondary {
+  composes: action from '../GameNotFound/GameNotFound.module.css';
+  min-height: 52px;
+  box-shadow: none;
+  border: 2px solid var(--game-not-found-line);
+  background-color: transparent;
+  color: var(--game-not-found-text);
+}
