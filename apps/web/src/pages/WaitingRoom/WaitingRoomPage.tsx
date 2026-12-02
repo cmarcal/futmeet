@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, House } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
@@ -113,105 +113,112 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
   }
 
   return (
-    <Layout width="narrow">
-      <div className={styles.container}>
-        {actionError && <Alert variant="error">{getApiErrorMessage(actionError)}</Alert>}
-        <nav className={styles.topBar} aria-label="Navegação">
-          <button
-            type="button"
-            className={styles.backLink}
-            onClick={handleGoBack}
-            aria-label="Voltar"
-          >
-            <ArrowLeft size={20} aria-hidden="true" />
-            <span>Voltar</span>
-          </button>
-          <Button
-            variant="secondary"
-            size="compact"
-            onClick={handleBack}
-            className={styles.homeButton}
-            aria-label="Voltar para página inicial"
-          >
-            Início
-          </Button>
-        </nav>
+    <div className={styles.page} data-surface="pitch">
+      <Layout width="narrow" className={styles.layout}>
+        <div className={styles.container}>
+          {actionError && <Alert variant="error">{getApiErrorMessage(actionError)}</Alert>}
+          <nav className={styles.topBar} aria-label="Navegação">
+            <button
+              type="button"
+              className={styles.backLink}
+              onClick={handleGoBack}
+              aria-label="Voltar"
+            >
+              <ArrowLeft size={20} aria-hidden="true" />
+              <span>Voltar</span>
+            </button>
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={handleBack}
+              className={styles.homeButton}
+              aria-label="Voltar para página inicial"
+            >
+              <House size={16} aria-hidden="true" />
+              <span>Início</span>
+            </Button>
+          </nav>
 
-        <header className={styles.header}>
-          <h1 className={styles.title}>Sala de Espera</h1>
-          <p className={styles.subtitle}>Adicione jogadores antes do dia do jogo</p>
-        </header>
+          <header className={styles.header}>
+            <h1 className={styles.title}>Sala de Espera</h1>
+            <p className={styles.subtitle}>Adicione jogadores antes do dia do jogo</p>
+          </header>
 
-        <section className={styles.addPlayerSection} aria-label="Adicionar jogador">
-          <PlayerInput onSubmit={handleAddPlayer} placeholder="Nome do jogador..." />
-        </section>
+          <section className={styles.addPlayerSection} aria-label="Adicionar jogador">
+            <PlayerInput onSubmit={handleAddPlayer} placeholder="Nome do jogador..." />
+          </section>
 
-        <ShareSection onShareWhatsApp={handleShareWhatsApp} />
+          <ShareSection onShareWhatsApp={handleShareWhatsApp} />
 
-        {showClearConfirm && (
-          <Alert variant="warning" className={styles.clearConfirmAlert}>
-            <div className={styles.clearConfirmContent}>
-              <span>Remover todos os jogadores da lista?</span>
-              <div className={styles.clearConfirmActions}>
-                <Button variant="secondary" size="small" onClick={handleClearCancel}>
-                  Cancelar
-                </Button>
-                <Button variant="primary" size="small" onClick={handleClearConfirm}>
-                  Remover todos
-                </Button>
+          {showClearConfirm && (
+            <Alert variant="warning" className={styles.clearConfirmAlert}>
+              <div className={styles.clearConfirmContent}>
+                <span>Remover todos os jogadores da lista?</span>
+                <div className={styles.clearConfirmActions}>
+                  <Button variant="secondary" size="small" onClick={handleClearCancel}>
+                    Cancelar
+                  </Button>
+                  <Button variant="primary" size="small" onClick={handleClearConfirm}>
+                    Remover todos
+                  </Button>
+                </div>
               </div>
+            </Alert>
+          )}
+
+          <output aria-live="polite" aria-atomic="true" className={styles.srOnly}>
+            {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} na sala de espera
+          </output>
+
+          <section className={styles.playerListSection} aria-label="Lista de jogadores">
+            <h2 className={styles.srOnly}>Lista de Jogadores</h2>
+            <div className={styles.sectionHeader}>
+              <PlayerStatistics players={players} />
+              {players.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.clearButton}
+                  onClick={handleClearRequest}
+                  aria-label="Limpar lista de jogadores"
+                >
+                  Limpar lista
+                </button>
+              )}
             </div>
-          </Alert>
-        )}
+            <PlayerList
+              players={players}
+              onTogglePriority={togglePriority}
+              onRemove={removePlayer}
+              onReorder={reorderPlayers}
+              showActions
+              emptyMessage="Nenhum jogador ainda"
+              emptySubMessage="Digite um nome acima e aperte Enter."
+            />
+          </section>
 
-        <output aria-live="polite" aria-atomic="true" className={styles.srOnly}>
-          {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} na sala de espera
-        </output>
-
-        <section className={styles.playerListSection} aria-label="Lista de jogadores">
-          <h2 className={styles.srOnly}>Lista de Jogadores</h2>
-          <div className={styles.sectionHeader}>
-            <PlayerStatistics players={players} />
-            {players.length > 0 && (
-              <button
-                type="button"
-                className={styles.clearButton}
-                onClick={handleClearRequest}
-                aria-label="Limpar lista de jogadores"
-              >
-                Limpar lista
-              </button>
-            )}
-          </div>
-          <PlayerList
-            players={players}
-            onTogglePriority={togglePriority}
-            onRemove={removePlayer}
-            onReorder={reorderPlayers}
-            showActions
-            emptyMessage="Nenhum jogador ainda"
-            emptySubMessage="Digite um nome acima e aperte Enter."
-          />
-        </section>
-
-        <section className={styles.actionsSection} aria-label="Ações">
-          <p id="start-game-hint" className={styles.startHint}>
-            {canStart ? `${players.length} jogadores prontos` : 'Mínimo de 2 jogadores'}
-          </p>
-          <Button
-            variant="primary"
-            size="medium"
-            onClick={handleStartGame}
-            disabled={!canStart || isStarting}
-            className={styles.startGameButton}
-            aria-label="Criar partida com os jogadores da sala de espera"
-            aria-describedby="start-game-hint"
-          >
-            Criar Partida
-          </Button>
-        </section>
-      </div>
-    </Layout>
+          <section className={styles.actionsSection} aria-label="Ações">
+            <p
+              id="start-game-hint"
+              className={styles.startHint}
+              data-ready={canStart ? 'true' : 'false'}
+            >
+              {canStart ? `${players.length} jogadores prontos` : 'Mínimo de 2 jogadores'}
+            </p>
+            <Button
+              variant="primary"
+              size="medium"
+              onClick={handleStartGame}
+              disabled={!canStart || isStarting}
+              className={styles.startGameButton}
+              aria-label="Criar partida com os jogadores da sala de espera"
+              aria-describedby="start-game-hint"
+            >
+              Criar Partida
+            </Button>
+          </section>
+        </div>
+      </Layout>
+    </div>
   );
 };
 
