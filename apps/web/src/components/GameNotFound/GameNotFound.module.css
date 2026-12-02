@@ -9,7 +9,7 @@
   padding: max(56px, env(safe-area-inset-top)) max(var(--spacing-lg), env(safe-area-inset-right))
     max(36px, env(safe-area-inset-bottom)) max(var(--spacing-lg), env(safe-area-inset-left));
   background:
-    radial-gradient(ellipse at 90% 0%, var(--game-not-found-glow) 0%, transparent 60%),
+    radial-gradient(circle at 90% 0%, var(--game-not-found-glow) 0%, transparent 45%),
     linear-gradient(180deg, var(--game-not-found-bg-top) 0%, var(--game-not-found-bg-bottom) 55%);
   color: var(--game-not-found-text);
 }
@@ -72,6 +72,7 @@
   width: 100%;
   max-width: var(--content-max-width-narrow);
   margin-inline: auto;
+  padding-bottom: var(--spacing-lg);
   text-align: center;
 }
 
@@ -128,7 +129,6 @@
   font-size: 6.75rem;
   line-height: 0.85;
   font-weight: 900;
-  -webkit-text-stroke: 2px var(--game-not-found-accent);
   color: var(--game-not-found-accent);
 }
 

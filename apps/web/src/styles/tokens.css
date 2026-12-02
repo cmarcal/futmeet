@@ -83,7 +83,7 @@
   --game-not-found-bg-top: #11301f;
   --game-not-found-bg-bottom: #07190f;
   --game-not-found-glow: #264f28;
-  --game-not-found-pitch: rgba(255, 255, 255, 0.06);
+  --game-not-found-pitch: rgba(255, 255, 255, 0.035);
   --game-not-found-line: rgba(255, 255, 255, 0.3);
   --game-not-found-decor: rgba(255, 255, 255, 0.08);
   --game-not-found-accent: #c6f432;
