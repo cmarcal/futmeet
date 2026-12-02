@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Star, Users } from 'lucide-react';
+import { Star } from 'lucide-react';
 import type { Team } from '../../types';
 import styles from './TeamCard.module.css';
 
@@ -9,7 +9,7 @@ export interface TeamCardProps {
   colorIndex?: number;
 }
 
-const teamColors = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--team-color-${n})`);
+const teamColors = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--results-team-${n})`);
 
 export const TeamCard = memo(({ team, colorIndex = 0 }: TeamCardProps) => {
   const cardColor = teamColors[colorIndex % teamColors.length];
@@ -17,7 +17,7 @@ export const TeamCard = memo(({ team, colorIndex = 0 }: TeamCardProps) => {
   return (
     <article className={styles.card} style={{ '--team-color': cardColor } as React.CSSProperties}>
       <header className={styles.header}>
-        <Users size={20} aria-hidden="true" />
+        <span className={styles.dot} aria-hidden="true" />
         <h3 className={styles.title}>{team.name}</h3>
         <span className={styles.count}>
           {team.players.length} jogador{team.players.length !== 1 ? 'es' : ''}
@@ -39,7 +39,7 @@ export const TeamCard = memo(({ team, colorIndex = 0 }: TeamCardProps) => {
                 {player.priority && (
                   <span className={styles.priorityBadge}>
                     <Star size={14} aria-hidden="true" />
-                    <span className={styles.srOnly}>Prioridade</span>
+                    <span>Prioridade</span>
                   </span>
                 )}
               </li>

@@ -71,16 +71,18 @@ describe('ShareBar', () => {
     expect(css).toMatch(/\.icon \{\s*display: none;[^}]*@media \(min-width: 360px\)/);
   });
 
-  it('uses the compact Button size and keeps the WhatsApp link the same height', () => {
-    renderBar();
-    expect(screen.getByRole('button', { name: /copiar resultado/i }).className).toContain(
-      'compact'
-    );
-    expect(rule(css, 'whatsapp')).toContain('min-height: var(--size-control-compact)');
-    expect(rule(css, 'actions .action')).not.toContain('min-height');
+  it('sits in the page flow instead of being pinned to the bottom', () => {
+    expect(css).not.toContain('position: fixed');
   });
 
-  it('documents that the WhatsApp link mirrors the Button compact size', () => {
-    expect(css).toContain('Mirrors Button .compact');
+  it('gives both actions the same height and the results tokens', () => {
+    expect(rule(css, 'action')).toContain('min-height: var(--size-touch-lg)');
+    expect(css).toContain('var(--results-whatsapp)');
+    expect(css).toContain('var(--results-outline)');
+  });
+
+  it('shows the actions without a visible group label', () => {
+    renderBar();
+    expect(screen.getByText('Compartilhar resultado').className).toContain('srOnly');
   });
 });
