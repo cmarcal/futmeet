@@ -55,7 +55,8 @@ const healthyApi = (req, res) => {
   return send(404, '{}');
 };
 
-describe('scripts/smoke-test.sh', () => {
+// Each run starts bash and several curl processes; on Windows that can pass the 5s default.
+describe('scripts/smoke-test.sh', { timeout: 30_000 }, () => {
   it('skips cleanly when no base URL is configured', async () => {
     const result = await runSmoke([]);
     expect(result.code).toBe(0);
