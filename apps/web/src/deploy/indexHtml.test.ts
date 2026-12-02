@@ -8,13 +8,25 @@ describe('index.html', () => {
     expect(favicon).toContain('<svg');
   });
 
-  it('declares a single description with English and Portuguese text', () => {
+  it('declares a single Portuguese description', () => {
     expect(html.match(/name="description"/g)).toHaveLength(1);
-    expect(html).toContain('Organize casual football pickup games');
     expect(html).toContain('Organize rachas de futebol');
+    expect(html).not.toContain('pickup');
+    expect(html).not.toContain(' / ');
   });
 
-  it('offers pt_BR as an alternate locale', () => {
-    expect(html).toContain('content="pt_BR"');
+  it('uses Portuguese for the language, title and Open Graph tags', () => {
+    expect(html).toContain('<html lang="pt-BR">');
+    expect(html).toContain('<title>FutMeet - Organize sua pelada</title>');
+    expect(html).toContain('property="og:title" content="FutMeet - Organize sua pelada"');
+    expect(html).toContain(
+      'content="Crie uma sala, confirme os jogadores e sorteie times equilibrados."'
+    );
+  });
+
+  it('declares pt_BR as the only locale', () => {
+    expect(html).toContain('property="og:locale" content="pt_BR"');
+    expect(html).not.toContain('en_US');
+    expect(html).not.toContain('og:locale:alternate');
   });
 });
