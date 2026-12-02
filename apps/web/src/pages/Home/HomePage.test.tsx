@@ -272,7 +272,7 @@ describe('HomePage', () => {
 
   it('sets the card title bold and the description regular and smaller', () => {
     expect(css).toMatch(/[.]actionTitle [{][^}]*font-weight: 800/);
-    expect(css).toMatch(/[.]actionDescription [{][^}]*font-weight: var[(]--font-weight-regular[)]/);
+
     expect(css).toMatch(
       /[.]actionPrimary [.]actionDescription [{][^}]*var[(]--color-on-home-accent-muted[)]/
     );

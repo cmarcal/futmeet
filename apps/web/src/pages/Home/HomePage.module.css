@@ -44,10 +44,6 @@
   height: 400px;
   color: var(--color-home-pitch-line);
   pointer-events: none;
-
-  @media (--tablet) {
-    top: -88px;
-  }
 }
 
 .brand {
@@ -70,19 +66,15 @@
 
 .wordmark {
   font-size: var(--font-size-title);
-  line-height: var(--line-height-title);
   font-weight: 800;
-  letter-spacing: -0.02em;
 }
 
 .headline {
   position: relative;
-  margin: 0;
   max-width: 6.5em;
   font-size: 2.75rem;
   line-height: 1.05;
   font-weight: 800;
-  letter-spacing: -0.02em;
   text-transform: uppercase;
 
   @media (--tablet) {
@@ -117,21 +109,9 @@
   padding: var(--spacing-md);
   font: inherit;
   text-align: left;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--radius-2xl);
   cursor: pointer;
-  transition:
-    transform var(--transition-fast),
-    filter var(--transition-fast),
-    border-color var(--transition-fast);
-
-  &:hover:not(:disabled) {
-    filter: brightness(1.06);
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.99);
-  }
 
   &:focus-visible {
     outline: 2px solid var(--color-home-text);
@@ -158,8 +138,7 @@
 .actionSecondary {
   color: var(--color-home-text);
   background-color: var(--color-home-card);
-  background-image: linear-gradient(var(--color-home-card-overlay), var(--color-home-card-overlay));
-  border-color: var(--color-home-card-border);
+  border: 1px solid var(--color-home-card-border);
 }
 
 .actionIcon {
@@ -169,16 +148,15 @@
   justify-content: center;
   width: calc(var(--size-touch-lg) + var(--spacing-xs));
   height: calc(var(--size-touch-lg) + var(--spacing-xs));
+  color: var(--color-home-accent);
   border-radius: var(--radius-xl);
 }
 
 .actionPrimary .actionIcon {
-  color: var(--color-home-accent);
   background-color: var(--color-on-home-accent);
 }
 
 .actionSecondary .actionIcon {
-  color: var(--color-home-accent);
   background-color: var(--color-home-accent-tint);
 }
 
@@ -192,14 +170,12 @@
 
 .actionTitle {
   font-size: var(--font-size-heading);
-  line-height: var(--line-height-heading);
   font-weight: 800;
 }
 
 .actionDescription {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  font-weight: var(--font-weight-regular);
 }
 
 .actionPrimary .actionDescription {
@@ -208,10 +184,6 @@
 
 .actionSecondary .actionDescription {
   color: var(--color-home-text-muted);
-}
-
-.chevron {
-  flex: none;
 }
 
 .spinner {
@@ -229,23 +201,16 @@
   .spinner {
     animation: none;
   }
-
-  .actionPrimary,
-  .actionSecondary {
-    transition: none;
-  }
 }
 
 .srOnly {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
-  border-width: 0;
 }
 
 .how {
@@ -257,9 +222,7 @@
 }
 
 .howTitle {
-  margin: 0;
   font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -267,12 +230,9 @@
 }
 
 .steps {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-sm);
-  margin: 0;
-  padding: 0;
   list-style: none;
 }
 
@@ -293,7 +253,6 @@
   align-items: center;
   gap: var(--spacing-smd);
   font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
   text-align: center;
   color: var(--color-home-text);
 }
@@ -305,7 +264,6 @@
   width: 48px;
   height: 48px;
   color: var(--color-home-accent);
-  background-color: var(--color-home-bg-bottom);
   border: 2px solid var(--color-home-accent);
   border-radius: var(--radius-full);
 }
