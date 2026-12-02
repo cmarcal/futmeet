@@ -47,7 +47,12 @@ let room: Room;
 
 beforeEach(() => {
   vi.resetAllMocks();
-  room = { id: VALID_ROOM_ID, players: [], createdAt: new Date('2026-01-01T00:00:00.000Z') };
+  room = {
+    id: VALID_ROOM_ID,
+    players: [],
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    gameId: null,
+  };
   vi.mocked(roomsApi.getRoom).mockImplementation(async () => ({
     ...room,
     players: [...room.players],
@@ -490,5 +495,85 @@ describe('WaitingRoomPage', () => {
     expect(rule(css, 'container')).toContain('flex: 1');
     expect(rule(css, 'playerListSection')).toContain('flex: 1');
     expect(rule(css, 'startGameButton')).toContain('border-radius: var(--radius-full)');
+  });
+});
+
+describe('WaitingRoomPage when the room was already started', () => {
+  const GAME_ID = 'abcdefghijklmnopqrstu';
+  const started = new ApiError(409, 'ROOM_ALREADY_STARTED', 'started');
+
+  const startRoom = () => {
+    room = { ...room, gameId: GAME_ID };
+  };
+
+  it('shows the screen instead of the list when the room already has a game', async () => {
+    room.players = [makePlayer('Alice')];
+    startRoom();
+    renderWaitingRoomPage();
+
+    expect(await screen.findByRole('heading', { name: 'Partida já iniciada' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Sala de Espera' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('leads to the game and to the start page', async () => {
+    startRoom();
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Ir para o jogo' }));
+    expect(mockNavigate).toHaveBeenCalledWith(`/game/${GAME_ID}`);
+    await user.click(screen.getByRole('button', { name: 'Voltar ao início' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/');
+  });
+
+  const rejectedActions: [string, () => Promise<void>][] = [
+    [
+      'adding a player',
+      async () => {
+        vi.mocked(roomsApi.addRoomPlayer).mockRejectedValue(started);
+        await userEvent.type(
+          screen.getByRole('textbox', { name: 'Nome do jogador' }),
+          'Ana{Enter}'
+        );
+      },
+    ],
+    [
+      'removing a player',
+      async () => {
+        vi.mocked(roomsApi.removeRoomPlayer).mockRejectedValue(started);
+        await userEvent.click(screen.getByRole('button', { name: 'Remover Alice' }));
+      },
+    ],
+    [
+      'changing the priority',
+      async () => {
+        vi.mocked(roomsApi.toggleRoomPriority).mockRejectedValue(started);
+        await userEvent.click(screen.getByRole('button', { name: /prioridade/i }));
+      },
+    ],
+    [
+      'clearing the list',
+      async () => {
+        vi.mocked(roomsApi.clearRoomPlayers).mockRejectedValue(started);
+        await userEvent.click(screen.getByRole('button', { name: 'Limpar lista de jogadores' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Remover todos' }));
+      },
+    ],
+  ];
+
+  it.each(rejectedActions)('switches to the screen when %s is rejected', async (_name, act) => {
+    room.players = [makePlayer('Alice')];
+    renderWaitingRoomPage();
+    await screen.findByText('Alice');
+
+    // The room is started by someone else after this page loaded.
+    startRoom();
+    await act();
+
+    expect(await screen.findByRole('heading', { name: 'Partida já iniciada' })).toBeVisible();
+    expect(screen.queryByText('Algo deu errado. Atualize a página.')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ir para o jogo' }));
+    expect(mockNavigate).toHaveBeenCalledWith(`/game/${GAME_ID}`);
   });
 });

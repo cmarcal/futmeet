@@ -8,6 +8,7 @@ import { PlayerList } from '../../components/PlayerList';
 import { PlayerStatistics } from '../../components/PlayerStatistics';
 import { ShareSection } from '../../components/ShareSection';
 import { Alert } from '../../components/Alert';
+import { RoomAlreadyStarted } from '../../components/RoomAlreadyStarted';
 import { PageState, NotFoundState } from '../../components/PageState';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { useWaitingRoom } from '../../hooks/useWaitingRoom';
@@ -38,6 +39,8 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     error,
     actionError,
     isStarting,
+    isRoomStarted,
+    startedGameId,
     addPlayer,
     removePlayer,
     togglePriority,
@@ -110,6 +113,12 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
 
   if (isLoading || error) {
     return <PageState isLoading={isLoading} error={error} subject="room" />;
+  }
+
+  if (isRoomStarted) {
+    // After a rejected action the game id arrives with the next room read.
+    if (!startedGameId) return <PageState isLoading error={null} subject="room" />;
+    return <RoomAlreadyStarted gameId={startedGameId} />;
   }
 
   return (
