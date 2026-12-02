@@ -39,6 +39,10 @@ describe('RoomAlreadyStarted', () => {
     expect(whistle.tagName.toLowerCase()).toBe('svg');
     expect(whistle).toHaveAttribute('aria-hidden', 'true');
     expect(art.querySelectorAll('span')).toHaveLength(2);
+    expect(whistle).toHaveAttribute('viewBox', '420 560 1090 820');
+    // tab loop, body with the transparent ring gap, inner disc and three sound rays
+    expect(whistle.querySelectorAll('path')).toHaveLength(5);
+    expect(whistle.querySelectorAll('circle')).toHaveLength(1);
     expect(art.innerHTML).not.toMatch(/yellowCard/);
   });
 

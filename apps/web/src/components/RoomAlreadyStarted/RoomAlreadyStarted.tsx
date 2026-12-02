@@ -44,15 +44,18 @@ export const RoomAlreadyStarted = ({ gameId }: RoomAlreadyStartedProps) => {
           <svg
             className={styles.whistle}
             data-testid="room-already-started-whistle"
-            viewBox="2 18 74 48"
+            viewBox="420 560 1090 820"
+            fill="currentColor"
+            fillRule="evenodd"
             aria-hidden="true"
             focusable="false"
           >
-            <path
-              fill="currentColor"
-              fillRule="evenodd"
-              d="M26 20a22 22 0 1 0 0 44a22 22 0 0 0 0-44zM26 36a6 6 0 1 1 0 12a6 6 0 0 1 0-12zM44 24h26a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H48z"
-            />
+            <path d="M496 675 L568 737 L515 799 L443 735 Z" />
+            <path d="M765 664 A299 299 0 0 0 466 963 A299 299 0 0 0 993 1153 L1355 1355 L1489 1200 L1118 877 L1075 893 L1060 880 L1058 822 L960 735 A299 299 0 0 0 765 664 Z M765 720 A243 243 0 1 1 765 1206 A243 243 0 1 1 765 720 Z" />
+            <circle cx="765" cy="963" r="197" />
+            <path d="M1043 577 L1087 580 L1073 817 Z" />
+            <path d="M1216 637 L1249 667 L1093 845 Z" />
+            <path d="M1355 814 L1363 858 L1127 858 Z" />
           </svg>
         </div>
         <div className={styles.copy} role="status">
