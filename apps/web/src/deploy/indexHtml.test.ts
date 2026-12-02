@@ -8,6 +8,12 @@ describe('index.html', () => {
     expect(favicon).toContain('<svg');
   });
 
+  it('draws the lime trophy mark from the home screen as the favicon', () => {
+    expect(favicon).toContain('fill="#c6f432"');
+    expect(favicon).toContain('stroke="#06160c"');
+    expect(favicon).not.toContain('#2e7d32');
+  });
+
   it('declares a single Portuguese description', () => {
     expect(html.match(/name="description"/g)).toHaveLength(1);
     expect(html).toContain('Organize rachas de futebol');
