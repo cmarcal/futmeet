@@ -6,6 +6,7 @@ import {
   idSchema,
   playerIdSchema,
   reorderBodySchema,
+  roomDetailsBodySchema,
   roomParamsSchema,
   roomPlayerParamsSchema,
   teamCountBodySchema,
@@ -96,5 +97,90 @@ describe('teamCountBodySchema', () => {
     expect(ok(teamCountBodySchema, { teamCount: 11 })).toBe(false);
     expect(ok(teamCountBodySchema, { teamCount: 2.5 })).toBe(false);
     expect(ok(teamCountBodySchema, { teamCount: '3' })).toBe(false);
+  });
+});
+
+describe('roomDetailsBodySchema', () => {
+  const valid = {
+    date: '2026-12-05',
+    time: '19:30',
+    placeName: 'Quadra do Parque',
+    mapUrl: 'https://maps.example.com/q?x=1',
+    cost: { amountCents: 12000, type: 'total' },
+  };
+  const empty = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+  const withField = (field: string, value: unknown) => ({ ...valid, [field]: value });
+
+  it('accepts a full set and a set where every field is null', () => {
+    expect(ok(roomDetailsBodySchema, valid)).toBe(true);
+    expect(ok(roomDetailsBodySchema, empty)).toBe(true);
+  });
+
+  it('accepts a partial set', () => {
+    expect(ok(roomDetailsBodySchema, { ...empty, placeName: 'Quadra' })).toBe(true);
+  });
+
+  it('requires every key, since the body replaces the whole set', () => {
+    expect(ok(roomDetailsBodySchema, { placeName: 'Quadra' })).toBe(false);
+  });
+
+  it('rejects dates that are not real calendar days', () => {
+    expect(ok(roomDetailsBodySchema, withField('date', '2026-02-30'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('date', '2026-13-01'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('date', '05/12/2026'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('date', '2026-2-3'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('date', ''))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('date', '2028-02-29'))).toBe(true);
+  });
+
+  it('rejects bad times', () => {
+    expect(ok(roomDetailsBodySchema, withField('time', '24:00'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('time', '19:60'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('time', '9:30'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('time', '19:30:00'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('time', ''))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('time', '00:00'))).toBe(true);
+    expect(ok(roomDetailsBodySchema, withField('time', '23:59'))).toBe(true);
+  });
+
+  it('bounds the place name to 100 characters and rejects an empty one', () => {
+    expect(ok(roomDetailsBodySchema, withField('placeName', 'a'.repeat(100)))).toBe(true);
+    expect(ok(roomDetailsBodySchema, withField('placeName', 'a'.repeat(101)))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('placeName', ''))).toBe(false);
+  });
+
+  it('accepts only https links of at most 500 characters', () => {
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'http://maps.example.com'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'javascript:alert(1)'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'ftp://example.com'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'not a url'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', ''))).toBe(false);
+    const long = 'https://example.com/' + 'a'.repeat(480);
+    expect(long).toHaveLength(500);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', long))).toBe(true);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', long + 'a'))).toBe(false);
+  });
+
+  it('accepts a zero cost and both cost types', () => {
+    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: 0, type: 'total' }))).toBe(
+      true
+    );
+    expect(
+      ok(roomDetailsBodySchema, withField('cost', { amountCents: 1500, type: 'per_player' }))
+    ).toBe(true);
+  });
+
+  it('rejects negative, fractional and unknown costs', () => {
+    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: -1, type: 'total' }))).toBe(
+      false
+    );
+    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: 10.5, type: 'total' }))).toBe(
+      false
+    );
+    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: 100, type: 'each' }))).toBe(
+      false
+    );
+    expect(ok(roomDetailsBodySchema, withField('cost', { amountCents: 100 }))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('cost', { type: 'total' }))).toBe(false);
   });
 });

@@ -48,3 +48,53 @@ export type AddPlayerBody = z.infer<typeof addPlayerBodySchema>;
 export type ReorderBody = z.infer<typeof reorderBodySchema>;
 export type TeamCountBody = z.infer<typeof teamCountBodySchema>;
 export type SortQuery = z.infer<typeof sortQuerySchema>;
+
+export const PLACE_NAME_MAX_LENGTH = 100;
+export const MAP_URL_MAX_LENGTH = 500;
+export const COST_TYPES = ['total', 'per_player'] as const;
+
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** True when `value` is YYYY-MM-DD and a real calendar day (2026-02-30 is not). */
+const isCalendarDate = (value: string): boolean => {
+  const match = DATE_PATTERN.exec(value);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+};
+
+const isHttpsUrl = (value: string): boolean => {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Body of PUT /rooms/:roomId/details. It replaces the whole set: every key is required and null
+ * clears the field. An empty string is not a value; the web form sends null for an empty input.
+ * Date and time are the local values the host typed, with no time zone.
+ */
+export const roomDetailsBodySchema = z.object({
+  date: z.string().refine(isCalendarDate, { message: 'Invalid date' }).nullable(),
+  time: z.string().regex(TIME_PATTERN, { message: 'Invalid time' }).nullable(),
+  placeName: z.string().min(1).max(PLACE_NAME_MAX_LENGTH).nullable(),
+  mapUrl: z
+    .string()
+    .max(MAP_URL_MAX_LENGTH)
+    .refine(isHttpsUrl, { message: 'Link must be https' })
+    .nullable(),
+  cost: z
+    .object({
+      amountCents: z.number().int().min(0),
+      type: z.enum(COST_TYPES),
+    })
+    .nullable(),
+});
+
+export type RoomDetailsBody = z.infer<typeof roomDetailsBodySchema>;
