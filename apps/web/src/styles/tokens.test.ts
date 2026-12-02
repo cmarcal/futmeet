@@ -152,6 +152,37 @@ describe('design tokens: team colors', () => {
   });
 });
 
+describe('design tokens: results page (dark)', () => {
+  const RESULTS_TEAMS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `--results-team-${n}`);
+
+  it.each([
+    ['--results-text', '--results-page-bg'],
+    ['--results-text', '--results-card'],
+    ['--results-text-muted', '--results-page-bg'],
+    ['--results-text-muted', '--results-card'],
+    ['--results-accent', '--results-card-header'],
+    ['--results-accent', '--results-page-bg'],
+    ['--results-on-accent', '--results-accent'],
+    ['--results-on-whatsapp', '--results-whatsapp'],
+    ['--results-priority-ink', '--results-priority-bg'],
+    ['--results-text', '--results-card-header'],
+    ...RESULTS_TEAMS.map((name): [string, string] => [name, '--results-card-header']),
+  ])('%s on %s is at least 4.5:1', (fg, bg) => {
+    expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('has 8 distinct team colors', () => {
+    expect(new Set(RESULTS_TEAMS.map((name) => resolve(name))).size).toBe(8);
+  });
+
+  it('keeps neighbouring team colors apart, also across the wrap from 8 to 1', () => {
+    RESULTS_TEAMS.forEach((name, i) => {
+      const next = RESULTS_TEAMS[(i + 1) % RESULTS_TEAMS.length];
+      expect(distance(resolve(name), resolve(next))).toBeGreaterThan(60);
+    });
+  });
+});
+
 describe('design tokens: contrast', () => {
   it.each(TEXT_PAIRS)('%s on %s is at least 4.5:1', (fg, bg) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
