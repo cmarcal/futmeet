@@ -89,7 +89,6 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     await expect(
       page.getByRole('link', { name: 'Abrir Quadra do Parque no mapa' })
     ).toHaveAttribute('rel', 'noopener noreferrer');
-    await page.reload();
     await expect(page.getByText('Quadra do Parque')).toBeVisible();
     await snap(page, testInfo, '05b-waiting-room-details');
     // Editing keeps the summary on screen above the form, filled with the saved values.
