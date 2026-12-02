@@ -3,6 +3,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ErrorBoundary } from '..';
+import { reportError } from '../../../lib/sentry';
+
+vi.mock('../../../lib/sentry', () => ({ reportError: vi.fn() }));
 
 const mockNavigate = vi.fn();
 
@@ -32,6 +35,7 @@ const renderWithError = () => {
 describe('ErrorBoundary', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
+    vi.mocked(reportError).mockClear();
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -71,5 +75,24 @@ describe('ErrorBoundary', () => {
     renderWithError();
     await user.click(screen.getByRole('button', { name: 'Ir para a página inicial' }));
     expect(mockNavigate).toHaveBeenCalledWith('/');
+  });
+
+  it('should report the caught error with its component stack', () => {
+    renderWithError();
+    expect(reportError).toHaveBeenCalledTimes(1);
+    const [error, componentStack] = vi.mocked(reportError).mock.calls[0] ?? [];
+    expect(error).toEqual(new Error('Test error'));
+    expect(componentStack).toContain('ThrowError');
+  });
+
+  it('should not report anything when nothing throws', () => {
+    render(
+      <MemoryRouter>
+        <ErrorBoundary>
+          <div>Safe content</div>
+        </ErrorBoundary>
+      </MemoryRouter>
+    );
+    expect(reportError).not.toHaveBeenCalled();
   });
 });

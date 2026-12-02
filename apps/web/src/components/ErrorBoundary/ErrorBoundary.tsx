@@ -1,5 +1,6 @@
 import { ErrorBoundary as ReactErrorBoundary } from 'react-error-boundary';
 import type { ReactNode, ErrorInfo } from 'react';
+import { reportError } from '../../lib/sentry';
 import { ErrorFallback } from './ErrorFallback';
 
 interface ErrorBoundaryProps {
@@ -7,6 +8,7 @@ interface ErrorBoundaryProps {
 }
 
 const handleError = (error: unknown, errorInfo: ErrorInfo) => {
+  reportError(error, errorInfo.componentStack);
   if (import.meta.env.DEV) {
     console.error('[ErrorBoundary] Caught error:', error);
     console.error('[ErrorBoundary] Component stack:', errorInfo.componentStack);
@@ -15,10 +17,7 @@ const handleError = (error: unknown, errorInfo: ErrorInfo) => {
 
 const ErrorBoundary = ({ children }: ErrorBoundaryProps) => {
   return (
-    <ReactErrorBoundary
-      FallbackComponent={ErrorFallback}
-      onError={handleError}
-    >
+    <ReactErrorBoundary FallbackComponent={ErrorFallback} onError={handleError}>
       {children}
     </ReactErrorBoundary>
   );
