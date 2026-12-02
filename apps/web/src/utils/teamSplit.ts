@@ -1,28 +1,30 @@
 import { getTeamSizes } from '@futmeet/shared/utils';
 
 export interface TeamSplit {
-  summary: string;
+  total: string;
+  detail: string;
   ready: boolean;
 }
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /**
- * The sentence under the stepper. Given `playersPerTeam` it describes the draw the server makes: full
- * teams one after another and the rest in the last one (16 players, 6 per team: 2 teams of 6 and 1 of 4).
+ * The two lines under the stepper. `total` is the player and team count. `detail` describes the draw the
+ * server makes: full teams one after another and the rest in the last one (16 players, 6 per team: 2 teams
+ * of 6 and 1 of 4), or how many players are missing before the draw can run.
  */
 export const describeTeamSplit = (
   playerCount: number,
   teamCount: number,
   playersPerTeam?: number
 ): TeamSplit => {
-  const players = `${playerCount} ${plural(playerCount, 'jogador', 'jogadores')}`;
-  const teams = `${teamCount} times`;
+  const total = `Total: ${playerCount} ${plural(playerCount, 'jogador', 'jogadores')} · ${teamCount} times`;
 
   if (playerCount < teamCount) {
     const missing = teamCount - playerCount;
     return {
-      summary: `${players}, ${teams}: faltam ${missing} ${plural(missing, 'jogador', 'jogadores')} para sortear`,
+      total,
+      detail: `Faltam ${missing} ${plural(missing, 'jogador', 'jogadores')} para sortear`,
       ready: false,
     };
   }
@@ -31,13 +33,14 @@ export const describeTeamSplit = (
   const large = Math.max(...sizes);
   const small = Math.min(...sizes);
   if (large === small) {
-    return { summary: `${players}, ${teams} de ${large}`, ready: true };
+    return { total, detail: `${teamCount} times de ${large}`, ready: true };
   }
 
   const largeCount = sizes.filter((s) => s === large).length;
   const smallCount = teamCount - largeCount;
   return {
-    summary: `${players}, ${teams}: ${largeCount} ${plural(largeCount, 'time', 'times')} de ${large} e ${smallCount} de ${small}`,
+    total,
+    detail: `${largeCount} ${plural(largeCount, 'time', 'times')} de ${large} e ${smallCount} de ${small}`,
     ready: true,
   };
 };

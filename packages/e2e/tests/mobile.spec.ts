@@ -90,12 +90,14 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
 
   await test.step('change players per team from 6 to 2 and keep it after a reload', async () => {
     await expect(playersPerTeam(page)).toHaveAttribute('aria-valuenow', '6');
-    await expect(page.getByText('6 jogadores, 2 times de 3')).toBeVisible();
+    await expect(page.getByText('Total: 6 jogadores · 2 times')).toBeVisible();
+    await expect(page.getByText('2 times de 3', { exact: true })).toBeVisible();
     for (let i = 0; i < 4; i += 1) {
       await page.getByRole('button', { name: 'Diminuir jogadores por time' }).click();
     }
     await expect(playersPerTeam(page)).toHaveAttribute('aria-valuenow', '2');
-    await expect(page.getByText('6 jogadores, 3 times de 2')).toBeVisible();
+    await expect(page.getByText('Total: 6 jogadores · 3 times')).toBeVisible();
+    await expect(page.getByText('3 times de 2', { exact: true })).toBeVisible();
     await page.waitForLoadState('networkidle');
     await page.reload();
     await expect(playersPerTeam(page)).toHaveAttribute('aria-valuenow', '2');

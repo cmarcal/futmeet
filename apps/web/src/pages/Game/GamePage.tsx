@@ -154,7 +154,8 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                   .filter(Boolean)
                   .join(' ')}
               >
-                {split.summary}
+                <span className={styles.splitTotal}>{split.total}</span>
+                <span className={styles.splitDetail}>{split.detail}</span>
               </p>
             </section>
 
