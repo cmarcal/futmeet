@@ -4,8 +4,14 @@ import waitingRoomCss from '../pages/WaitingRoom/WaitingRoomPage.module.css?raw'
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-const rule = (css: string, selector: string) =>
-  new RegExp(`(?:^|\n)${selector}\s*\{([^}]*)\}`).exec(stripComments(css))?.[1] ?? '';
+/** The declarations of the top-level rule for `selector` (a plain tag or #id). */
+const rule = (css: string, selector: string) => {
+  const match = new RegExp(String.raw`(?:^|[\s}])${selector}\s*\{([^}]*)\}`).exec(
+    stripComments(css)
+  );
+  if (!match) throw new Error(`rule ${selector} not found`);
+  return match[1];
+};
 
 describe('scroll only when content overflows', () => {
   it.each(['html', 'body'])('%s is not a scroll container of its own', (selector) => {
