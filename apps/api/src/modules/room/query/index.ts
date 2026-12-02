@@ -28,7 +28,11 @@ export class RoomQuery {
   }
 
   selectRoom(roomId: string): D1PreparedStatement {
-    return this.db.prepare('SELECT id, created_at FROM rooms WHERE id = ?').bind(roomId);
+    return this.db
+      .prepare(
+        'SELECT id, created_at, (SELECT id FROM games WHERE room_id = rooms.id LIMIT 1) AS game_id FROM rooms WHERE id = ?'
+      )
+      .bind(roomId);
   }
 
   selectPlayersByRoom(roomId: string): D1PreparedStatement {
@@ -95,4 +99,5 @@ export const rowToRoom = (row: RoomRow, players: Player[]): Room => ({
   id: row.id,
   players,
   createdAt: new Date(row.created_at),
+  gameId: row.game_id ?? null,
 });

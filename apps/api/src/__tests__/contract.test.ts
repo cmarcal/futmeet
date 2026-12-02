@@ -18,7 +18,7 @@ const PLAYER = '550e8400-e29b-41d4-a716-446655440000';
 const CREATED_AT = new Date('2026-01-01T00:00:00.000Z');
 
 const player = { id: PLAYER, name: 'Alice', priority: false, position: 0 };
-const room = { id: ROOM, players: [player], createdAt: CREATED_AT };
+const room = { id: ROOM, players: [player], createdAt: CREATED_AT, gameId: null };
 const game = { id: GAME, status: 'setup', teamCount: 2, players: [player], teams: [] };
 
 const roomRepo = {

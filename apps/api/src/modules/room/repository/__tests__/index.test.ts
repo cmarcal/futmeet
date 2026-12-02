@@ -46,12 +46,20 @@ describe('create and findById', () => {
     const room = await repo.create();
     expect(room.id).toHaveLength(21);
     expect(room.players).toEqual([]);
+    expect(room.gameId).toBeNull();
     expect(room.createdAt).toBeInstanceOf(Date);
     expect(Math.abs(room.createdAt.getTime() - Date.now())).toBeLessThan(60_000);
   });
 
   it('returns null for an unknown room', async () => {
     expect(await repo.findById('nope')).toBeNull();
+  });
+
+  it('exposes the game id once the room was started', async () => {
+    const id = await roomWith('Ana');
+    expect((await repo.findById(id))!.gameId).toBeNull();
+    await startGame(id);
+    expect((await repo.findById(id))!.gameId).toBe('game1');
   });
 
   it('returns the room with its players ordered by position', async () => {

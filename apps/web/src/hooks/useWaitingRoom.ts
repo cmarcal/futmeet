@@ -1,4 +1,5 @@
 import {
+  roomKey,
   useRoomQuery,
   useAddRoomPlayer,
   useRemoveRoomPlayer,
@@ -6,6 +7,9 @@ import {
   useReorderRoomPlayers,
   useStartGame,
 } from './api/roomHooks';
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { isRoomStartedError } from '../utils/apiErrors';
 import { useUndoRemove } from './useUndoRemove';
 import { clearOtherErrors, firstMutationError } from './api/mutationErrors';
 import type { Player, PlayerListActions } from '../types';
@@ -17,6 +21,10 @@ interface UseWaitingRoomReturn extends PlayerListActions {
   error: Error | null;
   actionError: Error | null;
   isStarting: boolean;
+  /** True once the room has a game, from the read or from a rejected action. */
+  isRoomStarted: boolean;
+  /** Id of the game the room started; null until the room read reports it. */
+  startedGameId: string | null;
   startGame: () => Promise<string>;
 }
 
@@ -34,6 +42,15 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
 
   const actions = [addPlayer, removePlayer, togglePriority, reorderPlayers, start];
   const actionError = firstMutationError(actions);
+  const rejectedAsStarted = [addPlayer, removePlayer, togglePriority, reorderPlayers].some(
+    (mutation) => isRoomStartedError(mutation.error)
+  );
+  const queryClient = useQueryClient();
+  // The rejection does not carry the game id: read the room again to get it.
+  useEffect(() => {
+    if (rejectedAsStarted) void queryClient.invalidateQueries({ queryKey: roomKey(roomId) });
+  }, [rejectedAsStarted, queryClient, roomId]);
+  const startedGameId = query.data?.gameId ?? null;
   // A failed background poll keeps the cached room on screen; surface it as a non-blocking error.
   const pollError = query.data ? query.error : null;
 
@@ -43,6 +60,8 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
     error: query.data ? null : query.error,
     actionError: actionError ?? pollError,
     isStarting: start.isPending,
+    isRoomStarted: startedGameId !== null || rejectedAsStarted,
+    startedGameId,
     addPlayer: (name: string) => {
       clearOtherErrors(actions, addPlayer);
       addPlayer.mutate(name);

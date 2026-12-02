@@ -5,6 +5,9 @@ import { ERROR_MESSAGES } from './errorMessages';
 export const isNotFoundError = (error: unknown): boolean =>
   error instanceof ApiError && (error.status === 404 || error.status === 400);
 
+export const isRoomStartedError = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 409 && error.code === 'ROOM_ALREADY_STARTED';
+
 export const getApiErrorMessage = (error: unknown): string => {
   if (error instanceof ApiError) {
     if (error.code === 'D1_QUOTA_EXCEEDED') return ERROR_MESSAGES.D1_QUOTA_EXCEEDED;
@@ -12,6 +15,7 @@ export const getApiErrorMessage = (error: unknown): string => {
       return ERROR_MESSAGES.SERVICE_UNAVAILABLE;
     }
     if (error.status === 0) return ERROR_MESSAGES.NETWORK_ERROR;
+    if (isRoomStartedError(error)) return ERROR_MESSAGES.ROOM_ALREADY_STARTED;
     if (error.status === 404) return ERROR_MESSAGES.GAME_NOT_FOUND;
     if (error.status === 400) return ERROR_MESSAGES.VALIDATION_ERROR;
   }

@@ -20,6 +20,7 @@ export interface Room {
   id: string; // nanoid 21-char alphanumeric
   players: Player[];
   createdAt: Date;
+  gameId: string | null; // set once the room was started
 }
 
 export interface Game {

@@ -7,7 +7,7 @@ import {
   InvalidReorderIndices,
 } from '@modules/room/error/index.js';
 
-const mockRoom = { id: 'room123', players: [], createdAt: new Date() };
+const mockRoom = { id: 'room123', players: [], createdAt: new Date(), gameId: null };
 const mockPlayer = {
   id: crypto.randomUUID(),
   name: 'Alice',

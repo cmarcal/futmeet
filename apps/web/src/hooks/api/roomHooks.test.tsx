@@ -27,6 +27,7 @@ const makeRoom = (ids: string[]): Room => ({
   id: 'r1',
   players: ids.map(makePlayer),
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  gameId: null,
 });
 
 describe('room hooks', () => {
