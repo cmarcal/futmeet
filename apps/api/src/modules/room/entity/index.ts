@@ -14,4 +14,6 @@ export interface RoomPlayerRow {
 export interface RoomRow {
   id: string;
   created_at: string;
+  /** Id of the game started from this room; absent on rows from INSERT RETURNING. */
+  game_id?: string | null;
 }

@@ -56,7 +56,13 @@ describe('row mapping', () => {
       id: 'room1',
       players: [],
       createdAt: new Date('2026-03-15T12:00:00.000Z'),
+      gameId: null,
     });
+  });
+
+  it('maps the game id of a started room', () => {
+    const row = { id: 'room1', created_at: '2026-03-15T12:00:00.000Z', game_id: 'game1' };
+    expect(rowToRoom(row, []).gameId).toBe('game1');
   });
 });
 
@@ -64,6 +70,7 @@ describe('statements', () => {
   it('insertRoom returns the row, selectRoom and selectRoomExists find it', async () => {
     expect(await q.selectRoom('room1').first()).toMatchObject({ id: 'room1' });
     expect(await q.selectRoom('nope').first()).toBeNull();
+    expect(await q.selectRoom('room1').first()).toMatchObject({ game_id: null });
     expect(await q.selectRoomExists('room1').first()).toEqual({ found: 1 });
     expect(await q.selectRoomExists('nope').first()).toBeNull();
   });
@@ -82,6 +89,7 @@ describe('statements', () => {
     await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null).run();
     await d1.db.prepare("INSERT INTO games (id, room_id) VALUES ('g', 'room1')").run();
     expect(await q.selectRoomHasGame('room1').first()).toEqual({ found: 1 });
+    expect(await q.selectRoom('room1').first()).toMatchObject({ game_id: 'g' });
     expect(await q.insertPlayerAtEnd('x'.repeat(36), 'room1', 'Bia', null).first()).toBeNull();
     expect(await q.updatePlayerPriority('room1', PLAYER, true).first()).toBeNull();
     expect((await q.deleteAllPlayers('room1').run()).meta.changes).toBe(0);
