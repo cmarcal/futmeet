@@ -106,7 +106,7 @@ describe('GamePage', () => {
     const subtitle = await screen.findByRole('heading', {
       name: 'Adicionar jogadores e definir times',
     });
-    expect(container.querySelector('[data-theme="pitch"]')).toContainElement(subtitle);
+    expect(container.querySelector('[data-surface="pitch"]')).toContainElement(subtitle);
     expect(subtitle.className).toMatch(/subtitle/);
     expect(rule(css, 'subtitle')).not.toMatch(/clip/);
   });
@@ -133,6 +133,7 @@ describe('GamePage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Voltar ao início/ })).toBeInTheDocument();
+    expect(screen.getByTestId('game-not-found-art')).toBeInTheDocument();
   });
 
   it('should show the not found state after a single request, without retrying', async () => {
@@ -157,10 +158,20 @@ describe('GamePage', () => {
     expect(gamesApi.getGame).toHaveBeenCalledTimes(1);
   });
 
+  it('should end on the dark not found screen, with no skeleton left, for a valid id the API 404s', async () => {
+    vi.mocked(gamesApi.getGame).mockRejectedValue(new ApiError(404, 'GAME_NOT_FOUND', 'nope'));
+    renderGamePage();
+
+    expect(await screen.findByTestId('game-not-found-art')).toBeInTheDocument();
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(gamesApi.getGame).toHaveBeenCalledWith(VALID_GAME_ID);
+  });
+
   it('should show a not found state when gameId is invalid without calling the API', () => {
     renderGamePage('invalid-id');
 
     expect(screen.getByRole('heading', { name: 'Jogo não encontrado' })).toBeInTheDocument();
+    expect(screen.getByTestId('game-not-found-art')).toBeInTheDocument();
     expect(gamesApi.getGame).not.toHaveBeenCalled();
   });
 
@@ -427,7 +438,7 @@ describe('GamePage', () => {
 
   it('paints the whole document with the pitch base color, not only the page box', () => {
     const block = css.slice(css.indexOf(':global(body:has('));
-    expect(block).toContain("[data-theme='pitch']");
+    expect(block).toContain("[data-surface='pitch']");
     expect(block.split('}')[0]).toContain('background-color: var(--pitch-base)');
   });
 

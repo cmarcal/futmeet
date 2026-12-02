@@ -1,13 +1,10 @@
 .summary {
   min-height: var(--spacing-lg);
   margin: 0;
-  font-size: var(--font-size-body-sm);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--color-text-muted);
-}
-
-.star {
-  display: inline-block;
-  margin-inline-end: var(--spacing-xs);
-  vertical-align: text-bottom;
-  color: var(--color-priority-ink);
 }

@@ -8,11 +8,12 @@ import { PlayerList } from '../../components/PlayerList';
 import { PlayersPerTeamStepper } from '../../components/PlayersPerTeamStepper';
 import { GameMenu } from '../../components/GameMenu';
 import { Alert } from '../../components/Alert';
-import { PageState, NotFoundState } from '../../components/PageState';
+import { PageState } from '../../components/PageState';
+import { GameNotFound } from '../../components/GameNotFound';
 import { useGame } from '../../hooks/useGame';
 import { usePlayersPerTeam } from '../../hooks/usePlayersPerTeam';
 import { useCreateGame } from '../../hooks/api/gameHooks';
-import { getApiErrorMessage } from '../../utils/apiErrors';
+import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
 import { isValidGameId } from '../../utils/gameId';
 import {
   MAX_PLAYERS_PER_TEAM,
@@ -33,7 +34,7 @@ const GamePage = () => {
   const { gameId } = useParams<{ gameId: string }>();
 
   if (!gameId || !isValidGameId(gameId)) {
-    return <NotFoundState subject="game" />;
+    return <GameNotFound />;
   }
 
   return <GamePageContent gameId={gameId} />;
@@ -102,12 +103,16 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
     .filter(Boolean)
     .join(' ');
 
+  if (error && isNotFoundError(error)) {
+    return <GameNotFound />;
+  }
+
   if (isLoading || error) {
     return <PageState isLoading={isLoading} error={error} />;
   }
 
   return (
-    <div data-theme="pitch" className={styles.page}>
+    <div data-surface="pitch" className={styles.page}>
       <Layout width="wide" className={styles.layout}>
         <div className={containerClasses}>
           {shownError && <Alert variant="error">{getApiErrorMessage(shownError)}</Alert>}

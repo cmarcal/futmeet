@@ -51,6 +51,7 @@
 
   /* Surfaces and text */
   --color-background: var(--palette-neutral-50);
+  --color-background-glow: var(--palette-neutral-50);
   --color-surface: var(--palette-neutral-0);
   --color-surface-raised: var(--palette-neutral-0);
   --color-surface-sunken: var(--palette-neutral-100);
@@ -98,6 +99,20 @@
   --color-pressed-overlay: rgba(23, 33, 27, 0.12);
   --color-on-primary-overlay: rgba(255, 255, 255, 0.2);
   --color-pitch-line: rgba(255, 255, 255, 0.16);
+
+  /* Game not found screen: dark pitch palette with a lime accent and a yellow card */
+  --game-not-found-bg-top: #11301f;
+  --game-not-found-bg-bottom: #07190f;
+  --game-not-found-glow: #264f28;
+  --game-not-found-pitch: rgba(255, 255, 255, 0.035);
+  --game-not-found-line: rgba(255, 255, 255, 0.3);
+  --game-not-found-decor: rgba(255, 255, 255, 0.08);
+  --game-not-found-accent: #c6f432;
+  --game-not-found-accent-glow: rgba(198, 244, 50, 0.28);
+  --game-not-found-on-accent: #07190f;
+  --game-not-found-card: #f5c542;
+  --game-not-found-text: #ffffff;
+  --game-not-found-text-muted: #c5d1c8;
 
   /* Team identity colors, picked by position in the list: green, blue, purple, deep orange,
      teal, raspberry, indigo, slate. White text passes 4.5:1 on each, none is yellow. */
@@ -198,7 +213,7 @@
   --color-control-track: var(--palette-neutral-100);
   --color-control-key: var(--palette-neutral-0);
 
-  /* Pitch theme extras (used by the Players screen, see [data-theme='pitch'] below) */
+  /* Pitch theme extras (used by the Players screen, see [data-surface='pitch'] above) */
   --shadow-pitch-cta: 0 8px 24px rgba(198, 244, 50, 0.28);
   --pitch-base: #08170e;
   --pitch-backdrop: linear-gradient(180deg, #1c4a26 0%, #0c2415 38%, #08170e 100%);
@@ -208,6 +223,61 @@
   /* Motion */
   --transition-fast: 150ms ease;
   --transition-base: 200ms ease-in-out;
+}
+
+/* Pitch surface: dark green page with a lime accent. Scoped with data-surface="pitch";
+   every semantic role is redefined so shared components restyle without changes. */
+[data-surface='pitch'] {
+  --color-background: #0b1d12;
+  --color-background-glow: #1d4a27;
+  --color-surface: #15291d;
+  --color-surface-raised: #1a3324;
+  --color-surface-sunken: #1a3324;
+  --color-text: #f4f8f2;
+  --color-text-muted: #a3b8a8;
+  --color-border: #3a5a45;
+  --color-border-subtle: #2a4533;
+  --color-focus-ring: #c6f432;
+
+  --color-primary: #c6f432;
+  --color-primary-hover: #d8fb68;
+  --color-primary-container: #33481f;
+  --color-on-primary: #0e1f06;
+  --color-on-primary-container: #c6f432;
+
+  --color-error: #ff8a80;
+  --color-error-hover: #ffb0a8;
+  --color-error-container: #3b1f1f;
+  --color-on-error: #2a0a08;
+  --color-on-error-container: #ffd9d4;
+  --color-success: #c6f432;
+  --color-success-container: #33481f;
+  --color-on-success: #0e1f06;
+  --color-on-success-container: #e3fb9c;
+  --color-warning: #ffcc80;
+  --color-warning-container: #3d2e14;
+  --color-on-warning-container: #ffe6bf;
+
+  --color-priority: #ffc107;
+  --color-priority-container: #3a3412;
+  --color-priority-tint: #4a4216;
+  --color-priority-border: #6b5d1a;
+  --color-priority-ink: #ffd54f;
+  --color-on-priority: #2e2200;
+
+  --color-hover-overlay: rgba(255, 255, 255, 0.08);
+  --color-pressed-overlay: rgba(255, 255, 255, 0.14);
+  --color-pitch-line: rgba(198, 244, 50, 0.14);
+
+  --color-control-track: #0d1f14;
+  --color-control-key: #2b4235;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-sheet: 0 -1px 2px rgba(0, 0, 0, 0.3), 0 -6px 20px rgba(0, 0, 0, 0.35);
+  --shadow-button-hover: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(198, 244, 50, 0.3);
+  --shadow-danger-hover: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(255, 138, 128, 0.3);
+
+  color: var(--color-text);
 }
 
 /* Larger type and roomier gutters from tablet width up */
@@ -224,48 +294,4 @@
   :root {
     --page-gutter: var(--spacing-xl);
   }
-}
-
-/* Pitch theme: dark green surfaces with a lime accent. A screen opts in with data-theme="pitch";
-   everything inside keeps using the same semantic roles, only their values change. */
-[data-theme='pitch'] {
-  --color-background: #0c2415;
-  --color-surface: #162b1f;
-  --color-surface-raised: #1d382a;
-  --color-surface-sunken: #274034;
-  --color-text: #f3f8f3;
-  --color-text-muted: #a8c0ae;
-  --color-border: #4a6a55;
-  --color-border-subtle: #2f4a3a;
-  --color-focus-ring: #c6f432;
-
-  --color-primary: #c6f432;
-  --color-primary-hover: #d8ff5c;
-  --color-primary-container: #2f4a1c;
-  --color-on-primary: #10200a;
-  --color-on-primary-container: #c6f432;
-
-  --color-priority: #f5b82e;
-  --color-priority-container: #2f2a14;
-  --color-priority-tint: #44380f;
-  --color-priority-border: #7a6420;
-  --color-priority-ink: #ffcf4a;
-  --color-on-priority: #2e2200;
-
-  --color-error: #ff8f8f;
-  --color-error-hover: #ffb3b3;
-  --color-error-container: #4a2323;
-  --color-on-error: #2a0a0a;
-  --color-on-error-container: #ffd6d6;
-
-  --color-control-track: #0d1f14;
-  --color-control-key: #2b4235;
-
-  --color-hover-overlay: rgba(255, 255, 255, 0.07);
-  --color-pressed-overlay: rgba(255, 255, 255, 0.14);
-
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.25);
-  --shadow-raised: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.35);
-  --shadow-sheet: 0 -1px 2px rgba(0, 0, 0, 0.3), 0 -6px 20px rgba(0, 0, 0, 0.35);
-  --shadow-button-hover: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(198, 244, 50, 0.35);
 }

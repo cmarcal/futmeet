@@ -56,7 +56,7 @@
 }
 
 /* The page box only covers the content, so the document itself needs the dark base too. */
-:global(body:has([data-theme='pitch'])) {
+:global(body:has([data-surface='pitch'])) {
   background-color: var(--pitch-base);
 }
 

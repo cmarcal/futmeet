@@ -282,18 +282,18 @@
   }
 }
 
-/* On the pitch screen a priority row looks like any other row; the filled star is the only mark. */
-[data-theme='pitch'] .card[data-priority='true'] {
+/* Pitch surface: priority shows on the star button only, so every row lines up. */
+:global([data-surface='pitch']) .priorityBadge {
+  display: none;
+}
+
+:global([data-surface='pitch']) .card[data-priority='true'] {
   background-color: var(--color-surface);
   border-color: var(--color-border-subtle);
   border-left-width: 1px;
   padding-left: var(--spacing-sm);
+}
 
-  .badge {
-    background-color: var(--color-surface-sunken);
-  }
-
-  .priorityBadge {
-    display: none;
-  }
+:global([data-surface='pitch']) .card[data-priority='true'] .badge {
+  background-color: var(--color-surface-sunken);
 }

@@ -4,7 +4,7 @@ import tokensCss from './tokens.css?raw';
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 const pitchBlock =
-  /\[data-theme='pitch'\]\s*\{([\s\S]*?)\n\}/.exec(stripComments(tokensCss))?.[1] ?? '';
+  /\[data-surface='pitch'\]\s*\{([\s\S]*?)\n\}/.exec(stripComments(tokensCss))?.[1] ?? '';
 
 const pitch = new Map(
   [...pitchBlock.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [

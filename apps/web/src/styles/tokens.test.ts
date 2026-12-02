@@ -208,6 +208,19 @@ describe('design tokens: contrast', () => {
     textRoles.forEach((role) => expect(resolve(role)).not.toBe(resolve('--color-priority')));
   });
 
+  it('keeps the game not found text and button readable on the dark screen', () => {
+    expect(ratio('--game-not-found-text', '--game-not-found-bg-bottom')).toBeGreaterThanOrEqual(7);
+    expect(
+      ratio('--game-not-found-text-muted', '--game-not-found-bg-bottom')
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('--game-not-found-on-accent', '--game-not-found-accent')).toBeGreaterThanOrEqual(
+      7
+    );
+    expect(ratio('--game-not-found-accent', '--game-not-found-bg-bottom')).toBeGreaterThanOrEqual(
+      3
+    );
+  });
+
   it('computes known WCAG ratios correctly', () => {
     expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
     expect(contrast('#FFFFFF', '#FFFFFF')).toBeCloseTo(1, 5);
@@ -294,5 +307,49 @@ describe('design tokens: usage', () => {
 
   it('resolves every declared token without cycles', () => {
     [...tokens.keys()].forEach((name) => expect(() => resolve(name)).not.toThrow());
+  });
+});
+
+describe('design tokens: pitch surface', () => {
+  const block =
+    /\[data-surface='pitch'\]\s*\{([\s\S]*?)\n\}/.exec(stripComments(tokensCss))?.[1] ?? '';
+  const pitch = new Map(
+    [...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()])
+  );
+  const hexOf = (name: string): string => {
+    const value = pitch.get(name) ?? tokens.get(name) ?? '';
+    const ref = /^var\((--[\w-]+)\)$/.exec(value);
+    return ref ? hexOf(ref[1]) : value;
+  };
+  const pitchRatio = (fg: string, bg: string) => contrast(hexOf(fg), hexOf(bg));
+
+  it('declares the dark roles with the lime accent', () => {
+    expect(block).not.toBe('');
+    expect(pitch.get('--color-primary')).toBe('#c6f432');
+    ['--color-background', '--color-surface', '--color-text'].forEach((name) =>
+      expect(pitch.has(name)).toBe(true)
+    );
+  });
+
+  it.each([
+    ['--color-text', '--color-background'],
+    ['--color-text', '--color-surface'],
+    ['--color-text', '--color-surface-sunken'],
+    ['--color-text-muted', '--color-background'],
+    ['--color-text-muted', '--color-surface'],
+    ['--color-text-muted', '--color-surface-sunken'],
+    ['--color-primary', '--color-background'],
+    ['--color-primary', '--color-surface'],
+    ['--color-primary', '--color-primary-container'],
+    ['--color-on-primary', '--color-primary'],
+    ['--color-on-primary', '--color-primary-hover'],
+    ['--color-error', '--color-surface'],
+    ['--color-error', '--color-background'],
+    ['--color-on-error', '--color-error'],
+    ['--color-on-error', '--color-error-hover'],
+    ['--color-priority-ink', '--color-surface'],
+    ['--color-on-priority', '--color-priority'],
+  ])('%s on %s is at least 4.5:1 in the pitch scope', (fg, bg) => {
+    expect(pitchRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
 });
