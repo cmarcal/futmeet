@@ -120,4 +120,9 @@ describe('TeamCard', () => {
     expect(css).toContain('var(--results-card)');
     expect(css).toContain('var(--team-color, ');
   });
+
+  it('sizes the team name from the heading step so it stays smaller than the page title', () => {
+    const title = css.slice(css.indexOf('.title {'), css.indexOf('.count'));
+    expect(title).toContain('font-size: var(--font-size-heading)');
+  });
 });
