@@ -43,6 +43,24 @@ describe('PageNotFound', () => {
     expect(illustration).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('draws the lower half of the pitch with its own tone', () => {
+    const { container } = renderPage();
+    expect(container.querySelector('[data-pitch-lower]')).toBeInTheDocument();
+  });
+
+  it('draws the ball with a center panel and five seams', () => {
+    const { container } = renderPage();
+    expect(container.querySelectorAll('[data-ball-panel]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-ball-seam]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-ball-rim]')).toHaveLength(5);
+  });
+
+  it('keeps the field decoration out of the accessibility tree', () => {
+    const { container } = renderPage();
+    const decoration = container.querySelector('[data-field-decoration]');
+    expect(decoration).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('renders a main landmark', () => {
     renderPage();
     expect(screen.getByRole('main')).toBeInTheDocument();

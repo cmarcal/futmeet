@@ -14,14 +14,43 @@ const PitchIllustration = () => (
     aria-hidden="true"
     focusable="false"
   >
-    <rect className={styles.pitchPanel} x="0" y="0" width="300" height="150" rx="24" />
-    <path className={styles.pitchLine} d="M0 95 H300 M150 95 V150" />
-    <path className={styles.pitchLine} d="M128 95 A22 22 0 0 0 150 117" />
-    <circle className={styles.mark} cx="58" cy="65" r="11" />
-    <path className={styles.mark} d="M54 61 L62 69 M62 61 L54 69" />
-    <path className={styles.pass} d="M85 72 Q140 30 188 70" />
-    <circle className={styles.ball} cx="238" cy="62" r="20" />
-    <path className={styles.ballPatch} d="M238 52 L247 59 L244 70 L232 70 L229 59 Z" />
+    <defs>
+      <clipPath id="not-found-panel-clip">
+        <rect x="0" y="0" width="300" height="150" rx="24" />
+      </clipPath>
+      <clipPath id="not-found-ball-clip">
+        <circle cx="0" cy="0" r="20" />
+      </clipPath>
+    </defs>
+    <g clipPath="url(#not-found-panel-clip)">
+      <rect className={styles.pitchPanel} x="0" y="0" width="300" height="150" />
+      <rect data-pitch-lower className={styles.pitchLower} x="0" y="95" width="300" height="55" />
+    </g>
+    <path className={styles.pitchLine} d="M0 95 H300 M210 95 V150" />
+    <path className={styles.pitchLine} d="M182 95 A28 28 0 0 0 210 123" />
+    <circle className={styles.mark} cx="70" cy="65" r="11" />
+    <path className={styles.mark} d="M66 61 L74 69 M74 61 L66 69" />
+    <path className={styles.pass} d="M109 72 Q172 22 234 60" />
+    <g transform="translate(258 55.5)">
+      <circle className={styles.ball} cx="0" cy="0" r="20" />
+      <g clipPath="url(#not-found-ball-clip)">
+        <path data-ball-seam className={styles.ballSeam} d="M0.0 -8.0 L0.0 -21.0" />
+        <path data-ball-seam className={styles.ballSeam} d="M7.6 -2.5 L20.0 -6.5" />
+        <path data-ball-seam className={styles.ballSeam} d="M4.7 6.5 L12.3 17.0" />
+        <path data-ball-seam className={styles.ballSeam} d="M-4.7 6.5 L-12.3 17.0" />
+        <path data-ball-seam className={styles.ballSeam} d="M-7.6 -2.5 L-20.0 -6.5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="12.3" cy="-17.0" r="5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="20.0" cy="6.5" r="5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="0.0" cy="21.0" r="5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="-20.0" cy="6.5" r="5" />
+        <circle data-ball-rim className={styles.ballPatch} cx="-12.3" cy="-17.0" r="5" />
+      </g>
+      <polygon
+        data-ball-panel
+        className={styles.ballPatch}
+        points="0.0,-8.0 7.6,-2.5 4.7,6.5 -4.7,6.5 -7.6,-2.5"
+      />
+    </g>
   </svg>
 );
 
@@ -34,6 +63,7 @@ export const PageNotFound = () => {
 
   return (
     <div className={styles.page}>
+      <div className={styles.decoration} data-field-decoration aria-hidden="true" />
       <SkipLink />
       <main id="main-content" className={styles.main}>
         <header className={styles.brand}>

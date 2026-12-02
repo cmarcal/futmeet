@@ -11,10 +11,40 @@
     var(--color-notfound-background) 55%
   );
   color: var(--color-notfound-text);
-  padding-top: max(var(--page-gutter), env(safe-area-inset-top));
-  padding-bottom: max(var(--page-gutter), env(safe-area-inset-bottom));
-  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
-  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
+  position: relative;
+  overflow: hidden;
+  padding-top: max(var(--spacing-2xl), env(safe-area-inset-top));
+  padding-bottom: max(var(--spacing-xl), env(safe-area-inset-bottom));
+  padding-left: max(var(--spacing-lg), env(safe-area-inset-left));
+  padding-right: max(var(--spacing-lg), env(safe-area-inset-right));
+}
+
+/* Touchline across the top and a center circle cut off at the top right corner. */
+.decoration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 40px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background-color: var(--color-notfound-decoration);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: -70px;
+    right: -70px;
+    width: 220px;
+    height: 220px;
+    border: 1px solid var(--color-notfound-decoration);
+    border-radius: var(--radius-full);
+  }
 }
 
 .main {
@@ -25,29 +55,31 @@
   max-width: var(--content-max-width-narrow);
   margin-inline: auto;
   gap: var(--spacing-lg);
+  position: relative;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: var(--spacing-smd);
+  margin-bottom: var(--spacing-lg);
 }
 
 .logo {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--size-touch-lg);
-  height: var(--size-touch-lg);
-  border-radius: var(--radius-xl);
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
   background-color: var(--color-notfound-accent);
   color: var(--color-on-notfound-accent);
 }
 
 .brandName {
-  font-size: var(--font-size-title);
+  font-size: 1.5rem;
   font-weight: var(--font-weight-bold);
-  line-height: var(--line-height-title);
+  line-height: 1;
 }
 
 .content {
@@ -62,18 +94,22 @@
 
 .pitch {
   width: 100%;
-  max-width: 320px;
+  max-width: 300px;
   height: auto;
-  margin-bottom: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
 }
 
 .pitchPanel {
   fill: var(--color-notfound-panel);
 }
 
+.pitchLower {
+  fill: var(--color-notfound-panel-lower);
+}
+
 .pitchLine {
   fill: none;
-  stroke: var(--color-pitch-line);
+  stroke: var(--color-notfound-pitch-line);
   stroke-width: 2;
 }
 
@@ -87,9 +123,9 @@
 .pass {
   fill: none;
   stroke: var(--color-notfound-accent);
-  stroke-width: 3;
+  stroke-width: 2.5;
   stroke-linecap: round;
-  stroke-dasharray: 1 8;
+  stroke-dasharray: 4 5;
 }
 
 .ball {
@@ -98,6 +134,13 @@
 
 .ballPatch {
   fill: var(--color-notfound-background);
+}
+
+.ballSeam {
+  fill: none;
+  stroke: var(--color-notfound-background);
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 .code {
@@ -111,9 +154,9 @@
 
 .title {
   margin: 0;
-  font-size: var(--font-size-display);
+  font-size: 2rem;
   font-weight: var(--font-weight-bold);
-  line-height: var(--line-height-display);
+  line-height: 1.1;
   text-transform: uppercase;
   color: var(--color-notfound-text);
 }
@@ -128,9 +171,10 @@
 
 .page .action {
   width: 100%;
-  min-height: var(--size-touch-lg);
-  gap: var(--spacing-sm);
-  border-radius: var(--radius-2xl);
+  min-height: 3.625rem;
+  gap: var(--spacing-smd);
+  border-radius: var(--radius-notfound-action);
+  box-shadow: var(--shadow-notfound-action);
   background-color: var(--color-notfound-accent);
   color: var(--color-on-notfound-accent);
   font-size: var(--font-size-heading);
@@ -140,7 +184,7 @@
   &:active:not(:disabled) {
     background-color: var(--color-notfound-accent);
     filter: brightness(0.92);
-    box-shadow: none;
+    box-shadow: var(--shadow-notfound-action);
   }
 
   &:focus-visible {
@@ -150,10 +194,6 @@
 }
 
 @media (--tablet) {
-  .code {
-    font-size: 8rem;
-  }
-
   .page .action {
     max-width: 360px;
     align-self: center;
