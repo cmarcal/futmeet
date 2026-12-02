@@ -66,7 +66,7 @@ describe('ShareSection', () => {
     renderSection();
 
     const group = screen.getByRole('region', { name: 'Compartilhar sala' });
-    expect(within(group).getByText('Convidar:')).toBeInTheDocument();
+    expect(within(group).getByText('Convidar')).toBeInTheDocument();
     expect(
       within(screen.getByRole('button', { name: 'Copiar link da sala' })).getByText('Copiar')
     ).toBeInTheDocument();
@@ -74,14 +74,13 @@ describe('ShareSection', () => {
     expect(group.querySelectorAll('button')).toHaveLength(2);
   });
 
-  it('separates the two actions with a decorative divider', () => {
+  it('shows the two actions as pills with no divider', () => {
     renderSection();
 
-    const divider = screen
-      .getByRole('region', { name: 'Compartilhar sala' })
-      .querySelector('span[aria-hidden="true"]');
-    expect(divider).not.toBeNull();
-    expect(css).toMatch(/[.]divider [{][^]*width: 1px/);
+    const group = screen.getByRole('region', { name: 'Compartilhar sala' });
+    expect(group.querySelector('span[aria-hidden="true"]')).toBeNull();
+    expect(css).toMatch(/[.]action [{][^]*border-radius: var[(]--radius-full[)]/);
+    expect(css).toMatch(/[.]action [{][^]*background-color: var[(]--color-primary-container[)]/);
   });
 
   it('keeps the row about 40px high and the icon gap on the spacing scale', () => {
