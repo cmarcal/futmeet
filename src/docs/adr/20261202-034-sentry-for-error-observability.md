@@ -1,6 +1,6 @@
 # Sentry free plan for error observability
 
-* Status: proposed
+* Status: accepted
 * Date: 2026-12-02
 * Branch/PR: feat/sentry-observability
 
@@ -10,7 +10,7 @@ FutMeet runs as one Cloudflare Worker (web assets plus API) with D1 (ADR 2026112
 
 ## Decision Drivers
 
-* No cost at the current scale; hitting a quota must drop events, not produce a bill
+* No cost at the current scale; hitting a quota should not produce a bill (see the caveat under Decision Outcome)
 * Works on `workerd`: no long-running process and no scrape endpoint
 * Answers the first question a solo dev has (which exception, which line, which release) without building dashboards
 * No server to run, consistent with ADR 20261129-026
@@ -30,19 +30,23 @@ Chosen option: **Sentry on the free plan**, because it is the only option that t
 
 Scope of the decision:
 
-* API: wrap the Worker handler with `Sentry.withSentry`; the Node entry for local dev does not send events.
+* API: use the `@sentry/hono` middleware (`sentry(app, options)` from `@sentry/hono/cloudflare`, DSN read from the Worker binding), with `@sentry/cloudflare` as its peer dependency and `nodejs_compat` plus a `compatibility_date` of 2024-09-23 or later in the Wrangler config. The older `honoIntegration` is deprecated and plain `withSentry` is the fallback. The Node entry for local dev does not send events.
 * Web: initialise `@sentry/react`, lazy-loaded so it does not count against the entry bundle; source maps uploaded from the Vite build.
 * Low sampling: `tracesSampleRate` around 0.1, replay off, `sampleRate` and `ignoreErrors` set so one noisy loop cannot use the monthly quota.
 * Privacy: `sendDefaultPii: false` and a `beforeSend` scrubber for player names, invite codes and cookies.
 * Cloudflare Workers Logs and Analytics stay on for traffic and error-rate trends. Nothing else is added until a concrete question goes unanswered.
 
-Free plan figures (about 5,000 errors per month, one user, small tracing and replay quotas, about 30 days of retention) and the SDK bundle size (about 20 to 30 KB gzipped) are from memory, not checked against the current Sentry documentation. They must be verified before this ADR moves to `accepted`.
+Figures checked on 2026-12-02 against Sentry documentation and release notes:
+
+* Developer plan: 5,000 errors per month, 1 user, 30 days of error retention (sentry.io/pricing, docs.sentry.io data retention page). The search tool flagged the pricing page as old, so re-check it when the account is created.
+* Browser SDK size: `@sentry/browser` about 23 KB and `@sentry/react` about 25 KB in the 9.x and 10.0.0 release-note tables, and about 37 KB with tracing. The tables do not clearly say gzipped, so the real cost is measured against the bundle budget in the implementation PR.
+* Not confirmed: what happens on the Developer plan when the 5,000-error quota is used. The docs read say usage above quota is billed at pay-as-you-go rates, which applies to paid plans. Expect dropped events with no payment method on file, but confirm in the account's spend settings (keep on-demand spend at zero) before relying on it.
 
 ### Positive Consequences
 
 * Errors in the API and the SPA reach the owner with stack trace, release and request context.
 * No server, no dashboards to build, no stored credentials beyond a DSN and a source map upload token.
-* Quota exhaustion drops events instead of billing.
+* No payment method is needed on the free plan, so quota exhaustion should stop events rather than bill (to be confirmed at account creation).
 
 ### Negative Consequences
 
@@ -55,9 +59,9 @@ Free plan figures (about 5,000 errors per month, one user, small tracing and rep
 
 ### Sentry, free plan
 
-* Good, because `@sentry/cloudflare` targets Workers directly and works with Hono.
+* Good, because Sentry documents Hono on Cloudflare directly (`@sentry/hono` middleware).
 * Good, because grouping, source maps, release tracking and alerts need no building.
-* Good, because the free plan costs nothing and drops events at quota.
+* Good, because the free plan costs nothing.
 * Bad, because the quota is small (a bug in a loop can consume it) and tracing is limited.
 * Bad, because it adds bundle weight to the SPA.
 
