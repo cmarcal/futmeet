@@ -29,6 +29,7 @@
   --palette-amber-900: #5c2b00;
 
   --palette-lime-400: #c6f432;
+  --palette-lime-900: #34500d;
   --palette-forest-950: #06160c;
   --palette-forest-900: #0d2414;
   --palette-forest-800: #1f4a22;
@@ -95,8 +96,10 @@
   --color-home-text-muted: var(--palette-forest-100);
   --color-home-accent: var(--palette-lime-400);
   --color-on-home-accent: var(--palette-forest-950);
+  --color-on-home-accent-muted: var(--palette-lime-900);
   --color-home-pitch-line: rgba(255, 255, 255, 0.14);
   --color-home-accent-glow: rgba(198, 244, 50, 0.35);
+  --color-home-accent-tint: rgba(198, 244, 50, 0.18);
   --color-home-card-overlay: rgba(255, 255, 255, 0.06);
 
   /* Team identity colors, picked by position in the list: green, blue, purple, deep orange,

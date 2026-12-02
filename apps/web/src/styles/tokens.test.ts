@@ -108,6 +108,7 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['--color-home-accent', '--color-home-bg-bottom'],
   ['--color-home-accent', '--color-home-card'],
   ['--color-on-home-accent', '--color-home-accent'],
+  ['--color-on-home-accent-muted', '--color-home-accent'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n): [string, string] => [
     '--color-on-primary',
     `--team-color-${n}`,
