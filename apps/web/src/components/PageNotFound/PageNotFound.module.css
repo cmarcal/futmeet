@@ -1,0 +1,201 @@
+@import '../../styles/media.css';
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(
+    180deg,
+    var(--color-notfound-background-glow) 0%,
+    var(--color-notfound-background) 55%
+  );
+  color: var(--color-notfound-text);
+  position: relative;
+  overflow: hidden;
+  padding-top: max(3.5rem, env(safe-area-inset-top));
+  padding-bottom: max(var(--spacing-xl), env(safe-area-inset-bottom));
+  padding-left: max(var(--spacing-lg), env(safe-area-inset-left));
+  padding-right: max(var(--spacing-lg), env(safe-area-inset-right));
+}
+
+/* Touchline across the top and a center circle cut off at the top right corner. */
+.decoration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 40px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background-color: var(--color-notfound-decoration);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: -70px;
+    right: -70px;
+    width: 220px;
+    height: 220px;
+    border: 1px solid var(--color-notfound-decoration);
+    border-radius: var(--radius-full);
+  }
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max-width-narrow);
+  margin-inline: auto;
+  gap: var(--spacing-lg);
+  position: relative;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-smd);
+  margin-bottom: var(--spacing-lg);
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-notfound-accent);
+  color: var(--color-on-notfound-accent);
+}
+
+.brandName {
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 0;
+  text-align: center;
+}
+
+.pitch {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin-bottom: var(--spacing-sm);
+}
+
+.pitchPanel {
+  fill: var(--color-notfound-panel);
+}
+
+.pitchLower {
+  fill: var(--color-notfound-panel-lower);
+}
+
+.pitchLine {
+  fill: none;
+  stroke: var(--color-notfound-pitch-line);
+  stroke-width: 2;
+}
+
+.mark {
+  fill: none;
+  stroke: var(--color-notfound-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.pass {
+  fill: none;
+  stroke: var(--color-notfound-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 4 5;
+}
+
+.ball {
+  fill: var(--color-notfound-text);
+}
+
+.ballPatch {
+  fill: var(--color-notfound-background);
+}
+
+.ballSeam {
+  fill: none;
+  stroke: var(--color-notfound-background);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.code {
+  margin: 0 0 var(--spacing-md);
+  font-size: 6rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  color: var(--color-notfound-accent);
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--color-notfound-text);
+}
+
+.message {
+  margin: var(--spacing-md) 0 0;
+  max-width: 24ch;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-notfound-text-muted);
+}
+
+.page .action {
+  width: 100%;
+  min-height: 3.625rem;
+  gap: var(--spacing-smd);
+  border-radius: var(--radius-notfound-action);
+  box-shadow: var(--shadow-notfound-action);
+  background-color: var(--color-notfound-accent);
+  color: var(--color-on-notfound-accent);
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+
+  &:hover:not(:disabled),
+  &:active:not(:disabled) {
+    background-color: var(--color-notfound-accent);
+    filter: brightness(0.92);
+    box-shadow: var(--shadow-notfound-action);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-notfound-text);
+    outline-offset: 3px;
+  }
+}
+
+@media (--tablet) {
+  .page .action {
+    max-width: 360px;
+    align-self: center;
+  }
+}
