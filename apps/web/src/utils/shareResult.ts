@@ -1,4 +1,4 @@
-import type { Team } from '../types';
+import type { Player, Team } from '../types';
 
 const PRIORITY_MARK = '⭐';
 
@@ -26,3 +26,17 @@ export const formatResultText = (teams: Team[]): string =>
 
 export const buildWhatsAppUrl = (text: string): string =>
   `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+/** Waiting room invite: the one text that both the Copiar and the WhatsApp buttons send. */
+export const formatWaitingRoomText = (players: Player[], url: string): string => {
+  const lines: string[] = ['FutMeet - Sala de Espera', ''];
+  if (players.length > 0) {
+    players.forEach((player, index) => {
+      lines.push(`${index + 1}. ${player.name}${player.priority ? ' (prioridade)' : ''}`);
+    });
+    const label = players.length === 1 ? 'confirmado' : 'confirmados';
+    lines.push('', `${players.length} ${label}`, '');
+  }
+  lines.push('Adicione seu nome e confirme sua presença:', url);
+  return lines.join('\n');
+};

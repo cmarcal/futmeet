@@ -5,15 +5,17 @@ import { copyText } from '../../utils/copyText';
 import styles from './ShareSection.module.css';
 
 export interface ShareSectionProps {
+  /** Builds the invite text that Copiar puts on the clipboard (same text WhatsApp shares). */
+  getShareText: () => string;
   onShareWhatsApp: () => void;
 }
 
-export const ShareSection = ({ onShareWhatsApp }: ShareSectionProps) => {
+export const ShareSection = ({ getShareText, onShareWhatsApp }: ShareSectionProps) => {
   const { showToast } = useToast();
 
   const handleCopy = async () => {
-    const copied = await copyText(globalThis.location.href);
-    showToast({ message: copied ? 'Link copiado' : 'Não foi possível copiar o link' });
+    const copied = await copyText(getShareText());
+    showToast({ message: copied ? 'Convite copiado' : 'Não foi possível copiar o convite' });
   };
 
   return (
