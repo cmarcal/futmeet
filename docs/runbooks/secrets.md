@@ -2,7 +2,7 @@
 
 Design: [ADR 012](../../src/docs/adr/20260406-012-github-secrets-as-production-vault.md) (partly superseded, see below). Variable reference: [API README](../../apps/api/README.md#environment-variables).
 
-Production secrets live in two places. Worker secrets (`SESSION_SECRET`, `API_KEY`) are set once per environment with `wrangler secret put` and stay in Cloudflare. The two deploy credentials (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) are GitHub environment secrets on `preview` and `production`. No `.env` file or repository file holds a production value. This document names secrets and procedures only, never values. The old SSH, GHCR, bucket and database URL secrets no longer exist in the code; delete them from GitHub ([cutover, step 14](cloudflare-cutover-and-rollback.md#d-retirement-after-the-window-only-if-nothing-needed-a-rollback)).
+Production secrets live in two places. Worker secrets (`SESSION_SECRET`, `API_KEY`, `SENTRY_DSN`) are set once per environment with `wrangler secret put` and stay in Cloudflare. The two deploy credentials (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) are GitHub environment secrets on `preview` and `production`. No `.env` file or repository file holds a production value. This document names secrets and procedures only, never values. The old SSH, GHCR, bucket and database URL secrets no longer exist in the code; delete them from GitHub ([cutover, step 14](cloudflare-cutover-and-rollback.md#d-retirement-after-the-window-only-if-nothing-needed-a-rollback)).
 
 ## Secrets
 
@@ -10,6 +10,7 @@ Production secrets live in two places. Worker secrets (`SESSION_SECRET`, `API_KE
 |---|---|---|
 | `SESSION_SECRET` | Signs the `fm_session` cookie (at least 32 random characters) | Worker secret, per environment |
 | `API_KEY` | Key for non-browser callers (`x-api-key`) | Worker secret, per environment |
+| `SENTRY_DSN` | Where the Worker sends error reports (the `futmeet-api` Sentry project). Optional: unset turns Sentry off | Worker secret, per environment |
 | `CLOUDFLARE_API_TOKEN` | Lets `deploy.yml` apply migrations and deploy | GitHub environment secret |
 | `CLOUDFLARE_ACCOUNT_ID` | Account the workflow deploys to | GitHub environment secret |
 
@@ -22,6 +23,12 @@ Set a secret by piping it from the generator so it never touches disk or shell h
 ```bash
 openssl rand -hex 32 | npx wrangler secret put API_KEY --env production
 openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET --env production
+```
+
+Set the Sentry DSN the same way, pasting it at the prompt (copy it from Sentry, project `futmeet-api`, Settings, Client Keys (DSN)):
+
+```bash
+npx wrangler secret put SENTRY_DSN --env production
 ```
 
 Use `--env preview` for the preview environment. `npx wrangler secret list --env production` shows names only.

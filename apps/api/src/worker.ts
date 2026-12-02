@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/cloudflare';
 import type { Hono } from 'hono';
 import { createApp } from './app.js';
 import { composeControllers } from './composition.js';
@@ -5,6 +6,7 @@ import { ConfigError, parseConfig, type RawEnv } from '@core/config/index.js';
 import type { AppEnv } from '@core/http/index.js';
 import { createD1ReadinessCheck } from '@core/health/index.js';
 import { createLogger } from '@core/logger/index.js';
+import { buildSentryOptions } from '@core/sentry/index.js';
 
 // The Workers runtime forbids I/O in global scope, so the app is built on the first request and
 // reused for the life of the isolate. Nothing here runs at import time.
@@ -20,6 +22,7 @@ const getApp = (env: RawEnv): Hono<AppEnv> => {
     logger: createLogger(env.LOG_LEVEL),
     ...composeControllers(db),
     readiness: createD1ReadinessCheck(db),
+    reportError: (error) => Sentry.captureException(error),
     rateLimits: {
       global: env.RL_GLOBAL,
       create: env.RL_CREATE,
@@ -51,7 +54,7 @@ const misconfigured = (err: ConfigError, env: RawEnv): Response => {
   });
 };
 
-export default {
+const handler = {
   fetch: (request: Request, env: RawEnv, ctx: unknown): Response | Promise<Response> => {
     try {
       return getApp(env).fetch(request, env, ctx as never);
@@ -61,3 +64,8 @@ export default {
     }
   },
 };
+
+export default Sentry.withSentry(
+  (env: RawEnv) => buildSentryOptions(env),
+  handler as never
+) as typeof handler;

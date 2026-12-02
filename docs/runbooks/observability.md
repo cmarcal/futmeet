@@ -42,6 +42,14 @@ To keep logs longer, use Cloudflare Logpush or a Tail Worker to a sink you choos
 
 Delivered: smoke test in the deploy workflow, an uptime probe with an issue-based alert, request IDs. Only partly delivered: there is no log sink beyond Workers Logs, and the alert channel is GitHub notifications until an external monitor is set up. Both need owner decisions and vendor accounts.
 
-## Error tracking (deferred)
+## Error tracking (Sentry, API)
 
-Sentry or similar for the API and web is not wired. It needs a vendor account, a DSN secret and a privacy review of web payloads, so it is left for a later change.
+The Worker reports unexpected failures to the `futmeet-api` Sentry project through `@sentry/cloudflare` (`withSentry` in `apps/api/src/worker.ts`, options in `apps/api/src/core/sentry`).
+
+- **Off by default.** Without the `SENTRY_DSN` secret nothing is sent. Set it per environment as described in [secrets](secrets.md); the owner does this, the DSN never goes in the repository, a PR or chat.
+- **What is reported:** unhandled exceptions and the 500 branch of the error handler. `AppError`, 4xx and the documented D1 quota or overload answers (503) are not reported.
+- **What is not sent:** `dataCollection` is fully off and `beforeSend` also removes cookies, headers (`x-api-key`, the session cookie), the query string, the request body and the user. The route, method and stack remain.
+- **Traces:** 10% in `preview` and `production`, 100% elsewhere.
+- **Check it works:** after setting the secret and deploying, trigger a 500 in preview and look for the issue in the `futmeet-api` project. Remove the secret to turn reporting off.
+
+The web app is covered by its own change (`VITE_SENTRY_DSN`); source map upload and releases (a `SENTRY_AUTH_TOKEN` GitHub secret) are not wired yet.

@@ -36,5 +36,8 @@
     "prettier": "^3.9.10",
     "secretlint": "^10.2.2",
     "turbo": "^2"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }

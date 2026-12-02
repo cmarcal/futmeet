@@ -147,7 +147,7 @@ describe('Worker entry', () => {
     expect(good.status).toBe(200);
   });
 
-  it('rethrows errors that are not configuration errors', () => {
+  it('rethrows errors that are not configuration errors', async () => {
     const broken = { ...env } as Record<string, unknown>;
     Object.defineProperty(broken, 'API_KEY', {
       get: () => {
@@ -155,8 +155,8 @@ describe('Worker entry', () => {
       },
       enumerable: true,
     });
-    expect(() => worker.fetch(new Request('http://worker.test/health'), broken, ctx)).toThrow(
-      'boom'
-    );
+    await expect(
+      Promise.resolve(worker.fetch(new Request('http://worker.test/health'), broken, ctx))
+    ).rejects.toThrow('boom');
   });
 });

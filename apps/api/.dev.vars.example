@@ -16,5 +16,7 @@ SESSION_SECRET=change-me-to-at-least-32-random-characters
 # Cookie lifetime in seconds (default 30 days).
 SESSION_TTL_SECONDS=2592000
 LOG_LEVEL=info
+# Sentry DSN (not a secret). Leave empty to disable Sentry locally.
+SENTRY_DSN=
 # true only where the platform sets the client IP header (Cloudflare does; a bare Node process does not).
 TRUST_PROXY=false

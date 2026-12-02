@@ -26,6 +26,8 @@ export interface Env {
   /** development | test | preview | production. Replaces NODE_ENV. */
   ENVIRONMENT?: string;
   LOG_LEVEL?: string;
+  /** Sentry DSN for error reporting, set as a Worker secret. Unset or blank disables Sentry. */
+  SENTRY_DSN?: string;
   TRUST_PROXY?: string;
   /** Rate Limiting bindings, 60 s windows; the budgets are set in `wrangler.toml`. */
   RL_GLOBAL?: RateLimitBinding;
