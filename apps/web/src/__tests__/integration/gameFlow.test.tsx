@@ -28,7 +28,12 @@ const makePlayer = (name: string): Player => ({
 });
 
 const installFakeApi = () => {
-  room = { id: ROOM_ID, players: [], createdAt: new Date('2026-01-01T00:00:00.000Z') };
+  room = {
+    id: ROOM_ID,
+    players: [],
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    gameId: null,
+  };
   game = {
     id: GAME_ID,
     roomId: ROOM_ID,
