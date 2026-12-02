@@ -149,12 +149,25 @@ describe('roomDetailsBodySchema', () => {
     expect(ok(roomDetailsBodySchema, withField('placeName', ''))).toBe(false);
   });
 
-  it('accepts only https links of at most 500 characters', () => {
+  it('accepts https links and free-text addresses of at most 500 characters', () => {
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'https://maps.example.com/q'))).toBe(true);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'Rua das Flores, 123'))).toBe(true);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'Rua A, 12: fundos'))).toBe(true);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'not a url'))).toBe(true);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', ''))).toBe(false);
+    const longText = 'a'.repeat(500);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', longText))).toBe(true);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', longText + 'a'))).toBe(false);
+  });
+
+  it('rejects anything that looks like a link but is not https', () => {
     expect(ok(roomDetailsBodySchema, withField('mapUrl', 'http://maps.example.com'))).toBe(false);
     expect(ok(roomDetailsBodySchema, withField('mapUrl', 'javascript:alert(1)'))).toBe(false);
+    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'data:text/html,x'))).toBe(false);
     expect(ok(roomDetailsBodySchema, withField('mapUrl', 'ftp://example.com'))).toBe(false);
-    expect(ok(roomDetailsBodySchema, withField('mapUrl', 'not a url'))).toBe(false);
-    expect(ok(roomDetailsBodySchema, withField('mapUrl', ''))).toBe(false);
+  });
+
+  it('keeps an https link at the 500 character limit', () => {
     const long = 'https://example.com/' + 'a'.repeat(480);
     expect(long).toHaveLength(500);
     expect(ok(roomDetailsBodySchema, withField('mapUrl', long))).toBe(true);

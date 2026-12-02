@@ -79,7 +79,7 @@ const MESSAGES: Record<FieldName, string> = {
   date: 'Data inválida. Use uma data do calendário.',
   time: 'Horário inválido. Use o formato HH:mm.',
   placeName: 'O local deve ter de 1 a 100 caracteres.',
-  mapUrl: 'Use um link https:// com até 500 caracteres.',
+  mapUrl: 'Use um endereço ou um link https:// com até 500 caracteres.',
   costAmount: 'Valor inválido. Use reais, por exemplo 120 ou 12,50.',
 };
 

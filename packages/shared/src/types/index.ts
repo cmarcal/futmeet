@@ -29,7 +29,7 @@ export interface RoomDetails {
   date: string | null; // YYYY-MM-DD, the local date the host typed
   time: string | null; // HH:mm, the local time the host typed
   placeName: string | null;
-  mapUrl: string | null; // https link
+  mapUrl: string | null; // address as free text, or an https map link
   cost: RoomCost | null;
 }
 

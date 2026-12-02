@@ -1,4 +1,5 @@
 import { Banknote, CalendarDays, Clock, MapPin } from 'lucide-react';
+import { isHttpsUrl } from '@futmeet/shared/schemas';
 import type { RoomDetails } from '../../types';
 import { formatCost, formatDate } from '../../utils/formatDetails';
 import styles from './RoomDetailsSummary.module.css';
@@ -36,7 +37,8 @@ export const RoomDetailsSummary = ({ details, playerCount }: RoomDetailsSummaryP
             <MapPin size={18} className={styles.icon} aria-hidden="true" />
             <span className={styles.place}>
               {placeName && <span>{placeName}</span>}
-              {mapUrl && (
+              {mapUrl && !isHttpsUrl(mapUrl) && <span>{mapUrl}</span>}
+              {mapUrl && isHttpsUrl(mapUrl) && (
                 <a
                   href={mapUrl}
                   target="_blank"

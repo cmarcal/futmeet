@@ -103,13 +103,12 @@ export const RoomDetailsForm = ({
 
       <div className={styles.field}>
         <label htmlFor="details-map" className={styles.label}>
-          Link do mapa
+          Endereço ou link do mapa
         </label>
         <Input
           id="details-map"
-          type="url"
-          inputMode="url"
-          placeholder="https://maps.google.com/..."
+          type="text"
+          placeholder="Rua, número ou https://maps.google.com/..."
           autoComplete="off"
           error={!!errors.mapUrl}
           errorMessage={errors.mapUrl?.message}

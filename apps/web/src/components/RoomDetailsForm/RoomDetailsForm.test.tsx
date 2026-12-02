@@ -20,7 +20,7 @@ const field = (label: string) => screen.getByLabelText(label);
 describe('RoomDetailsForm', () => {
   it('renders every field and both buttons', () => {
     renderForm();
-    for (const label of ['Data', 'Horário', 'Local', 'Link do mapa', 'Valor (R$)']) {
+    for (const label of ['Data', 'Horário', 'Local', 'Endereço ou link do mapa', 'Valor (R$)']) {
       expect(field(label)).toBeInTheDocument();
     }
     expect(screen.getByRole('radio', { name: 'Total da partida' })).toBeChecked();
@@ -46,7 +46,7 @@ describe('RoomDetailsForm', () => {
     expect(field('Data')).toHaveValue('2026-12-05');
     expect(field('Horário')).toHaveValue('19:30');
     expect(field('Local')).toHaveValue('Quadra');
-    expect(field('Link do mapa')).toHaveValue('https://maps.example.com');
+    expect(field('Endereço ou link do mapa')).toHaveValue('https://maps.example.com');
     expect(field('Valor (R$)')).toHaveValue('12,50');
     expect(screen.getByRole('radio', { name: 'Por jogador' })).toBeChecked();
   });
@@ -63,7 +63,7 @@ describe('RoomDetailsForm', () => {
     fireEvent.change(field('Data'), { target: { value: '2026-12-05' } });
     fireEvent.change(field('Horário'), { target: { value: '19:30' } });
     await user.type(field('Local'), 'Quadra do Parque');
-    await user.type(field('Link do mapa'), 'https://maps.example.com/q');
+    await user.type(field('Endereço ou link do mapa'), 'https://maps.example.com/q');
     await user.type(field('Valor (R$)'), '12,50');
     await user.click(screen.getByRole('radio', { name: 'Por jogador' }));
     await user.click(screen.getByRole('button', { name: /salvar/i }));
@@ -79,6 +79,17 @@ describe('RoomDetailsForm', () => {
     );
   });
 
+  it('sends a free-text address as typed', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderForm();
+    await user.type(field('Endereço ou link do mapa'), 'Rua das Flores, 123');
+    await user.click(screen.getByRole('button', { name: /salvar/i }));
+
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({ ...NULL_BODY, mapUrl: 'Rua das Flores, 123' })
+    );
+  });
+
   it('allows a partial set: only the place', async () => {
     const user = userEvent.setup();
     const { onSave } = renderForm();
@@ -90,15 +101,17 @@ describe('RoomDetailsForm', () => {
   it('shows Portuguese errors and does not send an invalid form', async () => {
     const user = userEvent.setup();
     const { onSave } = renderForm();
-    await user.type(field('Link do mapa'), 'http://maps.example.com');
+    await user.type(field('Endereço ou link do mapa'), 'http://maps.example.com');
     await user.type(field('Valor (R$)'), 'abc');
     await user.type(field('Local'), 'a'.repeat(101));
     await user.click(screen.getByRole('button', { name: /salvar/i }));
 
-    expect(await screen.findByText('Use um link https:// com até 500 caracteres.')).toBeVisible();
+    expect(
+      await screen.findByText('Use um endereço ou um link https:// com até 500 caracteres.')
+    ).toBeVisible();
     expect(screen.getByText('Valor inválido. Use reais, por exemplo 120 ou 12,50.')).toBeVisible();
     expect(screen.getByText('O local deve ter de 1 a 100 caracteres.')).toBeVisible();
-    expect(field('Link do mapa')).toHaveAttribute('aria-invalid', 'true');
+    expect(field('Endereço ou link do mapa')).toHaveAttribute('aria-invalid', 'true');
     expect(onSave).not.toHaveBeenCalled();
   });
 

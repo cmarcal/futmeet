@@ -79,7 +79,7 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     await page.getByLabel('Data').fill('2026-12-05');
     await page.getByLabel('Horário').fill('19:30');
     await page.getByLabel('Local').fill('Quadra do Parque');
-    await page.getByLabel('Link do mapa').fill('https://maps.example.com/quadra');
+    await page.getByLabel('Endereço ou link do mapa').fill('https://maps.example.com/quadra');
     await page.getByLabel('Valor (R$)').fill('120');
     await page.getByRole('radio', { name: 'Total da partida' }).check();
     await snap(page, testInfo, '05a-details-form');

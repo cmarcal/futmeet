@@ -67,13 +67,19 @@ const isCalendarDate = (value: string): boolean => {
   );
 };
 
-const isHttpsUrl = (value: string): boolean => {
+/** True when the value is a valid URL with the https scheme. */
+export const isHttpsUrl = (value: string): boolean => {
   try {
     return new URL(value).protocol === 'https:';
   } catch {
     return false;
   }
 };
+
+/** A scheme such as `http:` or `javascript:` followed by a non-space. "Rua A, 12: fundos" is text. */
+const URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:\S/i;
+const isLinkOrPlainText = (value: string): boolean =>
+  !URL_SCHEME_PATTERN.test(value) || isHttpsUrl(value);
 
 /**
  * Body of PUT /rooms/:roomId/details. It replaces the whole set: every key is required and null
@@ -84,10 +90,12 @@ export const roomDetailsBodySchema = z.object({
   date: z.string().refine(isCalendarDate, { message: 'Invalid date' }).nullable(),
   time: z.string().regex(TIME_PATTERN, { message: 'Invalid time' }).nullable(),
   placeName: z.string().min(1).max(PLACE_NAME_MAX_LENGTH).nullable(),
+  // Address or map link: free text, except that anything that looks like a link must be https.
   mapUrl: z
     .string()
+    .min(1)
     .max(MAP_URL_MAX_LENGTH)
-    .refine(isHttpsUrl, { message: 'Link must be https' })
+    .refine(isLinkOrPlainText, { message: 'A link must be https' })
     .nullable(),
   cost: z
     .object({

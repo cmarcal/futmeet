@@ -14,7 +14,9 @@ describe('RoomDetailsForm accessibility', () => {
 
   it('has no violations while showing field errors', async () => {
     const { container } = render(<RoomDetailsForm details={EMPTY} onSave={vi.fn()} />);
-    await userEvent.setup().type(screen.getByLabelText('Link do mapa'), 'http://x.example.com');
+    await userEvent
+      .setup()
+      .type(screen.getByLabelText('Endereço ou link do mapa'), 'http://x.example.com');
     await userEvent.setup().click(screen.getByRole('button', { name: /salvar/i }));
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     expect(await axe(container)).toHaveNoViolations();

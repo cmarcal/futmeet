@@ -71,6 +71,17 @@ describe('RoomDetailsSummary', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it('shows a free-text address as plain text, not as a link', () => {
+    renderSummary({ ...EMPTY, mapUrl: 'Rua das Flores, 123' });
+    expect(screen.getByText('Rua das Flores, 123')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('never turns a value that is not an https link into a link', () => {
+    renderSummary({ ...EMPTY, mapUrl: 'javascript:alert(1)' });
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('shows only the typed cost when there are no players', () => {
     renderSummary({ ...EMPTY, cost: { amountCents: 12000, type: 'total' } }, 0);
     expect(screen.getByText('R$ 120 no total')).toBeInTheDocument();

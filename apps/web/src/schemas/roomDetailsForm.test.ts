@@ -116,7 +116,7 @@ describe('roomDetailsResolver', () => {
     ['time', { time: '25:00' }, 'Horário inválido'],
     ['placeName', { placeName: 'a'.repeat(101) }, 'O local deve ter'],
     ['mapUrl', { mapUrl: 'http://maps.example.com' }, 'https://'],
-    ['mapUrl', { mapUrl: 'maps' }, 'https://'],
+    ['mapUrl', { mapUrl: 'javascript:alert(1)' }, 'https://'],
     ['costAmount', { costAmount: 'abc' }, 'Valor inválido'],
     ['costAmount', { costAmount: '-3' }, 'Valor inválido'],
     ['costAmount', { costAmount: '1,234' }, 'Valor inválido'],
