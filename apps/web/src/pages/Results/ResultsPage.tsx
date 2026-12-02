@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Check, RefreshCw } from 'lucide-react';
 import { Layout } from '../../components/Layout';
@@ -13,6 +14,21 @@ import { readPlayersPerTeam } from '../../hooks/usePlayersPerTeam';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { isValidGameId } from '../../utils/gameId';
 import styles from './ResultsPage.module.css';
+
+/** Paints the whole document dark while the results are on screen, so the background
+ * also covers the scrolled area below the first screen. */
+const DarkDocument = () => {
+  useEffect(() => {
+    document.documentElement.classList.add(styles.documentRoot);
+    document.body.classList.add(styles.documentBody);
+    return () => {
+      document.documentElement.classList.remove(styles.documentRoot);
+      document.body.classList.remove(styles.documentBody);
+    };
+  }, []);
+
+  return null;
+};
 
 const ResultsPage = () => {
   const { gameId } = useParams<{ gameId: string }>();
@@ -58,6 +74,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
 
   return (
     <Layout width="wide" className={styles.page}>
+      <DarkDocument />
       <div className={styles.container}>
         {shownError && <Alert variant="error">{getApiErrorMessage(shownError)}</Alert>}
         <header className={styles.header}>

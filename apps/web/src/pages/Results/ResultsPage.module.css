@@ -13,6 +13,53 @@
   color: var(--results-text);
 }
 
+/* The app scrolls inside body (html and body are 100% high). While the results are shown the
+   document grows with its content instead, so the dark background reaches the last button. */
+.documentRoot,
+.documentBody {
+  height: auto;
+  min-height: 100%;
+  overflow-y: visible;
+}
+
+.documentBody {
+  background-color: var(--results-page-bg);
+}
+
+/* Pitch lines from the proposal: a half way line near the top and a circle on the right. */
+.page.page {
+  position: relative;
+  overflow-x: clip;
+}
+
+.page::before,
+.page::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.page::before {
+  top: var(--spacing-2xl);
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--results-pitch-line);
+}
+
+.page::after {
+  top: calc(var(--spacing-3xl) * -1);
+  right: calc(var(--spacing-3xl) * -1);
+  width: 220px;
+  height: 220px;
+  border: 1px solid var(--results-pitch-line);
+  border-radius: var(--radius-full);
+}
+
+.page > main {
+  position: relative;
+  z-index: 1;
+}
+
 /* The column and its gutters come from Layout (up to 1200 px). */
 .container {
   display: flex;
@@ -36,13 +83,18 @@
 }
 
 .title {
-  font-size: var(--font-size-display);
-  line-height: var(--line-height-display);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: var(--results-text);
   margin: 0 0 var(--spacing-sm);
+
+  @media (--tablet) {
+    font-size: var(--font-size-display);
+    line-height: var(--line-height-display);
+  }
 }
 
 .subtitle {

@@ -232,4 +232,33 @@ describe('ResultsPage', () => {
   it('does not reserve room for a pinned share bar', () => {
     expect(css).not.toContain('--action-bar-clearance');
   });
+
+  it('paints the whole document dark while mounted and restores it on unmount', async () => {
+    const { unmount } = renderResultsPage();
+    await screen.findByRole('heading', { name: 'Resultado dos Times' });
+
+    expect(document.body.className).toContain('documentBody');
+    expect(document.documentElement.className).toContain('documentRoot');
+
+    unmount();
+
+    expect(document.body.className).not.toContain('documentBody');
+    expect(document.documentElement.className).not.toContain('documentRoot');
+  });
+
+  it('lets the document grow with the content and themes the body', () => {
+    expect(css).toMatch(/\.documentRoot,\s*\.documentBody \{\s*height: auto;/);
+    expect(css).toMatch(/\.documentBody \{\s*background-color: var\(--results-page-bg\)/);
+  });
+
+  it('keeps the page title on one line at phone width', () => {
+    const title = css.slice(css.indexOf('.title {'), css.indexOf('.subtitle'));
+    expect(title).toMatch(/^\.title \{\s*font-size: var\(--font-size-title\)/);
+  });
+
+  it('draws the pitch lines behind the content', () => {
+    expect(css).toContain('.page::before');
+    expect(css).toContain('var(--results-pitch-line)');
+    expect(css).toContain('pointer-events: none');
+  });
 });
