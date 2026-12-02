@@ -148,8 +148,13 @@
   --shadow-button-hover: 0 1px 2px rgba(23, 33, 27, 0.1), 0 4px 12px rgba(46, 125, 50, 0.3);
   --shadow-danger-hover: 0 1px 2px rgba(23, 33, 27, 0.1), 0 4px 12px rgba(198, 40, 40, 0.3);
 
+  /* Stepper track and keys: sunken and plain surface by default, darker track and lighter keys on the pitch */
+  --color-control-track: var(--palette-neutral-100);
+  --color-control-key: var(--palette-neutral-0);
+
   /* Pitch theme extras (used by the Players screen, see [data-theme='pitch'] below) */
   --shadow-pitch-cta: 0 8px 24px rgba(198, 244, 50, 0.28);
+  --pitch-base: #08170e;
   --pitch-backdrop: linear-gradient(180deg, #1c4a26 0%, #0c2415 38%, #08170e 100%);
   --pitch-fade: linear-gradient(0deg, #08170e 55%, rgba(8, 23, 14, 0));
   --pitch-card-fill: rgba(255, 255, 255, 0.05);
@@ -206,6 +211,9 @@
   --color-error-container: #4a2323;
   --color-on-error: #2a0a0a;
   --color-on-error-container: #ffd6d6;
+
+  --color-control-track: #0d1f14;
+  --color-control-key: #2b4235;
 
   --color-hover-overlay: rgba(255, 255, 255, 0.07);
   --color-pressed-overlay: rgba(255, 255, 255, 0.14);

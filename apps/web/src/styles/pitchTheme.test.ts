@@ -54,6 +54,8 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['--color-on-error', '--color-error'],
   ['--color-on-error', '--color-error-hover'],
   ['--color-on-priority', '--color-priority'],
+  ['--color-text', '--color-control-key'],
+  ['--color-text', '--color-control-track'],
 ];
 
 describe('pitch theme', () => {
@@ -77,16 +79,21 @@ describe('pitch theme', () => {
     '--color-focus-ring',
     '--color-priority-ink',
     '--color-error',
+    '--color-control-track',
+    '--color-control-key',
   ])('overrides %s', (name) => {
     expect(pitch.has(name)).toBe(true);
   });
 
-  it.each(['--pitch-backdrop', '--pitch-fade', '--pitch-card-fill', '--shadow-pitch-cta'])(
-    'declares %s in :root for the Players screen',
-    (name) => {
-      expect(stripComments(tokensCss)).toContain(`${name}:`);
-    }
-  );
+  it.each([
+    '--pitch-base',
+    '--pitch-backdrop',
+    '--pitch-fade',
+    '--pitch-card-fill',
+    '--shadow-pitch-cta',
+  ])('declares %s in :root for the Players screen', (name) => {
+    expect(stripComments(tokensCss)).toContain(`${name}:`);
+  });
 
   it.each(TEXT_PAIRS)('%s on %s is at least 4.5:1', (fg, bg) => {
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GameMenu } from './GameMenu';
+import css from './GameMenu.module.css?raw';
 
 describe('GameMenu', () => {
   it('starts closed with an accessible trigger', () => {
@@ -73,5 +74,11 @@ describe('GameMenu', () => {
     render(<GameMenu onNewGame={vi.fn()} pending />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Mais opções' }));
     expect(screen.getByRole('menuitem', { name: 'Nova Partida' })).toBeDisabled();
+  });
+
+  it('shows the trigger as a bordered tile', () => {
+    const trigger = css.slice(css.indexOf('.trigger {'), css.indexOf('.menu {'));
+    expect(trigger).toContain('border: 1px solid var(--color-border-subtle)');
+    expect(trigger).toContain('var(--pitch-card-fill)');
   });
 });

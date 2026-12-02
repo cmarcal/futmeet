@@ -28,7 +28,9 @@
 .trigger {
   justify-content: center;
   width: var(--size-touch);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-control);
+  background-color: var(--pitch-card-fill);
   color: var(--color-text-muted);
   transition: background-color var(--transition-fast);
 
