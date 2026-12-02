@@ -1,5 +1,16 @@
 @import '../../styles/media.css';
 
+/* Dark green field behind the whole screen. The doubled class beats the Layout background. */
+.page.page {
+  color: var(--color-home-text);
+  background-color: var(--color-home-bg-bottom);
+  background-image: linear-gradient(
+    180deg,
+    var(--color-home-bg-top) 0%,
+    var(--color-home-bg-bottom) 70%
+  );
+}
+
 .container {
   display: flex;
   flex-direction: column;
@@ -18,64 +29,65 @@
 
 .hero {
   position: relative;
-  margin-top: auto;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-xl) var(--spacing-md);
-  text-align: center;
-  color: var(--color-on-primary);
-  background-color: var(--color-primary);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-
-  @media (--tablet) {
-    padding: var(--spacing-xl) var(--spacing-lg);
-  }
+  gap: var(--spacing-xl);
+  padding-top: var(--spacing-md);
 }
 
+/* Drawn from the top-left corner of the page: the hero starts 40px below it on phones. */
 .pitch {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  color: var(--color-pitch-line);
+  top: -40px;
+  left: calc(-1 * var(--page-gutter));
+  width: 390px;
+  height: 400px;
+  color: var(--color-home-pitch-line);
   pointer-events: none;
 }
 
-.mark {
+.brand {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-smd);
+}
+
+.mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--size-touch-lg);
-  height: var(--size-touch-lg);
-  margin-bottom: var(--spacing-xs);
-  color: var(--color-on-primary);
-  background-color: var(--color-on-primary-overlay);
-  border-radius: var(--radius-full);
+  width: 36px;
+  height: 36px;
+  color: var(--color-on-home-accent);
+  background-color: var(--color-home-accent);
+  border-radius: var(--radius-md);
 }
 
-.title {
-  position: relative;
-  margin: 0;
-  font-size: var(--font-size-display);
-  line-height: var(--line-height-display);
-  font-weight: var(--font-weight-bold);
+.wordmark {
+  font-size: var(--font-size-title);
+  font-weight: 800;
 }
 
-.subtitle {
+.headline {
   position: relative;
-  margin: 0;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--color-on-primary);
+  max-width: 6.5em;
+  font-size: 2.75rem;
+  line-height: 1.05;
+  font-weight: 800;
+  text-transform: uppercase;
+
+  @media (--tablet) {
+    font-size: 4rem;
+  }
+}
+
+.headlineAccent {
+  color: var(--color-home-accent);
 }
 
 .actions {
-  margin-bottom: auto;
+  margin-top: auto;
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--spacing-smd);
@@ -83,43 +95,27 @@
   /* The two cards sit side by side from tablet width. */
   @media (--tablet) {
     grid-template-columns: repeat(2, 1fr);
-    gap: var(--spacing-md);
   }
 }
 
-.action {
+.actionPrimary,
+.actionSecondary {
   display: flex;
   align-items: center;
   min-width: 0;
   gap: var(--spacing-md);
   width: 100%;
   min-height: var(--size-touch-lg);
-  padding: var(--spacing-smd) var(--spacing-md);
+  padding: var(--spacing-md);
   font: inherit;
   text-align: left;
-  color: var(--color-text);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border: 0;
+  border-radius: var(--radius-2xl);
   cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-
-  &:hover:not(:disabled) {
-    border-color: var(--color-primary);
-    background-color: var(--color-primary-container);
-  }
-
-  &:active:not(:disabled) {
-    background-color: var(--color-pressed-overlay);
-  }
 
   &:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-home-text);
+    outline-offset: 3px;
   }
 
   &:disabled {
@@ -130,9 +126,19 @@
   &:disabled[data-pending='true'] {
     opacity: 1;
     cursor: progress;
-    border-color: var(--color-primary);
-    background-color: var(--color-primary-container);
   }
+}
+
+.actionPrimary {
+  color: var(--color-on-home-accent);
+  background-color: var(--color-home-accent);
+  box-shadow: 0 8px 28px var(--color-home-accent-glow);
+}
+
+.actionSecondary {
+  color: var(--color-home-text);
+  background-color: var(--color-home-card);
+  border: 1px solid var(--color-home-card-border);
 }
 
 .actionIcon {
@@ -140,11 +146,18 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--size-touch-lg);
-  height: var(--size-touch-lg);
-  color: var(--color-on-primary-container);
-  background-color: var(--color-primary-container);
-  border-radius: var(--radius-lg);
+  width: calc(var(--size-touch-lg) + var(--spacing-xs));
+  height: calc(var(--size-touch-lg) + var(--spacing-xs));
+  color: var(--color-home-accent);
+  border-radius: var(--radius-xl);
+}
+
+.actionPrimary .actionIcon {
+  background-color: var(--color-on-home-accent);
+}
+
+.actionSecondary .actionIcon {
+  background-color: var(--color-home-accent-tint);
 }
 
 .actionText {
@@ -157,24 +170,24 @@
 
 .actionTitle {
   font-size: var(--font-size-heading);
-  line-height: var(--line-height-heading);
-  font-weight: var(--font-weight-semibold);
+  font-weight: 800;
 }
 
 .actionDescription {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  color: var(--color-text-muted);
 }
 
-.chevron {
-  flex: none;
-  color: var(--color-text-muted);
+.actionPrimary .actionDescription {
+  color: var(--color-on-home-accent-muted);
+}
+
+.actionSecondary .actionDescription {
+  color: var(--color-home-text-muted);
 }
 
 .spinner {
   flex: none;
-  color: var(--color-primary);
   animation: spin 0.8s linear infinite;
 }
 
@@ -194,65 +207,63 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
-  border-width: 0;
 }
 
 .how {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-smd);
+  gap: var(--spacing-md);
   padding-top: var(--spacing-lg);
+  padding-bottom: var(--spacing-md);
 }
 
 .howTitle {
-  margin: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
+  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-text-muted);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-home-text-muted);
 }
 
 .steps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-sm);
-  margin: 0;
-  padding: 0;
   list-style: none;
 }
 
+/* Dashed segment from each circle to the next, with a 6px gap at both ends. */
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--size-touch-lg) / 2 - 1px);
+  left: calc(50% + 30px);
+  width: calc(100% + var(--spacing-sm) - 60px);
+  border-top: 2px dashed var(--color-home-card-border);
+}
+
 .step {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-sm);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
+  gap: var(--spacing-smd);
+  font-size: var(--font-size-body-sm);
   text-align: center;
-  color: var(--color-text);
-}
-
-.stepIcon,
-.stepIconPriority {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-touch-lg);
-  height: var(--size-touch-lg);
-  border-radius: var(--radius-full);
+  color: var(--color-home-text);
 }
 
 .stepIcon {
-  color: var(--color-primary);
-  background-color: var(--color-primary-container);
-}
-
-.stepIconPriority {
-  color: var(--color-priority-ink);
-  background-color: var(--color-priority-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  color: var(--color-home-accent);
+  border: 2px solid var(--color-home-accent);
+  border-radius: var(--radius-full);
 }

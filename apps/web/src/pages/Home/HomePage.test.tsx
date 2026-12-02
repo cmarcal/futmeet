@@ -39,11 +39,19 @@ describe('HomePage', () => {
     vi.resetAllMocks();
   });
 
-  it('should render title and subtitle', () => {
+  it('should render the wordmark and the headline', () => {
     renderHomePage();
 
-    expect(screen.getByRole('heading', { name: 'FutMeet' })).toBeInTheDocument();
-    expect(screen.getByText('Organize suas peladas')).toBeInTheDocument();
+    expect(screen.getByText('FutMeet')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Organize suas peladas');
+    expect(screen.getByText('peladas').className).toMatch(/headlineAccent/);
+  });
+
+  it('should use the lime accent on a dark green page', () => {
+    expect(css).toMatch(/[.]page[.]page [{][^]*var[(]--color-home-bg-top[)]/);
+    expect(css).toMatch(/[.]actionPrimary [{][^]*background-color: var[(]--color-home-accent[)]/);
+    expect(css).toMatch(/[.]headlineAccent [{][^]*color: var[(]--color-home-accent[)]/);
+    expect(css).toMatch(/[.]headline [{][^]*text-transform: uppercase/);
   });
 
   it('should describe each flow in one line', () => {
@@ -200,10 +208,8 @@ describe('HomePage', () => {
     const pitch = screen.getByTestId('home-pitch');
     expect(pitch).toHaveAttribute('aria-hidden', 'true');
     expect(pitch).toHaveAttribute('stroke', 'currentColor');
-    expect(pitch.closest('header')).toBe(
-      screen.getByRole('heading', { name: 'FutMeet' }).parentElement
-    );
-    expect(css).toMatch(/[.]pitch [{][^]*var[(]--color-pitch-line[)]/);
+    expect(pitch.closest('header')).toBe(screen.getByRole('banner'));
+    expect(css).toMatch(/[.]pitch [{][^]*var[(]--color-home-pitch-line[)]/);
   });
 
   it('shows a busy indicator on the card that is creating and announces it', async () => {
@@ -233,13 +239,63 @@ describe('HomePage', () => {
 
   it('keeps the busy spinner still for reduced motion and the how-it-works block at the bottom', () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce[)][^]*[.]spinner [{][^]*animation: none/);
-    expect(css).toMatch(/[.]hero [{][^]*margin-top: auto/);
-    expect(css).toMatch(/[.]actions [{][^]*margin-bottom: auto/);
+    expect(css).toMatch(/[.]actions [{][^]*margin-top: auto/);
   });
 
-  it('uses the amber ink on the soft yellow tile for the priority step', () => {
-    expect(css).toMatch(
-      /[.]stepIconPriority [{][^]*--color-priority-ink[^]*--color-priority-container/
+  it('joins the three step circles with a dashed line', () => {
+    expect(css).toMatch(/[.]step:not[(]:last-child[)]::after [{][^]*dashed/);
+    expect(css).toMatch(/[.]stepIcon [{][^]*border: 2px solid var[(]--color-home-accent[)]/);
+  });
+
+  it('marks the primary card and keeps the secondary one distinct', () => {
+    renderHomePage();
+
+    expect(screen.getByRole('button', { name: 'Iniciar Partida' })).toHaveAttribute(
+      'data-variant',
+      'primary'
     );
+    expect(screen.getByRole('button', { name: 'Sala de Espera' })).toHaveAttribute(
+      'data-variant',
+      'secondary'
+    );
+  });
+  it('sizes the headline to fit a phone: 2.75rem on mobile, larger only from tablet', () => {
+    expect(css).toMatch(
+      /[.]headline [{][^]*font-size: 2[.]75rem[^]*@media [(]--tablet[)][^]*font-size: 4rem/
+    );
+    expect(css).not.toMatch(/[.]headline [{][^}]*max-width: 8ch/);
+  });
+
+  it('keeps the logo tile at 36px', () => {
+    expect(css).toMatch(/[.]mark [{][^}]*width: 36px[^}]*height: 36px/);
+  });
+
+  it('sets the card title bold and the description regular and smaller', () => {
+    expect(css).toMatch(/[.]actionTitle [{][^}]*font-weight: 800/);
+
+    expect(css).toMatch(
+      /[.]actionPrimary [.]actionDescription [{][^}]*var[(]--color-on-home-accent-muted[)]/
+    );
+  });
+
+  it('tints the secondary icon tile green', () => {
+    expect(css).toMatch(
+      /[.]actionSecondary [.]actionIcon [{][^}]*var[(]--color-home-accent-tint[)]/
+    );
+  });
+
+  it('uses 48px step circles, a 12px section label and a gap around the dashed line', () => {
+    expect(css).toMatch(/[.]stepIcon [{][^}]*width: 48px[^}]*height: 48px/);
+    expect(css).toMatch(/[.]howTitle [{][^}]*font-size: var[(]--font-size-caption[)]/);
+    expect(css).toMatch(/[.]step:not[(]:last-child[)]::after [{][^}]*left: calc[(]50% [+] 30px[)]/);
+  });
+
+  it('draws the center circle, the center dot and the left penalty box in the pitch', () => {
+    renderHomePage();
+
+    const pitch = screen.getByTestId('home-pitch');
+    expect(pitch.querySelectorAll('circle')).toHaveLength(2);
+    expect(pitch.querySelector('path[data-part="penalty-box"]')).not.toBeNull();
+    expect(pitch.querySelector('path[data-part="halfway-line"]')).not.toBeNull();
   });
 });
