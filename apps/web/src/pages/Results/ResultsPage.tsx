@@ -3,7 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Check, RefreshCw } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { TeamList } from '../../components/TeamList';
-import { PageState, NotFoundState } from '../../components/PageState';
+import { PageState } from '../../components/PageState';
+import { GameNotFound } from '../../components/GameNotFound';
 import { Alert } from '../../components/Alert';
 import { ShareBar } from '../../components/ShareBar';
 import { useToast } from '../../components/Toast';
@@ -11,7 +12,7 @@ import { formatResultText } from '../../utils/shareResult';
 import { useGame } from '../../hooks/useGame';
 import { useCreateGame } from '../../hooks/api/gameHooks';
 import { readPlayersPerTeam } from '../../hooks/usePlayersPerTeam';
-import { getApiErrorMessage } from '../../utils/apiErrors';
+import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
 import { isValidGameId } from '../../utils/gameId';
 import styles from './ResultsPage.module.css';
 
@@ -34,7 +35,7 @@ const ResultsPage = () => {
   const { gameId } = useParams<{ gameId: string }>();
 
   if (!gameId || !isValidGameId(gameId)) {
-    return <NotFoundState subject="game" />;
+    return <GameNotFound />;
   }
 
   return <ResultsPageContent gameId={gameId} />;
@@ -67,6 +68,10 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
 
   const isSorting = gameStatus === 'sorting';
   const shownError = actionError ?? createGame.error;
+
+  if (error && isNotFoundError(error)) {
+    return <GameNotFound />;
+  }
 
   if (isLoading || error) {
     return <PageState isLoading={isLoading} error={error} />;
