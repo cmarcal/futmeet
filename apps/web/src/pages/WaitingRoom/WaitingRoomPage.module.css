@@ -55,6 +55,7 @@
   gap: var(--spacing-md);
   width: 100%;
   padding-top: var(--spacing-xl);
+  padding-inline: var(--spacing-sm);
   padding-bottom: calc(var(--spacing-2xl) + var(--action-bar-clearance));
 
   @media (--tablet) {
@@ -136,7 +137,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--spacing-sm);
+  gap: 0;
 }
 
 .sectionHeader {
@@ -200,9 +201,9 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
-  padding: var(--spacing-sm) max(var(--spacing-md), env(safe-area-inset-right))
+  padding: var(--spacing-sm) max(var(--spacing-lg), env(safe-area-inset-right))
     max(var(--spacing-sm), env(safe-area-inset-bottom))
-    max(var(--spacing-md), env(safe-area-inset-left));
+    max(var(--spacing-lg), env(safe-area-inset-left));
   background-color: var(--color-background);
   border-top: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-sheet);

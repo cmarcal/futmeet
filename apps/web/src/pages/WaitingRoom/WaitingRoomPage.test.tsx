@@ -106,6 +106,13 @@ describe('WaitingRoomPage', () => {
     expect(rule(css, 'container')).toContain('padding-top: var(--spacing-xl)');
   });
 
+  it('uses 24px side gutters on the column and the bar', () => {
+    expect(rule(css, 'container')).toContain('padding-inline: var(--spacing-sm)');
+    expect(rule(css, 'actionsSection')).toContain(
+      'max(var(--spacing-lg), env(safe-area-inset-right))'
+    );
+  });
+
   it('draws the pitch circle and halfway line', () => {
     expect(css).toMatch(/&::before \{[^}]*border: 1px solid var\(--color-pitch-line\)/);
     expect(css).toMatch(/&::after \{[^}]*height: 1px/);
