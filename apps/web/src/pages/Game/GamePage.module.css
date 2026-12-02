@@ -6,8 +6,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
+  flex: 1;
   width: 100%;
-  padding-bottom: calc(var(--spacing-lg) + var(--action-bar-clearance));
   opacity: 1;
   transition: opacity var(--transition-base);
 
@@ -171,28 +171,36 @@
 }
 
 .actionBar {
-  position: fixed;
+  /* Last in the column and in the flow, so it takes its own height instead of a reserved
+     clearance: short pages put it at the bottom edge without scrolling, long ones keep it
+     pinned while the list scrolls beneath. It absorbs the Layout bottom gutter to sit flush. */
+  order: 1;
+  position: sticky;
   bottom: 0;
-  left: 0;
-  right: 0;
   display: flex;
   flex-direction: column;
+  margin-top: auto;
+  margin-inline: calc(-1 * var(--page-gutter));
+  margin-bottom: calc(-1 * max(var(--page-gutter), env(safe-area-inset-bottom)));
   padding: var(--spacing-lg) max(var(--spacing-md), env(safe-area-inset-right))
     max(var(--spacing-md), env(safe-area-inset-bottom))
     max(var(--spacing-md), env(safe-area-inset-left));
   background: var(--pitch-fade);
-  pointer-events: none;
   z-index: 100;
 
   /* From tablet width the action sits under the controls instead of covering the list. */
   @media (--tablet) {
+    order: 0;
     position: static;
+    margin: 0;
     padding: 0;
     background: none;
   }
 
   @media (max-height: 480px) {
+    order: 0;
     position: static;
+    margin: 0;
     padding: 0;
     background: none;
   }

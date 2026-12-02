@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import globalCss from './global.css?raw';
+import gameCss from '../pages/Game/GamePage.module.css?raw';
 import waitingRoomCss from '../pages/WaitingRoom/WaitingRoomPage.module.css?raw';
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -30,5 +31,20 @@ describe('scroll only when content overflows', () => {
     const css = stripComments(waitingRoomCss);
     expect(css).toMatch(/padding-bottom:\s*var\(--action-bar-clearance\);/);
     expect(css).not.toMatch(/spacing-2xl\)\s*\+\s*var\(--action-bar-clearance/);
+  });
+
+  it('does not reserve bottom clearance on the game page, the bar takes its own height', () => {
+    expect(stripComments(gameCss)).not.toContain('--action-bar-clearance');
+    // Base (phone) declarations only: the text before the first nested @media.
+    const phoneContainer = rule(gameCss, String.raw`\.container`).split('@media')[0];
+    expect(phoneContainer).not.toMatch(/padding-bottom\s*:/);
+    const bar = rule(gameCss, String.raw`\.actionBar`);
+    expect(bar).toMatch(/position:\s*sticky/);
+    expect(bar).not.toMatch(/position:\s*fixed/);
+  });
+
+  it('lets the game column fill the viewport so the bar rests at the bottom edge', () => {
+    expect(rule(gameCss, String.raw`\.container`)).toMatch(/flex:\s*1/);
+    expect(rule(gameCss, String.raw`\.actionBar`)).toMatch(/margin-top:\s*auto/);
   });
 });
