@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import type { RoomDetails } from '@futmeet/shared/types';
 import type { RoomService } from '@modules/room/service/index.js';
 
 interface AddPlayerBody {
@@ -22,6 +23,12 @@ export class RoomController {
   getRoom = async (c: Context): Promise<Response> => {
     const room = await this.service.getRoom(c.req.param('roomId') ?? '');
     return c.json(room);
+  };
+
+  updateDetails = async (c: Context): Promise<Response> => {
+    const body = await c.req.json<RoomDetails>();
+    const details = await this.service.updateDetails(c.req.param('roomId') ?? '', body);
+    return c.json(details);
   };
 
   addPlayer = async (c: Context): Promise<Response> => {

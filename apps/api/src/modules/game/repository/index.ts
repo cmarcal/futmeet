@@ -1,6 +1,7 @@
 import { isUniqueViolation, type Db } from '@core/framework/d1/index.js';
 import type { Player, Game } from '@futmeet/shared/types';
 import { generateGameId, generatePlayerId, sortTeams } from '@futmeet/shared/utils';
+import type { DetailsColumns } from '@core/framework/d1/details.js';
 import { GameQuery, rowToGame, rowToPlayer, rowsToTeams } from '@modules/game/query/index.js';
 import type { GamePlayerRow, GameRow, TeamPlayerRow, TeamRow } from '@modules/game/entity/index.js';
 
@@ -64,18 +65,21 @@ export class GameRepository {
    */
   async createFromRoom(roomId: string, players: Player[]): Promise<CreateFromRoomResult> {
     const id = generateGameId();
-    const results = await this.db.batch<GameRow>([
+    const results = await this.db.batch<GameRow | DetailsColumns>([
       this.q.insertGameForRoom(id, roomId),
       ...players.map((player, i) =>
         this.q.insertPlayerIfGameExists(generatePlayerId(), id, player, i)
       ),
+      this.q.selectRoomDetails(roomId),
     ]);
-    const gameRow = results[0]!.results[0];
+    const gameRow = results[0]!.results[0] as GameRow | undefined;
     if (!gameRow) {
       const room = await this.q.selectRoomExists(roomId).first();
       return { ok: false, reason: room ? 'room_already_started' : 'room_not_found' };
     }
-    return { ok: true, data: rowToGame(gameRow, players, []) };
+    // The details are read in the same batch, after the insert, so they are the ones the game started with.
+    const detailsRow = results[results.length - 1]!.results[0] as DetailsColumns | undefined;
+    return { ok: true, data: rowToGame({ ...gameRow, ...detailsRow }, players, []) };
   }
 
   async addPlayer(gameId: string, name: string, notes?: string): Promise<Player> {
@@ -116,10 +120,12 @@ export class GameRepository {
   }
 
   async setTeamCount(gameId: string, teamCount: number): Promise<Game | null> {
-    const [game, players, teams, junction] = await this.db.batch<
+    // The update returns the bare row; the select after it carries the room's details.
+    const [, game, players, teams, junction] = await this.db.batch<
       GameRow | GamePlayerRow | TeamRow | TeamPlayerRow
     >([
       this.q.updateTeamCount(gameId, teamCount),
+      this.q.selectGame(gameId),
       this.q.selectPlayersByGame(gameId),
       this.q.selectTeams(gameId),
       this.q.selectTeamPlayers(gameId),

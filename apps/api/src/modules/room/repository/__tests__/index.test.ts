@@ -353,6 +353,62 @@ describe('clearPlayers', () => {
   });
 });
 
+describe('details', () => {
+  const full = {
+    date: '2026-12-05',
+    time: '19:30',
+    placeName: 'Quadra do Parque',
+    mapUrl: 'https://maps.example.com/q',
+    cost: { amountCents: 12000, type: 'total' as const },
+  };
+  const empty = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+
+  it('gives a new room all-null details', async () => {
+    expect((await repo.create()).details).toEqual(empty);
+    const id = await roomWith('A');
+    expect((await repo.findById(id))!.details).toEqual(empty);
+  });
+
+  it('saves details and findById returns them', async () => {
+    const id = await roomWith('A');
+    expect(await repo.setDetails(id, full)).toEqual({ ok: true, data: full });
+    expect((await repo.findById(id))!.details).toEqual(full);
+  });
+
+  it('replaces the whole set, so a null clears a field', async () => {
+    const id = await roomWith();
+    await repo.setDetails(id, full);
+    const partial = { ...full, date: null, time: null, mapUrl: null, cost: null };
+    expect(await repo.setDetails(id, partial)).toEqual({ ok: true, data: partial });
+    expect((await repo.findById(id))!.details).toEqual(partial);
+    await repo.setDetails(id, empty);
+    expect((await repo.findById(id))!.details).toEqual(empty);
+  });
+
+  it('keeps a zero cost', async () => {
+    const id = await roomWith();
+    const free = { ...full, cost: { amountCents: 0, type: 'per_player' as const } };
+    await repo.setDetails(id, free);
+    expect((await repo.findById(id))!.details.cost).toEqual({ amountCents: 0, type: 'per_player' });
+  });
+
+  it('returns room_not_found for an unknown room', async () => {
+    expect(await repo.setDetails('nope', full)).toEqual({ ok: false, reason: 'room_not_found' });
+  });
+
+  it('returns room_already_started once the room has a game and keeps the stored values', async () => {
+    const id = await roomWith('A');
+    await repo.setDetails(id, full);
+    await startGame(id);
+    const changed = { ...full, placeName: 'Outro lugar' };
+    expect(await repo.setDetails(id, changed)).toEqual({
+      ok: false,
+      reason: 'room_already_started',
+    });
+    expect((await repo.findById(id))!.details).toEqual(full);
+  });
+});
+
 describe('query factory', () => {
   it('builds the query from the injected factory', () => {
     const factory = vi.fn((db: Db) => new RoomQuery(db));

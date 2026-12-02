@@ -100,6 +100,81 @@ describe('Worker in workerd with a real local D1', () => {
     expect(((await game.json()) as { players: unknown[] }).players).toHaveLength(1);
   });
 
+  it('saves room details, shows them on the room and the game, and rejects changes after the start', async () => {
+    const { cookie, ip } = await openSession();
+    const created = await call('/api/v1/rooms', { method: 'POST', headers: { cookie } }, ip);
+    const { roomId } = (await created.json()) as { roomId: string };
+    const details = {
+      date: '2026-12-05',
+      time: '19:30',
+      placeName: 'Quadra do Parque',
+      mapUrl: 'https://maps.example.com/q',
+      cost: { amountCents: 12000, type: 'total' },
+    };
+    const empty = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+    const put = (id: string, body: unknown) =>
+      call(`/api/v1/rooms/${id}/details`, jsonInit('PUT', body, { cookie }), ip);
+    const detailsOf = async (res: Response) => ((await res.json()) as { details: unknown }).details;
+
+    const before = await call(`/api/v1/rooms/${roomId}`, { headers: { cookie } }, ip);
+    expect(await detailsOf(before)).toEqual(empty);
+
+    const saved = await put(roomId, details);
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual(details);
+    const partial = { ...empty, placeName: 'So o local' };
+    await put(roomId, partial);
+    const partialRoom = await call(`/api/v1/rooms/${roomId}`, { headers: { cookie } }, ip);
+    expect(await detailsOf(partialRoom)).toEqual(partial);
+    await put(roomId, details);
+
+    expect((await put(roomId, { ...details, mapUrl: 'http://insecure.example.com' })).status).toBe(
+      400
+    );
+    expect(
+      (await put(roomId, { ...details, cost: { amountCents: -5, type: 'total' } })).status
+    ).toBe(400);
+    const missing = await put('m'.repeat(21), details);
+    expect(missing.status).toBe(404);
+    expect(((await missing.json()) as { code: string }).code).toBe('ROOM_NOT_FOUND');
+
+    const started = await call(
+      `/api/v1/rooms/${roomId}/start`,
+      { method: 'POST', headers: { cookie } },
+      ip
+    );
+    expect(started.status).toBe(201);
+    const startedGame = (await started.json()) as { id: string; details: unknown };
+    expect(startedGame.details).toEqual(details);
+    const game = await call(`/api/v1/games/${startedGame.id}`, { headers: { cookie } }, ip);
+    expect(await detailsOf(game)).toEqual(details);
+
+    const late = await put(roomId, { ...details, placeName: 'Outro' });
+    expect(late.status).toBe(409);
+    expect(((await late.json()) as { code: string }).code).toBe('ROOM_ALREADY_STARTED');
+    const after = await call(`/api/v1/rooms/${roomId}`, { headers: { cookie } }, ip);
+    expect(await detailsOf(after)).toEqual(details);
+  });
+
+  it('gives a room without details all-null details and starts it as before', async () => {
+    const { cookie, ip } = await openSession();
+    const created = await call('/api/v1/rooms', { method: 'POST', headers: { cookie } }, ip);
+    const { roomId } = (await created.json()) as { roomId: string };
+    const started = await call(
+      `/api/v1/rooms/${roomId}/start`,
+      { method: 'POST', headers: { cookie } },
+      ip
+    );
+    expect(started.status).toBe(201);
+    expect(((await started.json()) as { details: unknown }).details).toEqual({
+      date: null,
+      time: null,
+      placeName: null,
+      mapUrl: null,
+      cost: null,
+    });
+  });
+
   it('returns the documented error shapes', async () => {
     const { cookie, ip } = await openSession();
     const unknownId = 'u'.repeat(21);

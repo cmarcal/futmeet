@@ -5,6 +5,7 @@ import { RoomController } from '../index.js';
 const mockService = {
   createRoom: vi.fn(),
   getRoom: vi.fn(),
+  updateDetails: vi.fn(),
   addPlayer: vi.fn(),
   removePlayer: vi.fn(),
   togglePriority: vi.fn(),
@@ -18,6 +19,7 @@ const controller = new RoomController(mockService as never);
 const app = new Hono();
 app.post('/rooms', controller.createRoom);
 app.get('/rooms/:roomId', controller.getRoom);
+app.put('/rooms/:roomId/details', controller.updateDetails);
 app.post('/rooms/:roomId/players', controller.addPlayer);
 app.patch('/rooms/:roomId/players/:playerId', controller.togglePriority);
 app.delete('/rooms/:roomId/players/:playerId', controller.removePlayer);
@@ -53,6 +55,23 @@ describe('RoomController.getRoom', () => {
     expect(mockService.getRoom).toHaveBeenCalledWith('room-abc');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(room);
+  });
+});
+
+describe('RoomController.updateDetails', () => {
+  it('passes the roomId and body to the service and replies 200 with the saved details', async () => {
+    const details = {
+      date: '2026-12-05',
+      time: null,
+      placeName: 'Quadra',
+      mapUrl: null,
+      cost: null,
+    };
+    mockService.updateDetails.mockResolvedValue(details);
+    const res = await app.request('/rooms/room-abc/details', { ...json(details), method: 'PUT' });
+    expect(mockService.updateDetails).toHaveBeenCalledWith('room-abc', details);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(details);
   });
 });
 

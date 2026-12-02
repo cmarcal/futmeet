@@ -1,6 +1,9 @@
+import type { DetailsColumns } from '@core/framework/d1/details.js';
+
 export type { Player, Team, Game, ServerGameStatus } from '@futmeet/shared/types';
 
-export interface GameRow {
+/** Detail columns come from the game's room (LEFT JOIN); absent on rows that were not joined. */
+export interface GameRow extends DetailsColumns {
   id: string;
   room_id: string | null;
   team_count: number;

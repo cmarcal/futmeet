@@ -7,12 +7,15 @@ import { roomRoutes } from '../index.js';
 const VALID_UUID = '550e8400-e29b-41d4-a716-446655440000';
 const ROOM = 'a'.repeat(21);
 
+const EMPTY_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
+
 const ok = (status: 200 | 201 = 200) => vi.fn(async (c: Context) => c.json({}, status));
 const empty = () => vi.fn(async (c: Context) => c.body(null, 204));
 
 const buildController = () => ({
   createRoom: ok(201),
   getRoom: ok(),
+  updateDetails: ok(),
   addPlayer: ok(201),
   togglePriority: ok(),
   removePlayer: empty(),
@@ -46,6 +49,7 @@ describe('room routes: valid requests reach the controller', () => {
   it.each([
     ['POST', '/rooms', undefined, 'createRoom', 201],
     ['GET', `/rooms/${ROOM}`, undefined, 'getRoom', 200],
+    ['PUT', `/rooms/${ROOM}/details`, EMPTY_DETAILS, 'updateDetails', 200],
     ['POST', `/rooms/${ROOM}/players`, { name: 'Alice' }, 'addPlayer', 201],
     ['PATCH', `/rooms/${ROOM}/players/${VALID_UUID}`, undefined, 'togglePriority', 200],
     ['DELETE', `/rooms/${ROOM}/players/${VALID_UUID}`, undefined, 'removePlayer', 204],
@@ -106,6 +110,30 @@ describe('room routes: body validation', () => {
     });
     expect(res.status).toBe(201);
     expect(controller.addPlayer).toHaveBeenCalledOnce();
+  });
+});
+
+describe('room routes: details body validation', () => {
+  it.each([
+    ['a non-https link', { ...EMPTY_DETAILS, mapUrl: 'http://maps.example.com' }],
+    ['a negative cost', { ...EMPTY_DETAILS, cost: { amountCents: -1, type: 'total' } }],
+    ['an unknown cost type', { ...EMPTY_DETAILS, cost: { amountCents: 1, type: 'each' } }],
+    ['an overlong place', { ...EMPTY_DETAILS, placeName: 'a'.repeat(101) }],
+    ['a bad date', { ...EMPTY_DETAILS, date: '2026-02-30' }],
+    ['a bad time', { ...EMPTY_DETAILS, time: '25:00' }],
+    ['an empty body', {}],
+  ])('PUT details with %s answers 400 and skips the controller', async (_name, body) => {
+    const { app, controller } = build();
+    const res = await send(app, 'PUT', `/rooms/${ROOM}/details`, body);
+    expect(res.status).toBe(400);
+    expect(controller.updateDetails).not.toHaveBeenCalled();
+  });
+
+  it('answers 400 for a bad room id', async () => {
+    const { app, controller } = build();
+    const res = await send(app, 'PUT', '/rooms/short/details', EMPTY_DETAILS);
+    expect(res.status).toBe(400);
+    expect(controller.updateDetails).not.toHaveBeenCalled();
   });
 });
 

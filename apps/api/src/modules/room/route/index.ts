@@ -2,6 +2,7 @@ import { Hono, type MiddlewareHandler } from 'hono';
 import type { AppEnv } from '@core/http/index.js';
 import {
   addPlayerBodySchema,
+  roomDetailsBodySchema,
   roomParamsSchema,
   roomPlayerParamsSchema,
   reorderBodySchema,
@@ -23,6 +24,11 @@ export const roomRoutes = (
 
   // GET /api/v1/rooms/:roomId — get room
   app.get('/:roomId', roomIdParam, (c) => controller.getRoom(c));
+
+  // PUT /api/v1/rooms/:roomId/details — replace the match details (rejected once a game exists)
+  app.put('/:roomId/details', roomIdParam, validate('json', roomDetailsBodySchema), (c) =>
+    controller.updateDetails(c)
+  );
 
   // POST /api/v1/rooms/:roomId/players — add player
   app.post('/:roomId/players', roomIdParam, validate('json', addPlayerBodySchema), (c) =>

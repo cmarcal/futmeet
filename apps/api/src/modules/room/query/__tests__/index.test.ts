@@ -57,6 +57,27 @@ describe('row mapping', () => {
       players: [],
       createdAt: new Date('2026-03-15T12:00:00.000Z'),
       gameId: null,
+      details: { date: null, time: null, placeName: null, mapUrl: null, cost: null },
+    });
+  });
+
+  it('maps the details columns of a room row', () => {
+    const row = {
+      id: 'room1',
+      created_at: '2026-03-15T12:00:00.000Z',
+      play_date: '2026-12-05',
+      play_time: '19:30',
+      place_name: 'Quadra',
+      map_url: 'https://maps.example.com',
+      cost_cents: 1500,
+      cost_type: 'per_player',
+    };
+    expect(rowToRoom(row, []).details).toEqual({
+      date: '2026-12-05',
+      time: '19:30',
+      placeName: 'Quadra',
+      mapUrl: 'https://maps.example.com',
+      cost: { amountCents: 1500, type: 'per_player' },
     });
   });
 
@@ -94,6 +115,55 @@ describe('statements', () => {
     expect(await q.updatePlayerPriority('room1', PLAYER, true).first()).toBeNull();
     expect((await q.deleteAllPlayers('room1').run()).meta.changes).toBe(0);
     expect((await q.selectPlayersByRoom('room1').all()).results).toHaveLength(1);
+  });
+
+  it('updateDetails replaces every detail column and selectRoom returns them', async () => {
+    const details = {
+      date: '2026-12-05',
+      time: '19:30',
+      placeName: 'Quadra do Parque',
+      mapUrl: 'https://maps.example.com/q',
+      cost: { amountCents: 12000, type: 'total' as const },
+    };
+    expect(await q.updateDetails('room1', details).first()).toMatchObject({
+      id: 'room1',
+      play_date: '2026-12-05',
+      play_time: '19:30',
+      place_name: 'Quadra do Parque',
+      map_url: 'https://maps.example.com/q',
+      cost_cents: 12000,
+      cost_type: 'total',
+    });
+    expect(await q.selectRoom('room1').first()).toMatchObject({ place_name: 'Quadra do Parque' });
+    const cleared = await q
+      .updateDetails('room1', {
+        date: null,
+        time: null,
+        placeName: 'So o local',
+        mapUrl: null,
+        cost: null,
+      })
+      .first();
+    expect(cleared).toMatchObject({
+      play_date: null,
+      place_name: 'So o local',
+      cost_cents: null,
+      cost_type: null,
+    });
+  });
+
+  it('updateDetails returns no row for a missing room or once the room has a game', async () => {
+    const details = {
+      date: '2026-12-05',
+      time: '19:30',
+      placeName: 'Quadra do Parque',
+      mapUrl: 'https://maps.example.com/q',
+      cost: { amountCents: 12000, type: 'total' as const },
+    };
+    expect(await q.updateDetails('nope', details).first()).toBeNull();
+    await d1.db.prepare("INSERT INTO games (id, room_id) VALUES ('g', 'room1')").run();
+    expect(await q.updateDetails('room1', details).first()).toBeNull();
+    expect(await q.selectRoom('room1').first()).toMatchObject({ place_name: null });
   });
 
   it('updatePlayerPriority stores 1 and 0', async () => {
