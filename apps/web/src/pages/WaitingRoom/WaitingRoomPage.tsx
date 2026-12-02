@@ -75,7 +75,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     if (gameId) navigate(`/game/${gameId}`);
   };
 
-  const buildShareText = () => formatWaitingRoomText(players, globalThis.location.href);
+  const buildShareText = () => formatWaitingRoomText(players, globalThis.location.href, details);
 
   const handleShareWhatsApp = async () => {
     const shareText = buildShareText();

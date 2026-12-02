@@ -97,7 +97,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
           <RoomDetailsSummary details={details} />
         </div>
 
-        <ShareBar text={formatResultText(teams)} />
+        <ShareBar text={formatResultText(teams, details, globalThis.location.href)} />
 
         <p className={styles.status} role="status" aria-live="polite" aria-atomic="true">
           <Check size={16} aria-hidden="true" />

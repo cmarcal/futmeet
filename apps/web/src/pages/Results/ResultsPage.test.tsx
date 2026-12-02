@@ -53,7 +53,15 @@ const sortedGame: Game = {
   details: NO_DETAILS,
 };
 
-const RESULT_TEXT = '*Time 1* (1)\n1. Alice\n\n*Time 2* (1)\n1. Bob';
+const RESULT_TEXT = [
+  '*Time 1* (1)',
+  '1. Alice',
+  '',
+  '*Time 2* (1)',
+  '1. Bob',
+  '',
+  `Resultado: ${globalThis.location.href}`,
+].join('\n');
 
 const renderResultsPage = (gameId = VALID_GAME_ID) => {
   const Wrapper = createQueryWrapper();
@@ -199,6 +207,32 @@ describe('ResultsPage', () => {
 
     expect(copy).toHaveBeenCalledWith(RESULT_TEXT);
     expect(await screen.findByText('Resultado copiado')).toBeInTheDocument();
+  });
+
+  it('puts the match details header and the result link in the shared text', async () => {
+    vi.mocked(gamesApi.getGame).mockResolvedValue({
+      ...sortedGame,
+      details: { ...NO_DETAILS, date: '2026-12-08', time: '19:00', placeName: 'Quadra do Parque' },
+    });
+    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
+    renderResultsPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: /copiar resultado/i }));
+
+    const text = copy.mock.calls[0][0];
+    expect(text.split('\n')[0]).toBe(
+      '⚽ Times de terça-feira, 8 de dezembro, 19:00 · Quadra do Parque'
+    );
+    expect(text).toContain(`Resultado: ${globalThis.location.href}`);
+  });
+
+  it('has no header when the game has no details', async () => {
+    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
+    renderResultsPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: /copiar resultado/i }));
+
+    expect(copy.mock.calls[0][0]).not.toContain('⚽');
   });
 
   it('sorts again with the same players and stays on the page', async () => {
