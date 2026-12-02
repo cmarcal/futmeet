@@ -88,6 +88,14 @@ describe('responsive guards', () => {
     expect(offenders.map(([path]) => path)).toEqual([]);
   });
 
+  it('should let #root grow with its content instead of pinning it to the viewport height', () => {
+    const global = stripComments(cssModules['/src/styles/global.css']);
+    const root = global.match(/#root\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(root).toMatch(/min-height:\s*100dvh/);
+    // A fixed height makes page wrappers with overflow hidden shrink to the viewport and clip.
+    expect(root).not.toMatch(/(?<!min-)height:/);
+  });
+
   it('should cap the Layout column with the width tokens', () => {
     const layout = cssModules['/src/components/Layout/Layout.module.css'];
     expect(layout).toMatch(/\.narrow\s*\{[^}]*var\(--content-max-width-narrow\)/);
