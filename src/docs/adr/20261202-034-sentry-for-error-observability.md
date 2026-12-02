@@ -33,7 +33,7 @@ Scope of the decision:
 * API: use the `@sentry/hono` middleware (`sentry(app, options)` from `@sentry/hono/cloudflare`, DSN read from the Worker binding), with `@sentry/cloudflare` as its peer dependency and `nodejs_compat` plus a `compatibility_date` of 2024-09-23 or later in the Wrangler config. The older `honoIntegration` is deprecated and plain `withSentry` is the fallback. The Node entry for local dev does not send events.
 * Web: initialise `@sentry/react`, lazy-loaded so it does not count against the entry bundle; source maps uploaded from the Vite build.
 * Low sampling: `tracesSampleRate` around 0.1, replay off, `sampleRate` and `ignoreErrors` set so one noisy loop cannot use the monthly quota.
-* Privacy: `sendDefaultPii: false` and a `beforeSend` scrubber for player names, invite codes and cookies.
+* Privacy: with SDK v11, `sendDefaultPii` is replaced by `dataCollection`, whose defaults collect cookies, headers, user info and query params. Turn every collection off explicitly (`userInfo`, `cookies`, `httpHeaders`, `httpBodies: []`, `urlQueryParams`), and add a `beforeSend` scrubber for player names, invite codes and cookies.
 * Cloudflare Workers Logs and Analytics stay on for traffic and error-rate trends. Nothing else is added until a concrete question goes unanswered.
 
 Figures checked on 2026-12-02 against Sentry documentation and release notes:
