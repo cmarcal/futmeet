@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Shuffle, Star } from 'lucide-react';
+import { Shuffle } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
@@ -95,7 +95,6 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   };
 
   const split = describeTeamSplit(players.length, teamCount, playersPerTeam);
-  const priorityCount = players.filter((p) => p.priority).length;
   // The API sorts with the stored team count, so wait for a pending team count update.
   const canSort = split.ready && gameStatus !== 'sorting' && !isSettingTeamCount;
   const shownError = actionError ?? createGame.error;
@@ -169,16 +168,6 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                 <span>
                   {players.length} {players.length === 1 ? 'jogador' : 'jogadores'}
                 </span>
-                {priorityCount > 0 && (
-                  <span
-                    className={styles.priorityChip}
-                    role="img"
-                    aria-label={`${priorityCount} com prioridade`}
-                  >
-                    <Star size={14} aria-hidden="true" />
-                    {priorityCount}
-                  </span>
-                )}
               </p>
             </div>
             <PlayerList

@@ -379,26 +379,11 @@ describe('GamePage', () => {
     expect(window.localStorage.getItem(`futmeet:players-per-team:${VALID_GAME_ID}`)).toBe('5');
   });
 
-  it('should summarise the list with a priority count only when there is one', async () => {
+  it('should show only the player count in the list header, with no priority chip', async () => {
     game.players = [makePlayer('Alice', true), makePlayer('Bob')];
     renderGamePage();
 
     expect(await screen.findByText('2 jogadores')).toBeInTheDocument();
-    expect(screen.getByLabelText('1 com prioridade')).toBeInTheDocument();
-  });
-
-  it('should expose the priority count as a named image', async () => {
-    game.players = [makePlayer('Alice', true), makePlayer('Bob')];
-    renderGamePage();
-
-    expect(await screen.findByRole('img', { name: '1 com prioridade' })).toBeInTheDocument();
-  });
-
-  it('should not show a priority count without priority players', async () => {
-    game.players = [makePlayer('Alice')];
-    renderGamePage();
-
-    await screen.findByText('1 jogador');
     expect(screen.queryByLabelText(/com prioridade/)).not.toBeInTheDocument();
   });
 
@@ -440,11 +425,10 @@ describe('GamePage', () => {
     );
   });
 
-  it('styles the priority chip with the soft tokens, not solid yellow', () => {
-    const block = css.slice(css.indexOf('.priorityChip {'), css.indexOf('.actionBar'));
-    expect(block).toContain('var(--color-priority-tint)');
-    expect(block).toContain('var(--color-priority-ink)');
-    expect(block).not.toMatch(/var\(--color-priority\)/);
+  it('paints the whole document with the pitch base color, not only the page box', () => {
+    const block = css.slice(css.indexOf(':global(body:has('));
+    expect(block).toContain("[data-theme='pitch']");
+    expect(block.split('}')[0]).toContain('background-color: var(--pitch-base)');
   });
 
   it('keeps the Sortear action in the controls column next to the players per team stepper', async () => {

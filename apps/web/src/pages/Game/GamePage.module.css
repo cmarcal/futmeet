@@ -55,6 +55,11 @@
   }
 }
 
+/* The page box only covers the content, so the document itself needs the dark base too. */
+:global(body:has([data-theme='pitch'])) {
+  background-color: var(--pitch-base);
+}
+
 /* The pitch theme (tokens.css) supplies the dark surfaces; the page paints the backdrop. */
 .page {
   display: flex;
@@ -168,23 +173,6 @@
   white-space: nowrap;
   font-size: var(--font-size-body-sm);
   color: var(--color-text-muted);
-}
-
-.priorityChip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: 2px var(--spacing-sm);
-  border: 1px solid var(--color-priority-border);
-  border-radius: var(--radius-full);
-  background-color: var(--color-priority-tint);
-  color: var(--color-priority-ink);
-  font-weight: var(--font-weight-medium);
-
-  svg {
-    fill: none;
-    stroke: currentColor;
-  }
 }
 
 .actionBar {

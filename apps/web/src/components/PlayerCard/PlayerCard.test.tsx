@@ -253,4 +253,14 @@ describe('PlayerCard', () => {
       fireEvent.keyDown(screen.getByLabelText(handleLabel), { key: 'ArrowUp' });
     });
   });
+
+  describe('pitch theme', () => {
+    const pitch = css.slice(css.indexOf("[data-theme='pitch']"));
+
+    it('keeps a priority row looking like any other row, the filled star is the only mark', () => {
+      expect(pitch).toContain("[data-theme='pitch'] .card[data-priority='true']");
+      expect(pitch).toContain('background-color: var(--color-surface)');
+      expect(pitch).toMatch(/.priorityBadge {[^}]*display: none/);
+    });
+  });
 });
