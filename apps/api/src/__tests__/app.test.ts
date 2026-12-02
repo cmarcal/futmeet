@@ -53,6 +53,27 @@ describe('createApp', () => {
     expect(gameController.getGame).toHaveBeenCalledOnce();
   });
 
+  it('passes unexpected route errors to reportError and keeps the generic 500', async () => {
+    const reportError = vi.fn();
+    const boom = new Error('boom');
+    const app = createApp({
+      config,
+      logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+      roomController: {
+        createRoom: vi.fn(async () => {
+          throw boom;
+        }),
+      } as never,
+      gameController: {} as never,
+      readiness: { check: vi.fn() },
+      rateLimits: {},
+      reportError,
+    });
+    const res = await app.request('/api/v1/rooms', { method: 'POST', headers: auth });
+    expect(res.status).toBe(500);
+    expect(reportError).toHaveBeenCalledWith(boom);
+  });
+
   it('does not serve the old unversioned paths', async () => {
     const { app } = build();
     expect((await app.request('/rooms', { method: 'POST', headers: auth })).status).toBe(404);

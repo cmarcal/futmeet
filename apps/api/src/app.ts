@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import type { AppConfig } from '@core/config/index.js';
-import { createErrorHandler, notFoundHandler } from '@core/error/index.js';
+import { createErrorHandler, notFoundHandler, type ErrorReporter } from '@core/error/index.js';
 import { registerHealthRoutes, type ReadinessCheck } from '@core/health/index.js';
 import type { AppEnv } from '@core/http/index.js';
 import type { Logger } from '@core/logger/index.js';
@@ -24,6 +24,8 @@ export interface AppDeps {
   readiness: ReadinessCheck;
   /** Workers Rate Limiting bindings (or the Node in-memory fake). A missing one fails open with a warning, except in production and preview where it is a config error. */
   rateLimits: RateLimitBindings;
+  /** Called for unexpected 500s only. The Worker passes Sentry's captureException; the Node entry passes nothing. */
+  reportError?: ErrorReporter;
 }
 
 /** Builds the HTTP app. No I/O, no listening, no process signals: the Node and Worker entries own those. */
@@ -32,7 +34,7 @@ export const createApp = (deps: AppDeps): Hono<AppEnv> => {
   const limiters = createRateLimiters(deps.config, deps.rateLimits, deps.logger);
 
   app.use('*', requestContext(deps.logger));
-  app.onError(createErrorHandler(deps.logger));
+  app.onError(createErrorHandler(deps.logger, deps.reportError));
   app.notFound(notFoundHandler);
   registerSecurity(app, deps.config, limiters);
   // The API has always capped bodies at 1 MiB (the old Fastify default); keep that cap so oversized JSON is rejected before it is buffered.

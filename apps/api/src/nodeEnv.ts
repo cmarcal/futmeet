@@ -27,6 +27,7 @@ export const NAMES = [
   'ALLOWED_ORIGINS',
   'SESSION_TTL_SECONDS',
   'LOG_LEVEL',
+  'SENTRY_DSN',
   'TRUST_PROXY',
   'PORT',
 ] as const;

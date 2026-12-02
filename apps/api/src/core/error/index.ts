@@ -54,8 +54,11 @@ export const secondsUntilUtcMidnight = (now: Date = new Date()): number => {
 
 const TRANSIENT_RETRY_SECONDS = 60;
 
+/** Receives only unexpected failures (the 500 branch): never AppError, 4xx or documented D1 unavailability. */
+export type ErrorReporter = (error: unknown) => void;
+
 export const createErrorHandler =
-  (logger: Logger): ErrorHandler<AppEnv> =>
+  (logger: Logger, report?: ErrorReporter): ErrorHandler<AppEnv> =>
   (error, c) => {
     if (error instanceof AppError) {
       return c.json(toErrorBody(error.code, error.message, error.details), error.statusCode as 400);
@@ -83,6 +86,7 @@ export const createErrorHandler =
     }
 
     logger.error({ err: error, requestId: c.get('requestId') }, 'Unhandled error');
+    report?.(error);
     return c.json(toErrorBody('INTERNAL_ERROR', 'Internal server error'), 500);
   };
 

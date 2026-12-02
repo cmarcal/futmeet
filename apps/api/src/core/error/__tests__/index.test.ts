@@ -32,14 +32,31 @@ describe('AppError', () => {
 describe('createErrorHandler', () => {
   const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
-  const run = async (error: unknown) => {
+  const run = async (error: unknown, report?: (error: unknown) => void) => {
     const app = new Hono<AppEnv>();
-    app.onError(createErrorHandler(logger));
+    app.onError(createErrorHandler(logger, report));
     app.get('/x', () => {
       throw error;
     });
     return app.request('/x');
   };
+
+  it('reports an unexpected error to the reporter', async () => {
+    const report = vi.fn();
+    const error = new Error('boom');
+    await run(error, report);
+    logger.error.mockClear();
+    expect(report).toHaveBeenCalledWith(error);
+  });
+
+  it('never reports AppError, 400 validation errors or D1 unavailability', async () => {
+    const report = vi.fn();
+    await run(new AppError('NOT_FOUND', 'Resource not found', 404), report);
+    await run(new HTTPException(400, { message: 'Malformed JSON' }), report);
+    await run(new Error("D1_ERROR: exceeded D1's free tier daily row read limit"), report);
+    await run(new Error('D1 DB is overloaded'), report);
+    expect(report).not.toHaveBeenCalled();
+  });
 
   it('maps an AppError to its status and { code, message }', async () => {
     const res = await run(new AppError('NOT_FOUND', 'Resource not found', 404));

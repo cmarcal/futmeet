@@ -171,6 +171,7 @@ Configuration reaches the Worker as `env` (vars, secrets, bindings), typed by `E
 | `SESSION_SECRET` | yes | yes | Signs the `fm_session` cookie; at least 32 characters everywhere, and in production not a placeholder | `<output of openssl rand -base64 48>` |
 | `SESSION_TTL_SECONDS` | no | no | Session cookie lifetime in seconds (default 2592000, 30 days) | `2592000` |
 | `LOG_LEVEL` | no | no | Log level: debug, info, warn or error (default `info`) | `info` |
+| `SENTRY_DSN` | no | yes | Sentry DSN of the `futmeet-api` project, set with `wrangler secret put SENTRY_DSN --env <preview|production>`; unset disables Sentry | `<DSN from Sentry project settings>` |
 | `TRUST_PROXY` | no | no | `true` where the platform sets the client IP header (Cloudflare does) | `true` |
 
 Bindings (`DB` for D1, `ASSETS` for the static site, `RL_GLOBAL`, `RL_CREATE`, `RL_SESSION` and `RL_READY` for rate limiting) are declared on `Env`; they are not variables. The Worker answers 500 on every request if `DB` is missing.
