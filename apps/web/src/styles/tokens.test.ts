@@ -218,8 +218,9 @@ describe('design tokens: contrast', () => {
     textRoles.forEach((role) => expect(resolve(role)).not.toBe(resolve('--color-priority')));
   });
 
-  it('draws the referee whistle in black, not the yellow card color', () => {
-    expect(resolve('--game-not-found-whistle')).toBe('#000000');
+  it('draws the referee whistle in white, readable on the pitch and not the yellow card color', () => {
+    expect(resolve('--game-not-found-whistle')).toBe('#ffffff');
+    expect(ratio('--game-not-found-whistle', '--game-not-found-bg-bottom')).toBeGreaterThanOrEqual(7);
     const css = cssModules['/src/components/RoomAlreadyStarted/RoomAlreadyStarted.module.css'];
     expect(css).toMatch(/\.whistle\s*\{[^}]*color:\s*var\(--game-not-found-whistle\)/);
   });
