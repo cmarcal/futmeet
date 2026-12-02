@@ -110,6 +110,15 @@ describe('PlayerCard', () => {
     });
   });
 
+  describe('pitch surface', () => {
+    it('keeps priority rows aligned with the others on the pitch surface', () => {
+      expect(css).toContain(":global([data-surface='pitch']) .priorityBadge");
+      expect(css).toMatch(
+        /:global\(\[data-surface='pitch'\]\) \.card\[data-priority='true'\] \{[^}]*border-left-width: 1px/
+      );
+    });
+  });
+
   describe('soft priority styling', () => {
     it('should use a light tint and amber ink, never the solid yellow, on the toggle', () => {
       const block = css.slice(
