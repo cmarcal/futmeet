@@ -55,7 +55,11 @@ const healthyApi = (req, res) => {
   return send(404, '{}');
 };
 
-describe('scripts/smoke-test.sh', () => {
+// Each case spawns bash and curl. A refused localhost connection takes about 2s on Windows,
+// which pushes retrying cases past vitest's 5s default.
+const SMOKE_TIMEOUT_MS = 30_000;
+
+describe('scripts/smoke-test.sh', { timeout: SMOKE_TIMEOUT_MS }, () => {
   it('skips cleanly when no base URL is configured', async () => {
     const result = await runSmoke([]);
     expect(result.code).toBe(0);
