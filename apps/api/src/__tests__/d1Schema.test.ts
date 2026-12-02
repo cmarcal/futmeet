@@ -54,6 +54,7 @@ describe('D1 migrations', () => {
       '0003_create_games.sql',
       '0004_create_game_players.sql',
       '0005_create_teams.sql',
+      '0006_add_room_details.sql',
     ]);
   });
 
@@ -121,6 +122,38 @@ describe('D1 migrations', () => {
       db.exec("INSERT INTO games (id, game_status) VALUES ('g1', 'setup')");
       db.exec("INSERT INTO games (id, game_status) VALUES ('g2', 'complete')");
       expect(count(db, 'games')).toBe(2);
+    });
+
+    it('leaves every room detail NULL by default and accepts a full set', () => {
+      expect(
+        db
+          .prepare(
+            'SELECT play_date, play_time, place_name, map_url, cost_per_player_cents FROM rooms'
+          )
+          .get()
+      ).toEqual({
+        play_date: null,
+        play_time: null,
+        place_name: null,
+        map_url: null,
+        cost_per_player_cents: null,
+      });
+      db.exec(`UPDATE rooms SET play_date = '2026-12-05', play_time = '19:30', place_name = 'Quadra',
+        map_url = 'https://maps.example.com', cost_per_player_cents = 0`);
+      expect(db.prepare('SELECT cost_per_player_cents FROM rooms').get()).toEqual({
+        cost_per_player_cents: 0,
+      });
+    });
+
+    it.each([
+      ["play_date = 'ontem'"],
+      ["play_time = '7pm'"],
+      ["place_name = ''"],
+      [`place_name = '${'a'.repeat(101)}'`],
+      [`map_url = '${'a'.repeat(501)}'`],
+      ['cost_per_player_cents = -1'],
+    ])('rejects room details %s', (assignment) => {
+      expect(() => db.exec(`UPDATE rooms SET ${assignment}`)).toThrow(/CHECK constraint failed/);
     });
 
     it('rejects ids longer than 21 characters and empty ids', () => {

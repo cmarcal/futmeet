@@ -163,6 +163,44 @@ describe('createFromRoom', () => {
   });
 });
 
+describe('details', () => {
+  const details = {
+    date: '2026-12-05',
+    time: '19:30',
+    placeName: 'Quadra do Parque',
+    mapUrl: null,
+    costPerPlayerCents: 12000,
+  };
+  const empty = { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null };
+
+  it('returns the room details on the started game, findById, findByRoomId, setTeamCount and sort', async () => {
+    const room = await rooms.create();
+    await rooms.addPlayer(room.id, 'Ana');
+    await rooms.setDetails(room.id, details);
+    const current = await rooms.findById(room.id);
+    const result = await repo.createFromRoom(room.id, current!.players);
+    expect(result.ok && result.data.details).toEqual(details);
+    const id = result.ok ? result.data.id : '';
+    expect((await repo.findById(id))!.details).toEqual(details);
+    expect((await repo.findByRoomId(room.id))!.details).toEqual(details);
+    expect((await repo.setTeamCount(id, 3))!.details).toEqual(details);
+    expect((await repo.sort(id))!.details).toEqual(details);
+  });
+
+  it('gives a room without details all-null details', async () => {
+    const room = await rooms.create();
+    const result = await repo.createFromRoom(room.id, []);
+    expect(result.ok && result.data.details).toEqual(empty);
+    expect((await repo.findById(result.ok ? result.data.id : ''))!.details).toEqual(empty);
+  });
+
+  it('gives a game without a room all-null details', async () => {
+    const game = await repo.create();
+    expect(game.details).toEqual(empty);
+    expect((await repo.findById(game.id))!.details).toEqual(empty);
+  });
+});
+
 describe('findByRoomId', () => {
   it('returns the game started from the room, with its players', async () => {
     const room = await rooms.create();

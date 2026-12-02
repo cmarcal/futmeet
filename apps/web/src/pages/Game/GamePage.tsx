@@ -7,6 +7,7 @@ import { PlayerInput } from '../../components/PlayerInput';
 import { PlayerList } from '../../components/PlayerList';
 import { PlayersPerTeamStepper } from '../../components/PlayersPerTeamStepper';
 import { GameMenu } from '../../components/GameMenu';
+import { RoomDetailsSummary } from '../../components/RoomDetailsSummary';
 import { Alert } from '../../components/Alert';
 import { PageState } from '../../components/PageState';
 import { GameNotFound } from '../../components/GameNotFound';
@@ -49,6 +50,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   const {
     players,
     teamCount,
+    details,
     gameStatus,
     isLoading,
     error,
@@ -131,6 +133,10 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
               pending={createGame.isPending}
             />
           </header>
+
+          <div className={styles.details}>
+            <RoomDetailsSummary details={details} />
+          </div>
 
           <div className={styles.aside}>
             <section className={styles.controlCard} aria-labelledby="game-controls-title">

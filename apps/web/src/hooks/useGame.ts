@@ -9,10 +9,12 @@ import {
 } from './api/gameHooks';
 import { useUndoRemove } from './useUndoRemove';
 import { clearOtherErrors, firstMutationError } from './api/mutationErrors';
-import type { Player, Team, GameStatus, PlayerListActions } from '../types';
+import type { Player, Team, GameStatus, PlayerListActions, RoomDetails } from '../types';
 
 interface UseGameReturn extends PlayerListActions {
   teams: Team[];
+  /** Match details of the room the game came from; all null without any. */
+  details: RoomDetails;
   teamCount: number;
   isSettingTeamCount: boolean;
   gameStatus: GameStatus;
@@ -26,6 +28,13 @@ interface UseGameReturn extends PlayerListActions {
 
 const EMPTY_PLAYERS: Player[] = [];
 const EMPTY_TEAMS: Team[] = [];
+const EMPTY_DETAILS: RoomDetails = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
 const DEFAULT_TEAM_COUNT = 2;
 
 export const useGame = (gameId: string): UseGameReturn => {
@@ -58,6 +67,7 @@ export const useGame = (gameId: string): UseGameReturn => {
   return {
     players: game?.players ?? EMPTY_PLAYERS,
     teams: game?.teams ?? EMPTY_TEAMS,
+    details: game?.details ?? EMPTY_DETAILS,
     teamCount: game?.teamCount ?? DEFAULT_TEAM_COUNT,
     isSettingTeamCount: setTeamCount.isPending,
     gameStatus,

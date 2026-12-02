@@ -60,6 +60,11 @@
   z-index: 1;
 }
 
+/* Match details on the pitch palette, hidden when the room had none. */
+.details:empty {
+  display: none;
+}
+
 /* The column and its gutters come from Layout (up to 1200 px). */
 .container {
   display: flex;

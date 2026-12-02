@@ -72,9 +72,36 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     await snap(page, testInfo, '05-priority');
   });
 
+  await test.step('set the match details on the waiting room', async () => {
+    await expect(page.getByRole('region', { name: 'Detalhes da partida' })).toHaveCount(1);
+    await expect(page.getByRole('link', { name: /no mapa/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Adicionar detalhes da partida' }).click();
+    await page.getByLabel('Data').fill('2026-12-05');
+    await page.getByLabel('Horário').fill('19:30');
+    await page.getByLabel('Local').fill('Quadra do Parque');
+    await page.getByLabel('Endereço ou link do mapa').fill('Rua das Flores, 123, Centro');
+    await page.getByLabel('Valor por jogador (R$)').fill('12');
+    await snap(page, testInfo, '05a-details-form');
+    await page.getByRole('button', { name: 'Salvar detalhes da partida' }).click();
+    await expect(page.getByText('sábado, 5 de dezembro de 2026 às 19:30')).toBeVisible();
+    await expect(page.getByText('R$ 12 por jogador')).toBeVisible();
+    await expect(page.getByText('Rua das Flores, 123, Centro')).toBeVisible();
+    await expect(page.getByRole('link', { name: /no mapa/ })).toHaveCount(0);
+    await expect(page.getByText('Quadra do Parque')).toBeVisible();
+    await snap(page, testInfo, '05b-waiting-room-details');
+    // Editing keeps the summary on screen above the form, filled with the saved values.
+    await page.getByRole('button', { name: 'Editar detalhes da partida' }).click();
+    await expect(page.getByLabel('Local')).toHaveValue('Quadra do Parque');
+    await snap(page, testInfo, '05c-details-form-and-summary');
+    await page.getByRole('button', { name: 'Editar detalhes da partida' }).click();
+  });
+
   await test.step('create the game with players and priority', async () => {
     await page.getByRole('button', { name: /Criar partida com os jogadores/ }).click();
     await expect(page).toHaveURL(/\/game\//);
+    await expect(page.getByRole('heading', { name: 'Jogadores', level: 1 })).toBeVisible();
+    await expect(page.getByText('sábado, 5 de dezembro de 2026 às 19:30')).toBeVisible();
+    await expect(page.getByText('Quadra do Parque')).toBeVisible();
     for (const name of ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa']) {
       await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     }
@@ -123,6 +150,7 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     await page.getByRole('button', { name: 'Sortear Times' }).click();
     await expect(page).toHaveURL(/\/results\//);
     await expect(page.getByRole('heading', { name: 'Resultado dos Times' })).toBeVisible();
+    await expect(page.getByText('Quadra do Parque')).toBeVisible();
 
     const verifyTeams = async () => {
       const teams = page.getByRole('article');

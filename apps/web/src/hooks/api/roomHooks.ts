@@ -7,7 +7,9 @@ import {
   reorderRoomPlayers,
   startGame,
   toggleRoomPriority,
+  updateRoomDetails,
 } from '../../api/rooms';
+import type { RoomDetailsBody } from '@futmeet/shared/schemas';
 import type { Room } from '../../types';
 import { pollingOptions } from '../../lib/queryClient';
 import { useReorderMutation } from './reorderMutation';
@@ -43,6 +45,13 @@ export const useRemoveRoomPlayer = (roomId: string) =>
 export const useToggleRoomPriority = (roomId: string) =>
   useMutation({
     mutationFn: (playerId: string) => toggleRoomPriority(roomId, playerId),
+    onSuccess: useInvalidateRoom(roomId),
+  });
+
+/** Saves the details, then refetches the room so the summary shows what the server stored. */
+export const useUpdateRoomDetails = (roomId: string) =>
+  useMutation({
+    mutationFn: (details: RoomDetailsBody) => updateRoomDetails(roomId, details),
     onSuccess: useInvalidateRoom(roomId),
   });
 

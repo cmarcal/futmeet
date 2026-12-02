@@ -1,4 +1,4 @@
-import type { Room, Player, Game } from '@futmeet/shared/types';
+import type { Room, RoomDetails, Player, Game } from '@futmeet/shared/types';
 import type { RoomRepository, WriteResult } from '@modules/room/repository/index.js';
 import type { GameRepository } from '@modules/game/repository/index.js';
 import {
@@ -22,6 +22,11 @@ export class RoomService {
     const room = await this.roomRepo.findById(roomId);
     if (!room) throw new RoomNotFound(roomId);
     return room;
+  }
+
+  async updateDetails(roomId: string, details: RoomDetails): Promise<RoomDetails> {
+    const result = await this.roomRepo.setDetails(roomId, details);
+    return this.unwrapRoomResult(result, roomId);
   }
 
   async addPlayer(roomId: string, name: string, notes?: string): Promise<Player> {

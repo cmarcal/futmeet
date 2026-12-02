@@ -1,11 +1,15 @@
 import { toFlag, type D1PreparedStatement, type Db } from '@core/framework/d1/index.js';
 import { PositionedPlayers, type PositionedScope } from '@core/framework/d1/positions.js';
+import { detailsColumns, rowToDetails } from '@core/framework/d1/details.js';
 import type { Player, Team, Game } from '@futmeet/shared/types';
 import type { GameRow, GamePlayerRow, TeamRow, TeamPlayerRow } from '@modules/game/entity/index.js';
 
 type ServerGameStatus = 'setup' | 'complete';
 
 const GAME_COLUMNS = 'id, room_id, team_count, game_status, created_at';
+/** A game with its room's details. A game without a room (room_id NULL) gets NULL details. */
+const GAME_WITH_DETAILS = `SELECT g.id, g.room_id, g.team_count, g.game_status, g.created_at, ${detailsColumns('r.')}
+   FROM games g LEFT JOIN rooms r ON r.id = g.room_id`;
 const PLAYER_COLUMNS = 'id, game_id, name, priority, notes, position, created_at';
 
 const scope: PositionedScope = {
@@ -42,11 +46,15 @@ export class GameQuery {
   }
 
   selectGame(gameId: string): D1PreparedStatement {
-    return this.db.prepare(`SELECT ${GAME_COLUMNS} FROM games WHERE id = ?`).bind(gameId);
+    return this.db.prepare(`${GAME_WITH_DETAILS} WHERE g.id = ?`).bind(gameId);
   }
 
   selectGameByRoom(roomId: string): D1PreparedStatement {
     return this.db.prepare(`SELECT ${GAME_COLUMNS} FROM games WHERE room_id = ?`).bind(roomId);
+  }
+
+  selectRoomDetails(roomId: string): D1PreparedStatement {
+    return this.db.prepare(`SELECT ${detailsColumns()} FROM rooms WHERE id = ?`).bind(roomId);
   }
 
   selectRoomExists(roomId: string): D1PreparedStatement {
@@ -165,6 +173,7 @@ export const rowToGame = (row: GameRow, players: Player[], teams: Team[]): Game 
   gameStatus: row.game_status,
   teams,
   createdAt: new Date(row.created_at),
+  details: rowToDetails(row),
 });
 
 /** Joins the team rows and the team_players rows to the game's players, as `selectTeamsWithPlayers` did. */

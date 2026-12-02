@@ -7,6 +7,7 @@ import { PageState } from '../../components/PageState';
 import { GameNotFound } from '../../components/GameNotFound';
 import { Alert } from '../../components/Alert';
 import { ShareBar } from '../../components/ShareBar';
+import { RoomDetailsSummary } from '../../components/RoomDetailsSummary';
 import { useToast } from '../../components/Toast';
 import { formatResultText } from '../../utils/shareResult';
 import { useGame } from '../../hooks/useGame';
@@ -47,7 +48,8 @@ interface ResultsPageContentProps {
 
 const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
   const navigate = useNavigate();
-  const { teams, players, isLoading, error, actionError, gameStatus, sortTeams } = useGame(gameId);
+  const { teams, players, details, isLoading, error, actionError, gameStatus, sortTeams } =
+    useGame(gameId);
   const { showToast } = useToast();
   const createGame = useCreateGame();
 
@@ -90,6 +92,10 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
             {teams.length === 1 ? '' : 's'}
           </p>
         </header>
+
+        <div data-surface="pitch" className={styles.details}>
+          <RoomDetailsSummary details={details} />
+        </div>
 
         <ShareBar text={formatResultText(teams)} />
 

@@ -1,6 +1,7 @@
 import { toFlag, type D1PreparedStatement, type Db } from '@core/framework/d1/index.js';
 import { PositionedPlayers, type PositionedScope } from '@core/framework/d1/positions.js';
-import type { Player, Room } from '@futmeet/shared/types';
+import { detailsColumns, rowToDetails } from '@core/framework/d1/details.js';
+import type { Player, Room, RoomDetails } from '@futmeet/shared/types';
 import type { RoomRow, RoomPlayerRow } from '@modules/room/entity/index.js';
 
 const PLAYER_COLUMNS = 'id, room_id, name, priority, notes, position, created_at';
@@ -30,9 +31,35 @@ export class RoomQuery {
   selectRoom(roomId: string): D1PreparedStatement {
     return this.db
       .prepare(
-        'SELECT id, created_at, (SELECT id FROM games WHERE room_id = rooms.id LIMIT 1) AS game_id FROM rooms WHERE id = ?'
+        `SELECT id, created_at, ${detailsColumns()},
+                (SELECT id FROM games WHERE room_id = rooms.id LIMIT 1) AS game_id
+         FROM rooms WHERE id = ?`
       )
       .bind(roomId);
+  }
+
+  /**
+   * Replaces all six detail columns in one statement, only while the room exists and has no game.
+   * Returns no row otherwise.
+   */
+  updateDetails(roomId: string, details: RoomDetails): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `UPDATE rooms
+         SET play_date = ?, play_time = ?, place_name = ?, map_url = ?, cost_per_player_cents = ?
+         WHERE id = ? AND ${ROOM_OPEN}
+         RETURNING id, ${detailsColumns()}`
+      )
+      .bind(
+        details.date,
+        details.time,
+        details.placeName,
+        details.mapUrl,
+        details.costPerPlayerCents,
+        roomId,
+        roomId,
+        roomId
+      );
   }
 
   selectPlayersByRoom(roomId: string): D1PreparedStatement {
@@ -100,4 +127,5 @@ export const rowToRoom = (row: RoomRow, players: Player[]): Room => ({
   players,
   createdAt: new Date(row.created_at),
   gameId: row.game_id ?? null,
+  details: rowToDetails(row),
 });

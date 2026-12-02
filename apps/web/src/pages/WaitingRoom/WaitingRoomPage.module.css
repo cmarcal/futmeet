@@ -128,6 +128,17 @@
   margin: 0;
 }
 
+.detailsSection {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-sm);
+}
+
+.detailsToggle {
+  align-self: flex-start;
+}
+
 .addPlayerSection {
   display: flex;
   flex-direction: column;

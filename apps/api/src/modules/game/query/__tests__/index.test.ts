@@ -64,6 +64,7 @@ describe('row mapping', () => {
       gameStatus: 'complete',
       teams: [],
       createdAt: new Date('2026-03-15T12:00:00.000Z'),
+      details: { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null },
     });
   });
 
@@ -92,6 +93,30 @@ describe('statements', () => {
       game_status: 'setup',
     });
     expect(await q.selectGame('nope').first()).toBeNull();
+  });
+
+  it('selectGame joins the details of the room, and gives null details without a room', async () => {
+    await d1.db
+      .prepare(
+        "INSERT INTO rooms (id, play_date, place_name, cost_per_player_cents) VALUES ('roomD', '2026-12-05', 'Quadra', 900)"
+      )
+      .run();
+    await q.insertGameForRoom('gameD', 'roomD').run();
+    expect(await q.selectGame('gameD').first()).toMatchObject({
+      id: 'gameD',
+      room_id: 'roomD',
+      play_date: '2026-12-05',
+      play_time: null,
+      place_name: 'Quadra',
+      cost_per_player_cents: 900,
+    });
+    expect(await q.selectRoomDetails('roomD').first()).toMatchObject({ place_name: 'Quadra' });
+    expect(await q.selectRoomDetails('nope').first()).toBeNull();
+    expect(await q.selectGame('game1').first()).toMatchObject({
+      room_id: null,
+      play_date: null,
+      cost_per_player_cents: null,
+    });
   });
 
   it('insertGameForRoom needs an existing room without a game', async () => {

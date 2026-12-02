@@ -32,7 +32,16 @@ const makeGame = (ids: string[]): Game => ({
   gameStatus: 'setup',
   teams: [],
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  details: NO_DETAILS,
 });
+
+const NO_DETAILS = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
 
 describe('game hooks', () => {
   beforeEach(() => {

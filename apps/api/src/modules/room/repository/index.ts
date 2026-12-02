@@ -1,5 +1,6 @@
 import { isUniqueViolation, type Db } from '@core/framework/d1/index.js';
-import type { Player, Room } from '@futmeet/shared/types';
+import { rowToDetails } from '@core/framework/d1/details.js';
+import type { Player, Room, RoomDetails } from '@futmeet/shared/types';
 import { generateGameId, generatePlayerId } from '@futmeet/shared/utils';
 import { RoomQuery, rowToPlayer, rowToRoom } from '@modules/room/query/index.js';
 import type { RoomPlayerRow, RoomRow } from '@modules/room/entity/index.js';
@@ -43,6 +44,12 @@ export class RoomRepository {
     const row = room!.results[0] as RoomRow | undefined;
     if (!row) return null;
     return rowToRoom(row, (players!.results as RoomPlayerRow[]).map(rowToPlayer));
+  }
+
+  async setDetails(roomId: string, details: RoomDetails): Promise<WriteResult<RoomDetails>> {
+    const row = await this.q.updateDetails(roomId, details).first<RoomRow>();
+    if (row) return { ok: true, data: rowToDetails(row) };
+    return (await this.rejection(roomId)) ?? { ok: false, reason: 'room_not_found' };
   }
 
   async hasGame(roomId: string): Promise<boolean> {

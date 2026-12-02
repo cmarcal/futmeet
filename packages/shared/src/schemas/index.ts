@@ -48,3 +48,56 @@ export type AddPlayerBody = z.infer<typeof addPlayerBodySchema>;
 export type ReorderBody = z.infer<typeof reorderBodySchema>;
 export type TeamCountBody = z.infer<typeof teamCountBodySchema>;
 export type SortQuery = z.infer<typeof sortQuerySchema>;
+
+export const PLACE_NAME_MAX_LENGTH = 100;
+export const MAP_URL_MAX_LENGTH = 500;
+
+const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** True when `value` is YYYY-MM-DD and a real calendar day (2026-02-30 is not). */
+const isCalendarDate = (value: string): boolean => {
+  const match = DATE_PATTERN.exec(value);
+  if (!match) return false;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+};
+
+/** True when the value is a valid URL with the https scheme. */
+export const isHttpsUrl = (value: string): boolean => {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+/** A scheme such as `http:` or `javascript:` followed by a non-space. "Rua A, 12: fundos" is text. */
+const URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:\S/i;
+const isLinkOrPlainText = (value: string): boolean =>
+  !URL_SCHEME_PATTERN.test(value) || isHttpsUrl(value);
+
+/**
+ * Body of PUT /rooms/:roomId/details. It replaces the whole set: every key is required and null
+ * clears the field. An empty string is not a value; the web form sends null for an empty input.
+ * Date and time are the local values the host typed, with no time zone.
+ */
+export const roomDetailsBodySchema = z.object({
+  date: z.string().refine(isCalendarDate, { message: 'Invalid date' }).nullable(),
+  time: z.string().regex(TIME_PATTERN, { message: 'Invalid time' }).nullable(),
+  placeName: z.string().min(1).max(PLACE_NAME_MAX_LENGTH).nullable(),
+  // Address or map link: free text, except that anything that looks like a link must be https.
+  mapUrl: z
+    .string()
+    .min(1)
+    .max(MAP_URL_MAX_LENGTH)
+    .refine(isLinkOrPlainText, { message: 'A link must be https' })
+    .nullable(),
+  // Price per player in BRL cents. Informational only; the site never handles money.
+  costPerPlayerCents: z.number().int().min(0).nullable(),
+});
+
+export type RoomDetailsBody = z.infer<typeof roomDetailsBodySchema>;

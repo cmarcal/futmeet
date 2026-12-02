@@ -1,14 +1,18 @@
+import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, House } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, House, Pencil } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
 import { PlayerList } from '../../components/PlayerList';
 import { PlayerStatistics } from '../../components/PlayerStatistics';
 import { ShareSection } from '../../components/ShareSection';
+import { RoomDetailsForm } from '../../components/RoomDetailsForm';
+import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetailsSummary';
 import { Alert } from '../../components/Alert';
 import { RoomAlreadyStarted } from '../../components/RoomAlreadyStarted';
 import { PageState, NotFoundState } from '../../components/PageState';
+import type { RoomDetailsBody } from '@futmeet/shared/schemas';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { useWaitingRoom } from '../../hooks/useWaitingRoom';
 import { isValidGameId } from '../../utils/gameId';
@@ -38,6 +42,10 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     error,
     actionError,
     isStarting,
+    details,
+    isSavingDetails,
+    detailsError,
+    saveDetails,
     isRoomStarted,
     startedGameId,
     addPlayer,
@@ -47,6 +55,15 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     startGame,
   } = useWaitingRoom(roomId);
   const canStart = players.length >= 2;
+  const [isEditingDetails, setIsEditingDetails] = useState(false);
+  const detailsSet = hasRoomDetails(details);
+
+  const handleToggleDetails = () => setIsEditingDetails((open) => !open);
+
+  const handleSaveDetails = async (body: RoomDetailsBody) => {
+    const saved = await saveDetails(body);
+    if (saved) setIsEditingDetails(false);
+  };
 
   const handleAddPlayer = (name: string) => {
     addPlayer(name);
@@ -129,6 +146,38 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
 
           <section className={styles.addPlayerSection} aria-label="Adicionar jogador">
             <PlayerInput onSubmit={handleAddPlayer} placeholder="Nome do jogador..." />
+          </section>
+
+          <section className={styles.detailsSection} aria-label="Detalhes da partida">
+            <RoomDetailsSummary details={details} />
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={handleToggleDetails}
+              className={styles.detailsToggle}
+              aria-expanded={isEditingDetails}
+              aria-controls="room-details-form"
+              aria-label={
+                detailsSet ? 'Editar detalhes da partida' : 'Adicionar detalhes da partida'
+              }
+            >
+              {detailsSet ? (
+                <Pencil size={16} aria-hidden="true" />
+              ) : (
+                <CalendarPlus size={16} aria-hidden="true" />
+              )}
+              <span>{detailsSet ? 'Editar detalhes' : 'Adicionar detalhes'}</span>
+            </Button>
+            {isEditingDetails && (
+              <div id="room-details-form">
+                <RoomDetailsForm
+                  details={details}
+                  onSave={handleSaveDetails}
+                  isSaving={isSavingDetails}
+                  error={detailsError}
+                />
+              </div>
+            )}
           </section>
 
           <ShareSection getShareText={buildShareText} onShareWhatsApp={handleShareWhatsApp} />

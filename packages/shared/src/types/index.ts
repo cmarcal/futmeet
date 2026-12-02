@@ -16,11 +16,21 @@ export interface Team {
   players: Player[];
 }
 
+/** Optional match details. Every field is null when the host left it empty. */
+export interface RoomDetails {
+  date: string | null; // YYYY-MM-DD, the local date the host typed
+  time: string | null; // HH:mm, the local time the host typed
+  placeName: string | null;
+  mapUrl: string | null; // address as free text, or an https map link
+  costPerPlayerCents: number | null; // BRL cents, price per player; informational only
+}
+
 export interface Room {
   id: string; // nanoid 21-char alphanumeric
   players: Player[];
   createdAt: Date;
   gameId: string | null; // set once the room was started
+  details: RoomDetails;
 }
 
 export interface Game {
@@ -31,4 +41,5 @@ export interface Game {
   gameStatus: ServerGameStatus;
   teams: Team[];
   createdAt: Date;
+  details: RoomDetails; // read from the room the game came from; all null without a room
 }

@@ -58,6 +58,14 @@ const renderGamePage = (gameId = VALID_GAME_ID, withToasts = false) => {
   );
 };
 
+const NO_DETAILS = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+};
+
 describe('GamePage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -70,6 +78,7 @@ describe('GamePage', () => {
       gameStatus: 'setup',
       teams: [],
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      details: NO_DETAILS,
     };
     vi.mocked(gamesApi.getGame).mockImplementation(async () => ({
       ...game,
@@ -482,5 +491,52 @@ describe('GamePage', () => {
     expect(rule(css, 'actionBar')).not.toContain('border-top');
     expect(rule(css, 'actionBar')).toContain('margin-inline: calc(-1 * var(--page-gutter))');
     expect(rule(css, 'sortButton')).toContain('min-height: var(--size-touch-lg)');
+  });
+});
+
+describe('GamePage match details', () => {
+  beforeEach(() => {
+    game = {
+      id: VALID_GAME_ID,
+      roomId: null,
+      players: [],
+      teamCount: 2,
+      gameStatus: 'setup',
+      teams: [],
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      details: NO_DETAILS,
+    };
+    vi.mocked(gamesApi.getGame).mockImplementation(async () => ({ ...game }));
+  });
+
+  it('shows the details of the room the game came from', async () => {
+    game = {
+      ...game,
+      players: [makePlayer('Ana'), makePlayer('Bia')],
+      details: {
+        date: '2026-12-05',
+        time: '19:30',
+        placeName: 'Quadra do Parque',
+        mapUrl: 'https://maps.example.com/q',
+        costPerPlayerCents: 1200,
+      },
+    };
+    renderGamePage();
+
+    expect(await screen.findByText('sábado, 5 de dezembro de 2026 às 19:30')).toBeInTheDocument();
+    expect(screen.getByText('Quadra do Parque')).toBeInTheDocument();
+    expect(screen.getByText('R$ 12 por jogador')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir Quadra do Parque no mapa' })).toHaveAttribute(
+      'href',
+      'https://maps.example.com/q'
+    );
+    expect(screen.queryByRole('button', { name: /detalhes/i })).not.toBeInTheDocument();
+  });
+
+  it('shows nothing extra when the game has no details', async () => {
+    renderGamePage();
+
+    await screen.findByRole('heading', { name: 'Jogadores' });
+    expect(screen.queryByRole('region', { name: 'Detalhes da partida' })).not.toBeInTheDocument();
   });
 });

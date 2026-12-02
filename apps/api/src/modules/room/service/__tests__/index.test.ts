@@ -20,6 +20,7 @@ const mockRoomRepo = {
   findById: vi.fn(),
   addPlayer: vi.fn(),
   removePlayer: vi.fn(),
+  setDetails: vi.fn(),
   setPriority: vi.fn(),
   reorder: vi.fn(),
   clearPlayers: vi.fn(),
@@ -62,6 +63,38 @@ describe('RoomService.getRoom', () => {
     mockRoomRepo.findById.mockResolvedValue(null);
 
     await expect(service.getRoom('missing-room')).rejects.toBeInstanceOf(RoomNotFound);
+  });
+});
+
+describe('RoomService.updateDetails', () => {
+  const details = {
+    date: '2026-12-05',
+    time: null,
+    placeName: null,
+    mapUrl: null,
+    costPerPlayerCents: null,
+  };
+
+  it('saves through roomRepo.setDetails and returns the saved details', async () => {
+    mockRoomRepo.setDetails.mockResolvedValue({ ok: true, data: details });
+
+    await expect(service.updateDetails('room123', details)).resolves.toBe(details);
+
+    expect(mockRoomRepo.setDetails).toHaveBeenCalledWith('room123', details);
+  });
+
+  it('throws RoomNotFound when the repository reports room_not_found', async () => {
+    mockRoomRepo.setDetails.mockResolvedValue({ ok: false, reason: 'room_not_found' });
+
+    await expect(service.updateDetails('nope', details)).rejects.toBeInstanceOf(RoomNotFound);
+  });
+
+  it('throws RoomAlreadyStarted when the repository reports room_already_started', async () => {
+    mockRoomRepo.setDetails.mockResolvedValue({ ok: false, reason: 'room_already_started' });
+
+    await expect(service.updateDetails('room123', details)).rejects.toBeInstanceOf(
+      RoomAlreadyStarted
+    );
   });
 });
 

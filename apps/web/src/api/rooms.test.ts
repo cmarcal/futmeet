@@ -8,6 +8,7 @@ import {
   toggleRoomPriority,
   reorderRoomPlayers,
   startGame,
+  updateRoomDetails,
 } from './rooms';
 
 describe('rooms api', () => {
@@ -27,6 +28,22 @@ describe('rooms api', () => {
   it('getRoom fetches the room', async () => {
     await getRoom('r1');
     expect(requestMock).toHaveBeenCalledWith('/rooms/r1');
+  });
+
+  it('updateRoomDetails puts the whole details body', async () => {
+    const details = {
+      date: '2026-12-05',
+      time: null,
+      placeName: 'Quadra',
+      mapUrl: null,
+      costPerPlayerCents: null,
+    };
+    requestMock.mockResolvedValue(details);
+    await expect(updateRoomDetails('r1', details)).resolves.toEqual(details);
+    expect(requestMock).toHaveBeenCalledWith('/rooms/r1/details', {
+      method: 'PUT',
+      body: details,
+    });
   });
 
   it('addRoomPlayer posts the name', async () => {
