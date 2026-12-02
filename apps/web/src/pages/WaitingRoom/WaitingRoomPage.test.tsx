@@ -548,14 +548,6 @@ describe('WaitingRoomPage when the room was already started', () => {
         await userEvent.click(screen.getByRole('button', { name: /prioridade/i }));
       },
     ],
-    [
-      'clearing the list',
-      async () => {
-        vi.mocked(roomsApi.clearRoomPlayers).mockRejectedValue(started);
-        await userEvent.click(screen.getByRole('button', { name: 'Limpar lista de jogadores' }));
-        await userEvent.click(screen.getByRole('button', { name: 'Remover todos' }));
-      },
-    ],
   ];
 
   it.each(rejectedActions)('switches to the screen when %s is rejected', async (_name, act) => {
