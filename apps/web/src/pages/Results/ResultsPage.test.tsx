@@ -14,6 +14,7 @@ import css from './ResultsPage.module.css?raw';
 vi.mock('../../api/games');
 
 const VALID_GAME_ID = 'V1StGXR8_Z5jdHi6B-myT';
+const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
 
 const mockNavigate = vi.fn();
 
@@ -43,6 +44,7 @@ const sortedGame: Game = {
     { id: 't2', name: 'Time 2', players: [makePlayer('Bob')] },
   ],
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  details: NO_DETAILS,
 };
 
 const RESULT_TEXT = '*Time 1* (1)\n1. Alice\n\n*Time 2* (1)\n1. Bob';
@@ -85,6 +87,34 @@ describe('ResultsPage', () => {
     expect(screen.getByText('Alice')).toBeInTheDocument();
     expect(screen.getByText('Bob')).toBeInTheDocument();
     expect(gamesApi.getGame).toHaveBeenCalledWith(VALID_GAME_ID);
+  });
+
+  it('should show the match details above the teams', async () => {
+    vi.mocked(gamesApi.getGame).mockResolvedValue({
+      ...sortedGame,
+      details: {
+        date: '2026-12-05',
+        time: null,
+        placeName: 'Quadra do Parque',
+        mapUrl: null,
+        cost: { amountCents: 12000, type: 'total' },
+      },
+    });
+    renderResultsPage();
+
+    expect(await screen.findByRole('region', { name: 'Detalhes da partida' })).toBeInTheDocument();
+    expect(screen.getByText('sábado, 5 de dezembro de 2026')).toBeInTheDocument();
+    expect(screen.getByText('Quadra do Parque')).toBeInTheDocument();
+    expect(
+      screen.getByText('R$ 120 no total · R$ 60 por jogador (2 jogadores)')
+    ).toBeInTheDocument();
+  });
+
+  it('should not render a details section when the game has none', async () => {
+    renderResultsPage();
+
+    await screen.findByRole('heading', { name: 'Resultado dos Times' });
+    expect(screen.queryByRole('region', { name: 'Detalhes da partida' })).not.toBeInTheDocument();
   });
 
   it('should show an error state when the request fails', async () => {

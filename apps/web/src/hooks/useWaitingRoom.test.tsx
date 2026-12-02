@@ -20,6 +20,7 @@ const makeRoom = (ids: string[] = ['a', 'b']): Room => ({
   id: ROOM_ID,
   players: ids.map(makePlayer),
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  details: NO_DETAILS,
   gameId: null,
 });
 
@@ -29,6 +30,8 @@ const renderUseWaitingRoom = async () => {
   await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
   return hook;
 };
+
+const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
 
 describe('useWaitingRoom', () => {
   beforeEach(() => {
@@ -55,6 +58,53 @@ describe('useWaitingRoom', () => {
     ]) {
       expect(typeof result.current[action as keyof typeof result.current]).toBe('function');
     }
+  });
+
+  it('exposes the room details, all null when the room has none', async () => {
+    const { result } = await renderUseWaitingRoom();
+    expect(result.current.details).toEqual(NO_DETAILS);
+    expect(result.current.isSavingDetails).toBe(false);
+    expect(result.current.detailsError).toBeNull();
+
+    const details = { ...NO_DETAILS, placeName: 'Quadra' };
+    vi.mocked(roomsApi.getRoom).mockResolvedValue({ ...makeRoom(), details });
+    const loaded = renderHook(() => useWaitingRoom(ROOM_ID), { wrapper: createQueryWrapper() });
+    await waitFor(() => expect(loaded.result.current.details).toEqual(details));
+  });
+
+  it('saves details and resolves true, then false with the error when the save fails', async () => {
+    const { result } = await renderUseWaitingRoom();
+    const body = { ...NO_DETAILS, placeName: 'Quadra' };
+    vi.mocked(roomsApi.updateRoomDetails).mockResolvedValueOnce(body);
+    let saved: boolean | undefined;
+    await act(async () => {
+      saved = await result.current.saveDetails(body);
+    });
+    expect(saved).toBe(true);
+    expect(roomsApi.updateRoomDetails).toHaveBeenCalledWith(ROOM_ID, body);
+
+    vi.mocked(roomsApi.updateRoomDetails).mockRejectedValueOnce(
+      new ApiError(400, 'VALIDATION_ERROR', 'bad')
+    );
+    await act(async () => {
+      saved = await result.current.saveDetails(body);
+    });
+    expect(saved).toBe(false);
+    await waitFor(() => expect(result.current.detailsError).toBeInstanceOf(ApiError));
+    expect(result.current.actionError).toBeNull();
+  });
+
+  it('marks the room started and reads it again after a details save is rejected as started', async () => {
+    const { result } = await renderUseWaitingRoom();
+    vi.mocked(roomsApi.updateRoomDetails).mockRejectedValue(
+      new ApiError(409, 'ROOM_ALREADY_STARTED', 'started')
+    );
+    vi.mocked(roomsApi.getRoom).mockResolvedValue({ ...makeRoom(), gameId: 'game9' });
+    await act(async () => {
+      await result.current.saveDetails(NO_DETAILS);
+    });
+    await waitFor(() => expect(result.current.isRoomStarted).toBe(true));
+    await waitFor(() => expect(result.current.startedGameId).toBe('game9'));
   });
 
   it('exposes the query error', async () => {

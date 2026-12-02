@@ -32,6 +32,7 @@ const installFakeApi = () => {
     id: ROOM_ID,
     players: [],
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    details: NO_DETAILS,
     gameId: null,
   };
   game = {
@@ -42,6 +43,7 @@ const installFakeApi = () => {
     gameStatus: 'setup',
     teams: [],
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    details: NO_DETAILS,
   };
 
   vi.mocked(roomsApi.createRoom).mockResolvedValue(ROOM_ID);
@@ -89,6 +91,8 @@ const renderApp = (initialPath = '/') => {
     </Wrapper>
   );
 };
+
+const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
 
 describe('Game Flow Integration', () => {
   beforeEach(() => {

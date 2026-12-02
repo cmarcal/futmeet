@@ -23,6 +23,7 @@ const makeGame = (overrides: Partial<Game> = {}): Game => ({
   gameStatus: 'setup',
   teams: [],
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  details: NO_DETAILS,
   ...overrides,
 });
 
@@ -32,6 +33,8 @@ const renderUseGame = async (game: Game = makeGame()) => {
   await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
   return hook;
 };
+
+const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
 
 describe('useGame', () => {
   beforeEach(() => {
@@ -63,6 +66,17 @@ describe('useGame', () => {
     ]) {
       expect(typeof result.current[action as keyof typeof result.current]).toBe('function');
     }
+  });
+
+  it('exposes the details of the game, all null while loading', async () => {
+    vi.mocked(gamesApi.getGame).mockReturnValueOnce(new Promise(() => undefined));
+    const loading = renderHook(() => useGame(GAME_ID), { wrapper: createQueryWrapper() });
+    expect(loading.result.current.details).toEqual(NO_DETAILS);
+
+    const details = { ...NO_DETAILS, date: '2026-12-05', placeName: 'Quadra' };
+    vi.mocked(gamesApi.getGame).mockResolvedValue(makeGame({ details }));
+    const loaded = renderHook(() => useGame(GAME_ID), { wrapper: createQueryWrapper() });
+    await waitFor(() => expect(loaded.result.current.details).toEqual(details));
   });
 
   it('exposes the query error', async () => {

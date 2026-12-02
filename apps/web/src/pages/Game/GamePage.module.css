@@ -38,6 +38,17 @@
   }
 }
 
+/* Match details; the wrapper disappears when the room had none. */
+.details {
+  @media (--tablet) {
+    grid-column: 1 / -1;
+  }
+
+  &:empty {
+    display: none;
+  }
+}
+
 .aside {
   display: contents;
 

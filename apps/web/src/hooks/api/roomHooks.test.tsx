@@ -12,6 +12,7 @@ import {
   useToggleRoomPriority,
   useStartGame,
   useReorderRoomPlayers,
+  useUpdateRoomDetails,
 } from './roomHooks';
 import type { Player, Room } from '../../types';
 
@@ -28,6 +29,7 @@ const makeRoom = (ids: string[]): Room => ({
   players: ids.map(makePlayer),
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   gameId: null,
+  details: { date: null, time: null, placeName: null, mapUrl: null, cost: null },
 });
 
 describe('room hooks', () => {
@@ -117,6 +119,14 @@ describe('room hooks', () => {
     vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(makePlayer('p1'));
     const invalidate = await runMutation(() => useToggleRoomPriority('r1'), 'p1');
     expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith('r1', 'p1');
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: roomKey('r1') });
+  });
+
+  it('useUpdateRoomDetails sends the details and invalidates the room key', async () => {
+    const details = { date: null, time: null, placeName: 'Quadra', mapUrl: null, cost: null };
+    vi.mocked(roomsApi.updateRoomDetails).mockResolvedValue(details);
+    const invalidate = await runMutation(() => useUpdateRoomDetails('r1'), details);
+    expect(roomsApi.updateRoomDetails).toHaveBeenCalledWith('r1', details);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: roomKey('r1') });
   });
 

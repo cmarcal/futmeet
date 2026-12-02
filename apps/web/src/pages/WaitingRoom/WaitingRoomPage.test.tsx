@@ -51,6 +51,7 @@ beforeEach(() => {
     id: VALID_ROOM_ID,
     players: [],
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    details: NO_DETAILS,
     gameId: null,
   };
   vi.mocked(roomsApi.getRoom).mockImplementation(async () => ({
@@ -91,6 +92,8 @@ const renderWaitingRoomPage = (roomId = VALID_ROOM_ID, withToasts = false, hasHi
     </Wrapper>
   );
 };
+
+const NO_DETAILS = { date: null, time: null, placeName: null, mapUrl: null, cost: null };
 
 describe('WaitingRoomPage', () => {
   it('should render on the pitch surface with a pinned bar', async () => {
@@ -590,5 +593,108 @@ describe('WaitingRoomPage when the room was already started', () => {
     expect(screen.queryByText('Algo deu errado. Atualize a página.')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Ir para o jogo' }));
     expect(mockNavigate).toHaveBeenCalledWith(`/game/${GAME_ID}`);
+  });
+});
+
+describe('WaitingRoomPage match details', () => {
+  const DETAILS = {
+    date: '2026-12-05',
+    time: '19:30',
+    placeName: 'Quadra do Parque',
+    mapUrl: 'https://maps.example.com/q',
+    cost: { amountCents: 12000, type: 'total' as const },
+  };
+
+  it('offers to add details and shows no summary when the room has none', async () => {
+    renderWaitingRoomPage();
+
+    expect(
+      await screen.findByRole('button', { name: 'Adicionar detalhes da partida' })
+    ).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('form', { name: 'Detalhes da partida' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Ver no mapa')).not.toBeInTheDocument();
+  });
+
+  it('opens the form, saves, shows the summary and closes the form', async () => {
+    const user = userEvent.setup();
+    vi.mocked(roomsApi.updateRoomDetails).mockImplementation(async (_id, body) => {
+      room = { ...room, details: body };
+      return body;
+    });
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar detalhes da partida' }));
+    expect(screen.getByRole('button', { name: 'Adicionar detalhes da partida' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    await user.type(screen.getByLabelText('Local'), 'Quadra do Parque');
+    await user.type(screen.getByLabelText('Valor (R$)'), '120');
+    await user.click(screen.getByRole('button', { name: 'Salvar detalhes da partida' }));
+
+    await waitFor(() =>
+      expect(roomsApi.updateRoomDetails).toHaveBeenCalledWith(VALID_ROOM_ID, {
+        date: null,
+        time: null,
+        placeName: 'Quadra do Parque',
+        mapUrl: null,
+        cost: { amountCents: 12000, type: 'total' },
+      })
+    );
+    expect(await screen.findByText('R$ 120 no total')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('form', { name: 'Detalhes da partida' })).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole('button', { name: 'Editar detalhes da partida' })).toBeInTheDocument();
+  });
+
+  it('shows saved details, with the cost split by the current players', async () => {
+    room = { ...room, details: DETAILS, players: [makePlayer('Ana'), makePlayer('Bia')] };
+    renderWaitingRoomPage();
+
+    expect(await screen.findByText('sábado, 5 de dezembro de 2026 às 19:30')).toBeInTheDocument();
+    expect(screen.getByText('Quadra do Parque')).toBeInTheDocument();
+    expect(
+      screen.getByText('R$ 120 no total · R$ 60 por jogador (2 jogadores)')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir Quadra do Parque no mapa' })).toHaveAttribute(
+      'rel',
+      'noopener noreferrer'
+    );
+  });
+
+  it('starts the form from the saved details when editing', async () => {
+    room = { ...room, details: DETAILS };
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Editar detalhes da partida' }));
+    expect(screen.getByLabelText('Local')).toHaveValue('Quadra do Parque');
+    expect(screen.getByLabelText('Valor (R$)')).toHaveValue('120');
+  });
+
+  it('keeps the form open and shows the error when the save fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(roomsApi.updateRoomDetails).mockRejectedValue(
+      new ApiError(400, 'VALIDATION_ERROR', 'bad')
+    );
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar detalhes da partida' }));
+    await user.type(screen.getByLabelText('Local'), 'Quadra');
+    await user.click(screen.getByRole('button', { name: 'Salvar detalhes da partida' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Detalhes da partida' })).toBeInTheDocument();
+  });
+
+  it('closes the form when the toggle is pressed again', async () => {
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    const toggle = await screen.findByRole('button', { name: 'Adicionar detalhes da partida' });
+    await user.click(toggle);
+    await user.click(toggle);
+    expect(screen.queryByRole('form', { name: 'Detalhes da partida' })).not.toBeInTheDocument();
   });
 });

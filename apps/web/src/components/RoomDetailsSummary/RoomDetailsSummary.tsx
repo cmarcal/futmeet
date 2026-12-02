@@ -1,0 +1,62 @@
+import { Banknote, CalendarDays, Clock, MapPin } from 'lucide-react';
+import type { RoomDetails } from '../../types';
+import { formatCost, formatDate } from '../../utils/formatDetails';
+import styles from './RoomDetailsSummary.module.css';
+
+export interface RoomDetailsSummaryProps {
+  details: RoomDetails;
+  playerCount: number;
+}
+
+export const hasRoomDetails = (details: RoomDetails): boolean =>
+  Object.values(details).some((value) => value !== null);
+
+/** Read-only match details. Empty fields are not rendered, and no details renders nothing. */
+export const RoomDetailsSummary = ({ details, playerCount }: RoomDetailsSummaryProps) => {
+  if (!hasRoomDetails(details)) return null;
+
+  const { date, time, placeName, mapUrl, cost } = details;
+  const when = [date ? formatDate(date) : null, time].filter(Boolean).join(' às ');
+
+  return (
+    <section className={styles.summary} aria-label="Detalhes da partida">
+      <ul className={styles.list}>
+        {when && (
+          <li className={styles.item}>
+            {time && !date ? (
+              <Clock size={18} className={styles.icon} aria-hidden="true" />
+            ) : (
+              <CalendarDays size={18} className={styles.icon} aria-hidden="true" />
+            )}
+            <span>{when}</span>
+          </li>
+        )}
+        {(placeName || mapUrl) && (
+          <li className={styles.item}>
+            <MapPin size={18} className={styles.icon} aria-hidden="true" />
+            <span className={styles.place}>
+              {placeName && <span>{placeName}</span>}
+              {mapUrl && (
+                <a
+                  href={mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.link}
+                  aria-label={placeName ? `Abrir ${placeName} no mapa` : 'Abrir o local no mapa'}
+                >
+                  Ver no mapa
+                </a>
+              )}
+            </span>
+          </li>
+        )}
+        {cost && (
+          <li className={styles.item}>
+            <Banknote size={18} className={styles.icon} aria-hidden="true" />
+            <span>{formatCost(cost, playerCount)}</span>
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+};

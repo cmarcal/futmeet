@@ -1,5 +1,6 @@
 import { request } from './client';
-import type { Game, Player, Room } from '../types';
+import type { RoomDetailsBody } from '@futmeet/shared/schemas';
+import type { Game, Player, Room, RoomDetails } from '../types';
 
 const base = (roomId: string) => `/rooms/${roomId}`;
 
@@ -9,6 +10,10 @@ export const createRoom = async (): Promise<string> => {
 };
 
 export const getRoom = (roomId: string): Promise<Room> => request<Room>(base(roomId));
+
+/** Replaces the whole details set; a null field clears it. Rejected once the room has a game. */
+export const updateRoomDetails = (roomId: string, details: RoomDetailsBody): Promise<RoomDetails> =>
+  request<RoomDetails>(`${base(roomId)}/details`, { method: 'PUT', body: details });
 
 export const addRoomPlayer = (roomId: string, name: string): Promise<Player> =>
   request<Player>(`${base(roomId)}/players`, { method: 'POST', body: { name } });

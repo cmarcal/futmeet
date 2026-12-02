@@ -6,21 +6,36 @@ import {
   useToggleRoomPriority,
   useReorderRoomPlayers,
   useStartGame,
+  useUpdateRoomDetails,
 } from './api/roomHooks';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { isRoomStartedError } from '../utils/apiErrors';
 import { useUndoRemove } from './useUndoRemove';
 import { clearOtherErrors, firstMutationError } from './api/mutationErrors';
-import type { Player, PlayerListActions } from '../types';
+import type { RoomDetailsBody } from '@futmeet/shared/schemas';
+import type { Player, PlayerListActions, RoomDetails } from '../types';
 
 const EMPTY_PLAYERS: Player[] = [];
+const EMPTY_DETAILS: RoomDetails = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  cost: null,
+};
 
 interface UseWaitingRoomReturn extends PlayerListActions {
   isLoading: boolean;
   error: Error | null;
   actionError: Error | null;
   isStarting: boolean;
+  details: RoomDetails;
+  isSavingDetails: boolean;
+  /** Error of the last details save; shown by the form, not by the action banner. */
+  detailsError: Error | null;
+  /** Resolves true when the details were saved. */
+  saveDetails: (details: RoomDetailsBody) => Promise<boolean>;
   /** True once the room has a game, from the read or from a rejected action. */
   isRoomStarted: boolean;
   /** Id of the game the room started; null until the room read reports it. */
@@ -35,6 +50,7 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
   const togglePriority = useToggleRoomPriority(roomId);
   const reorderPlayers = useReorderRoomPlayers(roomId);
   const start = useStartGame(roomId);
+  const updateDetails = useUpdateRoomDetails(roomId);
   const announceRemoval = useUndoRemove({
     addPlayer: addPlayer.mutateAsync,
     togglePriority: togglePriority.mutateAsync,
@@ -42,9 +58,13 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
 
   const actions = [addPlayer, removePlayer, togglePriority, reorderPlayers, start];
   const actionError = firstMutationError(actions);
-  const rejectedAsStarted = [addPlayer, removePlayer, togglePriority, reorderPlayers].some(
-    (mutation) => isRoomStartedError(mutation.error)
-  );
+  const rejectedAsStarted = [
+    addPlayer,
+    removePlayer,
+    togglePriority,
+    reorderPlayers,
+    updateDetails,
+  ].some((mutation) => isRoomStartedError(mutation.error));
   const queryClient = useQueryClient();
   // The rejection does not carry the game id: read the room again to get it.
   useEffect(() => {
@@ -60,6 +80,16 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
     error: query.data ? null : query.error,
     actionError: actionError ?? pollError,
     isStarting: start.isPending,
+    details: query.data?.details ?? EMPTY_DETAILS,
+    isSavingDetails: updateDetails.isPending,
+    detailsError: updateDetails.error,
+    saveDetails: (details: RoomDetailsBody): Promise<boolean> => {
+      clearOtherErrors(actions, updateDetails);
+      return updateDetails.mutateAsync(details).then(
+        () => true,
+        () => false
+      );
+    },
     isRoomStarted: startedGameId !== null || rejectedAsStarted,
     startedGameId,
     addPlayer: (name: string) => {
