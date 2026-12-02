@@ -99,6 +99,10 @@ const TEXT_PAIRS: Array<[string, string]> = [
   ['--color-on-success-container', '--color-success-container'],
   ['--color-on-warning-container', '--color-warning-container'],
   ['--color-text', '--color-warning-container'],
+  ['--color-notfound-text', '--color-notfound-background'],
+  ['--color-notfound-text-muted', '--color-notfound-background'],
+  ['--color-notfound-accent', '--color-notfound-background'],
+  ['--color-on-notfound-accent', '--color-notfound-accent'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n): [string, string] => [
     '--color-on-primary',
     `--team-color-${n}`,
