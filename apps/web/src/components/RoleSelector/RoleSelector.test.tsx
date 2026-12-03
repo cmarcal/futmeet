@@ -145,4 +145,8 @@ describe('RoleSelector styles', () => {
   it('has no transition, so there is no motion to reduce', () => {
     expect(css).not.toMatch(/transition|animation/);
   });
+
+  it('keeps the pill padding small so the labels fit at 320px', () => {
+    expect(css).toMatch(/padding:\s*0 var\(--spacing-xs\)/);
+  });
 });
