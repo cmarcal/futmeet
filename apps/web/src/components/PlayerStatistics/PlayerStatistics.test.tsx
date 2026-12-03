@@ -85,7 +85,7 @@ describe('PlayerStatistics', () => {
     });
 
     it('should use the priority ink for the priority chip only', () => {
-      expect(css.match(/--color-priority-ink/g)).toHaveLength(2);
+      expect(css.match(/--color-priority-ink/g)).toHaveLength(1);
       const priorityRule = css.slice(css.indexOf('.chipPriority'));
       expect(priorityRule).toContain('--color-priority-ink');
     });

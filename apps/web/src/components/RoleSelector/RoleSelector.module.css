@@ -37,10 +37,6 @@
   font-weight: var(--font-weight-medium);
   line-height: 1;
   cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
 
   &:focus-visible {
     outline: 2px solid var(--color-focus-ring);
@@ -49,13 +45,6 @@
 
   &:disabled {
     opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background-color: var(--color-hover-overlay);
-    }
   }
 }
 
@@ -70,10 +59,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .option {
-    transition: none;
-  }
 }

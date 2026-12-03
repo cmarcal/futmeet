@@ -142,7 +142,7 @@ describe('RoleSelector styles', () => {
     expect(css).not.toMatch(/priority|yellow/);
   });
 
-  it('turns transitions off for reduced motion', () => {
-    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*transition: none/);
+  it('has no transition, so there is no motion to reduce', () => {
+    expect(css).not.toMatch(/transition|animation/);
   });
 });

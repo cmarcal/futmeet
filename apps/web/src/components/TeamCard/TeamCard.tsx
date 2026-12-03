@@ -11,7 +11,7 @@ export interface TeamCardProps {
 }
 
 const RoleTag = ({ role }: { role: Player['role'] }) => {
-  if (!role) return <span className={styles.srOnly}>{NO_ROLE_LABEL}</span>;
+  if (!role) return <span className="sr-only">{NO_ROLE_LABEL}</span>;
   const { Icon, short, label } = ROLE_META[role];
   return (
     <span className={styles.roleTag} role="img" aria-label={label}>

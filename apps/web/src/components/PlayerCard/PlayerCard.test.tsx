@@ -415,7 +415,7 @@ describe('PlayerCard position', () => {
 
     it('should hide the closed picker after the transition and turn motion off for reduced motion', () => {
       expect(css).toMatch(/visibility:\s*hidden/);
-      expect(css).toMatch(/visibility 0s linear var\(--transition-base\)/);
+      expect(css).toMatch(/visibility var\(--transition-base\)/);
       expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.picker[\s\S]*transition: none/);
     });
 

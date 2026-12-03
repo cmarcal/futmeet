@@ -65,7 +65,6 @@
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
   color: var(--results-text);
 
   &[data-empty='true'] {
@@ -84,18 +83,6 @@
   color: var(--results-text-muted);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
-
 .players {
   padding: var(--spacing-xs) var(--spacing-md) var(--spacing-sm);
 }
@@ -107,7 +94,6 @@
 }
 
 .player {
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--spacing-md);

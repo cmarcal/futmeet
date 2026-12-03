@@ -170,7 +170,7 @@ describe('TeamCard positions', () => {
     render(<TeamCard team={teamWith(['defender', undefined])} />);
     const rows = screen.getAllByRole('listitem').filter((li) => li.textContent?.includes('Player'));
     const none = within(rows[1]).getByText('Sem posição');
-    expect(none.className).toContain('srOnly');
+    expect(none.className).toContain('sr-only');
     expect(within(rows[1]).queryByRole('img')).not.toBeInTheDocument();
   });
 

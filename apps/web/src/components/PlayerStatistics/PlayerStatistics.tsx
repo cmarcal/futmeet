@@ -20,7 +20,6 @@ export const PlayerStatistics = ({ players }: PlayerStatisticsProps) => {
           role="img"
           aria-label={`Prioridade: ${priority}`}
           className={`${styles.chip} ${styles.chipPriority}`}
-          data-empty={priority === 0}
         >
           <Star size={14} strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
           <span aria-hidden="true">{priority}</span>

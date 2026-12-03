@@ -36,20 +36,14 @@
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);
   line-height: 1;
-  font-variant-numeric: tabular-nums;
   color: var(--color-text);
 
   &[data-empty='true'] {
     color: var(--color-text-muted);
-    opacity: 0.6;
   }
 }
 
 /* Yellow is reserved for priority. */
 .chipPriority {
   color: var(--color-priority-ink);
-
-  &[data-empty='true'] {
-    color: var(--color-priority-ink);
-  }
 }

@@ -296,23 +296,17 @@
   border: 1px solid var(--color-border-subtle);
   background-color: var(--color-surface-sunken);
   color: var(--color-text);
-
-  @media (hover: hover) {
-    &:hover {
-      background-color: var(--color-border-subtle);
-    }
-  }
 }
 
 .roleButtonEmpty {
   border: 1px dashed var(--color-border);
   background-color: transparent;
   color: var(--color-text-muted);
+}
 
-  @media (hover: hover) {
-    &:hover {
-      background-color: var(--color-hover-overlay);
-    }
+@media (hover: hover) {
+  .roleButton:hover {
+    background-color: var(--color-hover-overlay);
   }
 }
 
@@ -323,8 +317,8 @@
   line-height: 1;
 }
 
-/* The picker opens inside the card: the row grows from 0fr to 1fr while it fades in. When it
-   is closed it is hidden once the transition ends, so it takes no focus. */
+/* The picker opens inside the card: the row grows from 0fr to 1fr while it fades in. Visibility
+   switches at the end of the close and at the start of the open, so a closed picker takes no focus. */
 .picker {
   display: grid;
   grid-template-rows: 0fr;
@@ -333,16 +327,12 @@
   transition:
     grid-template-rows var(--transition-base),
     opacity var(--transition-base),
-    visibility 0s linear var(--transition-base);
+    visibility var(--transition-base);
 
   &[data-open='true'] {
     grid-template-rows: 1fr;
     opacity: 1;
     visibility: visible;
-    transition:
-      grid-template-rows var(--transition-base),
-      opacity var(--transition-base),
-      visibility 0s;
   }
 }
 
@@ -376,8 +366,7 @@
     transform: none;
   }
 
-  .picker,
-  .picker[data-open='true'] {
+  .picker {
     transition: none;
   }
 
