@@ -228,7 +228,7 @@ describe('WaitingRoomPage', () => {
     await user.keyboard('{Enter}');
 
     expect(await screen.findByText('Alice')).toBeInTheDocument();
-    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice');
+    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice', undefined);
   });
 
   it('should reject a name over 50 characters before calling the API', async () => {
@@ -349,7 +349,7 @@ describe('WaitingRoomPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
     await waitFor(() =>
-      expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
+      expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice', undefined)
     );
     expect(roomsApi.toggleRoomPriority).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText('Alice')).toBeInTheDocument());

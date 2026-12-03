@@ -5,12 +5,13 @@ import {
   getRoom,
   removeRoomPlayer,
   reorderRoomPlayers,
+  setRoomPlayerRole,
   startGame,
   toggleRoomPriority,
   updateRoomDetails,
 } from '../../api/rooms';
 import type { RoomDetailsBody } from '@futmeet/shared/schemas';
-import type { Room } from '../../types';
+import type { PlayerRole, Room } from '../../types';
 import { pollingOptions } from '../../lib/queryClient';
 import { useReorderMutation } from './reorderMutation';
 
@@ -30,9 +31,14 @@ const useInvalidateRoom = (roomId: string) => {
   return () => queryClient.invalidateQueries({ queryKey: roomKey(roomId) });
 };
 
+export interface NewPlayer {
+  name: string;
+  role?: PlayerRole;
+}
+
 export const useAddRoomPlayer = (roomId: string) =>
   useMutation({
-    mutationFn: (name: string) => addRoomPlayer(roomId, name),
+    mutationFn: ({ name, role }: NewPlayer) => addRoomPlayer(roomId, name, role),
     onSuccess: useInvalidateRoom(roomId),
   });
 
@@ -45,6 +51,13 @@ export const useRemoveRoomPlayer = (roomId: string) =>
 export const useToggleRoomPriority = (roomId: string) =>
   useMutation({
     mutationFn: (playerId: string) => toggleRoomPriority(roomId, playerId),
+    onSuccess: useInvalidateRoom(roomId),
+  });
+
+export const useSetRoomRole = (roomId: string) =>
+  useMutation({
+    mutationFn: ({ playerId, role }: { playerId: string; role: PlayerRole | null }) =>
+      setRoomPlayerRole(roomId, playerId, role),
     onSuccess: useInvalidateRoom(roomId),
   });
 

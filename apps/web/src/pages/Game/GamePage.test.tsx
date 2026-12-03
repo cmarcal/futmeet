@@ -194,7 +194,7 @@ describe('GamePage', () => {
     await user.keyboard('{Enter}');
 
     expect(await screen.findByText('Alice')).toBeInTheDocument();
-    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice');
+    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice', undefined);
   });
 
   it('should reject a name over 50 characters before calling the API', async () => {
@@ -435,7 +435,7 @@ describe('GamePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
     await waitFor(() =>
-      expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice')
+      expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice', undefined)
     );
     expect(gamesApi.toggleGamePriority).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText('Alice')).toBeInTheDocument());

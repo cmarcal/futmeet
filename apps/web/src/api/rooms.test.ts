@@ -6,6 +6,7 @@ import {
   addRoomPlayer,
   removeRoomPlayer,
   toggleRoomPriority,
+  setRoomPlayerRole,
   reorderRoomPlayers,
   startGame,
   updateRoomDetails,
@@ -51,6 +52,27 @@ describe('rooms api', () => {
     expect(requestMock).toHaveBeenCalledWith('/rooms/r1/players', {
       method: 'POST',
       body: { name: 'Ana' },
+    });
+  });
+
+  it('addRoomPlayer sends the role when given', async () => {
+    await addRoomPlayer('r1', 'Ana', 'defender');
+    expect(requestMock).toHaveBeenCalledWith('/rooms/r1/players', {
+      method: 'POST',
+      body: { name: 'Ana', role: 'defender' },
+    });
+  });
+
+  it('setRoomPlayerRole puts the role, and null to clear it', async () => {
+    await setRoomPlayerRole('r1', 'p1', 'attacker');
+    expect(requestMock).toHaveBeenCalledWith('/rooms/r1/players/p1/role', {
+      method: 'PUT',
+      body: { role: 'attacker' },
+    });
+    await setRoomPlayerRole('r1', 'p1', null);
+    expect(requestMock).toHaveBeenLastCalledWith('/rooms/r1/players/p1/role', {
+      method: 'PUT',
+      body: { role: null },
     });
   });
 

@@ -10,6 +10,7 @@ import {
   useAddGamePlayer,
   useRemoveGamePlayer,
   useToggleGamePriority,
+  useSetGameRole,
   useSetTeamCount,
   useSortTeams,
   useReorderGamePlayers,
@@ -155,8 +156,11 @@ describe('game hooks', () => {
 
   it('useAddGamePlayer calls the API and invalidates the game key', async () => {
     vi.mocked(gamesApi.addGamePlayer).mockResolvedValue(makePlayer('p'));
-    const invalidate = await runMutation(() => useAddGamePlayer('g1'), 'Ana');
-    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith('g1', 'Ana');
+    const invalidate = await runMutation(() => useAddGamePlayer('g1'), {
+      name: 'Ana',
+      role: 'attacker',
+    });
+    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith('g1', 'Ana', 'attacker');
     expect(invalidate).toHaveBeenCalledWith({ queryKey: gameKey('g1') });
   });
 
@@ -171,6 +175,16 @@ describe('game hooks', () => {
     vi.mocked(gamesApi.toggleGamePriority).mockResolvedValue(makePlayer('p1'));
     const invalidate = await runMutation(() => useToggleGamePriority('g1'), 'p1');
     expect(gamesApi.toggleGamePriority).toHaveBeenCalledWith('g1', 'p1');
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: gameKey('g1') });
+  });
+
+  it('useSetGameRole calls the API and invalidates the game key', async () => {
+    vi.mocked(gamesApi.setGamePlayerRole).mockResolvedValue(makePlayer('p1'));
+    const invalidate = await runMutation(() => useSetGameRole('g1'), {
+      playerId: 'p1',
+      role: 'midfielder',
+    });
+    expect(gamesApi.setGamePlayerRole).toHaveBeenCalledWith('g1', 'p1', 'midfielder');
     expect(invalidate).toHaveBeenCalledWith({ queryKey: gameKey('g1') });
   });
 
