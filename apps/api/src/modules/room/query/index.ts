@@ -1,10 +1,10 @@
 import { toFlag, type D1PreparedStatement, type Db } from '@core/framework/d1/index.js';
 import { PositionedPlayers, type PositionedScope } from '@core/framework/d1/positions.js';
 import { detailsColumns, rowToDetails } from '@core/framework/d1/details.js';
-import type { Player, Room, RoomDetails } from '@futmeet/shared/types';
+import type { Player, PlayerRole, Room, RoomDetails } from '@futmeet/shared/types';
 import type { RoomRow, RoomPlayerRow } from '@modules/room/entity/index.js';
 
-const PLAYER_COLUMNS = 'id, room_id, name, priority, notes, position, created_at';
+const PLAYER_COLUMNS = 'id, room_id, name, priority, notes, role, position, created_at';
 
 /** Every player write runs only while the room exists and has no game yet. Binds: room id twice. */
 const ROOM_OPEN =
@@ -84,17 +84,18 @@ export class RoomQuery {
     id: string,
     roomId: string,
     name: string,
-    notes: string | null
+    notes: string | null,
+    role: PlayerRole | null
   ): D1PreparedStatement {
     return this.db
       .prepare(
-        `INSERT INTO room_players (id, room_id, name, notes, priority, position)
-         SELECT ?, ?, ?, ?, 0,
+        `INSERT INTO room_players (id, room_id, name, notes, role, priority, position)
+         SELECT ?, ?, ?, ?, ?, 0,
                 (SELECT COALESCE(MAX(position), -1) + 1 FROM room_players WHERE room_id = ?)
          WHERE ${ROOM_OPEN}
          RETURNING ${PLAYER_COLUMNS}`
       )
-      .bind(id, roomId, name, notes, roomId, roomId, roomId);
+      .bind(id, roomId, name, notes, role, roomId, roomId, roomId);
   }
 
   updatePlayerPriority(roomId: string, playerId: string, priority: boolean): D1PreparedStatement {
@@ -105,6 +106,16 @@ export class RoomQuery {
          RETURNING ${PLAYER_COLUMNS}`
       )
       .bind(toFlag(priority), playerId, roomId, roomId, roomId);
+  }
+
+  updatePlayerRole(roomId: string, playerId: string, role: PlayerRole | null): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `UPDATE room_players SET role = ?
+         WHERE id = ? AND room_id = ? AND ${ROOM_OPEN}
+         RETURNING ${PLAYER_COLUMNS}`
+      )
+      .bind(role, playerId, roomId, roomId, roomId);
   }
 
   deleteAllPlayers(roomId: string): D1PreparedStatement {
@@ -119,6 +130,7 @@ export const rowToPlayer = (row: RoomPlayerRow): Player => ({
   name: row.name,
   priority: row.priority === 1,
   notes: row.notes ?? undefined,
+  role: (row.role as PlayerRole | null) ?? undefined,
   timestamp: new Date(row.created_at),
 });
 

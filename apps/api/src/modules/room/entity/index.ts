@@ -9,6 +9,7 @@ export interface RoomPlayerRow {
   name: string;
   priority: number;
   notes: string | null;
+  role: string | null;
   position: number;
   created_at: string;
 }

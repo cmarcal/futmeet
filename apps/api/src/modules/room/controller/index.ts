@@ -1,10 +1,11 @@
 import type { Context } from 'hono';
-import type { RoomDetails } from '@futmeet/shared/types';
+import type { PlayerRole, RoomDetails } from '@futmeet/shared/types';
 import type { RoomService } from '@modules/room/service/index.js';
 
 interface AddPlayerBody {
   name: string;
   notes?: string;
+  role?: PlayerRole;
 }
 interface ReorderBody {
   fromIndex: number;
@@ -33,7 +34,12 @@ export class RoomController {
 
   addPlayer = async (c: Context): Promise<Response> => {
     const body = await c.req.json<AddPlayerBody>();
-    const player = await this.service.addPlayer(c.req.param('roomId') ?? '', body.name, body.notes);
+    const player = await this.service.addPlayer(
+      c.req.param('roomId') ?? '',
+      body.name,
+      body.notes,
+      body.role
+    );
     return c.json(player, 201);
   };
 
@@ -46,6 +52,16 @@ export class RoomController {
     const player = await this.service.togglePriority(
       c.req.param('roomId') ?? '',
       c.req.param('playerId') ?? ''
+    );
+    return c.json(player);
+  };
+
+  setRole = async (c: Context): Promise<Response> => {
+    const { role } = await c.req.json<{ role: PlayerRole | null }>();
+    const player = await this.service.setRole(
+      c.req.param('roomId') ?? '',
+      c.req.param('playerId') ?? '',
+      role
     );
     return c.json(player);
   };

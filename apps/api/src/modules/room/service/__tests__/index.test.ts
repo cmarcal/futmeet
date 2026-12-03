@@ -22,6 +22,7 @@ const mockRoomRepo = {
   removePlayer: vi.fn(),
   setDetails: vi.fn(),
   setPriority: vi.fn(),
+  setRole: vi.fn(),
   reorder: vi.fn(),
   clearPlayers: vi.fn(),
   hasGame: vi.fn(),
@@ -104,7 +105,12 @@ describe('RoomService.addPlayer', () => {
 
     const result = await service.addPlayer('room123', 'Alice', 'some notes');
 
-    expect(mockRoomRepo.addPlayer).toHaveBeenCalledWith('room123', 'Alice', 'some notes');
+    expect(mockRoomRepo.addPlayer).toHaveBeenCalledWith(
+      'room123',
+      'Alice',
+      'some notes',
+      undefined
+    );
     expect(result).toBe(mockPlayer);
   });
 
@@ -337,5 +343,52 @@ describe('RoomService.startGame', () => {
     mockGameRepo.createFromRoom.mockResolvedValue({ ok: false, reason: 'room_not_found' });
 
     await expect(service.startGame('room123')).rejects.toBeInstanceOf(RoomNotFound);
+  });
+});
+
+describe('RoomService.addPlayer with a role', () => {
+  it('passes the role to the repository', async () => {
+    mockRoomRepo.addPlayer.mockResolvedValue({
+      ok: true,
+      data: { ...mockPlayer, role: 'defender' },
+    });
+
+    const result = await service.addPlayer('room123', 'Alice', undefined, 'defender');
+
+    expect(mockRoomRepo.addPlayer).toHaveBeenCalledWith('room123', 'Alice', undefined, 'defender');
+    expect(result.role).toBe('defender');
+  });
+});
+
+describe('RoomService.setRole', () => {
+  it('sets the role without reading the room first', async () => {
+    const updated = { ...mockPlayer, role: 'attacker' };
+    mockRoomRepo.setRole.mockResolvedValue({ ok: true, data: updated });
+
+    const result = await service.setRole('room123', mockPlayer.id, 'attacker');
+
+    expect(mockRoomRepo.setRole).toHaveBeenCalledWith('room123', mockPlayer.id, 'attacker');
+    expect(mockRoomRepo.findById).not.toHaveBeenCalled();
+    expect(result).toBe(updated);
+  });
+
+  it('clears the role with null', async () => {
+    mockRoomRepo.setRole.mockResolvedValue({ ok: true, data: mockPlayer });
+
+    await service.setRole('room123', mockPlayer.id, null);
+
+    expect(mockRoomRepo.setRole).toHaveBeenCalledWith('room123', mockPlayer.id, null);
+  });
+
+  it.each([
+    ['room_not_found', RoomNotFound],
+    ['room_already_started', RoomAlreadyStarted],
+    ['player_not_found', RoomPlayerNotFound],
+  ] as const)('throws the matching error for %s', async (reason, ErrorClass) => {
+    mockRoomRepo.setRole.mockResolvedValue({ ok: false, reason });
+
+    await expect(service.setRole('room123', mockPlayer.id, 'defender')).rejects.toBeInstanceOf(
+      ErrorClass
+    );
   });
 });

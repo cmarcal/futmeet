@@ -416,3 +416,59 @@ describe('query factory', () => {
     expect(factory).toHaveBeenCalledWith(d1.db);
   });
 });
+
+describe('roles', () => {
+  it('stores the role of a new player and lists it with the room', async () => {
+    const id = await roomWith();
+    const added = await repo.addPlayer(id, 'Ana', undefined, 'defender');
+    expect(added).toMatchObject({ ok: true, data: { name: 'Ana', role: 'defender' } });
+    await repo.addPlayer(id, 'Bia');
+    const room = await repo.findById(id);
+    expect(room!.players.map((p) => p.role)).toEqual(['defender', undefined]);
+  });
+
+  it('reads rows written before the migration as no role', async () => {
+    const id = await roomWith();
+    await d1.db
+      .prepare(
+        "INSERT INTO room_players (id, room_id, name, priority, position) VALUES (?, ?, 'Old', 0, 0)"
+      )
+      .bind('550e8400-e29b-41d4-a716-446655440000', id)
+      .run();
+    expect((await repo.findById(id))!.players[0]!.role).toBeUndefined();
+  });
+
+  describe('setRole', () => {
+    it('sets and clears the role and returns the player', async () => {
+      const id = await roomWith('A');
+      const playerId = (await repo.findById(id))!.players[0]!.id;
+      expect(await repo.setRole(id, playerId, 'attacker')).toMatchObject({
+        ok: true,
+        data: { id: playerId, role: 'attacker' },
+      });
+      expect((await repo.findById(id))!.players[0]!.role).toBe('attacker');
+      const cleared = await repo.setRole(id, playerId, null);
+      expect(cleared).toMatchObject({ ok: true, data: { id: playerId } });
+      expect(cleared.ok && cleared.data.role).toBeUndefined();
+    });
+
+    it('returns player_not_found, room_not_found and room_already_started', async () => {
+      const id = await roomWith('A');
+      const playerId = (await repo.findById(id))!.players[0]!.id;
+      const unknown = '00000000-0000-0000-0000-000000000000';
+      expect(await repo.setRole(id, unknown, 'defender')).toEqual({
+        ok: false,
+        reason: 'player_not_found',
+      });
+      expect(await repo.setRole('nope', playerId, 'defender')).toEqual({
+        ok: false,
+        reason: 'room_not_found',
+      });
+      await startGame(id);
+      expect(await repo.setRole(id, playerId, 'defender')).toEqual({
+        ok: false,
+        reason: 'room_already_started',
+      });
+    });
+  });
+});
