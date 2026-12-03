@@ -23,4 +23,17 @@ describe('TeamCard accessibility', () => {
     const { container } = render(<TeamCard team={{ ...team, players: [] }} />);
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  it('has no violations with positions', async () => {
+    const withRoles: Team = {
+      ...team,
+      players: [
+        { ...team.players[0], role: 'defender' },
+        { ...team.players[1], role: 'attacker' },
+        { id: 'p3', name: 'Caio', priority: false, timestamp: new Date('2024-01-01') },
+      ],
+    };
+    const { container } = render(<TeamCard team={withRoles} />);
+    expect(await axe(container)).toHaveNoViolations();
+  });
 });

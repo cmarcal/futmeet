@@ -100,4 +100,30 @@ describe('PlayerCard accessibility', () => {
       expect(button).toHaveAccessibleName();
     });
   });
+
+  it('should have no violations with the position button, set and empty', async () => {
+    const { container } = render(
+      <ul>
+        <li>
+          <PlayerCard
+            player={{ ...mockPlayer, role: 'defender' }}
+            index={0}
+            onSetRole={() => {}}
+            onTogglePriority={() => {}}
+            onRemove={() => {}}
+          />
+        </li>
+        <li>
+          <PlayerCard
+            player={mockPriorityPlayer}
+            index={1}
+            onSetRole={() => {}}
+            onTogglePriority={() => {}}
+            onRemove={() => {}}
+          />
+        </li>
+      </ul>
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
 });

@@ -13,6 +13,7 @@ import { Alert } from '../../components/Alert';
 import { RoomAlreadyStarted } from '../../components/RoomAlreadyStarted';
 import { PageState, NotFoundState } from '../../components/PageState';
 import type { RoomDetailsBody } from '@futmeet/shared/schemas';
+import type { PlayerRole } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { useWaitingRoom } from '../../hooks/useWaitingRoom';
 import { isValidGameId } from '../../utils/gameId';
@@ -51,6 +52,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     addPlayer,
     removePlayer,
     togglePriority,
+    setRole,
     reorderPlayers,
     startGame,
   } = useWaitingRoom(roomId);
@@ -65,8 +67,8 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     if (saved) setIsEditingDetails(false);
   };
 
-  const handleAddPlayer = (name: string) => {
-    addPlayer(name);
+  const handleAddPlayer = (name: string, role?: PlayerRole) => {
+    addPlayer(name, role);
   };
 
   const handleStartGame = async () => {
@@ -194,6 +196,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
             <PlayerList
               players={players}
               onTogglePriority={togglePriority}
+              onSetRole={setRole}
               onRemove={removePlayer}
               onReorder={reorderPlayers}
               showActions

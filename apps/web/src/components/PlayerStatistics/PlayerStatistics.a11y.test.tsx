@@ -4,7 +4,7 @@ import { axe } from 'jest-axe';
 import { PlayerStatistics } from './PlayerStatistics';
 
 const players = [
-  { id: '1', name: 'Ana', timestamp: new Date(0), priority: true },
+  { id: '1', name: 'Ana', timestamp: new Date(0), priority: true, role: 'defender' as const },
   { id: '2', name: 'Bia', timestamp: new Date(0), priority: false },
 ];
 

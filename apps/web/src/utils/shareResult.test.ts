@@ -1,13 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { buildWhatsAppUrl, formatResultText, formatWaitingRoomText } from './shareResult';
 import type { RoomDetails } from '@futmeet/shared/types';
-import type { Team } from '../types';
+import type { PlayerRole, Team } from '../types';
 
-const player = (name: string, priority = false) => ({
+const player = (name: string, priority = false, role?: PlayerRole) => ({
   id: name,
   name,
   priority,
   timestamp: new Date(0),
+  role,
 });
 
 const noDetails: RoomDetails = {
@@ -173,5 +174,36 @@ describe('formatWaitingRoomText', () => {
 
   it('uses the singular for one player', () => {
     expect(formatWaitingRoomText([player('Ana')], 'u')).toContain('1 confirmado\n');
+  });
+});
+
+describe('position tags', () => {
+  const roster = [
+    player('Carlos', true, 'defender'),
+    player('Duda', true),
+    player('Edu', false, 'midfielder'),
+    player('Fabi'),
+    player('Gabi', false, 'attacker'),
+  ];
+
+  it('puts the tag in the same parenthesis as the priority in the waiting room text', () => {
+    const lines = formatWaitingRoomText(roster, 'http://x/r').split('\n');
+    expect(lines).toContain('1. Carlos (prioridade, DEF)');
+    expect(lines).toContain('2. Duda (prioridade)');
+    expect(lines).toContain('3. Edu (MEI)');
+    expect(lines).toContain('4. Fabi');
+    expect(lines).toContain('5. Gabi (ATA)');
+  });
+
+  it('writes the tag, but not the priority, in the teams text', () => {
+    const text = formatResultText([{ id: 't', name: 'Time 1', players: roster }]);
+    expect(text.split('\n')).toEqual([
+      '*Time 1* (5)',
+      '1. Carlos (DEF)',
+      '2. Duda',
+      '3. Edu (MEI)',
+      '4. Fabi',
+      '5. Gabi (ATA)',
+    ]);
   });
 });

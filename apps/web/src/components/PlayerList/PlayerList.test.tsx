@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { PlayerList } from './PlayerList';
@@ -176,5 +176,43 @@ describe('PlayerList', () => {
     render(<PlayerList players={[]} />);
     expect(screen.getByText('Nenhum jogador ainda')).toBeInTheDocument();
     expect(css).toMatch(/[.]empty [{][^]*flex: 1[^]*justify-content: center/);
+  });
+});
+
+describe('PlayerList position picker', () => {
+  const players = [createPlayer('1', 'Ana'), createPlayer('2', 'Bia')];
+
+  it('should not offer a position button without onSetRole', () => {
+    render(<PlayerList players={players} />);
+    expect(screen.queryByRole('button', { name: /posição/i })).not.toBeInTheDocument();
+  });
+
+  it('should open one picker at a time', async () => {
+    const user = userEvent.setup();
+    render(<PlayerList players={players} onSetRole={() => {}} />);
+    const ana = screen.getByRole('button', { name: 'Definir posição de Ana' });
+    const bia = screen.getByRole('button', { name: 'Definir posição de Bia' });
+    await user.click(ana);
+    expect(ana).toHaveAttribute('aria-expanded', 'true');
+    expect(bia).toHaveAttribute('aria-expanded', 'false');
+    await user.click(bia);
+    expect(ana).toHaveAttribute('aria-expanded', 'false');
+    expect(bia).toHaveAttribute('aria-expanded', 'true');
+    await user.click(bia);
+    expect(bia).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('should pass the chosen role to onSetRole and close the picker', async () => {
+    const user = userEvent.setup();
+    const onSetRole = vi.fn();
+    render(<PlayerList players={players} onSetRole={onSetRole} />);
+    await user.click(screen.getByRole('button', { name: 'Definir posição de Bia' }));
+    const picker = document.getElementById('role-picker-2') as HTMLElement;
+    await user.click(within(picker).getByRole('radio', { name: 'Defesa' }));
+    expect(onSetRole).toHaveBeenCalledWith('2', 'defender');
+    expect(screen.getByRole('button', { name: 'Definir posição de Bia' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
   });
 });

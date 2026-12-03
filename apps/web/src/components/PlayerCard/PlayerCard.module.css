@@ -2,7 +2,8 @@
 
 .card {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   padding: var(--spacing-sm) var(--spacing-smd) var(--spacing-sm) var(--spacing-sm);
   min-width: 0;
   max-width: 100%;
@@ -15,13 +16,8 @@
     box-shadow var(--transition-base),
     transform var(--transition-base),
     background-color var(--transition-base);
-  gap: var(--spacing-sm);
   position: relative;
   animation: cardEnter var(--transition-base) backwards;
-
-  @media (--tablet) {
-    gap: var(--spacing-sm);
-  }
 
   &[data-priority='true'] {
     background-color: var(--color-priority-container);
@@ -43,6 +39,14 @@
       0 0 0 2px var(--color-primary);
     z-index: 1000;
   }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  min-height: 36px;
 }
 
 @keyframes cardEnter {
@@ -251,6 +255,106 @@
   }
 }
 
+/* Position button: icon and short tag when set, dashed outline with a person icon when empty. */
+.roleButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex: 0 0 auto;
+  gap: var(--spacing-xs);
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+
+  /* Extends the tap area to 44x44 without growing the row. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+}
+
+.roleButtonSet {
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--color-border-subtle);
+  background-color: var(--color-surface-sunken);
+  color: var(--color-text);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-border-subtle);
+    }
+  }
+}
+
+.roleButtonEmpty {
+  border: 1px dashed var(--color-border);
+  background-color: transparent;
+  color: var(--color-text-muted);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-hover-overlay);
+    }
+  }
+}
+
+.roleTag {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+/* The picker opens inside the card: the row grows from 0fr to 1fr while it fades in. When it
+   is closed it is hidden once the transition ends, so it takes no focus. */
+.picker {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--transition-base),
+    opacity var(--transition-base),
+    visibility 0s linear var(--transition-base);
+
+  &[data-open='true'] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows var(--transition-base),
+      opacity var(--transition-base),
+      visibility 0s;
+  }
+}
+
+.pickerInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pickerContent {
+  padding-top: var(--spacing-sm);
+}
+
 .removeButton {
   color: var(--color-error);
 
@@ -270,6 +374,19 @@
 
   .card.cardDragging {
     transform: none;
+  }
+
+  .picker,
+  .picker[data-open='true'] {
+    transition: none;
+  }
+
+  .roleButton {
+    transition: none;
+
+    &:active {
+      transform: none;
+    }
   }
 
   .priorityButton,

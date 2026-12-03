@@ -11,6 +11,7 @@ import { RoomDetailsSummary } from '../../components/RoomDetailsSummary';
 import { Alert } from '../../components/Alert';
 import { PageState } from '../../components/PageState';
 import { GameNotFound } from '../../components/GameNotFound';
+import type { PlayerRole } from '../../types';
 import { useGame } from '../../hooks/useGame';
 import { usePlayersPerTeam } from '../../hooks/usePlayersPerTeam';
 import { useCreateGame } from '../../hooks/api/gameHooks';
@@ -58,6 +59,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
     addPlayer,
     removePlayer,
     togglePriority,
+    setRole,
     reorderPlayers,
     isSettingTeamCount,
     setTeamCount,
@@ -73,8 +75,8 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   });
   const [leaving, setLeaving] = useState(false);
 
-  const handleAddPlayer = (name: string) => {
-    addPlayer(name);
+  const handleAddPlayer = (name: string, role?: PlayerRole) => {
+    addPlayer(name, role);
   };
 
   const handleViewResults = async () => {
@@ -191,6 +193,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
             <PlayerList
               players={players}
               onTogglePriority={togglePriority}
+              onSetRole={setRole}
               onRemove={removePlayer}
               onReorder={reorderPlayers}
               showActions={gameStatus !== 'sorting'}
