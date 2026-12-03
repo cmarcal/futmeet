@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { sortTeams } from '../teamSorter.js';
-import type { Player } from '../../types/index.js';
+import type { Player, PlayerRole } from '../../types/index.js';
+import { getTeamSizes } from '../teamSizes.js';
 
-const makePlayer = (name: string, priority = false): Player => ({
+const makePlayer = (name: string, priority = false, role?: PlayerRole): Player => ({
   id: crypto.randomUUID(),
   name,
   priority,
   timestamp: new Date(),
+  ...(role ? { role } : {}),
 });
 
 describe('sortTeams', () => {
@@ -339,6 +341,144 @@ describe('sortTeams', () => {
       const keep = sortTeams(priority, 2, 2, keepOrder).map((t) => t.players.map((p) => p.name));
       const swapped = sortTeams(priority, 2, 2, () => 0).map((t) => t.players.map((p) => p.name));
       expect(swapped).not.toEqual(keep);
+    });
+  });
+
+  describe('with roles', () => {
+    const roster = (counts: Partial<Record<PlayerRole, number>>, noRole = 0, priority = false) => [
+      ...(['defender', 'midfielder', 'attacker'] as const).flatMap((role) =>
+        Array.from({ length: counts[role] ?? 0 }, (_, i) =>
+          makePlayer(`${role}${i}`, priority, role)
+        )
+      ),
+      ...Array.from({ length: noRole }, (_, i) => makePlayer(`none${i}`, priority)),
+    ];
+    const countRole = (team: { players: Player[] }, role: PlayerRole | undefined) =>
+      team.players.filter((p) => p.role === role).length;
+    const seeded = (seed: number) => () => {
+      seed = (seed * 1664525 + 1013904223) % 2 ** 32;
+      return seed / 2 ** 32;
+    };
+
+    it('gives each of 2 teams one player of every role from 2 per role', () => {
+      const teams = sortTeams(roster({ defender: 2, midfielder: 2, attacker: 2 }), 2);
+      for (const team of teams) {
+        expect(countRole(team, 'defender')).toBe(1);
+        expect(countRole(team, 'midfielder')).toBe(1);
+        expect(countRole(team, 'attacker')).toBe(1);
+      }
+    });
+
+    it('splits 5 defenders into 3 and 2', () => {
+      const teams = sortTeams(roster({ defender: 5 }), 2);
+      expect(teams.map((t) => countRole(t, 'defender')).sort()).toEqual([2, 3]);
+    });
+
+    it('places everyone when there are fewer players of a role than teams', () => {
+      const teams = sortTeams(roster({ attacker: 2 }, 2), 4);
+      expect(teams.map((t) => t.players.length)).toEqual([1, 1, 1, 1]);
+      expect(teams.flatMap((t) => t.players)).toHaveLength(4);
+      expect(teams.map((t) => countRole(t, 'attacker')).filter((n) => n === 1)).toHaveLength(2);
+    });
+
+    it('keeps the team sizes when a role does not fill them', () => {
+      const players = roster({ defender: 3, attacker: 2 }, 2);
+      const teams = sortTeams(players, 3);
+      expect(teams.map((t) => t.players.length)).toEqual(getTeamSizes(7, 3));
+    });
+
+    it('lets players with no role fill the places that are left', () => {
+      const teams = sortTeams(roster({ defender: 2 }, 4), 2);
+      expect(teams.map((t) => t.players.length)).toEqual([3, 3]);
+      expect(teams.map((t) => countRole(t, 'defender'))).toEqual([1, 1]);
+    });
+
+    it('splits the priority players and keeps every role within one', () => {
+      const players = [
+        ...roster({ defender: 2, midfielder: 2 }, 0, true),
+        ...roster({ defender: 2, midfielder: 2, attacker: 2 }),
+      ].map((p, i) => ({ ...p, name: `${p.name}-${i}` }));
+      for (let run = 0; run < 30; run++) {
+        const teams = sortTeams(players, 2);
+        expect(teams.map((t) => t.players.length)).toEqual([5, 5]);
+        expect(teams.map((t) => t.players.filter((p) => p.priority).length)).toEqual([2, 2]);
+        for (const role of ['defender', 'midfielder', 'attacker'] as const) {
+          expect(
+            Math.abs(countRole(teams[0], role) - countRole(teams[1], role))
+          ).toBeLessThanOrEqual(1);
+        }
+      }
+    });
+
+    it('counts the priority players toward the role balance', () => {
+      const players = [
+        makePlayer('P1', true, 'defender'),
+        makePlayer('P2', true, 'defender'),
+        ...roster({ defender: 2 }, 4),
+      ];
+      for (let run = 0; run < 30; run++) {
+        const teams = sortTeams(players, 2);
+        expect(teams.map((t) => countRole(t, 'defender'))).toEqual([2, 2]);
+      }
+    });
+
+    it('keeps fixed team sizes with players per team', () => {
+      const teams = sortTeams(roster({ defender: 3, midfielder: 3, attacker: 3 }, 1), 3, 4);
+      expect(teams.map((t) => t.players.length)).toEqual([4, 4, 2]);
+    });
+
+    it('balances 3 and 4 teams', () => {
+      for (const teamCount of [3, 4]) {
+        const teams = sortTeams(
+          roster({ defender: teamCount * 2, midfielder: teamCount, attacker: teamCount }),
+          teamCount
+        );
+        for (const team of teams) {
+          expect(countRole(team, 'defender')).toBe(2);
+          expect(countRole(team, 'midfielder')).toBe(1);
+          expect(countRole(team, 'attacker')).toBe(1);
+        }
+      }
+    });
+
+    it('does not always give the same teams', () => {
+      const players = roster({ defender: 4, midfielder: 4, attacker: 4 });
+      const results = new Set(
+        Array.from({ length: 20 }, () =>
+          JSON.stringify(sortTeams(players, 2).map((t) => t.players.map((p) => p.name).sort()))
+        )
+      );
+      expect(results.size).toBeGreaterThan(1);
+    });
+
+    it('places every player once and keeps roles within one over many random rosters', () => {
+      const random = seeded(7);
+      const roles: (PlayerRole | undefined)[] = ['defender', 'midfielder', 'attacker', undefined];
+      for (let run = 0; run < 300; run++) {
+        const withPriority = run % 2 === 0;
+        const teamCount = 2 + Math.floor(random() * 4);
+        const perTeam = 1 + Math.floor(random() * 5);
+        const players = Array.from({ length: teamCount * perTeam }, (_, i) =>
+          makePlayer(
+            `P${i}`,
+            withPriority && random() < 0.25,
+            roles[Math.floor(random() * roles.length)]
+          )
+        );
+        const teams = sortTeams(players, teamCount, undefined, random);
+        const ids = teams.flatMap((t) => t.players.map((p) => p.id));
+        expect(new Set(ids).size).toBe(players.length);
+        expect(teams.map((t) => t.players.length)).toEqual(getTeamSizes(players.length, teamCount));
+        const stars = teams.slice(0, 2).map((t) => t.players.filter((p) => p.priority).length);
+        const starCount = players.filter((p) => p.priority).length;
+        if (starCount <= perTeam * 2) expect(Math.abs(stars[0] - stars[1])).toBeLessThanOrEqual(1);
+        // Priority players are fixed in the first two teams, which can leave other teams short of a role.
+        if (withPriority) continue;
+        for (const role of ['defender', 'midfielder', 'attacker'] as const) {
+          const counts = teams.map((t) => countRole(t, role));
+          expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+        }
+      }
     });
   });
 });

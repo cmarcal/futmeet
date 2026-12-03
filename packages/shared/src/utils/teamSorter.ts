@@ -1,4 +1,5 @@
 import type { Player, Team } from '../types/index.js';
+import { PLAYER_ROLES } from '../types/index.js';
 import { generatePlayerId } from './playerId.js';
 import { getTeamSizes } from './teamSizes.js';
 
@@ -26,7 +27,10 @@ const FIRST_MATCH_TEAMS = 2;
  *    the same number of them, give or take one.
  * 2. The priority players that do not fit go to Time 3, then Time 4, and so on, each filled before the
  *    next, in list order.
- * 3. The other players are shuffled and take the places that are left, from Time 1 onwards.
+ * 3. The other players are grouped by role (defender, midfielder, attacker), each group is shuffled and
+ *    every player goes to the team with room that holds the fewest players of that role, ties broken
+ *    at random. The players of the first two teams count toward that balance. Players with no role
+ *    are shuffled and take the places that are left, from Time 1 onwards.
  *
  * Every call gives a new split of the first two teams unless `random` is fixed.
  */
@@ -47,36 +51,70 @@ export const sortTeams = (
   }
 
   const open = getTeamSizes(players.length, teamCount, playersPerTeam);
+  const roleCounts = teams.map(() => new Map<string, number>());
+  const priorityCounts = teams.map(() => 0);
   const place = (teamIndex: number, player: Player): void => {
     teams[teamIndex].players.push(player);
     open[teamIndex] -= 1;
+    const key = player.role ?? NO_ROLE;
+    roleCounts[teamIndex].set(key, (roleCounts[teamIndex].get(key) ?? 0) + 1);
+    if (player.priority) priorityCounts[teamIndex] += 1;
+  };
+
+  /** The team among `candidates` with room and the fewest players of the role; ties by `tieBreak`, then random. */
+  const leastFilled = (player: Player, candidates: number[], tieBreak: number[]): number => {
+    const key = player.role ?? NO_ROLE;
+    const withRoom = candidates.filter((i) => open[i] > 0);
+    const score = (i: number): number[] => [roleCounts[i].get(key) ?? 0, tieBreak[i]];
+    const best = withRoom.reduce(
+      (min, i) => (compare(score(i), score(min)) < 0 ? i : min),
+      withRoom[0]
+    );
+    const tied = withRoom.filter((i) => compare(score(i), score(best)) === 0);
+    return tied[Math.floor(random() * tied.length)];
   };
 
   const priority = players.filter((p) => p.priority);
   const firstMatchPlaces = open[0] + open[1];
-  const firstMatch = shuffle(priority.slice(0, firstMatchPlaces), random);
+  const firstMatch = byRole(shuffle(priority.slice(0, firstMatchPlaces), random));
   const overflow = priority.slice(firstMatchPlaces);
-  const regular = shuffle(
-    players.filter((p) => !p.priority),
-    random
-  );
+  const regular = players.filter((p) => !p.priority);
 
-  let turn = Math.floor(random() * FIRST_MATCH_TEAMS);
   for (const player of firstMatch) {
-    const target = open[turn] > 0 ? turn : 1 - turn;
-    place(target, player);
-    turn = 1 - target;
+    place(leastFilled(player, [0, 1], priorityCounts), player);
   }
 
   for (const player of overflow) {
     place(firstOpenTeam(open, FIRST_MATCH_TEAMS), player);
   }
-  for (const player of regular) {
-    place(firstOpenTeam(open, 0), player);
+
+  const noTieBreak = teams.map(() => 0);
+  const everyTeam = teams.map((_, i) => i);
+  for (const player of byRole(shuffle(regular, random))) {
+    if (player.role) {
+      place(leastFilled(player, everyTeam, noTieBreak), player);
+    } else {
+      place(firstOpenTeam(open, 0), player);
+    }
   }
 
   return teams;
 };
+
+const NO_ROLE = 'none';
+
+const compare = (a: number[], b: number[]): number => {
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+};
+
+/** Stable grouping: defenders, midfielders, attackers, then players with no role. */
+const byRole = (players: Player[]): Player[] => [
+  ...PLAYER_ROLES.flatMap((role) => players.filter((p) => p.role === role)),
+  ...players.filter((p) => !p.role),
+];
 
 const firstOpenTeam = (open: number[], from: number): number =>
   open.findIndex((n, i) => i >= from && n > 0);
