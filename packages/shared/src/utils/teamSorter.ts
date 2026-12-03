@@ -29,8 +29,9 @@ const FIRST_MATCH_TEAMS = 2;
  *    next, in list order.
  * 3. The other players are grouped by role (defender, midfielder, attacker), each group is shuffled and
  *    every player goes to the team with room that holds the fewest players of that role, ties broken
- *    at random. The players of the first two teams count toward that balance. Players with no role
- *    are shuffled and take the places that are left, from Time 1 onwards.
+ *    by the team with the most places left, then at random. The priority players of the first two
+ *    teams count toward that balance. Players with no role are shuffled and take the places that are
+ *    left, from Time 1 onwards.
  *
  * Every call gives a new split of the first two teams unless `random` is fixed.
  */
@@ -61,11 +62,15 @@ export const sortTeams = (
     if (player.priority) priorityCounts[teamIndex] += 1;
   };
 
-  /** The team among `candidates` with room and the fewest players of the role; ties by `tieBreak`, then random. */
+  /**
+   * The team among `candidates` with room and the fewest players of the role. Ties go to the lowest
+   * `tieBreak`, then to the team with the most places left (so a bigger team is not starved of a
+   * role), then to a random one.
+   */
   const leastFilled = (player: Player, candidates: number[], tieBreak: number[]): number => {
     const key = player.role ?? NO_ROLE;
     const withRoom = candidates.filter((i) => open[i] > 0);
-    const score = (i: number): number[] => [roleCounts[i].get(key) ?? 0, tieBreak[i]];
+    const score = (i: number): number[] => [roleCounts[i].get(key) ?? 0, tieBreak[i], -open[i]];
     const best = withRoom.reduce(
       (min, i) => (compare(score(i), score(min)) < 0 ? i : min),
       withRoom[0]

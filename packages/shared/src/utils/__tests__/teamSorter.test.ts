@@ -441,6 +441,18 @@ describe('sortTeams', () => {
       }
     });
 
+    it('keeps every role within one when the teams differ in size', () => {
+      const players = roster({ defender: 3, midfielder: 3, attacker: 3 });
+      for (let run = 0; run < 200; run++) {
+        const teams = sortTeams(players, 2);
+        expect(teams.map((t) => t.players.length)).toEqual([5, 4]);
+        for (const role of ['defender', 'midfielder', 'attacker'] as const) {
+          const counts = teams.map((t) => countRole(t, role));
+          expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+        }
+      }
+    });
+
     it('does not always give the same teams', () => {
       const players = roster({ defender: 4, midfielder: 4, attacker: 4 });
       const results = new Set(

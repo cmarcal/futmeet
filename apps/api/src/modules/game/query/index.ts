@@ -1,7 +1,7 @@
 import { toFlag, type D1PreparedStatement, type Db } from '@core/framework/d1/index.js';
 import { PositionedPlayers, type PositionedScope } from '@core/framework/d1/positions.js';
 import { detailsColumns, rowToDetails } from '@core/framework/d1/details.js';
-import type { Player, Team, Game } from '@futmeet/shared/types';
+import type { Player, PlayerRole, Team, Game } from '@futmeet/shared/types';
 import type { GameRow, GamePlayerRow, TeamRow, TeamPlayerRow } from '@modules/game/entity/index.js';
 
 type ServerGameStatus = 'setup' | 'complete';
@@ -10,7 +10,7 @@ const GAME_COLUMNS = 'id, room_id, team_count, game_status, created_at';
 /** A game with its room's details. A game without a room (room_id NULL) gets NULL details. */
 const GAME_WITH_DETAILS = `SELECT g.id, g.room_id, g.team_count, g.game_status, g.created_at, ${detailsColumns('r.')}
    FROM games g LEFT JOIN rooms r ON r.id = g.room_id`;
-const PLAYER_COLUMNS = 'id, game_id, name, priority, notes, position, created_at';
+const PLAYER_COLUMNS = 'id, game_id, name, priority, notes, role, position, created_at';
 
 const scope: PositionedScope = {
   table: 'game_players',
@@ -86,13 +86,13 @@ export class GameQuery {
   insertPlayerIfGameExists(
     id: string,
     gameId: string,
-    player: Pick<Player, 'name' | 'priority' | 'notes'>,
+    player: Pick<Player, 'name' | 'priority' | 'notes' | 'role'>,
     position: number
   ): D1PreparedStatement {
     return this.db
       .prepare(
-        `INSERT INTO game_players (id, game_id, name, priority, notes, position)
-         SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM games WHERE id = ?)`
+        `INSERT INTO game_players (id, game_id, name, priority, notes, role, position)
+         SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM games WHERE id = ?)`
       )
       .bind(
         id,
@@ -100,6 +100,7 @@ export class GameQuery {
         player.name,
         toFlag(player.priority),
         player.notes ?? null,
+        player.role ?? null,
         position,
         gameId
       );
@@ -110,16 +111,17 @@ export class GameQuery {
     id: string,
     gameId: string,
     name: string,
-    notes: string | null
+    notes: string | null,
+    role: PlayerRole | null
   ): D1PreparedStatement {
     return this.db
       .prepare(
-        `INSERT INTO game_players (id, game_id, name, priority, notes, position)
-         SELECT ?, ?, ?, 0, ?,
+        `INSERT INTO game_players (id, game_id, name, priority, notes, role, position)
+         SELECT ?, ?, ?, 0, ?, ?,
                 (SELECT COALESCE(MAX(position), -1) + 1 FROM game_players WHERE game_id = ?)
          RETURNING ${PLAYER_COLUMNS}`
       )
-      .bind(id, gameId, name, notes, gameId);
+      .bind(id, gameId, name, notes, role, gameId);
   }
 
   updatePlayerPriority(gameId: string, playerId: string, priority: boolean): D1PreparedStatement {
@@ -128,6 +130,14 @@ export class GameQuery {
         `UPDATE game_players SET priority = ? WHERE id = ? AND game_id = ? RETURNING ${PLAYER_COLUMNS}`
       )
       .bind(toFlag(priority), playerId, gameId);
+  }
+
+  updatePlayerRole(gameId: string, playerId: string, role: PlayerRole | null): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `UPDATE game_players SET role = ? WHERE id = ? AND game_id = ? RETURNING ${PLAYER_COLUMNS}`
+      )
+      .bind(role, playerId, gameId);
   }
 
   updateTeamCount(gameId: string, teamCount: number): D1PreparedStatement {
@@ -162,6 +172,7 @@ export const rowToPlayer = (row: GamePlayerRow): Player => ({
   name: row.name,
   priority: row.priority === 1,
   notes: row.notes ?? undefined,
+  role: (row.role as PlayerRole | null) ?? undefined,
   timestamp: new Date(row.created_at),
 });
 

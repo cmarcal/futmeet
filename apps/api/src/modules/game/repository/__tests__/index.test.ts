@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestD1, resetD1, type TestD1 } from '../../../../__tests__/helpers/d1.js';
 import type { Db } from '@core/framework/d1/index.js';
-import type { Player } from '@futmeet/shared/types';
+import type { Player, PlayerRole } from '@futmeet/shared/types';
 import { GameQuery } from '@modules/game/query/index.js';
 import { RoomRepository } from '@modules/room/repository/index.js';
 import { GameRepository } from '../index.js';
@@ -39,11 +39,12 @@ const names = async (gameId: string): Promise<string[]> => {
   return (await repo.findById(gameId))!.players.map((p) => p.name);
 };
 
-const player = (name: string, priority = false, notes?: string): Player => ({
+const player = (name: string, priority = false, notes?: string, role?: PlayerRole): Player => ({
   id: 'ignored',
   name,
   priority,
   notes,
+  role,
   timestamp: new Date(),
 });
 
@@ -79,10 +80,65 @@ describe('create and findById', () => {
   });
 });
 
+describe('player roles', () => {
+  it('copies every role from the room into the game and keeps null as no role', async () => {
+    const room = await rooms.create();
+    for (const [name, role] of [
+      ['Ana', 'defender'],
+      ['Bia', undefined],
+      ['Caio', 'attacker'],
+    ] as const) {
+      await rooms.addPlayer(room.id, name, undefined, role);
+    }
+    const roomPlayers = (await rooms.findById(room.id))!.players;
+    const result = await repo.createFromRoom(room.id, roomPlayers);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const stored = await repo.findById(result.data.id);
+    expect(stored!.players.map((p) => p.role)).toEqual(['defender', undefined, 'attacker']);
+  });
+
+  it('adds a player with a role and without one', async () => {
+    const id = await gameWith();
+    expect(await repo.addPlayer(id, 'Ana', undefined, 'midfielder')).toMatchObject({
+      role: 'midfielder',
+    });
+    expect((await repo.addPlayer(id, 'Bia')).role).toBeUndefined();
+  });
+
+  it('sets and clears the role, or returns null for an unknown player', async () => {
+    const id = await gameWith('A');
+    const playerId = (await repo.findById(id))!.players[0]!.id;
+    expect(await repo.setRole(id, playerId, 'attacker')).toMatchObject({
+      id: playerId,
+      role: 'attacker',
+    });
+    expect((await repo.findById(id))!.players[0]!.role).toBe('attacker');
+    expect((await repo.setRole(id, playerId, null))!.role).toBeUndefined();
+    expect(await repo.setRole(id, '00000000-0000-0000-0000-000000000000', 'defender')).toBeNull();
+  });
+
+  it('sorts a game with roles into teams with each role within one and the sizes kept', async () => {
+    const id = await gameWith();
+    const roles = ['defender', 'midfielder', 'attacker'] as const;
+    for (let i = 0; i < 9; i++) await repo.addPlayer(id, `P${i}`, undefined, roles[i % 3]);
+    for (let run = 0; run < 10; run++) {
+      const sorted = await repo.sort(id);
+      expect(sorted!.teams.map((t) => t.players.length)).toEqual([5, 4]);
+      for (const role of roles) {
+        const [a, b] = sorted!.teams.map((t) => t.players.filter((p) => p.role === role).length);
+        expect(Math.abs(a! - b!)).toBeLessThanOrEqual(1);
+      }
+    }
+    const stored = await repo.findById(id);
+    expect(stored!.teams.flatMap((t) => t.players).every((p) => p.role !== undefined)).toBe(true);
+  });
+});
+
 describe('createFromRoom', () => {
   const roomWith = async (...players: Player[]): Promise<string> => {
     const room = await rooms.create();
-    for (const p of players) await rooms.addPlayer(room.id, p.name, p.notes);
+    for (const p of players) await rooms.addPlayer(room.id, p.name, p.notes, p.role);
     return room.id;
   };
 

@@ -21,12 +21,13 @@ beforeEach(async () => {
   await q.insertGame('game1', null).run();
 });
 
-const playerRow = (priority: number, notes: string | null) => ({
+const playerRow = (priority: number, notes: string | null, role: string | null = null) => ({
   id: P1,
   game_id: 'game1',
   name: 'Ana',
   priority,
   notes,
+  role,
   position: 0,
   created_at: '2026-03-15T12:00:00.000Z',
 });
@@ -38,9 +39,14 @@ describe('row mapping', () => {
       name: 'Ana',
       priority: true,
       notes: undefined,
+      role: undefined,
       timestamp: new Date('2026-03-15T12:00:00.000Z'),
     });
-    expect(rowToPlayer(playerRow(0, 'gk'))).toMatchObject({ priority: false, notes: 'gk' });
+    expect(rowToPlayer(playerRow(0, 'gk', 'defender'))).toMatchObject({
+      priority: false,
+      notes: 'gk',
+      role: 'defender',
+    });
   });
 
   it('maps a game row', () => {
@@ -129,28 +135,61 @@ describe('statements', () => {
   });
 
   it('insertPlayerIfGameExists skips a game that does not exist', async () => {
-    const player = { name: 'Ana', priority: true, notes: undefined };
+    const player = { name: 'Ana', priority: true, notes: undefined, role: undefined };
     await q.insertPlayerIfGameExists(P1, 'game1', player, 0).run();
     await q.insertPlayerIfGameExists(P2, 'ghost', player, 0).run();
     const rows = (await q.selectPlayersByGame('game1').all()).results;
-    expect(rows).toMatchObject([{ id: P1, priority: 1, notes: null }]);
+    expect(rows).toMatchObject([{ id: P1, priority: 1, notes: null, role: null }]);
     expect((await q.selectPlayersByGame('ghost').all()).results).toEqual([]);
   });
 
   it('insertPlayerAtEnd and updatePlayerPriority store 0 and 1', async () => {
-    expect(await q.insertPlayerAtEnd(P1, 'game1', 'Ana', null).first()).toMatchObject({
+    expect(await q.insertPlayerAtEnd(P1, 'game1', 'Ana', null, null).first()).toMatchObject({
       position: 0,
       priority: 0,
+      role: null,
     });
-    expect(await q.insertPlayerAtEnd(P2, 'game1', 'Bia', 'x').first()).toMatchObject({
+    expect(await q.insertPlayerAtEnd(P2, 'game1', 'Bia', 'x', 'attacker').first()).toMatchObject({
       position: 1,
+      role: 'attacker',
     });
     expect(await q.updatePlayerPriority('game1', P1, true).first()).toMatchObject({ priority: 1 });
     expect(await q.updatePlayerPriority('game1', 'nope', true).first()).toBeNull();
   });
 
+  it('insertPlayerIfGameExists copies the role and keeps null as null', async () => {
+    await q
+      .insertPlayerIfGameExists(
+        P1,
+        'game1',
+        { name: 'Ana', priority: false, role: 'midfielder' },
+        0
+      )
+      .run();
+    await q.insertPlayerIfGameExists(P2, 'game1', { name: 'Bia', priority: false }, 1).run();
+    const rows = (await q.selectPlayersByGame('game1').all()).results;
+    expect(rows).toMatchObject([{ role: 'midfielder' }, { role: null }]);
+  });
+
+  it('updatePlayerRole stores a role, clears it and finds no unknown player', async () => {
+    await q.insertPlayerAtEnd(P1, 'game1', 'Ana', null, null).run();
+    expect(await q.updatePlayerRole('game1', P1, 'defender').first()).toMatchObject({
+      id: P1,
+      role: 'defender',
+    });
+    expect(await q.updatePlayerRole('game1', P1, null).first()).toMatchObject({ role: null });
+    expect(await q.updatePlayerRole('game1', P2, 'defender').first()).toBeNull();
+  });
+
+  it('the role column rejects a value outside the three roles', async () => {
+    await q.insertPlayerAtEnd(P1, 'game1', 'Ana', null, null).run();
+    await expect(
+      d1.db.prepare("UPDATE game_players SET role = 'goalkeeper' WHERE id = ?").bind(P1).run()
+    ).rejects.toThrow();
+  });
+
   it('team statements write and read teams with their players', async () => {
-    await q.insertPlayerAtEnd(P1, 'game1', 'Ana', null).run();
+    await q.insertPlayerAtEnd(P1, 'game1', 'Ana', null, null).run();
     await d1.db.batch([
       q.insertTeam(T1, 'game1', 'Time 1', 1),
       q.insertTeamPlayer(T1, P1),

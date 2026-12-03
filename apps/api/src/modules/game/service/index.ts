@@ -1,4 +1,4 @@
-import type { Game, Player } from '@futmeet/shared/types';
+import type { Game, Player, PlayerRole } from '@futmeet/shared/types';
 import type { GameRepository } from '@modules/game/repository/index.js';
 import {
   GameNotFound,
@@ -20,9 +20,14 @@ export class GameService {
     return game;
   }
 
-  async addPlayer(gameId: string, name: string, notes?: string): Promise<Player> {
+  async addPlayer(
+    gameId: string,
+    name: string,
+    notes?: string,
+    role?: PlayerRole
+  ): Promise<Player> {
     await this.assertGameExists(gameId);
-    return this.gameRepo.addPlayer(gameId, name, notes);
+    return this.gameRepo.addPlayer(gameId, name, notes, role);
   }
 
   async removePlayer(gameId: string, playerId: string): Promise<void> {
@@ -37,6 +42,13 @@ export class GameService {
     const current = game.players.find((p) => p.id === playerId);
     if (!current) throw new GamePlayerNotFound(playerId);
     const updated = await this.gameRepo.setPriority(gameId, playerId, !current.priority);
+    if (!updated) throw new GamePlayerNotFound(playerId);
+    return updated;
+  }
+
+  async setRole(gameId: string, playerId: string, role: PlayerRole | null): Promise<Player> {
+    await this.assertGameExists(gameId);
+    const updated = await this.gameRepo.setRole(gameId, playerId, role);
     if (!updated) throw new GamePlayerNotFound(playerId);
     return updated;
   }

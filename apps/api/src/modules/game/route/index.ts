@@ -5,6 +5,7 @@ import {
   gameParamsSchema,
   gamePlayerParamsSchema,
   reorderBodySchema,
+  setRoleBodySchema,
   sortQuerySchema,
   teamCountBodySchema,
 } from '@futmeet/shared/schemas';
@@ -32,6 +33,14 @@ export const gameRoutes = (controller: GameController): Hono<AppEnv> => {
 
   // PATCH /api/v1/games/:gameId/players/:playerId — toggle priority only
   app.patch('/:gameId/players/:playerId', playerIdParam, (c) => controller.togglePriority(c));
+
+  // PUT /api/v1/games/:gameId/players/:playerId/role - set or clear the player's role
+  app.put(
+    '/:gameId/players/:playerId/role',
+    playerIdParam,
+    validate('json', setRoleBodySchema),
+    (c) => controller.setRole(c)
+  );
 
   // DELETE /api/v1/games/:gameId/players/:playerId — remove player
   app.delete('/:gameId/players/:playerId', playerIdParam, (c) => controller.removePlayer(c));
