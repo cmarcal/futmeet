@@ -28,6 +28,7 @@ describe('row mapping', () => {
         name: 'Ana',
         priority: 1,
         notes: null,
+        role: null,
         position: 0,
         created_at: '2026-03-15T12:00:00.000Z',
       })
@@ -36,6 +37,7 @@ describe('row mapping', () => {
       name: 'Ana',
       priority: true,
       notes: undefined,
+      role: undefined,
       timestamp: new Date('2026-03-15T12:00:00.000Z'),
     });
     expect(
@@ -45,10 +47,11 @@ describe('row mapping', () => {
         name: 'Ana',
         priority: 0,
         notes: 'gk',
+        role: 'defender',
         position: 0,
         created_at: '2026-03-15T12:00:00.000Z',
       })
-    ).toMatchObject({ priority: false, notes: 'gk' });
+    ).toMatchObject({ priority: false, notes: 'gk', role: 'defender' });
   });
 
   it('maps a room row', () => {
@@ -96,22 +99,32 @@ describe('statements', () => {
   });
 
   it('insertPlayerAtEnd appends and returns the new row, or nothing for a missing room', async () => {
-    const first = await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null).first();
-    expect(first).toMatchObject({ id: PLAYER, name: 'Ana', position: 0, priority: 0, notes: null });
+    const first = await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null, null).first();
+    expect(first).toMatchObject({
+      id: PLAYER,
+      name: 'Ana',
+      position: 0,
+      priority: 0,
+      notes: null,
+      role: null,
+    });
     const second = await q
-      .insertPlayerAtEnd('00000000-0000-0000-0000-000000000002', 'room1', 'Bia', 'x')
+      .insertPlayerAtEnd('00000000-0000-0000-0000-000000000002', 'room1', 'Bia', 'x', 'attacker')
       .first();
-    expect(second).toMatchObject({ position: 1, notes: 'x' });
-    expect(await q.insertPlayerAtEnd(PLAYER, 'nope', 'Ana', null).first()).toBeNull();
+    expect(second).toMatchObject({ position: 1, notes: 'x', role: 'attacker' });
+    expect(await q.insertPlayerAtEnd(PLAYER, 'nope', 'Ana', null, null).first()).toBeNull();
   });
 
   it('every guarded write is a no-op once the room has a game', async () => {
-    await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null).run();
+    await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null, null).run();
     await d1.db.prepare("INSERT INTO games (id, room_id) VALUES ('g', 'room1')").run();
     expect(await q.selectRoomHasGame('room1').first()).toEqual({ found: 1 });
     expect(await q.selectRoom('room1').first()).toMatchObject({ game_id: 'g' });
-    expect(await q.insertPlayerAtEnd('x'.repeat(36), 'room1', 'Bia', null).first()).toBeNull();
+    expect(
+      await q.insertPlayerAtEnd('x'.repeat(36), 'room1', 'Bia', null, null).first()
+    ).toBeNull();
     expect(await q.updatePlayerPriority('room1', PLAYER, true).first()).toBeNull();
+    expect(await q.updatePlayerRole('room1', PLAYER, 'defender').first()).toBeNull();
     expect((await q.deleteAllPlayers('room1').run()).meta.changes).toBe(0);
     expect((await q.selectPlayersByRoom('room1').all()).results).toHaveLength(1);
   });
@@ -164,13 +177,31 @@ describe('statements', () => {
   });
 
   it('updatePlayerPriority stores 1 and 0', async () => {
-    await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null).run();
+    await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null, null).run();
     expect(await q.updatePlayerPriority('room1', PLAYER, true).first()).toMatchObject({
       priority: 1,
     });
     expect(await q.updatePlayerPriority('room1', PLAYER, false).first()).toMatchObject({
       priority: 0,
     });
+  });
+
+  it('updatePlayerRole stores a role, clears it with null and finds no other player', async () => {
+    await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null, null).run();
+    expect(await q.updatePlayerRole('room1', PLAYER, 'midfielder').first()).toMatchObject({
+      id: PLAYER,
+      role: 'midfielder',
+    });
+    expect(await q.updatePlayerRole('room1', PLAYER, null).first()).toMatchObject({ role: null });
+    expect(await q.updatePlayerRole('room1', '1'.repeat(36), 'defender').first()).toBeNull();
+    expect(await q.updatePlayerRole('nope', PLAYER, 'defender').first()).toBeNull();
+  });
+
+  it('the role column rejects a value outside the three roles', async () => {
+    await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null, null).run();
+    await expect(
+      d1.db.prepare("UPDATE room_players SET role = 'goalkeeper' WHERE id = ?").bind(PLAYER).run()
+    ).rejects.toThrow();
   });
 
   it('selectRoomHasGame is null for a room without a game', async () => {

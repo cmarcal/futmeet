@@ -9,6 +9,7 @@ import {
   roomDetailsBodySchema,
   roomParamsSchema,
   roomPlayerParamsSchema,
+  setRoleBodySchema,
   teamCountBodySchema,
 } from '../index.js';
 import { generateGameId } from '../../utils/gameId.js';
@@ -192,5 +193,32 @@ describe('roomDetailsBodySchema', () => {
     const { costPerPlayerCents: _omit, ...withoutCost } = valid;
     expect(ok(roomDetailsBodySchema, withoutCost)).toBe(false);
     expect(ok(roomDetailsBodySchema, withField('costPerPlayerCents', null))).toBe(true);
+  });
+});
+
+describe('player roles', () => {
+  it('accepts a valid role when adding a player', () => {
+    for (const role of ['defender', 'midfielder', 'attacker']) {
+      expect(ok(addPlayerBodySchema, { name: 'Ana', role })).toBe(true);
+    }
+    expect(ok(addPlayerBodySchema, { name: 'Ana' })).toBe(true);
+  });
+
+  it('rejects an unknown role when adding a player', () => {
+    expect(ok(addPlayerBodySchema, { name: 'Ana', role: 'goalkeeper' })).toBe(false);
+    expect(ok(addPlayerBodySchema, { name: 'Ana', role: null })).toBe(false);
+  });
+
+  it('accepts the three roles and null in the set-role body', () => {
+    for (const role of ['defender', 'midfielder', 'attacker', null]) {
+      expect(ok(setRoleBodySchema, { role })).toBe(true);
+    }
+  });
+
+  it('rejects a missing, undefined or unknown role in the set-role body', () => {
+    expect(ok(setRoleBodySchema, {})).toBe(false);
+    expect(ok(setRoleBodySchema, { role: undefined })).toBe(false);
+    expect(ok(setRoleBodySchema, { role: 'goalkeeper' })).toBe(false);
+    expect(ok(setRoleBodySchema, { role: '' })).toBe(false);
   });
 });

@@ -9,6 +9,7 @@ const mockService = {
   addPlayer: vi.fn(),
   removePlayer: vi.fn(),
   togglePriority: vi.fn(),
+  setRole: vi.fn(),
   reorderPlayers: vi.fn(),
   clearPlayers: vi.fn(),
   startGame: vi.fn(),
@@ -22,6 +23,7 @@ app.get('/rooms/:roomId', controller.getRoom);
 app.put('/rooms/:roomId/details', controller.updateDetails);
 app.post('/rooms/:roomId/players', controller.addPlayer);
 app.patch('/rooms/:roomId/players/:playerId', controller.togglePriority);
+app.put('/rooms/:roomId/players/:playerId/role', controller.setRole);
 app.delete('/rooms/:roomId/players/:playerId', controller.removePlayer);
 app.post('/rooms/:roomId/players/reorder', controller.reorderPlayers);
 app.delete('/rooms/:roomId/players', controller.clearPlayers);
@@ -80,7 +82,7 @@ describe('RoomController.addPlayer', () => {
     const player = { id: 'p1', name: 'Alice' };
     mockService.addPlayer.mockResolvedValue(player);
     const res = await app.request('/rooms/room-abc/players', json({ name: 'Alice', notes: 'GK' }));
-    expect(mockService.addPlayer).toHaveBeenCalledWith('room-abc', 'Alice', 'GK');
+    expect(mockService.addPlayer).toHaveBeenCalledWith('room-abc', 'Alice', 'GK', undefined);
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual(player);
   });
@@ -88,7 +90,7 @@ describe('RoomController.addPlayer', () => {
   it('passes undefined notes when the body has none', async () => {
     mockService.addPlayer.mockResolvedValue({});
     await app.request('/rooms/room-abc/players', json({ name: 'Alice' }));
-    expect(mockService.addPlayer).toHaveBeenCalledWith('room-abc', 'Alice', undefined);
+    expect(mockService.addPlayer).toHaveBeenCalledWith('room-abc', 'Alice', undefined, undefined);
   });
 });
 
@@ -163,6 +165,7 @@ describe('RoomController without route params', () => {
     bare.post('/add', controller.addPlayer);
     bare.delete('/remove', controller.removePlayer);
     bare.patch('/toggle', controller.togglePriority);
+    bare.put('/role', controller.setRole);
     bare.post('/reorder', controller.reorderPlayers);
     bare.delete('/clear', controller.clearPlayers);
     bare.post('/start', controller.startGame);
@@ -172,6 +175,7 @@ describe('RoomController without route params', () => {
     await bare.request('/add', json({ name: 'Bob' }));
     await bare.request('/remove', { method: 'DELETE' });
     await bare.request('/toggle', { method: 'PATCH' });
+    await bare.request('/role', { ...json({ role: null }), method: 'PUT' });
     await bare.request('/reorder', json({ fromIndex: 0, toIndex: 1 }));
     await bare.request('/clear', { method: 'DELETE' });
     await bare.request('/start', { method: 'POST' });
@@ -179,7 +183,39 @@ describe('RoomController without route params', () => {
     expect(mockService.getRoom).toHaveBeenCalledWith('');
     expect(mockService.removePlayer).toHaveBeenCalledWith('', '');
     expect(mockService.togglePriority).toHaveBeenCalledWith('', '');
+    expect(mockService.setRole).toHaveBeenCalledWith('', '', null);
     expect(mockService.clearPlayers).toHaveBeenCalledWith('');
     expect(mockService.startGame).toHaveBeenCalledWith('');
+  });
+});
+
+describe('RoomController.setRole', () => {
+  it('calls service.setRole with (roomId, playerId, role) and replies with the player', async () => {
+    const player = { id: 'p1', role: 'midfielder' };
+    mockService.setRole.mockResolvedValue(player);
+    const res = await app.request('/rooms/room-abc/players/p1/role', {
+      ...json({ role: 'midfielder' }),
+      method: 'PUT',
+    });
+    expect(mockService.setRole).toHaveBeenCalledWith('room-abc', 'p1', 'midfielder');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(player);
+  });
+
+  it('passes null through to clear the role', async () => {
+    mockService.setRole.mockResolvedValue({ id: 'p1' });
+    await app.request('/rooms/room-abc/players/p1/role', {
+      ...json({ role: null }),
+      method: 'PUT',
+    });
+    expect(mockService.setRole).toHaveBeenCalledWith('room-abc', 'p1', null);
+  });
+});
+
+describe('RoomController.addPlayer with a role', () => {
+  it('passes the role from the body to the service', async () => {
+    mockService.addPlayer.mockResolvedValue({ id: 'p1' });
+    await app.request('/rooms/room-abc/players', json({ name: 'Bob', role: 'attacker' }));
+    expect(mockService.addPlayer).toHaveBeenCalledWith('room-abc', 'Bob', undefined, 'attacker');
   });
 });

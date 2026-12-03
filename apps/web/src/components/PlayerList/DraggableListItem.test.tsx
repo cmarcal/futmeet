@@ -74,4 +74,21 @@ describe('DraggableListItem', () => {
     expect(block).toContain('.dropPlaceholder');
     expect(block).toContain('animation: none');
   });
+
+  it('should forward the position props to the card', () => {
+    const onSetRole = vi.fn();
+    const onRolePickerOpenChange = vi.fn();
+    render(
+      <ul>
+        <DraggableListItem
+          {...buildProps({ onSetRole, rolePickerOpen: true, onRolePickerOpenChange })}
+        />
+      </ul>
+    );
+    const button = screen.getByRole('button', { name: 'Definir posição de Ana' });
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Ataque' }));
+    expect(onSetRole).toHaveBeenCalledWith('1', 'attacker');
+    expect(onRolePickerOpenChange).toHaveBeenCalledWith('1', false);
+  });
 });

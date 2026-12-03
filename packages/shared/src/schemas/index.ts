@@ -20,10 +20,16 @@ export const roomPlayerParamsSchema = z.object({ roomId: idSchema, playerId: pla
 export const gameParamsSchema = z.object({ gameId: idSchema });
 export const gamePlayerParamsSchema = z.object({ gameId: idSchema, playerId: playerIdSchema });
 
+export const playerRoleSchema = z.enum(['defender', 'midfielder', 'attacker']);
+
 export const addPlayerBodySchema = z.object({
   name: z.string().min(1).max(NAME_MAX_LENGTH),
   notes: z.string().max(NOTES_MAX_LENGTH).optional(),
+  role: playerRoleSchema.optional(),
 });
+
+/** Body of PUT .../players/:playerId/role. null clears the role. */
+export const setRoleBodySchema = z.object({ role: playerRoleSchema.nullable() });
 
 export const reorderBodySchema = z.object({
   fromIndex: z.number().int().min(0),
@@ -45,6 +51,7 @@ export const sortQuerySchema = z.object({
 });
 
 export type AddPlayerBody = z.infer<typeof addPlayerBodySchema>;
+export type SetRoleBody = z.infer<typeof setRoleBodySchema>;
 export type ReorderBody = z.infer<typeof reorderBodySchema>;
 export type TeamCountBody = z.infer<typeof teamCountBodySchema>;
 export type SortQuery = z.infer<typeof sortQuerySchema>;

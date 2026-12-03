@@ -1,9 +1,10 @@
-import type { Player } from '@futmeet/shared/types';
+import type { Player, PlayerRole } from '@futmeet/shared/types';
 
 export type {
   Game,
   GameStatus,
   Player,
+  PlayerRole,
   Room,
   RoomDetails,
   ServerGameStatus,
@@ -12,8 +13,9 @@ export type {
 
 export interface PlayerListActions {
   players: Player[];
-  addPlayer: (name: string) => void;
+  addPlayer: (name: string, role?: PlayerRole) => void;
   removePlayer: (playerId: string) => void;
   togglePriority: (playerId: string) => void;
+  setRole: (playerId: string, role: PlayerRole | null) => void;
   reorderPlayers: (fromIndex: number, toIndex: number) => void;
 }

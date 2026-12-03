@@ -1,6 +1,6 @@
 import { request } from './client';
 import type { RoomDetailsBody } from '@futmeet/shared/schemas';
-import type { Game, Player, Room, RoomDetails } from '../types';
+import type { Game, Player, PlayerRole, Room, RoomDetails } from '../types';
 
 const base = (roomId: string) => `/rooms/${roomId}`;
 
@@ -15,14 +15,25 @@ export const getRoom = (roomId: string): Promise<Room> => request<Room>(base(roo
 export const updateRoomDetails = (roomId: string, details: RoomDetailsBody): Promise<RoomDetails> =>
   request<RoomDetails>(`${base(roomId)}/details`, { method: 'PUT', body: details });
 
-export const addRoomPlayer = (roomId: string, name: string): Promise<Player> =>
-  request<Player>(`${base(roomId)}/players`, { method: 'POST', body: { name } });
+export const addRoomPlayer = (roomId: string, name: string, role?: PlayerRole): Promise<Player> =>
+  request<Player>(`${base(roomId)}/players`, {
+    method: 'POST',
+    body: role === undefined ? { name } : { name, role },
+  });
 
 export const removeRoomPlayer = (roomId: string, playerId: string): Promise<void> =>
   request<void>(`${base(roomId)}/players/${playerId}`, { method: 'DELETE' });
 
 export const toggleRoomPriority = (roomId: string, playerId: string): Promise<Player> =>
   request<Player>(`${base(roomId)}/players/${playerId}`, { method: 'PATCH' });
+
+/** Sets the player's position; null clears it. */
+export const setRoomPlayerRole = (
+  roomId: string,
+  playerId: string,
+  role: PlayerRole | null
+): Promise<Player> =>
+  request<Player>(`${base(roomId)}/players/${playerId}/role`, { method: 'PUT', body: { role } });
 
 export const reorderRoomPlayers = (
   roomId: string,

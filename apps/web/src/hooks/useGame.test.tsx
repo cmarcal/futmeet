@@ -66,6 +66,7 @@ describe('useGame', () => {
       'addPlayer',
       'removePlayer',
       'togglePriority',
+      'setRole',
       'reorderPlayers',
       'setTeamCount',
       'sortTeams',
@@ -119,12 +120,14 @@ describe('useGame', () => {
     vi.mocked(gamesApi.addGamePlayer).mockResolvedValue(makePlayer('c'));
     vi.mocked(gamesApi.removeGamePlayer).mockResolvedValue(undefined);
     vi.mocked(gamesApi.toggleGamePriority).mockResolvedValue(makePlayer('a'));
+    vi.mocked(gamesApi.setGamePlayerRole).mockResolvedValue(makePlayer('a'));
     vi.mocked(gamesApi.reorderGamePlayers).mockResolvedValue(makeGame());
     vi.mocked(gamesApi.setTeamCount).mockResolvedValue(makeGame());
     const { result } = await renderUseGame();
 
     act(() => {
-      result.current.addPlayer('Ana');
+      result.current.addPlayer('Ana', 'defender');
+      result.current.setRole('a', 'attacker');
       result.current.removePlayer('a');
       result.current.togglePriority('b');
       result.current.reorderPlayers(0, 1);
@@ -132,7 +135,8 @@ describe('useGame', () => {
     });
 
     await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledWith(GAME_ID, 4));
-    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(GAME_ID, 'Ana');
+    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(GAME_ID, 'Ana', 'defender');
+    expect(gamesApi.setGamePlayerRole).toHaveBeenCalledWith(GAME_ID, 'a', 'attacker');
     expect(gamesApi.removeGamePlayer).toHaveBeenCalledWith(GAME_ID, 'a');
     expect(gamesApi.toggleGamePriority).toHaveBeenCalledWith(GAME_ID, 'b');
     expect(gamesApi.reorderGamePlayers).toHaveBeenCalledWith(GAME_ID, 0, 1);
@@ -189,18 +193,23 @@ describe('useGame', () => {
     await waitFor(() => expect(result.current.actionError?.message).toBe('sort failed'));
     act(() => result.current.addPlayer('Carla'));
     await waitFor(() => expect(result.current.actionError).toBeNull());
-    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(GAME_ID, 'Carla');
+    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(GAME_ID, 'Carla', undefined);
   });
 
   it('clears a failed banner for every other action kind', async () => {
     vi.mocked(gamesApi.removeGamePlayer).mockRejectedValue(new Error('remove failed'));
     vi.mocked(gamesApi.toggleGamePriority).mockResolvedValue(undefined as never);
+    vi.mocked(gamesApi.setGamePlayerRole).mockResolvedValue(undefined as never);
     vi.mocked(gamesApi.setTeamCount).mockResolvedValue(undefined as never);
     vi.mocked(gamesApi.reorderGamePlayers).mockResolvedValue(undefined as never);
     const { result } = await renderUseGame();
     act(() => result.current.removePlayer('a'));
     await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
     act(() => result.current.togglePriority('a'));
+    await waitFor(() => expect(result.current.actionError).toBeNull());
+    act(() => result.current.removePlayer('a'));
+    await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
+    act(() => result.current.setRole('a', 'midfielder'));
     await waitFor(() => expect(result.current.actionError).toBeNull());
     act(() => result.current.removePlayer('a'));
     await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
@@ -228,5 +237,19 @@ describe('useGame', () => {
       ok = await result.current.reorderPlayers(0, 1);
     });
     expect(ok).toBe(false);
+  });
+});
+
+describe('useGame roles', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('surfaces a failed role change', async () => {
+    vi.mocked(gamesApi.setGamePlayerRole).mockRejectedValue(new Error('role failed'));
+    const { result } = await renderUseGame();
+    act(() => result.current.setRole('a', null));
+    await waitFor(() => expect(result.current.actionError?.message).toBe('role failed'));
+    expect(gamesApi.setGamePlayerRole).toHaveBeenCalledWith(GAME_ID, 'a', null);
   });
 });

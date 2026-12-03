@@ -1,0 +1,62 @@
+.group {
+  display: flex;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.compact {
+  flex: 1;
+}
+
+.compact .option {
+  flex: 1 1 0;
+}
+
+.picker {
+  flex-wrap: wrap;
+}
+
+.picker .option {
+  flex: 1 1 calc(50% - var(--spacing-xs));
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  min-height: var(--size-control-compact);
+  padding: 0 var(--spacing-xs);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.optionChecked {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+}
+
+.optionLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

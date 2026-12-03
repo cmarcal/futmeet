@@ -3,13 +3,21 @@ import {
   useAddGamePlayer,
   useRemoveGamePlayer,
   useToggleGamePriority,
+  useSetGameRole,
   useReorderGamePlayers,
   useSetTeamCount,
   useSortTeams,
 } from './api/gameHooks';
 import { useUndoRemove } from './useUndoRemove';
 import { clearOtherErrors, firstMutationError } from './api/mutationErrors';
-import type { Player, Team, GameStatus, PlayerListActions, RoomDetails } from '../types';
+import type {
+  Player,
+  PlayerRole,
+  Team,
+  GameStatus,
+  PlayerListActions,
+  RoomDetails,
+} from '../types';
 
 interface UseGameReturn extends PlayerListActions {
   teams: Team[];
@@ -42,6 +50,7 @@ export const useGame = (gameId: string): UseGameReturn => {
   const addPlayer = useAddGamePlayer(gameId);
   const removePlayer = useRemoveGamePlayer(gameId);
   const togglePriority = useToggleGamePriority(gameId);
+  const setRole = useSetGameRole(gameId);
   const reorderPlayers = useReorderGamePlayers(gameId);
   const setTeamCount = useSetTeamCount(gameId);
   const sortTeams = useSortTeams(gameId);
@@ -56,6 +65,7 @@ export const useGame = (gameId: string): UseGameReturn => {
     addPlayer,
     removePlayer,
     togglePriority,
+    setRole,
     reorderPlayers,
     setTeamCount,
     sortTeams,
@@ -74,9 +84,9 @@ export const useGame = (gameId: string): UseGameReturn => {
     isLoading: query.isPending,
     error: game ? null : query.error,
     actionError: actionError ?? pollError,
-    addPlayer: (name: string) => {
+    addPlayer: (name: string, role?: PlayerRole) => {
       clearOtherErrors(actions, addPlayer);
-      addPlayer.mutate(name);
+      addPlayer.mutate({ name, role });
     },
     removePlayer: (playerId: string) => {
       clearOtherErrors(actions, removePlayer);
@@ -90,6 +100,10 @@ export const useGame = (gameId: string): UseGameReturn => {
     togglePriority: (playerId: string) => {
       clearOtherErrors(actions, togglePriority);
       togglePriority.mutate(playerId);
+    },
+    setRole: (playerId: string, role: PlayerRole | null) => {
+      clearOtherErrors(actions, setRole);
+      setRole.mutate({ playerId, role });
     },
     reorderPlayers: (fromIndex: number, toIndex: number): Promise<boolean> => {
       clearOtherErrors(actions, reorderPlayers);

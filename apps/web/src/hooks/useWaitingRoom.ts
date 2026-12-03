@@ -4,6 +4,7 @@ import {
   useAddRoomPlayer,
   useRemoveRoomPlayer,
   useToggleRoomPriority,
+  useSetRoomRole,
   useReorderRoomPlayers,
   useStartGame,
   useUpdateRoomDetails,
@@ -14,7 +15,7 @@ import { isRoomStartedError } from '../utils/apiErrors';
 import { useUndoRemove } from './useUndoRemove';
 import { clearOtherErrors, firstMutationError } from './api/mutationErrors';
 import type { RoomDetailsBody } from '@futmeet/shared/schemas';
-import type { Player, PlayerListActions, RoomDetails } from '../types';
+import type { Player, PlayerListActions, PlayerRole, RoomDetails } from '../types';
 
 const EMPTY_PLAYERS: Player[] = [];
 const EMPTY_DETAILS: RoomDetails = {
@@ -48,6 +49,7 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
   const addPlayer = useAddRoomPlayer(roomId);
   const removePlayer = useRemoveRoomPlayer(roomId);
   const togglePriority = useToggleRoomPriority(roomId);
+  const setRole = useSetRoomRole(roomId);
   const reorderPlayers = useReorderRoomPlayers(roomId);
   const start = useStartGame(roomId);
   const updateDetails = useUpdateRoomDetails(roomId);
@@ -56,12 +58,13 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
     togglePriority: togglePriority.mutateAsync,
   });
 
-  const actions = [addPlayer, removePlayer, togglePriority, reorderPlayers, start];
+  const actions = [addPlayer, removePlayer, togglePriority, setRole, reorderPlayers, start];
   const actionError = firstMutationError(actions);
   const rejectedAsStarted = [
     addPlayer,
     removePlayer,
     togglePriority,
+    setRole,
     reorderPlayers,
     updateDetails,
   ].some((mutation) => isRoomStartedError(mutation.error));
@@ -92,9 +95,9 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
     },
     isRoomStarted: startedGameId !== null || rejectedAsStarted,
     startedGameId,
-    addPlayer: (name: string) => {
+    addPlayer: (name: string, role?: PlayerRole) => {
       clearOtherErrors(actions, addPlayer);
-      addPlayer.mutate(name);
+      addPlayer.mutate({ name, role });
     },
     removePlayer: (playerId: string) => {
       clearOtherErrors(actions, removePlayer);
@@ -108,6 +111,10 @@ export const useWaitingRoom = (roomId: string): UseWaitingRoomReturn => {
     togglePriority: (playerId: string) => {
       clearOtherErrors(actions, togglePriority);
       togglePriority.mutate(playerId);
+    },
+    setRole: (playerId: string, role: PlayerRole | null) => {
+      clearOtherErrors(actions, setRole);
+      setRole.mutate({ playerId, role });
     },
     reorderPlayers: (fromIndex: number, toIndex: number): Promise<boolean> => {
       clearOtherErrors(actions, reorderPlayers);

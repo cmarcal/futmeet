@@ -1,4 +1,4 @@
-import type { Room, RoomDetails, Player, Game } from '@futmeet/shared/types';
+import type { Room, RoomDetails, Player, PlayerRole, Game } from '@futmeet/shared/types';
 import type { RoomRepository, WriteResult } from '@modules/room/repository/index.js';
 import type { GameRepository } from '@modules/game/repository/index.js';
 import {
@@ -29,8 +29,13 @@ export class RoomService {
     return this.unwrapRoomResult(result, roomId);
   }
 
-  async addPlayer(roomId: string, name: string, notes?: string): Promise<Player> {
-    const result = await this.roomRepo.addPlayer(roomId, name, notes);
+  async addPlayer(
+    roomId: string,
+    name: string,
+    notes?: string,
+    role?: PlayerRole
+  ): Promise<Player> {
+    const result = await this.roomRepo.addPlayer(roomId, name, notes, role);
     return this.unwrapRoomResult(result, roomId);
   }
 
@@ -45,6 +50,11 @@ export class RoomService {
     const current = room.players.find((p) => p.id === playerId);
     if (!current) throw new RoomPlayerNotFound(playerId);
     const result = await this.roomRepo.setPriority(roomId, playerId, !current.priority);
+    return this.unwrapRoomResult(result, roomId, playerId);
+  }
+
+  async setRole(roomId: string, playerId: string, role: PlayerRole | null): Promise<Player> {
+    const result = await this.roomRepo.setRole(roomId, playerId, role);
     return this.unwrapRoomResult(result, roomId, playerId);
   }
 

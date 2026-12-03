@@ -24,6 +24,7 @@ const buildController = () => ({
   updateDetails: ok(),
   addPlayer: ok(201),
   togglePriority: ok(),
+  setRole: ok(),
   removePlayer: empty(),
   reorderPlayers: ok(),
   clearPlayers: empty(),
@@ -58,6 +59,9 @@ describe('room routes: valid requests reach the controller', () => {
     ['PUT', `/rooms/${ROOM}/details`, EMPTY_DETAILS, 'updateDetails', 200],
     ['POST', `/rooms/${ROOM}/players`, { name: 'Alice' }, 'addPlayer', 201],
     ['PATCH', `/rooms/${ROOM}/players/${VALID_UUID}`, undefined, 'togglePriority', 200],
+    ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: 'defender' }, 'setRole', 200],
+    ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: null }, 'setRole', 200],
+    ['POST', `/rooms/${ROOM}/players`, { name: 'Alice', role: 'attacker' }, 'addPlayer', 201],
     ['DELETE', `/rooms/${ROOM}/players/${VALID_UUID}`, undefined, 'removePlayer', 204],
     ['POST', `/rooms/${ROOM}/players/reorder`, { fromIndex: 0, toIndex: 1 }, 'reorderPlayers', 200],
     ['DELETE', `/rooms/${ROOM}/players`, undefined, 'clearPlayers', 204],
@@ -160,5 +164,23 @@ describe('room routes: create limiter', () => {
     const res = await send(app, 'POST', '/rooms');
     expect(res.status).toBe(429);
     expect(controller.createRoom).not.toHaveBeenCalled();
+  });
+});
+
+describe('room routes: role validation', () => {
+  it.each([
+    ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: 'goalkeeper' }],
+    ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, {}],
+    ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: '' }],
+    ['PUT', `/rooms/${ROOM}/players/not-a-uuid/role`, { role: 'defender' }],
+    ['PUT', `/rooms/short/players/${VALID_UUID}/role`, { role: 'defender' }],
+    ['POST', `/rooms/${ROOM}/players`, { name: 'Alice', role: 'goalkeeper' }],
+  ])('%s %s with %j answers 400 VALIDATION_ERROR', async (method, path, body) => {
+    const { app, controller } = build();
+    const res = await send(app, method, path, body);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as Record<string, unknown>).code).toBe('VALIDATION_ERROR');
+    expect(controller.setRole).not.toHaveBeenCalled();
+    expect(controller.addPlayer).not.toHaveBeenCalled();
   });
 });

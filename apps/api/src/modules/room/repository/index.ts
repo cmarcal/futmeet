@@ -1,6 +1,6 @@
 import { isUniqueViolation, type Db } from '@core/framework/d1/index.js';
 import { rowToDetails } from '@core/framework/d1/details.js';
-import type { Player, Room, RoomDetails } from '@futmeet/shared/types';
+import type { Player, PlayerRole, Room, RoomDetails } from '@futmeet/shared/types';
 import { generateGameId, generatePlayerId } from '@futmeet/shared/utils';
 import { RoomQuery, rowToPlayer, rowToRoom } from '@modules/room/query/index.js';
 import type { RoomPlayerRow, RoomRow } from '@modules/room/entity/index.js';
@@ -56,11 +56,16 @@ export class RoomRepository {
     return (await this.q.selectRoomHasGame(roomId).first()) !== null;
   }
 
-  async addPlayer(roomId: string, name: string, notes?: string): Promise<WriteResult<Player>> {
+  async addPlayer(
+    roomId: string,
+    name: string,
+    notes?: string,
+    role?: PlayerRole
+  ): Promise<WriteResult<Player>> {
     for (let attempt = 1; ; attempt++) {
       try {
         const row = await this.q
-          .insertPlayerAtEnd(generatePlayerId(), roomId, name, notes ?? null)
+          .insertPlayerAtEnd(generatePlayerId(), roomId, name, notes ?? null, role ?? null)
           .first<RoomPlayerRow>();
         if (row) return { ok: true, data: rowToPlayer(row) };
         return (await this.rejection(roomId)) ?? { ok: false, reason: 'room_not_found' };
@@ -84,6 +89,16 @@ export class RoomRepository {
     const row = await this.q
       .updatePlayerPriority(roomId, playerId, priority)
       .first<RoomPlayerRow>();
+    if (row) return { ok: true, data: rowToPlayer(row) };
+    return (await this.rejection(roomId)) ?? { ok: false, reason: 'player_not_found' };
+  }
+
+  async setRole(
+    roomId: string,
+    playerId: string,
+    role: PlayerRole | null
+  ): Promise<WriteResult<Player>> {
+    const row = await this.q.updatePlayerRole(roomId, playerId, role).first<RoomPlayerRow>();
     if (row) return { ok: true, data: rowToPlayer(row) };
     return (await this.rejection(roomId)) ?? { ok: false, reason: 'player_not_found' };
   }

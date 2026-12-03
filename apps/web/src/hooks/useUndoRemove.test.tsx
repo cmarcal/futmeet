@@ -57,7 +57,7 @@ describe('useUndoRemove', () => {
     const { announce, addPlayer, togglePriority } = renderWithRegion();
     act(() => announce(makePlayer()));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Desfazer' })));
-    expect(addPlayer).toHaveBeenCalledWith('Ana');
+    expect(addPlayer).toHaveBeenCalledWith({ name: 'Ana', role: undefined });
     expect(togglePriority).not.toHaveBeenCalled();
   });
 
@@ -65,7 +65,15 @@ describe('useUndoRemove', () => {
     const { announce, addPlayer, togglePriority } = renderWithRegion();
     act(() => announce(makePlayer({ priority: true })));
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Desfazer' })));
-    expect(addPlayer).toHaveBeenCalledWith('Ana');
+    expect(addPlayer).toHaveBeenCalledWith({ name: 'Ana', role: undefined });
+    expect(togglePriority).toHaveBeenCalledWith('new');
+  });
+
+  it('re-adds the player with the same role, then restores priority', async () => {
+    const { announce, addPlayer, togglePriority } = renderWithRegion();
+    act(() => announce(makePlayer({ priority: true, role: 'attacker' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Desfazer' })));
+    expect(addPlayer).toHaveBeenCalledWith({ name: 'Ana', role: 'attacker' });
     expect(togglePriority).toHaveBeenCalledWith('new');
   });
 

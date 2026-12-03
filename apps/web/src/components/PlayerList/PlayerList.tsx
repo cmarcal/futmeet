@@ -2,12 +2,13 @@ import { memo, useCallback, useState } from 'react';
 import { Users } from 'lucide-react';
 import { useDragAndDrop } from '../../hooks/useDragAndDrop';
 import { DraggableListItem } from './DraggableListItem';
-import type { Player } from '../../types';
+import type { Player, PlayerRole } from '../../types';
 import styles from './PlayerList.module.css';
 
 export interface PlayerListProps {
   players: Player[];
   onTogglePriority?: (playerId: string) => void;
+  onSetRole?: (playerId: string, role: PlayerRole | null) => void;
   onRemove?: (playerId: string) => void;
   onReorder?: (fromIndex: number, toIndex: number) => void | Promise<boolean>;
   showActions?: boolean;
@@ -19,6 +20,7 @@ export const PlayerList = memo(
   ({
     players,
     onTogglePriority,
+    onSetRole,
     onRemove,
     onReorder,
     showActions = true,
@@ -32,6 +34,12 @@ export const PlayerList = memo(
     });
 
     const [announcement, setAnnouncement] = useState('');
+    // Only one card shows its position picker at a time.
+    const [openRolePlayerId, setOpenRolePlayerId] = useState<string | null>(null);
+
+    const handleRolePickerOpenChange = useCallback((playerId: string, open: boolean) => {
+      setOpenRolePlayerId((current) => (open ? playerId : current === playerId ? null : current));
+    }, []);
 
     const handleMove = useCallback(
       async (index: number, direction: -1 | 1) => {
@@ -115,6 +123,9 @@ export const PlayerList = memo(
                 draggedIndex={draggedIndex}
                 dragOverIndex={dragOverIndex}
                 onTogglePriority={onTogglePriority}
+                onSetRole={onSetRole}
+                rolePickerOpen={openRolePlayerId === player.id}
+                onRolePickerOpenChange={handleRolePickerOpenChange}
                 onRemove={onRemove}
                 showActions={showActions}
                 draggable={showActions && !!onReorder}

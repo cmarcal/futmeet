@@ -17,6 +17,7 @@ export interface GamePlayerRow {
   name: string;
   priority: number;
   notes: string | null;
+  role: string | null;
   position: number;
   created_at: string;
 }

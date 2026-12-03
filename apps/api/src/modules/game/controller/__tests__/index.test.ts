@@ -8,6 +8,7 @@ const mockService = {
   addPlayer: vi.fn(),
   removePlayer: vi.fn(),
   togglePriority: vi.fn(),
+  setRole: vi.fn(),
   reorderPlayers: vi.fn(),
   setTeamCount: vi.fn(),
   sortTeams: vi.fn(),
@@ -20,6 +21,7 @@ app.post('/games', controller.createGame);
 app.get('/games/:gameId', controller.getGame);
 app.post('/games/:gameId/players', controller.addPlayer);
 app.patch('/games/:gameId/players/:playerId', controller.togglePriority);
+app.put('/games/:gameId/players/:playerId/role', controller.setRole);
 app.delete('/games/:gameId/players/:playerId', controller.removePlayer);
 app.post('/games/:gameId/players/reorder', controller.reorderPlayers);
 app.patch('/games/:gameId', controller.setTeamCount);
@@ -59,7 +61,7 @@ describe('GameController.addPlayer', () => {
     const player = { id: 'p1', name: 'Bob' };
     mockService.addPlayer.mockResolvedValue(player);
     const res = await app.request('/games/game123/players', json({ name: 'Bob', notes: 'n' }));
-    expect(mockService.addPlayer).toHaveBeenCalledWith('game123', 'Bob', 'n');
+    expect(mockService.addPlayer).toHaveBeenCalledWith('game123', 'Bob', 'n', undefined);
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual(player);
   });
@@ -133,6 +135,7 @@ describe('GameController without route params', () => {
     bare.post('/add', controller.addPlayer);
     bare.delete('/remove', controller.removePlayer);
     bare.patch('/toggle', controller.togglePriority);
+    bare.put('/role', controller.setRole);
     bare.post('/reorder', controller.reorderPlayers);
     bare.patch('/count', controller.setTeamCount);
     bare.post('/sort', controller.sortTeams);
@@ -142,16 +145,46 @@ describe('GameController without route params', () => {
     await bare.request('/add', json({ name: 'Bob' }));
     await bare.request('/remove', { method: 'DELETE' });
     await bare.request('/toggle', { method: 'PATCH' });
+    await bare.request('/role', json({ role: null }, 'PUT'));
     await bare.request('/reorder', json({ fromIndex: 0, toIndex: 1 }));
     await bare.request('/count', json({ teamCount: 2 }, 'PATCH'));
     await bare.request('/sort', { method: 'POST' });
 
     expect(mockService.getGame).toHaveBeenCalledWith('');
-    expect(mockService.addPlayer).toHaveBeenCalledWith('', 'Bob', undefined);
+    expect(mockService.addPlayer).toHaveBeenCalledWith('', 'Bob', undefined, undefined);
     expect(mockService.removePlayer).toHaveBeenCalledWith('', '');
     expect(mockService.togglePriority).toHaveBeenCalledWith('', '');
+    expect(mockService.setRole).toHaveBeenCalledWith('', '', null);
     expect(mockService.reorderPlayers).toHaveBeenCalledWith('', 0, 1);
     expect(mockService.setTeamCount).toHaveBeenCalledWith('', 2);
     expect(mockService.sortTeams).toHaveBeenCalledWith('', undefined);
+  });
+});
+
+describe('GameController.setRole', () => {
+  it('calls service.setRole with (gameId, playerId, role) and replies with the player', async () => {
+    const player = { id: 'p1', role: 'midfielder' };
+    mockService.setRole.mockResolvedValue(player);
+    const res = await app.request(
+      '/games/game123/players/p1/role',
+      json({ role: 'midfielder' }, 'PUT')
+    );
+    expect(mockService.setRole).toHaveBeenCalledWith('game123', 'p1', 'midfielder');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(player);
+  });
+
+  it('passes null through to clear the role', async () => {
+    mockService.setRole.mockResolvedValue({ id: 'p1' });
+    await app.request('/games/game123/players/p1/role', json({ role: null }, 'PUT'));
+    expect(mockService.setRole).toHaveBeenCalledWith('game123', 'p1', null);
+  });
+});
+
+describe('GameController.addPlayer with a role', () => {
+  it('passes the role from the body to the service', async () => {
+    mockService.addPlayer.mockResolvedValue({ id: 'p1' });
+    await app.request('/games/game123/players', json({ name: 'Bob', role: 'attacker' }));
+    expect(mockService.addPlayer).toHaveBeenCalledWith('game123', 'Bob', undefined, 'attacker');
   });
 });

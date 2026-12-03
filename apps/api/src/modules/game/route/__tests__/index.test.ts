@@ -15,6 +15,7 @@ const buildController = () => ({
   getGame: ok(),
   addPlayer: ok(201),
   togglePriority: ok(),
+  setRole: ok(),
   removePlayer: vi.fn(async (c: Context) => c.body(null, 204)),
   reorderPlayers: ok(),
   setTeamCount: ok(),
@@ -42,6 +43,9 @@ describe('game routes: valid requests reach the controller', () => {
     ['GET', `/games/${GAME}`, undefined, 'getGame', 200],
     ['POST', `/games/${GAME}/players`, { name: 'Bob' }, 'addPlayer', 201],
     ['PATCH', `/games/${GAME}/players/${VALID_UUID}`, undefined, 'togglePriority', 200],
+    ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, { role: 'defender' }, 'setRole', 200],
+    ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, { role: null }, 'setRole', 200],
+    ['POST', `/games/${GAME}/players`, { name: 'Bob', role: 'attacker' }, 'addPlayer', 201],
     ['DELETE', `/games/${GAME}/players/${VALID_UUID}`, undefined, 'removePlayer', 204],
     ['POST', `/games/${GAME}/players/reorder`, { fromIndex: 0, toIndex: 1 }, 'reorderPlayers', 200],
     ['PATCH', `/games/${GAME}`, { teamCount: 2 }, 'setTeamCount', 200],
@@ -85,5 +89,22 @@ describe('game routes: validation answers 400 VALIDATION_ERROR and skips the con
     expect(res.status).toBe(400);
     expect(((await res.json()) as Record<string, unknown>).code).toBe('VALIDATION_ERROR');
     for (const handler of Object.values(controller)) expect(handler).not.toHaveBeenCalled();
+  });
+});
+
+describe('game routes: role validation', () => {
+  it.each([
+    ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, { role: 'goalkeeper' }],
+    ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, {}],
+    ['PUT', `/games/${GAME}/players/not-a-uuid/role`, { role: 'defender' }],
+    ['PUT', `/games/short/players/${VALID_UUID}/role`, { role: 'defender' }],
+    ['POST', `/games/${GAME}/players`, { name: 'Bob', role: 'goalkeeper' }],
+  ])('%s %s with %j answers 400 VALIDATION_ERROR', async (method, path, body) => {
+    const { app, controller } = build();
+    const res = await send(app, method, path, body);
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as Record<string, unknown>).code).toBe('VALIDATION_ERROR');
+    expect(controller.setRole).not.toHaveBeenCalled();
+    expect(controller.addPlayer).not.toHaveBeenCalled();
   });
 });

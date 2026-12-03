@@ -55,6 +55,7 @@ describe('D1 migrations', () => {
       '0004_create_game_players.sql',
       '0005_create_teams.sql',
       '0006_add_room_details.sql',
+      '0007_add_player_role.sql',
     ]);
   });
 
@@ -97,6 +98,23 @@ describe('D1 migrations', () => {
       priority: 0,
       notes: null,
     });
+  });
+
+  it('role defaults to NULL, accepts the three roles and rejects anything else', () => {
+    seedGraph(db);
+    expect(db.prepare('SELECT role FROM room_players').get()).toEqual({ role: null });
+    expect(db.prepare('SELECT role FROM game_players').get()).toEqual({ role: null });
+    for (const role of ['defender', 'midfielder', 'attacker']) {
+      db.exec(`UPDATE room_players SET role = '${role}'`);
+      db.exec(`UPDATE game_players SET role = '${role}'`);
+    }
+    db.exec('UPDATE room_players SET role = NULL');
+    expect(() => db.exec("UPDATE room_players SET role = 'goalkeeper'")).toThrow(
+      /CHECK constraint failed/
+    );
+    expect(() => db.exec("UPDATE game_players SET role = 'goalkeeper'")).toThrow(
+      /CHECK constraint failed/
+    );
   });
 
   describe('CHECK constraints', () => {

@@ -5,12 +5,14 @@ import {
   getGame,
   removeGamePlayer,
   reorderGamePlayers,
+  setGamePlayerRole,
   setTeamCount,
   sortTeams,
   toggleGamePriority,
 } from '../../api/games';
 import { pollingOptions } from '../../lib/queryClient';
-import type { Game } from '../../types';
+import type { Game, PlayerRole } from '../../types';
+import type { NewPlayer } from './roomHooks';
 import { useReorderMutation } from './reorderMutation';
 
 export const gameKey = (gameId: string) => ['game', gameId] as const;
@@ -31,7 +33,7 @@ const useInvalidateGame = (gameId: string) => {
 
 export const useAddGamePlayer = (gameId: string) =>
   useMutation({
-    mutationFn: (name: string) => addGamePlayer(gameId, name),
+    mutationFn: ({ name, role }: NewPlayer) => addGamePlayer(gameId, name, role),
     onSuccess: useInvalidateGame(gameId),
   });
 
@@ -44,6 +46,13 @@ export const useRemoveGamePlayer = (gameId: string) =>
 export const useToggleGamePriority = (gameId: string) =>
   useMutation({
     mutationFn: (playerId: string) => toggleGamePriority(gameId, playerId),
+    onSuccess: useInvalidateGame(gameId),
+  });
+
+export const useSetGameRole = (gameId: string) =>
+  useMutation({
+    mutationFn: ({ playerId, role }: { playerId: string; role: PlayerRole | null }) =>
+      setGamePlayerRole(gameId, playerId, role),
     onSuccess: useInvalidateGame(gameId),
   });
 

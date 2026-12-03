@@ -263,3 +263,169 @@ describe('PlayerCard', () => {
     });
   });
 });
+
+describe('PlayerCard position', () => {
+  const withRole = (role?: Player['role']): Player => ({ ...createPlayer('1', 'Ana'), role });
+
+  it('should not render the position button without onSetRole', () => {
+    render(<PlayerCard player={withRole()} index={0} />);
+    expect(screen.queryByRole('button', { name: /posição/i })).not.toBeInTheDocument();
+  });
+
+  it('should not render the position button when actions are hidden', () => {
+    render(<PlayerCard player={withRole()} index={0} onSetRole={() => {}} showActions={false} />);
+    expect(screen.queryByRole('button', { name: /posição/i })).not.toBeInTheDocument();
+  });
+
+  it('should offer to set a position when there is none', () => {
+    render(<PlayerCard player={withRole()} index={0} onSetRole={() => {}} />);
+    const button = screen.getByRole('button', { name: 'Definir posição de Ana' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button.className).toContain('roleButtonEmpty');
+    expect(button).not.toHaveTextContent('DEF');
+  });
+
+  it.each([
+    ['defender', 'DEF', 'Defesa'],
+    ['midfielder', 'MEI', 'Meio'],
+    ['attacker', 'ATA', 'Ataque'],
+  ] as const)('should show the %s tag and name the position', (role, tag, label) => {
+    render(<PlayerCard player={withRole(role)} index={0} onSetRole={() => {}} />);
+    const button = screen.getByRole('button', { name: `Posição de Ana: ${label}. Alterar` });
+    expect(button).toHaveTextContent(tag);
+    expect(button.className).toContain('roleButtonSet');
+  });
+
+  it('should open the picker, point the button at it and close it with a second tap', async () => {
+    const user = userEvent.setup();
+    render(<PlayerCard player={withRole()} index={0} onSetRole={() => {}} />);
+    const button = screen.getByRole('button', { name: 'Definir posição de Ana' });
+    const picker = document.getElementById(button.getAttribute('aria-controls') as string)!;
+    expect(picker).toHaveAttribute('data-open', 'false');
+    expect(picker).toHaveAttribute('inert');
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(picker).toHaveAttribute('data-open', 'true');
+    expect(picker).not.toHaveAttribute('inert');
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(picker).toHaveAttribute('data-open', 'false');
+  });
+
+  it('should close the picker with Escape', async () => {
+    const user = userEvent.setup();
+    render(<PlayerCard player={withRole()} index={0} onSetRole={() => {}} />);
+    const button = screen.getByRole('button', { name: 'Definir posição de Ana' });
+    await user.keyboard('{Escape}');
+    await user.click(button);
+    button.focus();
+    await user.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await user.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('should call onSetRole with the chosen role and close the picker', async () => {
+    const user = userEvent.setup();
+    const onSetRole = vi.fn();
+    render(<PlayerCard player={withRole()} index={0} onSetRole={onSetRole} />);
+    const button = screen.getByRole('button', { name: 'Definir posição de Ana' });
+    await user.click(button);
+    await user.click(screen.getByRole('radio', { name: 'Meio' }));
+    expect(onSetRole).toHaveBeenCalledWith('1', 'midfielder');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('should call onSetRole with null for Nenhuma and check the current role in the picker', async () => {
+    const user = userEvent.setup();
+    const onSetRole = vi.fn();
+    render(<PlayerCard player={withRole('attacker')} index={0} onSetRole={onSetRole} />);
+    await user.click(screen.getByRole('button', { name: /Posição de Ana: Ataque/ }));
+    expect(screen.getByRole('radio', { name: 'Ataque' })).toHaveAttribute('aria-checked', 'true');
+    await user.click(screen.getByRole('radio', { name: 'Nenhuma' }));
+    expect(onSetRole).toHaveBeenCalledWith('1', null);
+  });
+
+  it('should follow rolePickerOpen when the parent controls it and report changes', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <PlayerCard
+        player={withRole()}
+        index={0}
+        onSetRole={() => {}}
+        rolePickerOpen={false}
+        onRolePickerOpenChange={onOpenChange}
+      />
+    );
+    const button = screen.getByRole('button', { name: 'Definir posição de Ana' });
+    await user.click(button);
+    expect(onOpenChange).toHaveBeenCalledWith('1', true);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    rerender(
+      <PlayerCard
+        player={withRole()}
+        index={0}
+        onSetRole={() => {}}
+        rolePickerOpen
+        onRolePickerOpenChange={onOpenChange}
+      />
+    );
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('should render again when only the role changes', () => {
+    const onSetRole = () => {};
+    const { rerender } = render(<PlayerCard player={withRole()} index={0} onSetRole={onSetRole} />);
+    expect(screen.getByRole('button', { name: 'Definir posição de Ana' })).toBeInTheDocument();
+    rerender(<PlayerCard player={withRole('defender')} index={0} onSetRole={onSetRole} />);
+    expect(screen.getByRole('button', { name: /Posição de Ana: Defesa/ })).toBeInTheDocument();
+  });
+
+  it('should render again when onSetRole or the open state changes', () => {
+    const { rerender } = render(<PlayerCard player={withRole()} index={0} onSetRole={() => {}} />);
+    const first = screen.getByRole('button', { name: 'Definir posição de Ana' });
+    rerender(<PlayerCard player={withRole()} index={0} onSetRole={() => {}} rolePickerOpen />);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('should keep a long name on one line next to the position button', () => {
+    const long = 'A'.repeat(50);
+    render(
+      <PlayerCard
+        player={{ ...createPlayer('1', long), role: 'defender' }}
+        index={0}
+        onSetRole={() => {}}
+        onTogglePriority={() => {}}
+        onRemove={() => {}}
+      />
+    );
+    expect(screen.getByText(long)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: new RegExp(`Posição de ${long}`) })
+    ).toBeInTheDocument();
+  });
+
+  describe('styles', () => {
+    it('should animate the picker with grid rows and the base transition', () => {
+      expect(css).toMatch(/grid-template-rows:\s*0fr/);
+      expect(css).toMatch(/grid-template-rows:\s*1fr/);
+      expect(css).toContain('var(--transition-base)');
+    });
+
+    it('should hide the closed picker after the transition and turn motion off for reduced motion', () => {
+      expect(css).toMatch(/visibility:\s*hidden/);
+      expect(css).toMatch(/visibility var\(--transition-base\)/);
+      expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*\.picker[\s\S]*transition: none/);
+    });
+
+    it('should use a dashed outline for the empty position button', () => {
+      expect(css).toMatch(/\.roleButtonEmpty\s*\{[^}]*dashed/);
+    });
+
+    it('should not use the priority colors on the position button', () => {
+      const rule = css.match(/\.roleButtonSet\s*\{[^}]*\}/)?.[0] ?? '';
+      expect(rule).not.toMatch(/priority/);
+    });
+  });
+});

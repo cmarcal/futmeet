@@ -6,6 +6,7 @@ import {
   roomParamsSchema,
   roomPlayerParamsSchema,
   reorderBodySchema,
+  setRoleBodySchema,
 } from '@futmeet/shared/schemas';
 import { validate } from '@core/validation/index.js';
 import type { RoomController } from '@modules/room/controller/index.js';
@@ -37,6 +38,14 @@ export const roomRoutes = (
 
   // PATCH /api/v1/rooms/:roomId/players/:playerId — toggle priority
   app.patch('/:roomId/players/:playerId', playerIdParam, (c) => controller.togglePriority(c));
+
+  // PUT /api/v1/rooms/:roomId/players/:playerId/role - set or clear the player's role
+  app.put(
+    '/:roomId/players/:playerId/role',
+    playerIdParam,
+    validate('json', setRoleBodySchema),
+    (c) => controller.setRole(c)
+  );
 
   // DELETE /api/v1/rooms/:roomId/players/:playerId — remove player
   app.delete('/:roomId/players/:playerId', playerIdParam, (c) => controller.removePlayer(c));

@@ -14,8 +14,8 @@ import {
 } from './helpers';
 
 // The statistics card has a label and a number; only the waiting room names the section, so go by the label text.
-// The statistics summary reads like '6 jogadores, 1 prioridade'.
-const prioritySummary = (page: Page) => page.getByText(/\d+ jogadores?, 1 prioridade/);
+// The statistics line has one chip per count; the priority chip is labelled 'Prioridade: 1'.
+const prioritySummary = (page: Page) => page.getByRole('img', { name: 'Prioridade: 1' });
 const playersPerTeam = (page: Page) => page.getByRole('spinbutton', { name: 'Jogadores por time' });
 const addButton = (page: Page) =>
   page.getByRole('button', { name: 'Adicionar jogador', exact: true });

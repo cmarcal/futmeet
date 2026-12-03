@@ -141,4 +141,68 @@ describe('PlayerInput', () => {
     );
     expect(css).toMatch(/[.]form [{][^]*align-items: flex-start/);
   });
+
+  describe('position', () => {
+    it('should show a visible Posição label with the opcional caption', () => {
+      render(<PlayerInput onSubmit={vi.fn()} />);
+      expect(screen.getByText('Posição')).toBeVisible();
+      expect(screen.getByText('opcional')).toBeVisible();
+      expect(screen.getByRole('radiogroup', { name: /Posição/ })).toBeInTheDocument();
+    });
+
+    it('should have no position selected by default and submit without one', async () => {
+      const handleSubmit = vi.fn();
+      const user = userEvent.setup();
+      render(<PlayerInput onSubmit={handleSubmit} />);
+      for (const radio of screen.getAllByRole('radio')) {
+        expect(radio).toHaveAttribute('aria-checked', 'false');
+      }
+      await user.type(screen.getByLabelText('Nome do jogador'), 'Ana{Enter}');
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledWith('Ana'));
+    });
+
+    it('should submit the chosen position with the name', async () => {
+      const handleSubmit = vi.fn();
+      const user = userEvent.setup();
+      render(<PlayerInput onSubmit={handleSubmit} />);
+      await user.click(screen.getByRole('radio', { name: 'Ataque' }));
+      await user.type(screen.getByLabelText('Nome do jogador'), 'Ana');
+      await user.click(screen.getByRole('button', { name: /adicionar jogador/i }));
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledWith('Ana', 'attacker'));
+    });
+
+    it('should reset the selector to none after each add', async () => {
+      const handleSubmit = vi.fn();
+      const user = userEvent.setup();
+      render(<PlayerInput onSubmit={handleSubmit} />);
+      await user.click(screen.getByRole('radio', { name: 'Defesa' }));
+      await user.type(screen.getByLabelText('Nome do jogador'), 'Ana{Enter}');
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledWith('Ana', 'defender'));
+      expect(screen.getByRole('radio', { name: 'Defesa' })).toHaveAttribute(
+        'aria-checked',
+        'false'
+      );
+      await user.type(screen.getByLabelText('Nome do jogador'), 'Bia{Enter}');
+      await waitFor(() => expect(handleSubmit).toHaveBeenLastCalledWith('Bia'));
+    });
+
+    it('should keep the position when the name is invalid', async () => {
+      const user = userEvent.setup();
+      render(<PlayerInput onSubmit={vi.fn()} />);
+      await user.click(screen.getByRole('radio', { name: 'Meio' }));
+      await user.click(screen.getByRole('button', { name: /adicionar jogador/i }));
+      await waitFor(() => expect(screen.getByText(/nome é obrigatório/i)).toBeInTheDocument());
+      expect(screen.getByRole('radio', { name: 'Meio' })).toHaveAttribute('aria-checked', 'true');
+    });
+
+    it('should disable the selector with the form', () => {
+      render(<PlayerInput onSubmit={vi.fn()} disabled />);
+      for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();
+    });
+
+    it('should put the position on its own row under the name', () => {
+      expect(css).toMatch(/[.]roleRow [{][^}]*display: flex/);
+      expect(css).toMatch(/[.]form [{][^}]*flex-direction: column/);
+    });
+  });
 });

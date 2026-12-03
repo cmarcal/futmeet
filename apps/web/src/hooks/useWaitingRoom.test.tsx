@@ -59,6 +59,7 @@ describe('useWaitingRoom', () => {
       'addPlayer',
       'removePlayer',
       'togglePriority',
+      'setRole',
       'reorderPlayers',
       'startGame',
     ]) {
@@ -156,6 +157,7 @@ describe('useWaitingRoom', () => {
     ['add', (r) => r.addPlayer('Ana'), 'addRoomPlayer'],
     ['remove', (r) => r.removePlayer('a'), 'removeRoomPlayer'],
     ['priority', (r) => r.togglePriority('a'), 'toggleRoomPriority'],
+    ['role', (r) => r.setRole('a', 'defender'), 'setRoomPlayerRole'],
     ['reorder', (r) => void r.reorderPlayers(0, 1), 'reorderRoomPlayers'],
   ];
 
@@ -185,17 +187,22 @@ describe('useWaitingRoom', () => {
     vi.mocked(roomsApi.addRoomPlayer).mockResolvedValue(makePlayer('c'));
     vi.mocked(roomsApi.removeRoomPlayer).mockResolvedValue(undefined);
     vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(makePlayer('a'));
+    vi.mocked(roomsApi.setRoomPlayerRole).mockResolvedValue(makePlayer('a'));
     vi.mocked(roomsApi.reorderRoomPlayers).mockResolvedValue(makeRoom());
     const { result } = await renderUseWaitingRoom();
 
     act(() => {
-      result.current.addPlayer('Ana');
+      result.current.addPlayer('Ana', 'attacker');
+      result.current.setRole('a', 'midfielder');
       result.current.removePlayer('a');
       result.current.togglePriority('b');
       result.current.reorderPlayers(1, 0);
     });
 
-    await waitFor(() => expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(ROOM_ID, 'Ana'));
+    await waitFor(() =>
+      expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(ROOM_ID, 'Ana', 'attacker')
+    );
+    expect(roomsApi.setRoomPlayerRole).toHaveBeenCalledWith(ROOM_ID, 'a', 'midfielder');
     expect(roomsApi.removeRoomPlayer).toHaveBeenCalledWith(ROOM_ID, 'a');
     expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(ROOM_ID, 'b');
     expect(roomsApi.reorderRoomPlayers).toHaveBeenCalledWith(ROOM_ID, 1, 0);
@@ -225,6 +232,7 @@ describe('useWaitingRoom', () => {
     vi.mocked(roomsApi.removeRoomPlayer).mockRejectedValue(new Error('remove failed'));
     vi.mocked(roomsApi.addRoomPlayer).mockResolvedValue(makePlayer('c'));
     vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(undefined as never);
+    vi.mocked(roomsApi.setRoomPlayerRole).mockResolvedValue(undefined as never);
     vi.mocked(roomsApi.reorderRoomPlayers).mockResolvedValue(undefined as never);
     const { result } = await renderUseWaitingRoom();
     const fail = async () => {
@@ -234,6 +242,7 @@ describe('useWaitingRoom', () => {
     const actions = [
       () => result.current.addPlayer('Carla'),
       () => result.current.togglePriority('a'),
+      () => result.current.setRole('a', null),
       () => {
         void result.current.reorderPlayers(0, 1);
       },
@@ -271,5 +280,37 @@ describe('useWaitingRoom', () => {
       ok = await result.current.reorderPlayers(0, 1);
     });
     expect(ok).toBe(false);
+  });
+});
+
+describe('useWaitingRoom roles', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('adds a player without a role by default', async () => {
+    vi.mocked(roomsApi.addRoomPlayer).mockResolvedValue(makePlayer('c'));
+    const { result } = await renderUseWaitingRoom();
+    act(() => result.current.addPlayer('Ana'));
+    await waitFor(() =>
+      expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(ROOM_ID, 'Ana', undefined)
+    );
+  });
+
+  it('surfaces a failed role change', async () => {
+    vi.mocked(roomsApi.setRoomPlayerRole).mockRejectedValue(new Error('role failed'));
+    const { result } = await renderUseWaitingRoom();
+    act(() => result.current.setRole('a', 'defender'));
+    await waitFor(() => expect(result.current.actionError?.message).toBe('role failed'));
+  });
+
+  it('clears another failed banner when a role change starts', async () => {
+    vi.mocked(roomsApi.removeRoomPlayer).mockRejectedValue(new Error('remove failed'));
+    vi.mocked(roomsApi.setRoomPlayerRole).mockResolvedValue(makePlayer('a'));
+    const { result } = await renderUseWaitingRoom();
+    act(() => result.current.removePlayer('a'));
+    await waitFor(() => expect(result.current.actionError?.message).toBe('remove failed'));
+    act(() => result.current.setRole('a', 'defender'));
+    await waitFor(() => expect(result.current.actionError).toBeNull());
   });
 });

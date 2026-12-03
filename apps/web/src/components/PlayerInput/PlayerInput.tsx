@@ -1,14 +1,16 @@
-import React, { useRef } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
 import { Input } from '../Input';
 import { Button } from '../Button';
+import { RoleSelector } from '../RoleSelector';
+import type { PlayerRole } from '../../types';
 import { addPlayerSchema, type AddPlayerInput } from '../../schemas/playerSchemas';
 import styles from './PlayerInput.module.css';
 
 export interface PlayerInputProps {
-  onSubmit: (name: string) => void;
+  onSubmit: (name: string, role?: PlayerRole) => void;
   disabled?: boolean;
   placeholder?: string;
 }
@@ -30,12 +32,16 @@ export const PlayerInput = ({
     },
   });
 
+  const [role, setRole] = useState<PlayerRole | null>(null);
+  const roleLabelId = useId();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const { ref: registerRef, ...nameField } = register('name');
 
   const handleFormSubmit = (data: AddPlayerInput) => {
-    onSubmit(data.name);
+    if (role) onSubmit(data.name, role);
+    else onSubmit(data.name);
     reset();
+    setRole(null);
     inputRef.current?.focus();
   };
 
@@ -48,33 +54,48 @@ export const PlayerInput = ({
 
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className={styles.form} noValidate>
-      <div className={styles.inputWrapper}>
-        <Input
-          {...nameField}
-          ref={(node) => {
-            registerRef(node);
-            inputRef.current = node;
-          }}
-          placeholder={placeholder}
+      <div className={styles.row}>
+        <div className={styles.inputWrapper}>
+          <Input
+            {...nameField}
+            ref={(node) => {
+              registerRef(node);
+              inputRef.current = node;
+            }}
+            placeholder={placeholder}
+            disabled={disabled}
+            error={!!errors.name}
+            errorMessage={errors.name?.message}
+            onKeyDown={handleKeyDown}
+            aria-label="Nome do jogador"
+            autoComplete="off"
+            className={styles.input}
+          />
+        </div>
+        <Button
+          type="submit"
+          variant="primary"
+          size="medium"
           disabled={disabled}
-          error={!!errors.name}
-          errorMessage={errors.name?.message}
-          onKeyDown={handleKeyDown}
-          aria-label="Nome do jogador"
-          autoComplete="off"
-          className={styles.input}
+          className={styles.submitButton}
+          aria-label="Adicionar jogador"
+        >
+          <Plus size={20} aria-hidden="true" />
+        </Button>
+      </div>
+      <div className={styles.roleRow}>
+        <span id={roleLabelId} className={styles.roleLabel}>
+          <span className={styles.roleTitle}>Posição</span>
+          <span className={styles.roleHint}>opcional</span>
+        </span>
+        <RoleSelector
+          variant="compact"
+          value={role}
+          onChange={setRole}
+          labelledBy={roleLabelId}
+          disabled={disabled}
         />
       </div>
-      <Button
-        type="submit"
-        variant="primary"
-        size="medium"
-        disabled={disabled}
-        className={styles.submitButton}
-        aria-label="Adicionar jogador"
-      >
-        <Plus size={20} aria-hidden="true" />
-      </Button>
     </form>
   );
 };

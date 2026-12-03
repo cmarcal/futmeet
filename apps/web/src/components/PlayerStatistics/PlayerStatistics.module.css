@@ -1,5 +1,18 @@
+/* One line: the total on the left, one chip per count on the right. A divider and 16px of padding
+   separate it from the form above; 12px under it before the list. */
 .summary {
-  min-height: var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  width: 100%;
+  margin-bottom: var(--spacing-smd);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.total {
   margin: 0;
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
@@ -7,4 +20,30 @@
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-smd);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  color: var(--color-text);
+
+  &[data-empty='true'] {
+    color: var(--color-text-muted);
+  }
+}
+
+/* Yellow is reserved for priority. */
+.chipPriority {
+  color: var(--color-priority-ink);
 }

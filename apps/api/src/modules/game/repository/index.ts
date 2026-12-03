@@ -1,5 +1,5 @@
 import { isUniqueViolation, type Db } from '@core/framework/d1/index.js';
-import type { Player, Game } from '@futmeet/shared/types';
+import type { Player, PlayerRole, Game } from '@futmeet/shared/types';
 import { generateGameId, generatePlayerId, sortTeams } from '@futmeet/shared/utils';
 import type { DetailsColumns } from '@core/framework/d1/details.js';
 import { GameQuery, rowToGame, rowToPlayer, rowsToTeams } from '@modules/game/query/index.js';
@@ -82,11 +82,16 @@ export class GameRepository {
     return { ok: true, data: rowToGame({ ...gameRow, ...detailsRow }, players, []) };
   }
 
-  async addPlayer(gameId: string, name: string, notes?: string): Promise<Player> {
+  async addPlayer(
+    gameId: string,
+    name: string,
+    notes?: string,
+    role?: PlayerRole
+  ): Promise<Player> {
     for (let attempt = 1; ; attempt++) {
       try {
         const row = await this.q
-          .insertPlayerAtEnd(generatePlayerId(), gameId, name, notes ?? null)
+          .insertPlayerAtEnd(generatePlayerId(), gameId, name, notes ?? null, role ?? null)
           .first<GamePlayerRow>();
         return rowToPlayer(row!);
       } catch (err) {
@@ -104,6 +109,11 @@ export class GameRepository {
     const row = await this.q
       .updatePlayerPriority(gameId, playerId, priority)
       .first<GamePlayerRow>();
+    return row ? rowToPlayer(row) : null;
+  }
+
+  async setRole(gameId: string, playerId: string, role: PlayerRole | null): Promise<Player | null> {
+    const row = await this.q.updatePlayerRole(gameId, playerId, role).first<GamePlayerRow>();
     return row ? rowToPlayer(row) : null;
   }
 

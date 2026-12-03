@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { TeamCard } from './TeamCard';
 import css from './TeamCard.module.css?raw';
-import type { Team } from '../../types';
+import type { PlayerRole, Team } from '../../types';
 
 const createTeam = (id: string, name: string, playerCount: number): Team => ({
   id,
@@ -124,5 +124,59 @@ describe('TeamCard', () => {
   it('sizes the team name from the heading step so it stays smaller than the page title', () => {
     const title = css.slice(css.indexOf('.title {'), css.indexOf('.count'));
     expect(title).toContain('font-size: var(--font-size-heading)');
+  });
+});
+
+describe('TeamCard positions', () => {
+  const teamWith = (roles: (PlayerRole | undefined)[]): Team => ({
+    id: 't',
+    name: 'Time 1',
+    players: roles.map((role, i) => ({
+      id: `p${i}`,
+      name: `Player ${i + 1}`,
+      timestamp: new Date(),
+      priority: false,
+      role,
+    })),
+  });
+
+  it('should show the position mix of the team', () => {
+    render(<TeamCard team={teamWith(['defender', 'defender', 'attacker', undefined])} />);
+    const mix = screen.getByRole('list', { name: 'Posições do time' });
+    expect(within(mix).getByLabelText('Defesa: 2')).toHaveTextContent('DEF 2');
+    expect(within(mix).getByLabelText('Meio: 0')).toHaveTextContent('MEI 0');
+    expect(within(mix).getByLabelText('Ataque: 1')).toHaveTextContent('ATA 1');
+  });
+
+  it('should hide the mix when nobody has a position', () => {
+    render(<TeamCard team={teamWith([undefined, undefined])} />);
+    expect(screen.queryByRole('list', { name: 'Posições do time' })).not.toBeInTheDocument();
+  });
+
+  it('should hide the mix for an empty team', () => {
+    render(<TeamCard team={teamWith([])} />);
+    expect(screen.queryByRole('list', { name: 'Posições do time' })).not.toBeInTheDocument();
+  });
+
+  it('should tag each player with the short position', () => {
+    render(<TeamCard team={teamWith(['midfielder', 'attacker', 'defender'])} />);
+    const rows = screen.getAllByRole('listitem').filter((li) => li.textContent?.includes('Player'));
+    expect(within(rows[0]).getByRole('img', { name: 'Meio' })).toHaveTextContent('MEI');
+    expect(within(rows[1]).getByRole('img', { name: 'Ataque' })).toHaveTextContent('ATA');
+    expect(within(rows[2]).getByRole('img', { name: 'Defesa' })).toHaveTextContent('DEF');
+  });
+
+  it('should leave a player with no position without a visible tag', () => {
+    render(<TeamCard team={teamWith(['defender', undefined])} />);
+    const rows = screen.getAllByRole('listitem').filter((li) => li.textContent?.includes('Player'));
+    const none = within(rows[1]).getByText('Sem posição');
+    expect(none.className).toContain('sr-only');
+    expect(within(rows[1]).queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('should keep the position tags muted, not yellow', () => {
+    const rule = css.match(/\.roleTag\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(rule).toContain('--results-text-muted');
+    expect(rule).not.toMatch(/priority/);
   });
 });

@@ -10,6 +10,7 @@ import {
   useAddRoomPlayer,
   useRemoveRoomPlayer,
   useToggleRoomPriority,
+  useSetRoomRole,
   useStartGame,
   useReorderRoomPlayers,
   useUpdateRoomDetails,
@@ -103,8 +104,11 @@ describe('room hooks', () => {
 
   it('useAddRoomPlayer calls the API and invalidates the room key', async () => {
     vi.mocked(roomsApi.addRoomPlayer).mockResolvedValue(makePlayer('p'));
-    const invalidate = await runMutation(() => useAddRoomPlayer('r1'), 'Ana');
-    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith('r1', 'Ana');
+    const invalidate = await runMutation(() => useAddRoomPlayer('r1'), {
+      name: 'Ana',
+      role: 'defender',
+    });
+    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith('r1', 'Ana', 'defender');
     expect(invalidate).toHaveBeenCalledWith({ queryKey: roomKey('r1') });
   });
 
@@ -119,6 +123,16 @@ describe('room hooks', () => {
     vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(makePlayer('p1'));
     const invalidate = await runMutation(() => useToggleRoomPriority('r1'), 'p1');
     expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith('r1', 'p1');
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: roomKey('r1') });
+  });
+
+  it('useSetRoomRole calls the API and invalidates the room key', async () => {
+    vi.mocked(roomsApi.setRoomPlayerRole).mockResolvedValue(makePlayer('p1'));
+    const invalidate = await runMutation(() => useSetRoomRole('r1'), {
+      playerId: 'p1',
+      role: null,
+    });
+    expect(roomsApi.setRoomPlayerRole).toHaveBeenCalledWith('r1', 'p1', null);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: roomKey('r1') });
   });
 

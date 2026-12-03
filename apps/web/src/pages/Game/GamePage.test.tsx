@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactNode } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '../../components/Toast';
@@ -11,7 +11,7 @@ import { ApiError } from '../../api/client';
 import * as gamesApi from '../../api/games';
 import GamePage from './GamePage';
 import css from './GamePage.module.css?raw';
-import type { Game, Player } from '../../types';
+import type { Game, Player, PlayerRole } from '../../types';
 
 vi.mock('../../api/games');
 
@@ -30,11 +30,12 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
-const makePlayer = (name: string, priority = false): Player => ({
+const makePlayer = (name: string, priority = false, role?: PlayerRole): Player => ({
   id: name,
   name,
   timestamp: new Date(0),
   priority,
+  role,
 });
 
 const Maybe = ({ on, children }: { on: boolean; children: ReactNode }) =>
@@ -84,10 +85,16 @@ describe('GamePage', () => {
       ...game,
       players: [...game.players],
     }));
-    vi.mocked(gamesApi.addGamePlayer).mockImplementation(async (_id, name) => {
-      const player = makePlayer(name);
+    vi.mocked(gamesApi.addGamePlayer).mockImplementation(async (_id, name, role) => {
+      const player = makePlayer(name, false, role);
       game.players = [...game.players, player];
       return player;
+    });
+    vi.mocked(gamesApi.setGamePlayerRole).mockImplementation(async (_id, playerId, role) => {
+      game.players = game.players.map((p) =>
+        p.id === playerId ? { ...p, role: role ?? undefined } : p
+      );
+      return game.players.find((p) => p.id === playerId) as Player;
     });
   });
 
@@ -194,7 +201,7 @@ describe('GamePage', () => {
     await user.keyboard('{Enter}');
 
     expect(await screen.findByText('Alice')).toBeInTheDocument();
-    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice');
+    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice', undefined);
   });
 
   it('should reject a name over 50 characters before calling the API', async () => {
@@ -435,7 +442,7 @@ describe('GamePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
     await waitFor(() =>
-      expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice')
+      expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice', undefined)
     );
     expect(gamesApi.toggleGamePriority).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText('Alice')).toBeInTheDocument());
@@ -538,5 +545,47 @@ describe('GamePage match details', () => {
 
     await screen.findByRole('heading', { name: 'Jogadores' });
     expect(screen.queryByRole('region', { name: 'Detalhes da partida' })).not.toBeInTheDocument();
+  });
+});
+
+describe('GamePage positions', () => {
+  it('should add a player with the chosen position', async () => {
+    const user = userEvent.setup();
+    renderGamePage();
+
+    await user.click(await screen.findByRole('radio', { name: 'Ataque' }));
+    await user.type(screen.getByPlaceholderText('Digite o nome do jogador...'), 'Alice{Enter}');
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument();
+    expect(gamesApi.addGamePlayer).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice', 'attacker');
+    expect(screen.getByRole('button', { name: /Posição de Alice: Ataque/ })).toBeInTheDocument();
+  });
+
+  it('should change the position of a player on its card', async () => {
+    const user = userEvent.setup();
+    game.players = [makePlayer('Alice')];
+    renderGamePage();
+
+    await user.click(await screen.findByRole('button', { name: 'Definir posição de Alice' }));
+    const picker = document.getElementById('role-picker-Alice') as HTMLElement;
+    await user.click(within(picker).getByRole('radio', { name: 'Defesa' }));
+
+    expect(gamesApi.setGamePlayerRole).toHaveBeenCalledWith(VALID_GAME_ID, 'Alice', 'defender');
+    expect(
+      await screen.findByRole('button', { name: /Posição de Alice: Defesa/ })
+    ).toBeInTheDocument();
+  });
+
+  it('should show a failed position change in the alert', async () => {
+    const user = userEvent.setup();
+    game.players = [makePlayer('Alice')];
+    vi.mocked(gamesApi.setGamePlayerRole).mockRejectedValue(new Error('boom'));
+    renderGamePage();
+
+    await user.click(await screen.findByRole('button', { name: 'Definir posição de Alice' }));
+    const picker = document.getElementById('role-picker-Alice') as HTMLElement;
+    await user.click(within(picker).getByRole('radio', { name: 'Defesa' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 });

@@ -1,18 +1,18 @@
 import { useToast } from '../components/Toast';
-import type { Player } from '../types';
+import type { Player, PlayerRole } from '../types';
 
 interface UndoRemoveActions {
-  addPlayer: (name: string) => Promise<Player>;
+  addPlayer: (player: { name: string; role?: PlayerRole }) => Promise<Player>;
   togglePriority: (playerId: string) => Promise<unknown>;
 }
 
 // Shows "removed" with an Undo action. The API can only append, so Undo re-adds the player at the
-// end of the list with the same name and priority; the original position cannot be restored.
+// end of the list with the same name, role and priority; the original position cannot be restored.
 export const useUndoRemove = ({ addPlayer, togglePriority }: UndoRemoveActions) => {
   const { showToast } = useToast();
 
   const restore = async (player: Player) => {
-    const created = await addPlayer(player.name);
+    const created = await addPlayer({ name: player.name, role: player.role });
     if (player.priority) await togglePriority(created.id);
   };
 

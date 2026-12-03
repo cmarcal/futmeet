@@ -11,7 +11,7 @@ import { ApiError } from '../../api/client';
 import * as roomsApi from '../../api/rooms';
 import WaitingRoomPage from './WaitingRoomPage';
 import css from './WaitingRoomPage.module.css?raw';
-import type { Player, Room } from '../../types';
+import type { Player, PlayerRole, Room } from '../../types';
 
 vi.mock('../../api/rooms');
 
@@ -33,11 +33,12 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
-const makePlayer = (name: string, priority = false): Player => ({
+const makePlayer = (name: string, priority = false, role?: PlayerRole): Player => ({
   id: name,
   name,
   timestamp: new Date(0),
   priority,
+  role,
 });
 
 const Maybe = ({ on, children }: { on: boolean; children: ReactNode }) =>
@@ -58,13 +59,19 @@ beforeEach(() => {
     ...room,
     players: [...room.players],
   }));
-  vi.mocked(roomsApi.addRoomPlayer).mockImplementation(async (_id, name) => {
-    const player = makePlayer(name);
+  vi.mocked(roomsApi.addRoomPlayer).mockImplementation(async (_id, name, role) => {
+    const player = makePlayer(name, false, role);
     room.players = [...room.players, player];
     return player;
   });
   vi.mocked(roomsApi.removeRoomPlayer).mockResolvedValue(undefined);
   vi.mocked(roomsApi.toggleRoomPriority).mockResolvedValue(makePlayer('x'));
+  vi.mocked(roomsApi.setRoomPlayerRole).mockImplementation(async (_id, playerId, role) => {
+    room.players = room.players.map((p) =>
+      p.id === playerId ? { ...p, role: role ?? undefined } : p
+    );
+    return room.players.find((p) => p.id === playerId) as Player;
+  });
   Object.defineProperty(globalThis, 'open', { value: mockOpen, writable: true });
   Object.defineProperty(globalThis.navigator, 'share', {
     value: mockShare,
@@ -228,7 +235,7 @@ describe('WaitingRoomPage', () => {
     await user.keyboard('{Enter}');
 
     expect(await screen.findByText('Alice')).toBeInTheDocument();
-    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice');
+    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice', undefined);
   });
 
   it('should reject a name over 50 characters before calling the API', async () => {
@@ -349,7 +356,7 @@ describe('WaitingRoomPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
     await waitFor(() =>
-      expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
+      expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice', undefined)
     );
     expect(roomsApi.toggleRoomPriority).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByText('Alice')).toBeInTheDocument());
@@ -381,14 +388,15 @@ describe('WaitingRoomPage', () => {
     expect(screen.getByText('1 jogador')).toBeInTheDocument();
   });
 
-  it('should enable the start button and summarize priorities with 2 players', async () => {
+  it('should enable the start button and count the priority players with 2 players', async () => {
     room.players = [makePlayer('Alice', true), makePlayer('Bob')];
     renderWaitingRoomPage();
 
     const start = await screen.findByRole('button', { name: START_LABEL });
     expect(start).toBeEnabled();
     expect(start).toHaveAccessibleDescription('2 jogadores prontos');
-    expect(screen.getByText('2 jogadores, 1 prioridade')).toBeInTheDocument();
+    expect(screen.getByText('2 jogadores')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Prioridade: 1' })).toBeInTheDocument();
   });
 
   it('should add several names with Enter only, keeping focus in the input', async () => {
@@ -725,5 +733,60 @@ describe('WaitingRoomPage match details', () => {
     await user.click(toggle);
     await user.click(toggle);
     expect(screen.queryByRole('form', { name: 'Detalhes da partida' })).not.toBeInTheDocument();
+  });
+});
+
+describe('WaitingRoomPage positions', () => {
+  it('should add a player with the chosen position and update the counts', async () => {
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('radio', { name: 'Defesa' }));
+    await user.type(screen.getByPlaceholderText('Nome do jogador...'), 'Alice{Enter}');
+
+    expect(await screen.findByText('Alice')).toBeInTheDocument();
+    expect(roomsApi.addRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice', 'defender');
+    expect(await screen.findByRole('img', { name: 'Defesa: 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Posição de Alice: Defesa/ })).toBeInTheDocument();
+  });
+
+  it('should show the Posição row with the opcional caption', async () => {
+    renderWaitingRoomPage();
+    expect(await screen.findByText('Posição')).toBeVisible();
+    expect(screen.getByText('opcional')).toBeVisible();
+  });
+
+  it('should change the position of a player on its card and update the counts', async () => {
+    const user = userEvent.setup();
+    room.players = [makePlayer('Alice'), makePlayer('Bob', false, 'attacker')];
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Definir posição de Alice' }));
+    const picker = document.getElementById('role-picker-Alice') as HTMLElement;
+    await user.click(within(picker).getByRole('radio', { name: 'Meio' }));
+
+    expect(roomsApi.setRoomPlayerRole).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice', 'midfielder');
+    expect(await screen.findByRole('img', { name: 'Meio: 1' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Ataque: 1' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Sem posição: 0' })).toBeInTheDocument();
+  });
+
+  it('should clear the position with Nenhuma', async () => {
+    const user = userEvent.setup();
+    room.players = [makePlayer('Alice', false, 'attacker')];
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: /Posição de Alice: Ataque/ }));
+    const picker = document.getElementById('role-picker-Alice') as HTMLElement;
+    await user.click(within(picker).getByRole('radio', { name: 'Nenhuma' }));
+
+    expect(roomsApi.setRoomPlayerRole).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice', null);
+    expect(await screen.findByRole('img', { name: 'Sem posição: 1' })).toBeInTheDocument();
+  });
+
+  it('should use the wider gap between the sections of the page', () => {
+    expect(rule(css, 'container')).toMatch(
+      /gap: calc\(var\(--spacing-md\) \+ var\(--spacing-xs\)\)/
+    );
   });
 });

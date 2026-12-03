@@ -25,6 +25,7 @@ const mockGameRepo = {
   addPlayer: vi.fn(),
   removePlayer: vi.fn(),
   setPriority: vi.fn(),
+  setRole: vi.fn(),
   reorder: vi.fn(),
   setTeamCount: vi.fn(),
   sort: vi.fn(),
@@ -70,7 +71,7 @@ describe('GameService.addPlayer', () => {
     const result = await service.addPlayer('game123', 'Bob', 'some notes');
 
     expect(mockGameRepo.findById).toHaveBeenCalledWith('game123');
-    expect(mockGameRepo.addPlayer).toHaveBeenCalledWith('game123', 'Bob', 'some notes');
+    expect(mockGameRepo.addPlayer).toHaveBeenCalledWith('game123', 'Bob', 'some notes', undefined);
     expect(result).toBe(mockPlayer);
   });
 
@@ -208,5 +209,56 @@ describe('GameService.sortTeams', () => {
     mockGameRepo.sort.mockResolvedValue(null);
 
     await expect(service.sortTeams('game123')).rejects.toThrow(GameNotFound);
+  });
+});
+
+describe('GameService.addPlayer with a role', () => {
+  it('passes the role to the repository', async () => {
+    mockGameRepo.findById.mockResolvedValue(mockGame);
+    mockGameRepo.addPlayer.mockResolvedValue(mockPlayer);
+
+    await service.addPlayer('game123', 'Bob', undefined, 'defender');
+
+    expect(mockGameRepo.addPlayer).toHaveBeenCalledWith('game123', 'Bob', undefined, 'defender');
+  });
+});
+
+describe('GameService.setRole', () => {
+  it('sets the role and returns the player', async () => {
+    const updated = { ...mockGame.players[0], role: 'attacker' };
+    mockGameRepo.findById.mockResolvedValue(mockGame);
+    mockGameRepo.setRole.mockResolvedValue(updated);
+
+    const result = await service.setRole('game123', mockGame.players[0].id, 'attacker');
+
+    expect(mockGameRepo.setRole).toHaveBeenCalledWith(
+      'game123',
+      mockGame.players[0].id,
+      'attacker'
+    );
+    expect(result).toBe(updated);
+  });
+
+  it('clears the role with null', async () => {
+    mockGameRepo.findById.mockResolvedValue(mockGame);
+    mockGameRepo.setRole.mockResolvedValue(mockGame.players[0]);
+
+    await service.setRole('game123', mockGame.players[0].id, null);
+
+    expect(mockGameRepo.setRole).toHaveBeenCalledWith('game123', mockGame.players[0].id, null);
+  });
+
+  it('throws GameNotFound when the game does not exist', async () => {
+    mockGameRepo.findById.mockResolvedValue(null);
+
+    await expect(service.setRole('game123', 'p', 'defender')).rejects.toThrow(GameNotFound);
+    expect(mockGameRepo.setRole).not.toHaveBeenCalled();
+  });
+
+  it('throws GamePlayerNotFound when the repository finds no player', async () => {
+    mockGameRepo.findById.mockResolvedValue(mockGame);
+    mockGameRepo.setRole.mockResolvedValue(null);
+
+    await expect(service.setRole('game123', 'p', 'defender')).rejects.toThrow(GamePlayerNotFound);
   });
 });

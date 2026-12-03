@@ -6,6 +6,7 @@ import {
   addGamePlayer,
   removeGamePlayer,
   toggleGamePriority,
+  setGamePlayerRole,
   reorderGamePlayers,
   setTeamCount,
   sortTeams,
@@ -41,6 +42,27 @@ describe('games api', () => {
   it('removeGamePlayer deletes the player', async () => {
     await removeGamePlayer('g1', 'p1');
     expect(requestMock).toHaveBeenCalledWith('/games/g1/players/p1', { method: 'DELETE' });
+  });
+
+  it('addGamePlayer sends the role when given', async () => {
+    await addGamePlayer('g1', 'Ana', 'midfielder');
+    expect(requestMock).toHaveBeenCalledWith('/games/g1/players', {
+      method: 'POST',
+      body: { name: 'Ana', role: 'midfielder' },
+    });
+  });
+
+  it('setGamePlayerRole puts the role, and null to clear it', async () => {
+    await setGamePlayerRole('g1', 'p1', 'defender');
+    expect(requestMock).toHaveBeenCalledWith('/games/g1/players/p1/role', {
+      method: 'PUT',
+      body: { role: 'defender' },
+    });
+    await setGamePlayerRole('g1', 'p1', null);
+    expect(requestMock).toHaveBeenLastCalledWith('/games/g1/players/p1/role', {
+      method: 'PUT',
+      body: { role: null },
+    });
   });
 
   it('toggleGamePriority patches the player', async () => {
