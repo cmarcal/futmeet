@@ -105,6 +105,8 @@ export const roomDetailsBodySchema = z.object({
     .nullable(),
   // Price per player in BRL cents. Informational only; the site never handles money.
   costPerPlayerCents: z.number().int().min(0).nullable(),
+  // Vagas: how many players fit in the game. Players past it wait in arrival order.
+  maxPlayers: z.number().int().min(2).max(100).nullable(),
 });
 
 export type RoomDetailsBody = z.infer<typeof roomDetailsBodySchema>;
