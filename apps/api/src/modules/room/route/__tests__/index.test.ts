@@ -61,6 +61,8 @@ describe('room routes: valid requests reach the controller', () => {
     ['PATCH', `/rooms/${ROOM}/players/${VALID_UUID}`, undefined, 'togglePriority', 200],
     ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: 'defender' }, 'setRole', 200],
     ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: null }, 'setRole', 200],
+    ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: 'goalkeeper' }, 'setRole', 200],
+    ['POST', `/rooms/${ROOM}/players`, { name: 'Alice', role: 'goalkeeper' }, 'addPlayer', 201],
     ['POST', `/rooms/${ROOM}/players`, { name: 'Alice', role: 'attacker' }, 'addPlayer', 201],
     ['DELETE', `/rooms/${ROOM}/players/${VALID_UUID}`, undefined, 'removePlayer', 204],
     ['POST', `/rooms/${ROOM}/players/reorder`, { fromIndex: 0, toIndex: 1 }, 'reorderPlayers', 200],
@@ -169,12 +171,12 @@ describe('room routes: create limiter', () => {
 
 describe('room routes: role validation', () => {
   it.each([
-    ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: 'goalkeeper' }],
+    ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: 'keeper' }],
     ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, {}],
     ['PUT', `/rooms/${ROOM}/players/${VALID_UUID}/role`, { role: '' }],
     ['PUT', `/rooms/${ROOM}/players/not-a-uuid/role`, { role: 'defender' }],
     ['PUT', `/rooms/short/players/${VALID_UUID}/role`, { role: 'defender' }],
-    ['POST', `/rooms/${ROOM}/players`, { name: 'Alice', role: 'goalkeeper' }],
+    ['POST', `/rooms/${ROOM}/players`, { name: 'Alice', role: 'keeper' }],
   ])('%s %s with %j answers 400 VALIDATION_ERROR', async (method, path, body) => {
     const { app, controller } = build();
     const res = await send(app, method, path, body);
