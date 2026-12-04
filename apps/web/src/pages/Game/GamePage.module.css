@@ -202,6 +202,14 @@
   color: var(--color-text-muted);
 }
 
+.goalkeeperChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
 .actionBar {
   /* Last in the column and in the flow, so it takes its own height instead of a reserved
      clearance: short pages put it at the bottom edge without scrolling, long ones keep it
