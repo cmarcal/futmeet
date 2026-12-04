@@ -16,6 +16,16 @@ describe('RoleSelector compact', () => {
     ]);
   });
 
+  it('shows the three-letter tags in the row so four pills fit', () => {
+    render(<RoleSelector variant="compact" value={null} onChange={() => {}} />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      'GOL',
+      'DEF',
+      'MEI',
+      'ATA',
+    ]);
+  });
+
   it('names the group from the element it points at', () => {
     render(
       <>
@@ -116,6 +126,17 @@ describe('RoleSelector picker', () => {
   it('offers the four roles and Nenhuma', () => {
     render(<RoleSelector variant="picker" value={null} onChange={() => {}} ariaLabel="Posição" />);
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Goleiro',
+      'Defesa',
+      'Meio',
+      'Ataque',
+      'Nenhuma',
+    ]);
+  });
+
+  it('shows the full labels in the picker', () => {
+    render(<RoleSelector variant="picker" value={null} onChange={() => {}} />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
       'Goleiro',
       'Defesa',
       'Meio',

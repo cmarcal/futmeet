@@ -18,6 +18,8 @@ export interface RoleSelectorProps {
 interface Option {
   role: PlayerRole | null;
   label: string;
+  /** Three-letter tag, shown instead of the label in the compact row so four pills fit at 320px. */
+  short?: string;
   Icon: RoleIcon | typeof Ban;
 }
 
@@ -83,7 +85,9 @@ export const RoleSelector = ({
               strokeWidth={1.75}
               aria-hidden="true"
             />
-            <span className={styles.optionLabel}>{option.label}</span>
+            <span className={styles.optionLabel}>
+              {variant === 'compact' ? (option.short ?? option.label) : option.label}
+            </span>
           </button>
         );
       })}
