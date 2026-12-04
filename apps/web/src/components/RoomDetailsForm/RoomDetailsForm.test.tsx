@@ -118,7 +118,8 @@ describe('RoomDetailsForm', () => {
     const { onSave } = renderForm();
     await user.type(field('Endereço ou link do mapa'), 'http://maps.example.com');
     await user.type(field('Valor por jogador (R$)'), 'abc');
-    await user.type(field('Local'), 'a'.repeat(101));
+    await user.click(field('Local'));
+    await user.paste('a'.repeat(101));
     await user.click(screen.getByRole('button', { name: /salvar/i }));
 
     expect(
