@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarPlus, House, Pencil } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
+import { CapacityMeter } from '../../components/CapacityMeter';
 import { PlayerList } from '../../components/PlayerList';
 import { PlayerStatistics } from '../../components/PlayerStatistics';
 import { ShareSection } from '../../components/ShareSection';
@@ -14,6 +15,7 @@ import { Alert } from '../../components/Alert';
 import { RoomAlreadyStarted } from '../../components/RoomAlreadyStarted';
 import { PageState, NotFoundState } from '../../components/PageState';
 import type { RoomDetailsBody } from '@futmeet/shared/schemas';
+import { splitByCapacity } from '@futmeet/shared/utils';
 import type { PlayerRole } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { useWaitingRoom } from '../../hooks/useWaitingRoom';
@@ -53,14 +55,14 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     startedGameId,
     addPlayer,
     removePlayer,
-    togglePriority,
     setRole,
-    reorderPlayers,
     startGame,
   } = useWaitingRoom(roomId);
+  const { confirmed, waiting } = splitByCapacity(players, details.maxPlayers);
   // Goalkeepers are not part of the teams, so only the other players count toward the minimum.
   const { outfield } = splitGoalkeepers(players);
-  const canStart = outfield.length >= 2;
+  const { outfield: confirmedOutfield } = splitGoalkeepers(confirmed);
+  const canStart = confirmedOutfield.length >= 2;
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   const startInFlight = useRef(false);
   const [isConfirmingStart, setIsConfirmingStart] = useState(false);
@@ -72,6 +74,12 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     const saved = await saveDetails(body);
     if (saved) setIsEditingDetails(false);
   };
+
+  const handleChangeMaxPlayers = (maxPlayers: number) => {
+    void saveDetails({ ...details, maxPlayers });
+  };
+
+  const handleSetLimit = () => setIsEditingDetails(true);
 
   const handleAddPlayer = (name: string, role?: PlayerRole) => {
     addPlayer(name, role);
@@ -201,6 +209,17 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
             )}
           </section>
 
+          <CapacityMeter
+            playerCount={players.length}
+            maxPlayers={details.maxPlayers}
+            onChange={handleChangeMaxPlayers}
+            onSetLimit={handleSetLimit}
+            disabled={isSavingDetails}
+          />
+          {detailsError && !isEditingDetails && (
+            <Alert variant="error">{getApiErrorMessage(detailsError)}</Alert>
+          )}
+
           <ShareSection getShareText={buildShareText} onShareWhatsApp={handleShareWhatsApp} />
 
           <output aria-live="polite" aria-atomic="true" className={styles.srOnly}>
@@ -213,16 +232,30 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               <PlayerStatistics players={players} />
             </div>
             <PlayerList
-              players={players}
-              onTogglePriority={togglePriority}
+              players={confirmed}
               onSetRole={setRole}
               onRemove={removePlayer}
-              onReorder={reorderPlayers}
               showActions
               emptyMessage="Nenhum jogador ainda"
               emptySubMessage="Digite um nome acima e aperte Enter."
             />
           </section>
+
+          {waiting.length > 0 && (
+            <section className={styles.waitlistSection} aria-labelledby="waitlist-title">
+              <h2 id="waitlist-title" className={styles.waitlistTitle}>
+                Lista de espera
+              </h2>
+              <PlayerList
+                players={waiting}
+                onSetRole={setRole}
+                onRemove={removePlayer}
+                showActions
+                listLabel="Lista de espera"
+                startIndex={confirmed.length}
+              />
+            </section>
+          )}
 
           <section className={styles.actionsSection} aria-label="Ações">
             <p
@@ -230,7 +263,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               className={styles.startHint}
               data-ready={canStart ? 'true' : 'false'}
             >
-              {canStart ? `${outfield.length} jogadores prontos` : 'Mínimo de 2 jogadores'}
+              {canStart ? `${confirmedOutfield.length} jogadores prontos` : 'Mínimo de 2 jogadores'}
             </p>
             <Button
               variant="primary"
@@ -248,7 +281,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
       </Layout>
       <ConfirmStartSheet
         open={isConfirmingStart}
-        playerCount={players.length}
+        playerCount={confirmed.length}
         isStarting={isStarting}
         onConfirm={handleConfirmStart}
         onCancel={handleCancelStart}

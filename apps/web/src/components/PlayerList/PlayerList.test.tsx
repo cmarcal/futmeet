@@ -44,6 +44,14 @@ describe('PlayerList', () => {
     expect(screen.getByRole('list', { name: 'Jogadores' })).toBeInTheDocument();
   });
 
+  it('should name the list and number the rows from startIndex', () => {
+    const players = [createPlayer('13', 'Player 13'), createPlayer('14', 'Player 14')];
+    render(<PlayerList players={players} listLabel="Lista de espera" startIndex={12} />);
+    const list = screen.getByRole('list', { name: 'Lista de espera' });
+    expect(within(list).getByText('13')).toBeInTheDocument();
+    expect(within(list).getByText('14')).toBeInTheDocument();
+  });
+
   it('should call onTogglePriority when priority is toggled', async () => {
     const players = [createPlayer('1', 'Player 1')];
     const handleTogglePriority = vi.fn();

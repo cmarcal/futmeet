@@ -222,7 +222,7 @@ describe('PlayerCard', () => {
     const handleLabel = 'Arrastar para reordenar jogador';
 
     it('should mark the handle as the drag handle and make it focusable', () => {
-      render(<PlayerCard player={createPlayer('1', 'Ana')} index={1} />);
+      render(<PlayerCard player={createPlayer('1', 'Ana')} index={1} onMove={() => {}} />);
       const handle = screen.getByLabelText(handleLabel);
       expect(handle).toHaveAttribute('data-drag-handle', 'true');
       expect(handle).toHaveAttribute('tabindex', '0');
@@ -236,6 +236,7 @@ describe('PlayerCard', () => {
           index={0}
           onTouchStart={onTouchStart}
           onTogglePriority={() => {}}
+          onMove={() => {}}
         />
       );
       fireEvent.touchStart(screen.getByLabelText(handleLabel), { touches: [{ clientY: 5 }] });
@@ -257,9 +258,9 @@ describe('PlayerCard', () => {
       expect(onMove).toHaveBeenCalledTimes(2);
     });
 
-    it('should not throw on arrow keys without onMove', () => {
+    it('should render no handle without onMove', () => {
       render(<PlayerCard player={createPlayer('1', 'Ana')} index={1} />);
-      fireEvent.keyDown(screen.getByLabelText(handleLabel), { key: 'ArrowUp' });
+      expect(screen.queryByLabelText(handleLabel)).not.toBeInTheDocument();
     });
   });
 });
