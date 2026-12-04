@@ -246,6 +246,9 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               <h2 id="waitlist-title" className={styles.waitlistTitle}>
                 Lista de espera
               </h2>
+              <p className={styles.waitlistHint}>
+                Sala cheia. Quem entra agora fica na lista de espera.
+              </p>
               <PlayerList
                 players={waiting}
                 onSetRole={setRole}

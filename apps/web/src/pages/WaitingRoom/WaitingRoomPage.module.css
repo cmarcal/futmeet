@@ -157,6 +157,13 @@
   gap: var(--spacing-sm);
 }
 
+.waitlistHint {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
+}
+
 .waitlistTitle {
   margin: 0;
   font-size: var(--font-size-caption);

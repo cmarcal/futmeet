@@ -74,6 +74,13 @@ describe('formatInviteDetailLines', () => {
     expect(formatInviteDetailLines(details)).toEqual(expected);
   });
 
+  it('adds the vagas line last', () => {
+    expect(
+      formatInviteDetailLines(d({ time: '19:00', costPerPlayerCents: 1200, maxPlayers: 12 }))
+    ).toEqual(['⚽ 19:00', '💰 R$ 12 por jogador', '👥 12 vagas']);
+    expect(formatInviteDetailLines(d({ maxPlayers: 12 }))).toEqual(['👥 12 vagas']);
+  });
+
   it('keeps cents in the cost and adds no total', () => {
     expect(formatInviteDetailLines(d({ costPerPlayerCents: 1250, maxPlayers: null }))).toEqual([
       '💰 R$ 12,50 por jogador',

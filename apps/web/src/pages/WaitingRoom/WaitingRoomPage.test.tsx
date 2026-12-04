@@ -843,6 +843,9 @@ describe('WaitingRoomPage vagas', () => {
 
     expect(await screen.findByText('12 / 12')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Lista de espera' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Sala cheia. Quem entra agora fica na lista de espera.')
+    ).toBeInTheDocument();
     const rows = within(waitlist() as HTMLElement).getAllByRole('listitem');
     expect(rows).toHaveLength(2);
     expect(within(rows[0]).getByText('P13')).toBeInTheDocument();
