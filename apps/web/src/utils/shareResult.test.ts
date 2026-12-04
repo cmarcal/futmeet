@@ -194,6 +194,53 @@ describe('formatWaitingRoomText', () => {
     );
   });
 
+  it('adds the vagas line after the other details, with no live count', () => {
+    const details = {
+      date: '2026-12-08',
+      time: '19:00',
+      placeName: 'Quadra do Parque',
+      mapUrl: null,
+      costPerPlayerCents: 1200,
+      maxPlayers: 12,
+    };
+    const text = formatWaitingRoomText([player('Ana')], 'http://x/r', details);
+    expect(text.split('
+').slice(0, 5)).toEqual([
+      'FutMeet - Sala de Espera',
+      '⚽ terça-feira, 8 de dezembro, 19:00',
+      '📍 Quadra do Parque',
+      '💰 R$ 12 por jogador',
+      '👥 12 vagas',
+    ]);
+    expect(text).not.toContain('1 / 12');
+    expect(text).not.toContain('Não vou');
+  });
+
+  it('adds only the vagas line when nothing else is set, and none when vagas is empty', () => {
+    expect(formatWaitingRoomText([], 'u', { ...noDetails, maxPlayers: 10 })).toBe(
+      [
+        'FutMeet - Sala de Espera',
+        '👥 10 vagas',
+        '',
+        'Adicione seu nome e confirme sua presença:',
+        'u',
+      ].join('
+')
+    );
+    expect(formatWaitingRoomText([], 'u', noDetails)).not.toContain('vagas');
+  });
+
+  it('leaves vagas out of the teams message header', () => {
+    const text = formatResultText(teams, {
+      ...noDetails,
+      time: '19:00',
+      placeName: 'Quadra',
+      maxPlayers: 12,
+    });
+    expect(text).not.toContain('vagas');
+    expect(text).not.toContain('👥');
+  });
+
   it('tags goalkeepers and keeps them out of the confirmados count', () => {
     const text = formatWaitingRoomText(
       [player('Ana'), player('Gil', false, 'goalkeeper'), player('Gui', false, 'goalkeeper')],

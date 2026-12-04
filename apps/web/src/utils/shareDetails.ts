@@ -23,7 +23,7 @@ export const formatPlace = (details: RoomDetails): string | null => {
   return text || null;
 };
 
-/** Only the filled lines, in the order when, place, cost. */
+/** Only the filled lines, in the order when, place, cost, vagas. The vagas line has no live count, which would go stale. */
 export const formatInviteDetailLines = (details: RoomDetails): string[] => {
   const when = formatWhen(details);
   const place = formatPlace(details);
@@ -32,6 +32,7 @@ export const formatInviteDetailLines = (details: RoomDetails): string[] => {
   if (place) lines.push(`📍 ${place}`);
   if (details.costPerPlayerCents !== null)
     lines.push(`💰 ${formatCost(details.costPerPlayerCents)}`);
+  if (details.maxPlayers !== null) lines.push(`👥 ${details.maxPlayers} vagas`);
   return lines;
 };
 
