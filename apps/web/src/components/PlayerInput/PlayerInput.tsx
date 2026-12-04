@@ -81,7 +81,9 @@ export const PlayerInput = ({
           size="medium"
           disabled={disabled}
           className={
-            submitLabel ? `${styles.submitButton} ${styles.submitButtonLabeled}` : styles.submitButton
+            submitLabel
+              ? `${styles.submitButton} ${styles.submitButtonLabeled}`
+              : styles.submitButton
           }
           aria-label="Adicionar jogador"
         >
