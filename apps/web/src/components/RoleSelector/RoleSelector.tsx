@@ -18,7 +18,7 @@ export interface RoleSelectorProps {
 interface Option {
   role: PlayerRole | null;
   label: string;
-  /** Three-letter tag, shown instead of the label in the compact row so four pills fit at 320px. */
+  /** Three-letter tag, shown instead of the label in the compact row, which has no icons, so four pills fit at 320px. */
   short?: string;
   Icon: RoleIcon | typeof Ban;
 }
@@ -80,11 +80,13 @@ export const RoleSelector = ({
             onClick={() => handleSelect(option.role)}
             onKeyDown={(e) => handleKeyDown(e, index)}
           >
-            <option.Icon
-              size={option.role === null ? 14 : 16}
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
+            {variant === 'picker' && (
+              <option.Icon
+                size={option.role === null ? 14 : 16}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            )}
             <span className={styles.optionLabel}>
               {variant === 'compact' ? (option.short ?? option.label) : option.label}
             </span>

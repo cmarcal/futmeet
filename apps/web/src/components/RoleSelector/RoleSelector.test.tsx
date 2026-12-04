@@ -26,6 +26,13 @@ describe('RoleSelector compact', () => {
     ]);
   });
 
+  it('has no icons in the row, so four tags fit at 320px', () => {
+    const { container } = render(
+      <RoleSelector variant="compact" value={null} onChange={() => {}} />
+    );
+    expect(container.querySelector('svg')).toBeNull();
+  });
+
   it('names the group from the element it points at', () => {
     render(
       <>
@@ -143,6 +150,13 @@ describe('RoleSelector picker', () => {
       'Ataque',
       'Nenhuma',
     ]);
+  });
+
+  it('shows an icon on every picker option', () => {
+    const { container } = render(
+      <RoleSelector variant="picker" value={null} onChange={() => {}} />
+    );
+    expect(container.querySelectorAll('svg')).toHaveLength(5);
   });
 
   it('checks Nenhuma when there is no role', () => {
