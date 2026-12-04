@@ -433,7 +433,7 @@
             <div class="col-icon col-normal">&nbsp;</div>
             <span class="col-name">role</span>
             <span class="col-type">TEXT</span>
-            <div class="col-tags"><span class="tag def">NULL</span><span class="tag def">defender | midfielder | attacker</span></div>
+            <div class="col-tags"><span class="tag def">NULL</span><span class="tag def">goalkeeper | defender | midfielder | attacker</span></div>
           </div>
           <div class="col-row">
             <div class="col-icon col-normal">&nbsp;</div>
@@ -556,7 +556,7 @@
             <div class="col-icon col-normal">&nbsp;</div>
             <span class="col-name">role</span>
             <span class="col-type">TEXT</span>
-            <div class="col-tags"><span class="tag def">NULL</span><span class="tag def">defender | midfielder | attacker</span></div>
+            <div class="col-tags"><span class="tag def">NULL</span><span class="tag def">goalkeeper | defender | midfielder | attacker</span></div>
           </div>
           <div class="col-row">
             <div class="col-icon col-normal">&nbsp;</div>
@@ -805,7 +805,7 @@
     priority    <span class="tp">BOOLEAN</span>         <span class="kw">NOT NULL DEFAULT</span> <span class="str">FALSE</span>,
     position    <span class="tp">INTEGER</span>         <span class="kw">NOT NULL</span>,
     notes       <span class="tp">TEXT</span>,
-    role        <span class="tp">TEXT</span>            <span class="kw">CHECK</span> (role <span class="kw">IN</span> (<span class="str">'defender'</span>, <span class="str">'midfielder'</span>, <span class="str">'attacker'</span>)),
+    role        <span class="tp">TEXT</span>            <span class="kw">CHECK</span> (role <span class="kw">IN</span> (<span class="str">'goalkeeper'</span>, <span class="str">'defender'</span>, <span class="str">'midfielder'</span>, <span class="str">'attacker'</span>)),
     created_at  <span class="tp">TIMESTAMPTZ</span>     <span class="kw">NOT NULL DEFAULT</span> <span class="str">NOW()</span>,
 
     <span class="kw">UNIQUE</span> (room_id, position)
@@ -834,7 +834,7 @@
     priority    <span class="tp">BOOLEAN</span>         <span class="kw">NOT NULL DEFAULT</span> <span class="str">FALSE</span>,
     position    <span class="tp">INTEGER</span>         <span class="kw">NOT NULL</span>,
     notes       <span class="tp">TEXT</span>,
-    role        <span class="tp">TEXT</span>            <span class="kw">CHECK</span> (role <span class="kw">IN</span> (<span class="str">'defender'</span>, <span class="str">'midfielder'</span>, <span class="str">'attacker'</span>)),
+    role        <span class="tp">TEXT</span>            <span class="kw">CHECK</span> (role <span class="kw">IN</span> (<span class="str">'goalkeeper'</span>, <span class="str">'defender'</span>, <span class="str">'midfielder'</span>, <span class="str">'attacker'</span>)),
     created_at  <span class="tp">TIMESTAMPTZ</span>     <span class="kw">NOT NULL DEFAULT</span> <span class="str">NOW()</span>,
 
     <span class="kw">UNIQUE</span> (game_id, position)
