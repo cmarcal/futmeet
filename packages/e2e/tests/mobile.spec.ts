@@ -103,6 +103,7 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
 
   await test.step('create the game with players and priority', async () => {
     await page.getByRole('button', { name: /Criar partida com os jogadores/ }).click();
+    await page.getByRole('button', { name: 'Criar partida', exact: true }).click();
     await expect(page).toHaveURL(/\/game\//);
     await expect(page.getByRole('heading', { name: 'Jogadores', level: 1 })).toBeVisible();
     await expect(page.getByText('sábado, 5 de dezembro de 2026 às 19:30')).toBeVisible();
