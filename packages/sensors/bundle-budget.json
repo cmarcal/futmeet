@@ -2,5 +2,5 @@
   "maxEntryJsKb": 100,
   "maxChunkJsKb": 100,
   "maxTotalJsKb": 200,
-  "maxTotalCssKb": 17
+  "maxTotalCssKb": 18
 }

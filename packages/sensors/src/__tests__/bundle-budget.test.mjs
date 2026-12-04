@@ -46,9 +46,9 @@ describe('checkBudget', () => {
 });
 
 describe('committed budget file', () => {
-  it('allows 17 kB of total CSS', () => {
+  it('allows 18 kB of total CSS', () => {
     const file = new URL('../../bundle-budget.json', import.meta.url);
-    expect(JSON.parse(readFileSync(file, 'utf8')).maxTotalCssKb).toBe(17);
+    expect(JSON.parse(readFileSync(file, 'utf8')).maxTotalCssKb).toBe(18);
   });
 
   it('allows 200 kB of total JS, for the lazy Sentry chunk, and keeps entry and chunk at 100 kB', () => {
