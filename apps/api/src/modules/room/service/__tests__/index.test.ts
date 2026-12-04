@@ -7,7 +7,21 @@ import {
   InvalidReorderIndices,
 } from '@modules/room/error/index.js';
 
-const mockRoom = { id: 'room123', players: [], createdAt: new Date(), gameId: null };
+const noDetails = {
+  date: null,
+  time: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+  maxPlayers: null,
+};
+const mockRoom = {
+  id: 'room123',
+  players: [],
+  createdAt: new Date(),
+  gameId: null,
+  details: noDetails,
+};
 const mockPlayer = {
   id: crypto.randomUUID(),
   name: 'Alice',
@@ -306,6 +320,46 @@ describe('RoomService.startGame', () => {
     expect(mockRoomRepo.findById).toHaveBeenCalledWith('room123');
     expect(mockGameRepo.createFromRoom).toHaveBeenCalledWith('room123', roomWithPlayers.players);
     expect(result).toEqual({ game: mockGame, created: true });
+  });
+
+  it('sends only the first maxPlayers players to the game and leaves the rest in the room', async () => {
+    const players = Array.from({ length: 14 }, (_, index) => ({
+      ...mockPlayer,
+      id: `p${index + 1}`,
+      name: `Player ${index + 1}`,
+    }));
+    const room = { ...mockRoom, players, details: { ...mockRoom.details, maxPlayers: 12 } };
+    mockRoomRepo.findById.mockResolvedValue(room);
+    mockGameRepo.createFromRoom.mockResolvedValue({ ok: true, data: { id: 'game-001' } });
+
+    await service.startGame('room123');
+
+    expect(mockGameRepo.createFromRoom).toHaveBeenCalledWith('room123', players.slice(0, 12));
+    expect(mockRoomRepo.setDetails).not.toHaveBeenCalled();
+  });
+
+  it('sends every player to the game when maxPlayers is null', async () => {
+    const players = Array.from({ length: 14 }, (_, index) => ({ ...mockPlayer, id: `p${index}` }));
+    mockRoomRepo.findById.mockResolvedValue({ ...mockRoom, players });
+    mockGameRepo.createFromRoom.mockResolvedValue({ ok: true, data: { id: 'game-001' } });
+
+    await service.startGame('room123');
+
+    expect(mockGameRepo.createFromRoom).toHaveBeenCalledWith('room123', players);
+  });
+
+  it('keeps every player when maxPlayers is lower than the count by sending the first ones only', async () => {
+    const players = Array.from({ length: 5 }, (_, index) => ({ ...mockPlayer, id: `p${index}` }));
+    mockRoomRepo.findById.mockResolvedValue({
+      ...mockRoom,
+      players,
+      details: { ...mockRoom.details, maxPlayers: 2 },
+    });
+    mockGameRepo.createFromRoom.mockResolvedValue({ ok: true, data: { id: 'game-001' } });
+
+    await service.startGame('room123');
+
+    expect(mockGameRepo.createFromRoom).toHaveBeenCalledWith('room123', players.slice(0, 2));
   });
 
   it('throws RoomNotFound when findById returns null', async () => {
