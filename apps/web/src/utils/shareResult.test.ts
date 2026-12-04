@@ -204,8 +204,7 @@ describe('formatWaitingRoomText', () => {
       maxPlayers: 12,
     };
     const text = formatWaitingRoomText([player('Ana')], 'http://x/r', details);
-    expect(text.split('
-').slice(0, 5)).toEqual([
+    expect(text.split('\n').slice(0, 5)).toEqual([
       'FutMeet - Sala de Espera',
       '⚽ terça-feira, 8 de dezembro, 19:00',
       '📍 Quadra do Parque',
@@ -224,8 +223,7 @@ describe('formatWaitingRoomText', () => {
         '',
         'Adicione seu nome e confirme sua presença:',
         'u',
-      ].join('
-')
+      ].join('\n')
     );
     expect(formatWaitingRoomText([], 'u', noDetails)).not.toContain('vagas');
   });
