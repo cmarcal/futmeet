@@ -17,6 +17,7 @@ const noDetails: RoomDetails = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 
 const teams: Team[] = [
@@ -53,9 +54,9 @@ describe('formatResultText', () => {
   });
 
   it('has no header without a when or a place', () => {
-    expect(formatResultText(teams, { ...noDetails, costPerPlayerCents: 1200 })).toBe(
-      formatResultText(teams)
-    );
+    expect(
+      formatResultText(teams, { ...noDetails, costPerPlayerCents: 1200, maxPlayers: null })
+    ).toBe(formatResultText(teams));
     expect(formatResultText(teams, noDetails)).toBe(formatResultText(teams));
   });
 
@@ -162,6 +163,7 @@ describe('formatWaitingRoomText', () => {
       placeName: 'Quadra do Parque',
       mapUrl: null,
       costPerPlayerCents: 1200,
+      maxPlayers: null,
     };
     expect(formatWaitingRoomText([player('Ana'), player('Bia')], 'http://x/r', details)).toBe(
       [

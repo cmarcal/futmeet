@@ -14,6 +14,7 @@ const empty: RoomDetails = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 const d = (patch: Partial<RoomDetails>): RoomDetails => ({ ...empty, ...patch });
 
@@ -62,7 +63,7 @@ describe('formatInviteDetailLines', () => {
     const details = d({
       ...(mask & 1 ? { date: '2026-12-08', time: '19:00' } : {}),
       ...(mask & 2 ? { placeName: 'Quadra' } : {}),
-      ...(mask & 4 ? { costPerPlayerCents: 1200 } : {}),
+      ...(mask & 4 ? { costPerPlayerCents: 1200, maxPlayers: null } : {}),
       ...(mask & 8 ? { mapUrl: null } : {}),
     });
     const expected = [
@@ -74,7 +75,7 @@ describe('formatInviteDetailLines', () => {
   });
 
   it('keeps cents in the cost and adds no total', () => {
-    expect(formatInviteDetailLines(d({ costPerPlayerCents: 1250 }))).toEqual([
+    expect(formatInviteDetailLines(d({ costPerPlayerCents: 1250, maxPlayers: null }))).toEqual([
       '💰 R$ 12,50 por jogador',
     ]);
   });
@@ -84,7 +85,9 @@ describe('formatInviteDetailLines', () => {
   });
 
   it('counts a zero cost as set', () => {
-    expect(formatInviteDetailLines(d({ costPerPlayerCents: 0 }))).toEqual(['💰 R$ 0 por jogador']);
+    expect(formatInviteDetailLines(d({ costPerPlayerCents: 0, maxPlayers: null }))).toEqual([
+      '💰 R$ 0 por jogador',
+    ]);
   });
 });
 
@@ -101,6 +104,6 @@ describe('formatTeamsHeader', () => {
     expect(formatTeamsHeader(d({ placeName: 'Quadra' }))).toBe('⚽ Times · Quadra');
   });
   it('is null with neither, even with a cost', () => {
-    expect(formatTeamsHeader(d({ costPerPlayerCents: 1200 }))).toBeNull();
+    expect(formatTeamsHeader(d({ costPerPlayerCents: 1200, maxPlayers: null }))).toBeNull();
   });
 });

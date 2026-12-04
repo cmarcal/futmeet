@@ -24,6 +24,7 @@ const EMPTY_DETAILS: RoomDetails = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 
 interface UseWaitingRoomReturn extends PlayerListActions {

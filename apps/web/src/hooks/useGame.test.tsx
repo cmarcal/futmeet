@@ -40,6 +40,7 @@ const NO_DETAILS = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 
 describe('useGame', () => {

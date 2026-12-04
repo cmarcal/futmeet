@@ -132,6 +132,22 @@ export const RoomDetailsForm = ({
         />
       </div>
 
+      <div className={styles.field}>
+        <label htmlFor="details-max-players" className={styles.label}>
+          Vagas
+        </label>
+        <Input
+          id="details-max-players"
+          type="text"
+          inputMode="numeric"
+          placeholder="12"
+          autoComplete="off"
+          error={!!errors.maxPlayersText}
+          errorMessage={errors.maxPlayersText?.message}
+          {...register('maxPlayersText')}
+        />
+      </div>
+
       <div className={styles.actions}>
         <Button
           type="button"

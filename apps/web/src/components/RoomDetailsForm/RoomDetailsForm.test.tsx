@@ -12,6 +12,7 @@ const EMPTY: RoomDetails = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 const NULL_BODY = {
   date: null,
@@ -19,6 +20,7 @@ const NULL_BODY = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 
 const renderForm = (props: Partial<React.ComponentProps<typeof RoomDetailsForm>> = {}) => {
@@ -38,6 +40,7 @@ describe('RoomDetailsForm', () => {
       'Local',
       'Endereço ou link do mapa',
       'Valor por jogador (R$)',
+      'Vagas',
     ]) {
       expect(field(label)).toBeInTheDocument();
     }
@@ -58,6 +61,7 @@ describe('RoomDetailsForm', () => {
         placeName: 'Quadra',
         mapUrl: 'https://maps.example.com',
         costPerPlayerCents: 1250,
+        maxPlayers: 12,
       },
     });
     expect(field('Data')).toHaveValue('2026-12-05');
@@ -65,6 +69,7 @@ describe('RoomDetailsForm', () => {
     expect(field('Local')).toHaveValue('Quadra');
     expect(field('Endereço ou link do mapa')).toHaveValue('https://maps.example.com');
     expect(field('Valor por jogador (R$)')).toHaveValue('12,50');
+    expect(field('Vagas')).toHaveValue('12');
   });
 
   it('sends null for every empty field', async () => {
@@ -90,8 +95,32 @@ describe('RoomDetailsForm', () => {
         placeName: 'Quadra do Parque',
         mapUrl: 'https://maps.example.com/q',
         costPerPlayerCents: 1250,
+        maxPlayers: null,
       })
     );
+  });
+
+  it('sends vagas as a number and null when it is cleared', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderForm({ details: { ...EMPTY, maxPlayers: 10 } });
+    await user.clear(field('Vagas'));
+    await user.type(field('Vagas'), '14');
+    await user.click(screen.getByRole('button', { name: /salvar/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ ...NULL_BODY, maxPlayers: 14 }));
+
+    await user.clear(field('Vagas'));
+    await user.click(screen.getByRole('button', { name: /salvar/i }));
+    await waitFor(() => expect(onSave).toHaveBeenLastCalledWith(NULL_BODY));
+  });
+
+  it.each(['1', '101', 'abc'])('shows an error for vagas "%s" and does not save', async (text) => {
+    const user = userEvent.setup();
+    const { onSave } = renderForm();
+    await user.type(field('Vagas'), text);
+    await user.click(screen.getByRole('button', { name: /salvar/i }));
+    expect(await screen.findByText('Vagas deve ser um número de 2 a 100.')).toBeVisible();
+    expect(field('Vagas')).toHaveAttribute('aria-invalid', 'true');
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('sends a free-text address as typed', async () => {
@@ -143,7 +172,7 @@ describe('RoomDetailsForm', () => {
   it('clears the fields and sends all-null details', async () => {
     const user = userEvent.setup();
     const { onSave } = renderForm({
-      details: { ...EMPTY, placeName: 'Quadra', costPerPlayerCents: 1200 },
+      details: { ...EMPTY, placeName: 'Quadra', costPerPlayerCents: 1200, maxPlayers: null },
     });
     await user.click(screen.getByRole('button', { name: 'Limpar detalhes da partida' }));
 

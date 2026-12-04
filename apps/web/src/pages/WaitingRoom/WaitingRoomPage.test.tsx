@@ -106,6 +106,7 @@ const NO_DETAILS = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 
 describe('WaitingRoomPage', () => {
@@ -535,6 +536,7 @@ describe('WaitingRoomPage', () => {
       placeName: 'Quadra do Parque',
       mapUrl: null,
       costPerPlayerCents: 1200,
+      maxPlayers: null,
     };
     const { copied, shared } = await sharedTexts([makePlayer('Ana')]);
 
@@ -716,6 +718,7 @@ describe('WaitingRoomPage match details', () => {
     placeName: 'Quadra do Parque',
     mapUrl: 'https://maps.example.com/q',
     costPerPlayerCents: 1200,
+    maxPlayers: null,
   };
 
   it('offers to add details and shows no summary when the room has none', async () => {
@@ -752,6 +755,7 @@ describe('WaitingRoomPage match details', () => {
         placeName: 'Quadra do Parque',
         mapUrl: null,
         costPerPlayerCents: 1200,
+        maxPlayers: null,
       })
     );
     expect(await screen.findByText('R$ 12 por jogador')).toBeInTheDocument();

@@ -30,7 +30,14 @@ const makeRoom = (ids: string[]): Room => ({
   players: ids.map(makePlayer),
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   gameId: null,
-  details: { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null },
+  details: {
+    date: null,
+    time: null,
+    placeName: null,
+    mapUrl: null,
+    costPerPlayerCents: null,
+    maxPlayers: null,
+  },
 });
 
 describe('room hooks', () => {
@@ -143,6 +150,7 @@ describe('room hooks', () => {
       placeName: 'Quadra',
       mapUrl: null,
       costPerPlayerCents: null,
+      maxPlayers: null,
     };
     vi.mocked(roomsApi.updateRoomDetails).mockResolvedValue(details);
     const invalidate = await runMutation(() => useUpdateRoomDetails('r1'), details);

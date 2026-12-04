@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, Clock, MapPin } from 'lucide-react';
+import { Banknote, CalendarDays, Clock, MapPin, Users } from 'lucide-react';
 import { isHttpsUrl } from '@futmeet/shared/schemas';
 import type { RoomDetails } from '../../types';
 import { formatCost, formatDate } from '../../utils/formatDetails';
@@ -15,7 +15,7 @@ export const hasRoomDetails = (details: RoomDetails): boolean =>
 export const RoomDetailsSummary = ({ details }: RoomDetailsSummaryProps) => {
   if (!hasRoomDetails(details)) return null;
 
-  const { date, time, placeName, mapUrl, costPerPlayerCents } = details;
+  const { date, time, placeName, mapUrl, costPerPlayerCents, maxPlayers } = details;
   const when = [date ? formatDate(date) : null, time].filter(Boolean).join(' às ');
 
   return (
@@ -49,6 +49,12 @@ export const RoomDetailsSummary = ({ details }: RoomDetailsSummaryProps) => {
                 </a>
               )}
             </span>
+          </li>
+        )}
+        {maxPlayers !== null && (
+          <li className={styles.item}>
+            <Users size={18} className={styles.icon} aria-hidden="true" />
+            <span>{maxPlayers} vagas</span>
           </li>
         )}
         {costPerPlayerCents !== null && (

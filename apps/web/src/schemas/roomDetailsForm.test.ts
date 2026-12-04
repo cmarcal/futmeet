@@ -64,6 +64,7 @@ describe('formToBody', () => {
         placeName: ' Quadra ',
         mapUrl: 'https://maps.example.com',
         costAmount: '12,50',
+        maxPlayersText: ' 12 ',
       })
     ).toEqual({
       date: '2026-12-05',
@@ -71,7 +72,16 @@ describe('formToBody', () => {
       placeName: 'Quadra',
       mapUrl: 'https://maps.example.com',
       costPerPlayerCents: 1250,
+      maxPlayers: 12,
     });
+  });
+
+  it('sends null vagas for empty text, a number for digits and NaN for anything else', () => {
+    expect(formToBody(form({ maxPlayersText: '' })).maxPlayers).toBeNull();
+    expect(formToBody(form({ maxPlayersText: '  ' })).maxPlayers).toBeNull();
+    expect(formToBody(form({ maxPlayersText: '12' })).maxPlayers).toBe(12);
+    expect(formToBody(form({ maxPlayersText: 'abc' })).maxPlayers).toBeNaN();
+    expect(formToBody(form({ maxPlayersText: '1,5' })).maxPlayers).toBeNaN();
   });
 });
 
@@ -85,6 +95,7 @@ describe('detailsToForm', () => {
         placeName: 'Quadra',
         mapUrl: 'https://maps.example.com',
         costPerPlayerCents: 1200,
+        maxPlayers: 12,
       })
     ).toEqual({
       date: '2026-12-05',
@@ -92,6 +103,7 @@ describe('detailsToForm', () => {
       placeName: 'Quadra',
       mapUrl: 'https://maps.example.com',
       costAmount: '12',
+      maxPlayersText: '12',
     });
   });
 });
@@ -105,6 +117,7 @@ describe('roomDetailsResolver', () => {
       placeName: 'Quadra',
       mapUrl: 'https://maps.example.com',
       costAmount: '0',
+      maxPlayersText: '12',
     });
     expect((await resolve(full)).errors).toEqual({});
   });
@@ -118,6 +131,10 @@ describe('roomDetailsResolver', () => {
     ['costAmount', { costAmount: 'abc' }, 'Valor inválido'],
     ['costAmount', { costAmount: '-3' }, 'Valor inválido'],
     ['costAmount', { costAmount: '1,234' }, 'Valor inválido'],
+    ['maxPlayersText', { maxPlayersText: 'abc' }, 'Vagas deve ser'],
+    ['maxPlayersText', { maxPlayersText: '1' }, 'Vagas deve ser'],
+    ['maxPlayersText', { maxPlayersText: '101' }, 'Vagas deve ser'],
+    ['maxPlayersText', { maxPlayersText: '2,5' }, 'Vagas deve ser'],
   ])('reports %s in Portuguese', async (field, values, message) => {
     const { errors } = await resolve(form(values));
     expect(Object.keys(errors)).toEqual([field]);
