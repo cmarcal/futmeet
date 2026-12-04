@@ -148,6 +148,14 @@ describe('TeamCard positions', () => {
     expect(within(mix).getByLabelText('Ataque: 1')).toHaveTextContent('ATA 1');
   });
 
+  it('should not list goalkeepers in the mix, and still tag one found in a team', () => {
+    render(<TeamCard team={teamWith(['goalkeeper', 'defender'])} />);
+    const mix = screen.getByRole('list', { name: 'Posições do time' });
+    expect(within(mix).queryByLabelText(/Goleiro/)).not.toBeInTheDocument();
+    expect(within(mix).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByRole('img', { name: 'Goleiro' })).toHaveTextContent('GOL');
+  });
+
   it('should hide the mix when nobody has a position', () => {
     render(<TeamCard team={teamWith([undefined, undefined])} />);
     expect(screen.queryByRole('list', { name: 'Posições do time' })).not.toBeInTheDocument();

@@ -27,7 +27,7 @@ describe('PlayerStatistics', () => {
   it('should still render the total and zero counts when the list is empty', () => {
     render(<PlayerStatistics players={[]} />);
     expect(screen.getByText('0 jogadores')).toBeInTheDocument();
-    for (const label of ['Prioridade', 'Defesa', 'Meio', 'Ataque', 'Sem posição']) {
+    for (const label of ['Prioridade', 'Goleiro', 'Defesa', 'Meio', 'Ataque', 'Sem posição']) {
       expect(screen.getByRole('img', { name: `${label}: 0` })).toBeInTheDocument();
     }
   });
@@ -48,16 +48,35 @@ describe('PlayerStatistics', () => {
     expect(screen.getByRole('img', { name: 'Sem posição: 1' })).toBeInTheDocument();
   });
 
+  it('should leave goalkeepers out of the total and count them in their own chip', () => {
+    const players = [
+      makePlayer('G1', false, 'goalkeeper'),
+      makePlayer('G2', false, 'goalkeeper'),
+      makePlayer('A'),
+      makePlayer('B', false, 'defender'),
+    ];
+    render(<PlayerStatistics players={players} />);
+    expect(screen.getByText('2 jogadores')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Goleiro: 2' })).toHaveAttribute('data-empty', 'false');
+  });
+
+  it('should read 0 jogadores when everyone is a goalkeeper', () => {
+    render(<PlayerStatistics players={[makePlayer('G1', false, 'goalkeeper')]} />);
+    expect(screen.getByText('0 jogadores')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Goleiro: 1' })).toBeInTheDocument();
+  });
+
   it('should count the priority players', () => {
     const players = [makePlayer('A', true, 'attacker'), makePlayer('B', true), makePlayer('C')];
     render(<PlayerStatistics players={players} />);
     expect(screen.getByRole('img', { name: 'Prioridade: 2' })).toBeInTheDocument();
   });
 
-  it('should list the chips in order: priority, Defesa, Meio, Ataque, sem posição', () => {
+  it('should list the chips in order: priority, Goleiro, Defesa, Meio, Ataque, sem posição', () => {
     render(<PlayerStatistics players={[makePlayer('A')]} />);
     expect(screen.getAllByRole('img').map((chip) => chip.getAttribute('aria-label'))).toEqual([
       'Prioridade: 0',
+      'Goleiro: 0',
       'Defesa: 0',
       'Meio: 0',
       'Ataque: 0',

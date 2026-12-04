@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Star } from 'lucide-react';
 import type { Player, Team } from '../../types';
-import { NO_ROLE_LABEL, ROLES, ROLE_META, countByRole } from '../../utils/roles';
+import { NO_ROLE_LABEL, OUTFIELD_ROLES, ROLE_META, countByRole } from '../../utils/roles';
 import styles from './TeamCard.module.css';
 
 export interface TeamCardProps {
@@ -39,7 +39,7 @@ export const TeamCard = memo(({ team, colorIndex = 0 }: TeamCardProps) => {
       </header>
       {hasRoles && (
         <ul className={styles.mix} aria-label="Posições do time">
-          {ROLES.map((role) => {
+          {OUTFIELD_ROLES.map((role) => {
             const { Icon, short, label } = ROLE_META[role];
             return (
               <li

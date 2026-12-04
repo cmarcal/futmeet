@@ -30,6 +30,9 @@ export const NO_ROLE_LABEL = 'Sem posição';
 
 export const ROLES: readonly PlayerRole[] = PLAYER_ROLES;
 
+/** The roles a team can hold: every role except goalkeeper. */
+export const OUTFIELD_ROLES: readonly PlayerRole[] = ROLES.filter((role) => role !== 'goalkeeper');
+
 export type RoleCounts = Record<PlayerRole, number> & { none: number };
 
 export const countByRole = (players: readonly Pick<Player, 'role'>[]): RoleCounts => {

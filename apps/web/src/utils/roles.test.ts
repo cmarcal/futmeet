@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ROLE_META, ROLES, countByRole, splitGoalkeepers } from './roles';
+import { OUTFIELD_ROLES, ROLE_META, ROLES, countByRole, splitGoalkeepers } from './roles';
 
 describe('ROLE_META', () => {
   it('has a label, a short tag and an icon for every role', () => {
@@ -63,5 +63,11 @@ describe('splitGoalkeepers', () => {
 
   it('returns two empty lists for an empty list', () => {
     expect(splitGoalkeepers([])).toEqual({ goalkeepers: [], outfield: [] });
+  });
+});
+
+describe('OUTFIELD_ROLES', () => {
+  it('is every role except goalkeeper, in order', () => {
+    expect(OUTFIELD_ROLES).toEqual(['defender', 'midfielder', 'attacker']);
   });
 });
