@@ -29,13 +29,12 @@ export const CapacityMeter = ({
     return (
       <section className={styles.meter} aria-label="Vagas da partida">
         <div className={styles.head}>
-          <Users size={18} className={styles.icon} aria-hidden="true" />
-          <span className={styles.unlimited}>Sem limite</span>
+          <Users size={18} aria-hidden="true" />
+          <span className={styles.label}>Sem limite</span>
           <Button
             variant="secondary"
             size="compact"
             onClick={onSetLimit}
-            className={styles.setLimit}
             aria-label="Definir vagas"
           >
             Definir vagas
@@ -69,7 +68,7 @@ export const CapacityMeter = ({
   return (
     <section className={styles.meter} aria-label="Vagas da partida">
       <div className={styles.head}>
-        <Users size={18} className={styles.icon} aria-hidden="true" />
+        <Users size={18} aria-hidden="true" />
         <span className={styles.count} data-full={isFull ? 'true' : 'false'}>
           {filled} / {maxPlayers}
         </span>

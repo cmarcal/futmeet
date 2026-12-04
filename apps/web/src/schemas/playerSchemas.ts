@@ -19,11 +19,7 @@ export const addPlayerSchema = z.object({
 });
 
 export const teamSettingsSchema = z.object({
-  teamCount: z
-    .number()
-    .int('O número de times deve ser um número inteiro')
-    .min(2, 'Mínimo de 2 times')
-    .max(10, 'Máximo de 10 times'),
+  teamCount: z.number().int('O número de times deve ser um número inteiro').min(2, 'Mínimo de 2 times').max(10, 'Máximo de 10 times'),
 });
 
 export type AddPlayerInput = z.infer<typeof addPlayerSchema>;

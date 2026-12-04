@@ -6,13 +6,7 @@ export interface InputProps extends React.ComponentPropsWithRef<'input'> {
   errorMessage?: string;
 }
 
-export const Input = ({
-  error = false,
-  errorMessage,
-  className = '',
-  ref,
-  ...props
-}: InputProps) => {
+export const Input = ({ error = false, errorMessage, className = '', ref, ...props }: InputProps) => {
   const inputClasses = [styles.input, error && styles.error, className].filter(Boolean).join(' ');
 
   return (
@@ -25,11 +19,7 @@ export const Input = ({
         {...props}
       />
       {error && errorMessage && (
-        <span
-          id={props.id ? `${props.id}-error` : 'input-error'}
-          className={styles.errorMessage}
-          role="alert"
-        >
+        <span id={props.id ? `${props.id}-error` : 'input-error'} className={styles.errorMessage} role="alert">
           {errorMessage}
         </span>
       )}
