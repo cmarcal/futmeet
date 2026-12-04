@@ -23,10 +23,10 @@ describe('CapacityMeter', () => {
   it('shows the count against the vagas and a labelled progress bar', () => {
     renderMeter();
     expect(screen.getByText('8 / 12')).toBeInTheDocument();
-    const bar = screen.getByRole('progressbar', { name: 'vagas preenchidas' });
+    const bar = screen.getByRole('progressbar', { name: 'na lista' });
     expect(bar).toHaveAttribute('value', '8');
     expect(bar).toHaveAttribute('max', '12');
-    expect(bar).toHaveAttribute('aria-valuetext', '8 de 12 vagas preenchidas');
+    expect(bar).toHaveAttribute('aria-valuetext', '8 de 12 vagas na lista');
   });
 
   it('caps the filled count at the vagas when players are waiting', () => {

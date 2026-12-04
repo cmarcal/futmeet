@@ -73,7 +73,7 @@ export const CapacityMeter = ({
           {filled} / {maxPlayers}
         </span>
         <span id="capacity-meter-label" className={styles.label}>
-          vagas preenchidas
+          na lista
         </span>
         <div className={styles.stepper}>
           <button
@@ -105,7 +105,7 @@ export const CapacityMeter = ({
         max={maxPlayers}
         value={filled}
         aria-labelledby="capacity-meter-label"
-        aria-valuetext={`${filled} de ${maxPlayers} vagas preenchidas`}
+        aria-valuetext={`${filled} de ${maxPlayers} vagas na lista`}
         data-full={isFull ? 'true' : 'false'}
       />
     </section>
