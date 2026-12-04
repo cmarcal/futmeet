@@ -8,7 +8,8 @@ export interface PlayerStatisticsProps {
 }
 
 export const PlayerStatistics = ({ players }: PlayerStatisticsProps) => {
-  const total = players.length;
+  // Goalkeepers are not part of the teams, so the total leaves them out and their chip counts them.
+  const total = players.filter((p) => p.role !== 'goalkeeper').length;
   const priority = players.filter((p) => p.priority).length;
   const counts = countByRole(players);
 

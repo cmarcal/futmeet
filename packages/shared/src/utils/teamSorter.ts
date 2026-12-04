@@ -27,16 +27,19 @@ const FIRST_MATCH_TEAMS = 2;
  *    the same number of them, give or take one.
  * 2. The priority players that do not fit go to Time 3, then Time 4, and so on, each filled before the
  *    next, in list order.
- * 3. The other players are grouped by role (defender, midfielder, attacker), each group is shuffled and
+ * 3. The other players are grouped by role (defender, midfielder, attacker; goalkeepers are skipped), each group is shuffled and
  *    every player goes to the team with room that holds the fewest players of that role, ties broken
  *    by the team with the most places left, then at random. The priority players of the first two
  *    teams count toward that balance. Players with no role are shuffled and take the places that are
  *    left, from Time 1 onwards.
  *
+ * Goalkeepers are never placed: they are dropped before the team sizes are worked out, so the sizes, the
+ * priority rule and the role balance only see the outfield players. They are not in the returned teams.
+ *
  * Every call gives a new split of the first two teams unless `random` is fixed.
  */
 export const sortTeams = (
-  players: Player[],
+  allPlayers: Player[],
   teamCount: number,
   playersPerTeam?: number,
   random: () => number = secureRandom
@@ -46,6 +49,7 @@ export const sortTeams = (
   }
 
   const teams: Team[] = createEmptyTeams(teamCount);
+  const players = allPlayers.filter((p) => p.role !== GOALKEEPER);
 
   if (players.length === 0) {
     return teams;
@@ -107,6 +111,7 @@ export const sortTeams = (
 };
 
 const NO_ROLE = 'none';
+const GOALKEEPER = 'goalkeeper';
 
 const compare = (a: number[], b: number[]): number => {
   for (let i = 0; i < a.length; i++) {

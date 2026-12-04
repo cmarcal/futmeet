@@ -3,6 +3,6 @@ import { PLAYER_ROLES } from '../index.js';
 
 describe('PLAYER_ROLES', () => {
   it('lists the roles in balancing order', () => {
-    expect(PLAYER_ROLES).toEqual(['defender', 'midfielder', 'attacker']);
+    expect(PLAYER_ROLES).toEqual(['goalkeeper', 'defender', 'midfielder', 'attacker']);
   });
 });

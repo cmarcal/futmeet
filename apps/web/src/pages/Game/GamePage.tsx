@@ -11,12 +11,14 @@ import { RoomDetailsSummary } from '../../components/RoomDetailsSummary';
 import { Alert } from '../../components/Alert';
 import { PageState } from '../../components/PageState';
 import { GameNotFound } from '../../components/GameNotFound';
+import { GoalkeeperGloveIcon } from '../../components/GoalkeeperGloveIcon';
 import type { PlayerRole } from '../../types';
 import { useGame } from '../../hooks/useGame';
 import { usePlayersPerTeam } from '../../hooks/usePlayersPerTeam';
 import { useCreateGame } from '../../hooks/api/gameHooks';
 import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
 import { isValidGameId } from '../../utils/gameId';
+import { splitGoalkeepers } from '../../utils/roles';
 import {
   MAX_PLAYERS_PER_TEAM,
   MIN_PLAYERS_PER_TEAM,
@@ -66,9 +68,11 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
     sortTeams,
   } = useGame(gameId);
   const createGame = useCreateGame();
+  // Goalkeepers are never shuffled and do not count toward the teams.
+  const { goalkeepers, outfield } = splitGoalkeepers(players);
   const { playersPerTeam, setPlayersPerTeam } = usePlayersPerTeam({
     gameId,
-    playerCount: players.length,
+    playerCount: outfield.length,
     teamCount,
     setTeamCount,
     enabled: !isLoading && !error && gameStatus !== 'sorting',
@@ -80,7 +84,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   };
 
   const handleViewResults = async () => {
-    if (players.length < teamCount) {
+    if (outfield.length < teamCount) {
       return;
     }
     const sorted = await sortTeams(playersPerTeam).then(
@@ -101,7 +105,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
     createGame.mutate(undefined, { onSuccess: (newGameId) => navigate(`/game/${newGameId}`) });
   };
 
-  const split = describeTeamSplit(players.length, teamCount, playersPerTeam);
+  const split = describeTeamSplit(outfield.length, teamCount, playersPerTeam);
   // The API sorts with the stored team count, so wait for a pending team count update.
   const canSort = split.ready && gameStatus !== 'sorting' && !isSettingTeamCount;
   const shownError = actionError ?? createGame.error;
@@ -186,8 +190,16 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
               <h2 className={styles.sectionTitle}>Lista de Jogadores</h2>
               <p className={styles.summaryLine}>
                 <span>
-                  {players.length} {players.length === 1 ? 'jogador' : 'jogadores'}
+                  {outfield.length} {outfield.length === 1 ? 'jogador' : 'jogadores'}
                 </span>
+                {goalkeepers.length > 0 && (
+                  <>
+                    <GoalkeeperGloveIcon size={14} strokeWidth={1.75} />
+                    <span>
+                      {goalkeepers.length} {goalkeepers.length === 1 ? 'goleiro' : 'goleiros'}
+                    </span>
+                  </>
+                )}
               </p>
             </div>
             <PlayerList

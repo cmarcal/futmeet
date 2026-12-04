@@ -45,6 +45,8 @@ describe('game routes: valid requests reach the controller', () => {
     ['PATCH', `/games/${GAME}/players/${VALID_UUID}`, undefined, 'togglePriority', 200],
     ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, { role: 'defender' }, 'setRole', 200],
     ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, { role: null }, 'setRole', 200],
+    ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, { role: 'goalkeeper' }, 'setRole', 200],
+    ['POST', `/games/${GAME}/players`, { name: 'Bob', role: 'goalkeeper' }, 'addPlayer', 201],
     ['POST', `/games/${GAME}/players`, { name: 'Bob', role: 'attacker' }, 'addPlayer', 201],
     ['DELETE', `/games/${GAME}/players/${VALID_UUID}`, undefined, 'removePlayer', 204],
     ['POST', `/games/${GAME}/players/reorder`, { fromIndex: 0, toIndex: 1 }, 'reorderPlayers', 200],
@@ -94,11 +96,11 @@ describe('game routes: validation answers 400 VALIDATION_ERROR and skips the con
 
 describe('game routes: role validation', () => {
   it.each([
-    ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, { role: 'goalkeeper' }],
+    ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, { role: 'keeper' }],
     ['PUT', `/games/${GAME}/players/${VALID_UUID}/role`, {}],
     ['PUT', `/games/${GAME}/players/not-a-uuid/role`, { role: 'defender' }],
     ['PUT', `/games/short/players/${VALID_UUID}/role`, { role: 'defender' }],
-    ['POST', `/games/${GAME}/players`, { name: 'Bob', role: 'goalkeeper' }],
+    ['POST', `/games/${GAME}/players`, { name: 'Bob', role: 'keeper' }],
   ])('%s %s with %j answers 400 VALIDATION_ERROR', async (method, path, body) => {
     const { app, controller } = build();
     const res = await send(app, method, path, body);

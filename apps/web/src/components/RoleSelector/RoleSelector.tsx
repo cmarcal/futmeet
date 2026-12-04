@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Ban } from 'lucide-react';
 import type { PlayerRole } from '../../types';
-import { ROLES, ROLE_META } from '../../utils/roles';
+import { ROLES, ROLE_META, type RoleIcon } from '../../utils/roles';
 import styles from './RoleSelector.module.css';
 
 export interface RoleSelectorProps {
@@ -10,7 +10,7 @@ export interface RoleSelectorProps {
   /** Id of the element that names the group. */
   labelledBy?: string;
   ariaLabel?: string;
-  /** `compact`: three pills in one row; tapping the selected one clears it. `picker`: four options. */
+  /** `compact`: four pills in one row; tapping the selected one clears it. `picker`: five options. */
   variant: 'compact' | 'picker';
   disabled?: boolean;
 }
@@ -18,7 +18,9 @@ export interface RoleSelectorProps {
 interface Option {
   role: PlayerRole | null;
   label: string;
-  Icon: (typeof ROLE_META)[PlayerRole]['Icon'] | typeof Ban;
+  /** Three-letter tag, shown instead of the label in the compact row, which has no icons, so four pills fit at 320px. */
+  short?: string;
+  Icon: RoleIcon | typeof Ban;
 }
 
 const ROLE_OPTIONS: Option[] = ROLES.map((role) => ({ role, ...ROLE_META[role] }));
@@ -78,12 +80,16 @@ export const RoleSelector = ({
             onClick={() => handleSelect(option.role)}
             onKeyDown={(e) => handleKeyDown(e, index)}
           >
-            <option.Icon
-              size={option.role === null ? 14 : 16}
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <span className={styles.optionLabel}>{option.label}</span>
+            {variant === 'picker' && (
+              <option.Icon
+                size={option.role === null ? 14 : 16}
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            )}
+            <span className={styles.optionLabel}>
+              {variant === 'compact' ? (option.short ?? option.label) : option.label}
+            </span>
           </button>
         );
       })}

@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Star } from 'lucide-react';
 import type { Player, Team } from '../../types';
-import { NO_ROLE_LABEL, ROLES, ROLE_META, countByRole } from '../../utils/roles';
+import { NO_ROLE_LABEL, OUTFIELD_ROLES, ROLE_META, countByRole } from '../../utils/roles';
 import styles from './TeamCard.module.css';
 
 export interface TeamCardProps {
@@ -26,7 +26,8 @@ const teamColors = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--results-team-${n})
 export const TeamCard = memo(({ team, colorIndex = 0 }: TeamCardProps) => {
   const cardColor = teamColors[colorIndex % teamColors.length];
   const counts = countByRole(team.players);
-  const hasRoles = counts.none < team.players.length;
+  // Goalkeepers are not in the mix, so a card of only goalkeepers has no mix.
+  const hasRoles = OUTFIELD_ROLES.some((role) => counts[role] > 0);
 
   return (
     <article className={styles.card} style={{ '--team-color': cardColor } as React.CSSProperties}>
@@ -39,7 +40,7 @@ export const TeamCard = memo(({ team, colorIndex = 0 }: TeamCardProps) => {
       </header>
       {hasRoles && (
         <ul className={styles.mix} aria-label="Posições do time">
-          {ROLES.map((role) => {
+          {OUTFIELD_ROLES.map((role) => {
             const { Icon, short, label } = ROLE_META[role];
             return (
               <li

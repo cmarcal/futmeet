@@ -426,6 +426,56 @@ describe('GamePage', () => {
     expect(screen.queryByLabelText(/com prioridade/)).not.toBeInTheDocument();
   });
 
+  it('should leave goalkeepers out of the total and show their own chip', async () => {
+    game.players = [
+      makePlayer('Alice'),
+      makePlayer('Bob'),
+      makePlayer('Gil', false, 'goalkeeper'),
+      makePlayer('Gui', false, 'goalkeeper'),
+    ];
+    renderGamePage();
+
+    expect(await screen.findByText('2 jogadores')).toBeInTheDocument();
+    expect(screen.getByText('2 goleiros')).toBeInTheDocument();
+    expect(screen.getByText('Total: 2 jogadores · 2 times')).toBeInTheDocument();
+  });
+
+  it('should use the singular for one goalkeeper and hide the chip at zero', async () => {
+    game.players = [makePlayer('Alice'), makePlayer('Gil', false, 'goalkeeper')];
+    renderGamePage();
+
+    expect(await screen.findByText('1 goleiro')).toBeInTheDocument();
+    expect(screen.queryByText(/goleiros/)).not.toBeInTheDocument();
+  });
+
+  it('should not show a goalkeeper chip when there are none', async () => {
+    game.players = [makePlayer('Alice'), makePlayer('Bob')];
+    renderGamePage();
+
+    expect(await screen.findByText('2 jogadores')).toBeInTheDocument();
+    expect(screen.queryByText(/goleiro/)).not.toBeInTheDocument();
+  });
+
+  it('should keep sort disabled when only goalkeepers and one other player are in the game', async () => {
+    game.players = [
+      makePlayer('Alice'),
+      makePlayer('Gil', false, 'goalkeeper'),
+      makePlayer('Gui', false, 'goalkeeper'),
+    ];
+    renderGamePage();
+
+    expect(await screen.findByText('Faltam 1 jogador para sortear')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
+  });
+
+  it('should let everyone be a goalkeeper without enabling sort', async () => {
+    game.players = [makePlayer('Gil', false, 'goalkeeper'), makePlayer('Gui', false, 'goalkeeper')];
+    renderGamePage();
+
+    expect(await screen.findByText('0 jogadores')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sortear Times' })).toBeDisabled();
+  });
+
   it('should offer Undo after removing a player and re-add it at the end', async () => {
     game.players = [makePlayer('Alice'), makePlayer('Bob')];
     vi.mocked(gamesApi.removeGamePlayer).mockImplementation(async (_id, playerId) => {

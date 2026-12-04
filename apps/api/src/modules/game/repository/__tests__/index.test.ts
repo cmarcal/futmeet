@@ -87,6 +87,7 @@ describe('player roles', () => {
       ['Ana', 'defender'],
       ['Bia', undefined],
       ['Caio', 'attacker'],
+      ['Davi', 'goalkeeper'],
     ] as const) {
       await rooms.addPlayer(room.id, name, undefined, role);
     }
@@ -95,7 +96,12 @@ describe('player roles', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const stored = await repo.findById(result.data.id);
-    expect(stored!.players.map((p) => p.role)).toEqual(['defender', undefined, 'attacker']);
+    expect(stored!.players.map((p) => p.role)).toEqual([
+      'defender',
+      undefined,
+      'attacker',
+      'goalkeeper',
+    ]);
   });
 
   it('adds a player with a role and without one', async () => {
@@ -116,6 +122,47 @@ describe('player roles', () => {
     expect((await repo.findById(id))!.players[0]!.role).toBe('attacker');
     expect((await repo.setRole(id, playerId, null))!.role).toBeUndefined();
     expect(await repo.setRole(id, '00000000-0000-0000-0000-000000000000', 'defender')).toBeNull();
+  });
+
+  it('keeps goalkeepers out of the teams and sizes the teams from the other players', async () => {
+    const id = await gameWith();
+    await repo.addPlayer(id, 'G1', undefined, 'goalkeeper');
+    await repo.addPlayer(id, 'G2', undefined, 'goalkeeper');
+    for (let i = 0; i < 5; i++) await repo.addPlayer(id, `P${i}`);
+    for (let run = 0; run < 5; run++) {
+      const sorted = await repo.sort(id);
+      expect(sorted!.teams.map((t) => t.players.length)).toEqual([3, 2]);
+      expect(sorted!.teams.flatMap((t) => t.players).some((p) => p.role === 'goalkeeper')).toBe(
+        false
+      );
+    }
+    const stored = await repo.findById(id);
+    expect(stored!.players).toHaveLength(7);
+    expect(stored!.teams.flatMap((t) => t.players)).toHaveLength(5);
+    const rows = await d1.db
+      .prepare('SELECT COUNT(*) AS n FROM team_players')
+      .first<{ n: number }>();
+    expect(rows!.n).toBe(5);
+  });
+
+  it('sorts a game that only has goalkeepers into empty teams', async () => {
+    const id = await gameWith();
+    await repo.addPlayer(id, 'G1', undefined, 'goalkeeper');
+    const sorted = await repo.sort(id);
+    expect(sorted!.teams.map((t) => t.players.length)).toEqual([0, 0]);
+  });
+
+  it('leaves a player who became a goalkeeper out of the next sort', async () => {
+    const id = await gameWith('A', 'B', 'C', 'D');
+    await repo.sort(id);
+    const players = (await repo.findById(id))!.players;
+    await repo.setRole(id, players[0]!.id, 'goalkeeper');
+    const sorted = await repo.sort(id);
+    expect(sorted!.teams.flatMap((t) => t.players.map((p) => p.name)).sort()).toEqual([
+      'B',
+      'C',
+      'D',
+    ]);
   });
 
   it('sorts a game with roles into teams with each role within one and the sizes kept', async () => {

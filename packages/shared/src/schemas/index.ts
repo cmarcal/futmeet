@@ -20,7 +20,7 @@ export const roomPlayerParamsSchema = z.object({ roomId: idSchema, playerId: pla
 export const gameParamsSchema = z.object({ gameId: idSchema });
 export const gamePlayerParamsSchema = z.object({ gameId: idSchema, playerId: playerIdSchema });
 
-export const playerRoleSchema = z.enum(['defender', 'midfielder', 'attacker']);
+export const playerRoleSchema = z.enum(['goalkeeper', 'defender', 'midfielder', 'attacker']);
 
 export const addPlayerBodySchema = z.object({
   name: z.string().min(1).max(NAME_MAX_LENGTH),

@@ -73,4 +73,20 @@ describe('TeamList', () => {
       colors.slice(1).forEach((color, i) => expect(color).not.toBe(colors[i]));
     });
   });
+
+  it('should render children after the teams', () => {
+    render(
+      <TeamList teams={[createTeam('1', 'Team 1', 1)]}>
+        <p>Extra card</p>
+      </TeamList>
+    );
+    const items = screen.getAllByRole('list')[0]!.children;
+    expect(items).toHaveLength(2);
+    expect(items[1]).toHaveTextContent('Extra card');
+  });
+
+  it('should not add an item without children', () => {
+    render(<TeamList teams={[createTeam('1', 'Team 1', 1)]} />);
+    expect(screen.getAllByRole('list')[0]!.children).toHaveLength(1);
+  });
 });

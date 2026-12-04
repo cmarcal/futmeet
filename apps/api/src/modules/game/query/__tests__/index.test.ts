@@ -181,10 +181,11 @@ describe('statements', () => {
     expect(await q.updatePlayerRole('game1', P2, 'defender').first()).toBeNull();
   });
 
-  it('the role column rejects a value outside the three roles', async () => {
+  it('the role column accepts goalkeeper and rejects a value outside the four roles', async () => {
     await q.insertPlayerAtEnd(P1, 'game1', 'Ana', null, null).run();
+    await d1.db.prepare("UPDATE game_players SET role = 'goalkeeper' WHERE id = ?").bind(P1).run();
     await expect(
-      d1.db.prepare("UPDATE game_players SET role = 'goalkeeper' WHERE id = ?").bind(P1).run()
+      d1.db.prepare("UPDATE game_players SET role = 'keeper' WHERE id = ?").bind(P1).run()
     ).rejects.toThrow();
   });
 

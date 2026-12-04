@@ -5,14 +5,32 @@ import { RoleSelector } from './RoleSelector';
 import css from './RoleSelector.module.css?raw';
 
 describe('RoleSelector compact', () => {
-  it('renders a radio group with the three roles', () => {
+  it('renders a radio group with the four roles', () => {
     render(<RoleSelector variant="compact" value={null} onChange={() => {}} ariaLabel="Posição" />);
     expect(screen.getByRole('radiogroup', { name: 'Posição' })).toBeInTheDocument();
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Goleiro',
       'Defesa',
       'Meio',
       'Ataque',
     ]);
+  });
+
+  it('shows the three-letter tags in the row so four pills fit', () => {
+    render(<RoleSelector variant="compact" value={null} onChange={() => {}} />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      'GOL',
+      'DEF',
+      'MEI',
+      'ATA',
+    ]);
+  });
+
+  it('has no icons in the row, so four tags fit at 320px', () => {
+    const { container } = render(
+      <RoleSelector variant="compact" value={null} onChange={() => {}} />
+    );
+    expect(container.querySelector('svg')).toBeNull();
   });
 
   it('names the group from the element it points at', () => {
@@ -39,6 +57,19 @@ describe('RoleSelector compact', () => {
     expect(onChange).toHaveBeenCalledWith('attacker');
   });
 
+  it('selects a goalkeeper and clears it when tapped again', async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <RoleSelector variant="compact" value={null} onChange={onChange} />
+    );
+    await userEvent.click(screen.getByRole('radio', { name: 'Goleiro' }));
+    expect(onChange).toHaveBeenLastCalledWith('goalkeeper');
+    rerender(<RoleSelector variant="compact" value="goalkeeper" onChange={onChange} />);
+    expect(screen.getByRole('radio', { name: 'Goleiro' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(screen.getByRole('radio', { name: 'Goleiro' }));
+    expect(onChange).toHaveBeenLastCalledWith(null);
+  });
+
   it('clears the role when the selected one is tapped again', async () => {
     const onChange = vi.fn();
     render(<RoleSelector variant="compact" value="defender" onChange={onChange} />);
@@ -50,9 +81,9 @@ describe('RoleSelector compact', () => {
     const { rerender } = render(
       <RoleSelector variant="compact" value={null} onChange={() => {}} />
     );
-    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([0, -1, -1]);
+    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([0, -1, -1, -1]);
     rerender(<RoleSelector variant="compact" value="attacker" onChange={() => {}} />);
-    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, -1, 0]);
+    expect(screen.getAllByRole('radio').map((r) => r.tabIndex)).toEqual([-1, -1, -1, 0]);
   });
 
   it('moves focus with the arrow keys and wraps around', async () => {
@@ -62,9 +93,11 @@ describe('RoleSelector compact', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: 'Meio' })).toHaveFocus();
     await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(screen.getByRole('radio', { name: 'Goleiro' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('radio', { name: 'Ataque' })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('radio', { name: 'Defesa' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'Goleiro' })).toHaveFocus();
     await user.keyboard('{ArrowUp}');
     expect(screen.getByRole('radio', { name: 'Ataque' })).toHaveFocus();
   });
@@ -97,14 +130,33 @@ describe('RoleSelector compact', () => {
 });
 
 describe('RoleSelector picker', () => {
-  it('offers the three roles and Nenhuma', () => {
+  it('offers the four roles and Nenhuma', () => {
     render(<RoleSelector variant="picker" value={null} onChange={() => {}} ariaLabel="Posição" />);
     expect(screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Goleiro',
       'Defesa',
       'Meio',
       'Ataque',
       'Nenhuma',
     ]);
+  });
+
+  it('shows the full labels in the picker', () => {
+    render(<RoleSelector variant="picker" value={null} onChange={() => {}} />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      'Goleiro',
+      'Defesa',
+      'Meio',
+      'Ataque',
+      'Nenhuma',
+    ]);
+  });
+
+  it('shows an icon on every picker option', () => {
+    const { container } = render(
+      <RoleSelector variant="picker" value={null} onChange={() => {}} />
+    );
+    expect(container.querySelectorAll('svg')).toHaveLength(5);
   });
 
   it('checks Nenhuma when there is no role', () => {
@@ -128,12 +180,19 @@ describe('RoleSelector picker', () => {
     expect(onChange).toHaveBeenCalledWith('defender');
   });
 
+  it('calls onChange with goalkeeper from the picker', async () => {
+    const onChange = vi.fn();
+    render(<RoleSelector variant="picker" value={null} onChange={onChange} />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Goleiro' }));
+    expect(onChange).toHaveBeenCalledWith('goalkeeper');
+  });
+
   it('wraps focus from Nenhuma to the first role', async () => {
     const user = userEvent.setup();
     render(<RoleSelector variant="picker" value={null} onChange={() => {}} />);
     screen.getByRole('radio', { name: 'Nenhuma' }).focus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('radio', { name: 'Defesa' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: 'Goleiro' })).toHaveFocus();
   });
 });
 

@@ -59,6 +59,26 @@ describe('formatResultText', () => {
     expect(formatResultText(teams, noDetails)).toBe(formatResultText(teams));
   });
 
+  it('adds a Goleiros block after the teams and before the link', () => {
+    const keepers = [player('Gil', false, 'goalkeeper'), player('Gui', true, 'goalkeeper')];
+    expect(formatResultText(teams, undefined, 'http://x/r', keepers)).toBe(
+      [
+        formatResultText(teams),
+        '',
+        '*Goleiros* (2)',
+        '1. Gil',
+        '2. Gui',
+        '',
+        'Resultado: http://x/r',
+      ].join('\n')
+    );
+  });
+
+  it('has no Goleiros block without goalkeepers', () => {
+    expect(formatResultText(teams, undefined, undefined, [])).toBe(formatResultText(teams));
+    expect(formatResultText(teams)).not.toContain('Goleiros');
+  });
+
   it('ends with the result link only when a url is given', () => {
     expect(formatResultText(teams).includes('Resultado:')).toBe(false);
     expect(
@@ -170,6 +190,23 @@ describe('formatWaitingRoomText', () => {
         'u',
       ].join('\n')
     );
+  });
+
+  it('tags goalkeepers and keeps them out of the confirmados count', () => {
+    const text = formatWaitingRoomText(
+      [player('Ana'), player('Gil', false, 'goalkeeper'), player('Gui', false, 'goalkeeper')],
+      'u'
+    );
+    expect(text).toContain('2. Gil (GOL)');
+    expect(text).toContain('1 confirmado e 2 goleiros');
+  });
+
+  it('uses the singular for one goalkeeper', () => {
+    const text = formatWaitingRoomText(
+      [player('Ana'), player('Bia'), player('Gil', false, 'goalkeeper')],
+      'u'
+    );
+    expect(text).toContain('2 confirmados e 1 goleiro');
   });
 
   it('uses the singular for one player', () => {

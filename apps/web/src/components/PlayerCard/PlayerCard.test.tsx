@@ -286,6 +286,7 @@ describe('PlayerCard position', () => {
   });
 
   it.each([
+    ['goalkeeper', 'GOL', 'Goleiro'],
     ['defender', 'DEF', 'Defesa'],
     ['midfielder', 'MEI', 'Meio'],
     ['attacker', 'ATA', 'Ataque'],
