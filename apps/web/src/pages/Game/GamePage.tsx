@@ -22,7 +22,10 @@ import { splitGoalkeepers } from '../../utils/roles';
 import {
   MAX_PLAYERS_PER_TEAM,
   MIN_PLAYERS_PER_TEAM,
+  capacityFullMessage,
+  describeCapacity,
   describeTeamSplit,
+  describeUnevenSplit,
 } from '../../utils/teamSplit';
 import styles from './GamePage.module.css';
 
@@ -78,9 +81,21 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
     enabled: !isLoading && !error && gameStatus !== 'sorting',
   });
   const [leaving, setLeaving] = useState(false);
+  const [limitMessage, setLimitMessage] = useState<string | null>(null);
+  const maxPlayers = details.maxPlayers;
 
   const handleAddPlayer = (name: string, role?: PlayerRole) => {
+    if (maxPlayers !== null && players.length >= maxPlayers) {
+      setLimitMessage(capacityFullMessage(name, maxPlayers));
+      return;
+    }
+    setLimitMessage(null);
     addPlayer(name, role);
+  };
+
+  const handleRemovePlayer = (playerId: string) => {
+    setLimitMessage(null);
+    removePlayer(playerId);
   };
 
   const handleViewResults = async () => {
@@ -106,6 +121,8 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   };
 
   const split = describeTeamSplit(outfield.length, teamCount, playersPerTeam);
+  const unevenHint = describeUnevenSplit(outfield.length, teamCount, playersPerTeam);
+  const capacity = describeCapacity(players.length, maxPlayers);
   // The API sorts with the stored team count, so wait for a pending team count update.
   const canSort = split.ready && gameStatus !== 'sorting' && !isSettingTeamCount;
   const shownError = actionError ?? createGame.error;
@@ -140,12 +157,24 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
             />
           </header>
 
+          {limitMessage && <Alert variant="warning">{limitMessage}</Alert>}
+
           <div className={styles.details}>
             <RoomDetailsSummary details={details} />
           </div>
 
           <div className={styles.aside}>
             <section className={styles.controlCard} aria-labelledby="game-controls-title">
+              {capacity && (
+                <p
+                  className={styles.capacity}
+                  data-full={capacity.full ? 'true' : 'false'}
+                  aria-label={`Vagas: ${players.length} de ${maxPlayers}`}
+                >
+                  <span className={styles.capacityCount}>{capacity.label}</span>
+                  {capacity.free && <span className={styles.capacityFree}>{capacity.free}</span>}
+                </p>
+              )}
               <PlayerInput
                 onSubmit={handleAddPlayer}
                 disabled={gameStatus === 'sorting'}
@@ -169,6 +198,11 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                 <span className={styles.splitTotal}>{split.total}</span>
                 <span className={styles.splitDetail}>{split.detail}</span>
               </p>
+              {unevenHint && (
+                <p className={styles.unevenHint} role="status">
+                  {unevenHint}
+                </p>
+              )}
             </section>
 
             <div className={styles.actionBar}>
@@ -206,7 +240,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
               players={players}
               onTogglePriority={togglePriority}
               onSetRole={setRole}
-              onRemove={removePlayer}
+              onRemove={handleRemovePlayer}
               onReorder={reorderPlayers}
               showActions={gameStatus !== 'sorting'}
               emptyMessage="Nenhum jogador ainda"
