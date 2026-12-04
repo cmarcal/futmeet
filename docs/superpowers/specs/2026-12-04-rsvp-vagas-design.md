@@ -34,7 +34,7 @@ Let the organizer cap a room at a number of players ("vagas") and see how full i
 ## Design
 
 - **Shared:** `RoomDetails.maxPlayers: number | null`; `roomDetailsBodySchema.maxPlayers` is an integer 2 to 100, nullable. `splitByCapacity(players, maxPlayers)` returns `{ confirmed, waiting }`; `null` means everyone is confirmed.
-- **API:** migration `0008_add_room_max_players.sql` adds `rooms.max_players INTEGER CHECK (NULL or BETWEEN 2 AND 100)`. `detailsColumns`, `rowToDetails` and the `updateDetails` query carry it. The room service's `startGame` passes only the first `maxPlayers` rows to the game.
+- **API:** migration `0009_add_room_max_players.sql` adds `rooms.max_players INTEGER CHECK (NULL or BETWEEN 2 AND 100)`. `detailsColumns`, `rowToDetails` and the `updateDetails` query carry it. The room service's `startGame` passes only the first `maxPlayers` rows to the game.
 - **Web:** `Vagas` field in the details form (`roomDetailsForm.ts`), a "N vagas" line in the summary, a progress block with a − / + stepper that saves through `saveDetails`, "Sem limite" with a "Definir vagas" button that opens the form, and a "Lista de espera" section. `WaitingRoomPage` stops passing `onReorder` and `onTogglePriority` to `PlayerList`.
 
 ## Calls made without the owner
