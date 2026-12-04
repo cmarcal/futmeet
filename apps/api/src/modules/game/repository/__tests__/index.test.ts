@@ -273,8 +273,16 @@ describe('details', () => {
     placeName: 'Quadra do Parque',
     mapUrl: null,
     costPerPlayerCents: 12000,
+    maxPlayers: 12,
   };
-  const empty = { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null };
+  const empty = {
+    date: null,
+    time: null,
+    placeName: null,
+    mapUrl: null,
+    costPerPlayerCents: null,
+    maxPlayers: null,
+  };
 
   it('returns the room details on the started game, findById, findByRoomId, setTeamCount and sort', async () => {
     const room = await rooms.create();

@@ -360,8 +360,16 @@ describe('details', () => {
     placeName: 'Quadra do Parque',
     mapUrl: 'https://maps.example.com/q',
     costPerPlayerCents: 12000,
+    maxPlayers: 12,
   };
-  const empty = { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null };
+  const empty = {
+    date: null,
+    time: null,
+    placeName: null,
+    mapUrl: null,
+    costPerPlayerCents: null,
+    maxPlayers: null,
+  };
 
   it('gives a new room all-null details', async () => {
     expect((await repo.create()).details).toEqual(empty);

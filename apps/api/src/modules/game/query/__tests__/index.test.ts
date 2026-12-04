@@ -70,7 +70,14 @@ describe('row mapping', () => {
       gameStatus: 'complete',
       teams: [],
       createdAt: new Date('2026-03-15T12:00:00.000Z'),
-      details: { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null },
+      details: {
+        date: null,
+        time: null,
+        placeName: null,
+        mapUrl: null,
+        costPerPlayerCents: null,
+        maxPlayers: null,
+      },
     });
   });
 

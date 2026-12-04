@@ -60,7 +60,14 @@ describe('row mapping', () => {
       players: [],
       createdAt: new Date('2026-03-15T12:00:00.000Z'),
       gameId: null,
-      details: { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null },
+      details: {
+        date: null,
+        time: null,
+        placeName: null,
+        mapUrl: null,
+        costPerPlayerCents: null,
+        maxPlayers: null,
+      },
     });
   });
 
@@ -73,6 +80,7 @@ describe('row mapping', () => {
       place_name: 'Quadra',
       map_url: 'https://maps.example.com',
       cost_per_player_cents: 1500,
+      max_players: 12,
     };
     expect(rowToRoom(row, []).details).toEqual({
       date: '2026-12-05',
@@ -80,6 +88,7 @@ describe('row mapping', () => {
       placeName: 'Quadra',
       mapUrl: 'https://maps.example.com',
       costPerPlayerCents: 1500,
+      maxPlayers: 12,
     });
   });
 
@@ -136,6 +145,7 @@ describe('statements', () => {
       placeName: 'Quadra do Parque',
       mapUrl: 'https://maps.example.com/q',
       costPerPlayerCents: 12000,
+      maxPlayers: 12,
     };
     expect(await q.updateDetails('room1', details).first()).toMatchObject({
       id: 'room1',
@@ -144,6 +154,7 @@ describe('statements', () => {
       place_name: 'Quadra do Parque',
       map_url: 'https://maps.example.com/q',
       cost_per_player_cents: 12000,
+      max_players: 12,
     });
     expect(await q.selectRoom('room1').first()).toMatchObject({ place_name: 'Quadra do Parque' });
     const cleared = await q
@@ -153,12 +164,14 @@ describe('statements', () => {
         placeName: 'So o local',
         mapUrl: null,
         costPerPlayerCents: null,
+        maxPlayers: null,
       })
       .first();
     expect(cleared).toMatchObject({
       play_date: null,
       place_name: 'So o local',
       cost_per_player_cents: null,
+      max_players: null,
     });
   });
 
@@ -169,6 +182,7 @@ describe('statements', () => {
       placeName: 'Quadra do Parque',
       mapUrl: 'https://maps.example.com/q',
       costPerPlayerCents: 12000,
+      maxPlayers: 12,
     };
     expect(await q.updateDetails('nope', details).first()).toBeNull();
     await d1.db.prepare("INSERT INTO games (id, room_id) VALUES ('g', 'room1')").run();

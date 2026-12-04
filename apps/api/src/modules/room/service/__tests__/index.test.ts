@@ -74,6 +74,7 @@ describe('RoomService.updateDetails', () => {
     placeName: null,
     mapUrl: null,
     costPerPlayerCents: null,
+    maxPlayers: null,
   };
 
   it('saves through roomRepo.setDetails and returns the saved details', async () => {
