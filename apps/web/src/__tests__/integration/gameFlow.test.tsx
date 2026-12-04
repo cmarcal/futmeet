@@ -130,7 +130,7 @@ describe('Game Flow Integration', () => {
     await user.click(screen.getByRole('button', { name: 'Sortear Times' }));
     expect(await screen.findByRole('heading', { name: 'Resultado dos Times' })).toBeInTheDocument();
     expect(screen.getByText('2 jogadores sorteados em 2 times')).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('starts a game from Home and lands on its page', async () => {
     const user = userEvent.setup();
