@@ -106,6 +106,7 @@ const NO_DETAILS = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 
 describe('WaitingRoomPage', () => {
@@ -274,27 +275,19 @@ describe('WaitingRoomPage', () => {
     expect(roomsApi.addRoomPlayer).not.toHaveBeenCalled();
   });
 
-  it('should toggle priority and remove a player through the API', async () => {
+  it('should remove a player through the API and offer no priority star', async () => {
     room.players = [makePlayer('Alice'), makePlayer('Bob')];
     const user = userEvent.setup();
     renderWaitingRoomPage();
 
     await screen.findByText('Alice');
-    const buttons = screen.getAllByRole('button');
-    const priorityButton = buttons.find((b) => /priorid/i.test(b.getAttribute('aria-label') ?? ''));
-    const removeButton = buttons.find((b) => /remover/i.test(b.getAttribute('aria-label') ?? ''));
-    expect(priorityButton).toBeDefined();
-    expect(removeButton).toBeDefined();
+    expect(screen.queryByRole('button', { name: /prioridade/i })).not.toBeInTheDocument();
 
-    await user.click(priorityButton as HTMLElement);
-    await waitFor(() =>
-      expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
-    );
-
-    await user.click(removeButton as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Remover Alice' }));
     await waitFor(() =>
       expect(roomsApi.removeRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
     );
+    expect(roomsApi.toggleRoomPriority).not.toHaveBeenCalled();
   });
 
   it('has no clear list button, with or without players', async () => {
@@ -535,6 +528,7 @@ describe('WaitingRoomPage', () => {
       placeName: 'Quadra do Parque',
       mapUrl: null,
       costPerPlayerCents: 1200,
+      maxPlayers: null,
     };
     const { copied, shared } = await sharedTexts([makePlayer('Ana')]);
 
@@ -684,13 +678,6 @@ describe('WaitingRoomPage when the room was already started', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Remover Alice' }));
       },
     ],
-    [
-      'changing the priority',
-      async () => {
-        vi.mocked(roomsApi.toggleRoomPriority).mockRejectedValue(started);
-        await userEvent.click(screen.getByRole('button', { name: /prioridade/i }));
-      },
-    ],
   ];
 
   it.each(rejectedActions)('switches to the screen when %s is rejected', async (_name, act) => {
@@ -716,6 +703,7 @@ describe('WaitingRoomPage match details', () => {
     placeName: 'Quadra do Parque',
     mapUrl: 'https://maps.example.com/q',
     costPerPlayerCents: 1200,
+    maxPlayers: null,
   };
 
   it('offers to add details and shows no summary when the room has none', async () => {
@@ -752,6 +740,7 @@ describe('WaitingRoomPage match details', () => {
         placeName: 'Quadra do Parque',
         mapUrl: null,
         costPerPlayerCents: 1200,
+        maxPlayers: null,
       })
     );
     expect(await screen.findByText('R$ 12 por jogador')).toBeInTheDocument();
@@ -807,6 +796,184 @@ describe('WaitingRoomPage match details', () => {
     await user.click(toggle);
     await user.click(toggle);
     expect(screen.queryByRole('form', { name: 'Detalhes da partida' })).not.toBeInTheDocument();
+  });
+});
+
+describe('WaitingRoomPage vagas', () => {
+  const names = (count: number) => Array.from({ length: count }, (_, index) => `P${index + 1}`);
+  const withPlayers = (count: number, maxPlayers: number | null) => {
+    room = {
+      ...room,
+      players: names(count).map((name) => makePlayer(name)),
+      details: { ...NO_DETAILS, maxPlayers },
+    };
+  };
+  const waitlist = () => screen.queryByRole('list', { name: 'Lista de espera' });
+
+  it('shows "Sem limite", a Definir vagas button and no waitlist without vagas', async () => {
+    withPlayers(14, null);
+    renderWaitingRoomPage();
+
+    expect(await screen.findByText('Sem limite')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Lista de espera' })).not.toBeInTheDocument();
+    expect(screen.getByText('P14')).toBeInTheDocument();
+  });
+
+  it('opens the details form from Definir vagas', async () => {
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Definir vagas' }));
+    expect(screen.getByRole('form', { name: 'Detalhes da partida' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Vagas')).toBeInTheDocument();
+  });
+
+  it('shows the bar and no waitlist under the cap', async () => {
+    withPlayers(8, 12);
+    renderWaitingRoomPage();
+
+    expect(await screen.findByText('8 / 12')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '8');
+    expect(screen.queryByRole('heading', { name: 'Lista de espera' })).not.toBeInTheDocument();
+  });
+
+  it('puts players past the cap in a numbered waiting list', async () => {
+    withPlayers(14, 12);
+    renderWaitingRoomPage();
+
+    expect(await screen.findByText('12 / 12')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lista de espera' })).toBeInTheDocument();
+    const rows = within(waitlist() as HTMLElement).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText('P13')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('13')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('P14')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('14')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Jogadores' })).queryByText('P13')).toBeNull();
+  });
+
+  it('moves the first waiting player up when a confirmed one is removed', async () => {
+    withPlayers(3, 2);
+    vi.mocked(roomsApi.removeRoomPlayer).mockImplementation(async (_id, playerId) => {
+      room.players = room.players.filter((p) => p.id !== playerId);
+    });
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await screen.findByText('P3');
+    expect(within(waitlist() as HTMLElement).getByText('P3')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remover P1' }));
+
+    await waitFor(() => expect(waitlist()).toBeNull());
+    expect(within(screen.getByRole('list', { name: 'Jogadores' })).getByText('P3')).toBeVisible();
+  });
+
+  it('shows no drag handle and no priority star in the waiting room', async () => {
+    withPlayers(14, 12);
+    const { container } = renderWaitingRoomPage();
+
+    await screen.findByText('P14');
+    expect(container.querySelector('[draggable="true"]')).toBeNull();
+    expect(screen.queryByRole('button', { name: /prioridade/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Arrastar para reordenar jogador')).not.toBeInTheDocument();
+  });
+
+  it('keeps every row when vagas is lowered below the row count', async () => {
+    withPlayers(5, 2);
+    renderWaitingRoomPage();
+
+    await screen.findByText('2 / 2');
+    const confirmed = within(screen.getByRole('list', { name: 'Jogadores' }));
+    expect(confirmed.getAllByRole('listitem')).toHaveLength(2);
+    expect(within(waitlist() as HTMLElement).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('counts only the confirmed players in the start hint', async () => {
+    withPlayers(14, 12);
+    renderWaitingRoomPage();
+
+    const start = await screen.findByRole('button', { name: START_LABEL });
+    expect(start).toBeEnabled();
+    expect(start).toHaveAccessibleDescription('12 jogadores prontos');
+  });
+
+  it('saves vagas one higher through the stepper and promotes a waiting player', async () => {
+    withPlayers(3, 2);
+    vi.mocked(roomsApi.updateRoomDetails).mockImplementation(async (_id, body) => {
+      room = { ...room, details: body };
+      return body;
+    });
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Aumentar vagas' }));
+
+    await waitFor(() =>
+      expect(roomsApi.updateRoomDetails).toHaveBeenCalledWith(VALID_ROOM_ID, {
+        ...NO_DETAILS,
+        maxPlayers: 3,
+      })
+    );
+    expect(await screen.findByText('3 / 3')).toBeInTheDocument();
+    await waitFor(() => expect(waitlist()).toBeNull());
+  });
+
+  it('returns everyone to the list when vagas is cleared in the form', async () => {
+    withPlayers(4, 2);
+    vi.mocked(roomsApi.updateRoomDetails).mockImplementation(async (_id, body) => {
+      room = { ...room, details: body };
+      return body;
+    });
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Editar detalhes da partida' }));
+    await user.clear(screen.getByLabelText('Vagas'));
+    await user.click(screen.getByRole('button', { name: 'Salvar detalhes da partida' }));
+
+    expect(await screen.findByText('Sem limite')).toBeInTheDocument();
+    expect(waitlist()).toBeNull();
+  });
+
+  it('keeps two players with the same name as separate rows', async () => {
+    room = {
+      ...room,
+      players: [
+        { ...makePlayer('Ana'), id: 'a1' },
+        { ...makePlayer('Ana'), id: 'a2' },
+        { ...makePlayer('Ana'), id: 'a3' },
+      ],
+      details: { ...NO_DETAILS, maxPlayers: 2 },
+    };
+    renderWaitingRoomPage();
+
+    await screen.findByText('2 / 2');
+    expect(within(waitlist() as HTMLElement).getAllByText('Ana')).toHaveLength(1);
+    expect(
+      within(screen.getByRole('list', { name: 'Jogadores' })).getAllByText('Ana')
+    ).toHaveLength(2);
+  });
+
+  it('shows the error when the stepper save is rejected', async () => {
+    withPlayers(3, 2);
+    vi.mocked(roomsApi.updateRoomDetails).mockRejectedValue(
+      new ApiError(400, 'VALIDATION_ERROR', 'bad')
+    );
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Aumentar vagas' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('2 / 2')).toBeInTheDocument();
+  });
+
+  it('handles 100 players with vagas 2', async () => {
+    withPlayers(100, 2);
+    renderWaitingRoomPage();
+
+    await screen.findByText('2 / 2');
+    expect(within(waitlist() as HTMLElement).getAllByRole('listitem')).toHaveLength(98);
   });
 });
 

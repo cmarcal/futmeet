@@ -57,6 +57,7 @@ describe('D1 migrations', () => {
       '0006_add_room_details.sql',
       '0007_add_player_role.sql',
       '0008_add_goalkeeper_role.sql',
+      '0009_add_room_max_players.sql',
     ]);
   });
 
@@ -244,7 +245,7 @@ describe('D1 migrations', () => {
       expect(
         db
           .prepare(
-            'SELECT play_date, play_time, place_name, map_url, cost_per_player_cents FROM rooms'
+            'SELECT play_date, play_time, place_name, map_url, cost_per_player_cents, max_players FROM rooms'
           )
           .get()
       ).toEqual({
@@ -253,12 +254,18 @@ describe('D1 migrations', () => {
         place_name: null,
         map_url: null,
         cost_per_player_cents: null,
+        max_players: null,
       });
       db.exec(`UPDATE rooms SET play_date = '2026-12-05', play_time = '19:30', place_name = 'Quadra',
         map_url = 'https://maps.example.com', cost_per_player_cents = 0`);
       expect(db.prepare('SELECT cost_per_player_cents FROM rooms').get()).toEqual({
         cost_per_player_cents: 0,
       });
+    });
+
+    it.each([2, 100])('accepts max_players = %i', (limit) => {
+      db.exec(`UPDATE rooms SET max_players = ${limit}`);
+      expect(db.prepare('SELECT max_players FROM rooms').get()).toEqual({ max_players: limit });
     });
 
     it.each([
@@ -268,6 +275,8 @@ describe('D1 migrations', () => {
       [`place_name = '${'a'.repeat(101)}'`],
       [`map_url = '${'a'.repeat(501)}'`],
       ['cost_per_player_cents = -1'],
+      ['max_players = 1'],
+      ['max_players = 101'],
     ])('rejects room details %s', (assignment) => {
       expect(() => db.exec(`UPDATE rooms SET ${assignment}`)).toThrow(/CHECK constraint failed/);
     });

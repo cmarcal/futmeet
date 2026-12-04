@@ -4,10 +4,10 @@ import { detailsColumns, rowToDetails } from '../details.js';
 describe('detailsColumns', () => {
   it('lists the detail columns, with an optional table prefix', () => {
     expect(detailsColumns()).toBe(
-      'play_date, play_time, place_name, map_url, cost_per_player_cents'
+      'play_date, play_time, place_name, map_url, cost_per_player_cents, max_players'
     );
     expect(detailsColumns('r.')).toBe(
-      'r.play_date, r.play_time, r.place_name, r.map_url, r.cost_per_player_cents'
+      'r.play_date, r.play_time, r.place_name, r.map_url, r.cost_per_player_cents, r.max_players'
     );
   });
 });
@@ -21,6 +21,7 @@ describe('rowToDetails', () => {
         place_name: 'Quadra',
         map_url: 'https://maps.example.com',
         cost_per_player_cents: 1200,
+        max_players: 12,
       })
     ).toEqual({
       date: '2026-12-05',
@@ -28,6 +29,7 @@ describe('rowToDetails', () => {
       placeName: 'Quadra',
       mapUrl: 'https://maps.example.com',
       costPerPlayerCents: 1200,
+      maxPlayers: 12,
     });
   });
 
@@ -42,6 +44,7 @@ describe('rowToDetails', () => {
       placeName: null,
       mapUrl: null,
       costPerPlayerCents: null,
+      maxPlayers: null,
     };
     expect(rowToDetails({})).toEqual(empty);
     expect(
@@ -51,6 +54,7 @@ describe('rowToDetails', () => {
         place_name: null,
         map_url: null,
         cost_per_player_cents: null,
+        max_players: null,
       })
     ).toEqual(empty);
   });

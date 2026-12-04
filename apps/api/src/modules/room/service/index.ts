@@ -1,3 +1,4 @@
+import { splitByCapacity } from '@futmeet/shared/utils';
 import type { Room, RoomDetails, Player, PlayerRole, Game } from '@futmeet/shared/types';
 import type { RoomRepository, WriteResult } from '@modules/room/repository/index.js';
 import type { GameRepository } from '@modules/game/repository/index.js';
@@ -73,7 +74,9 @@ export class RoomService {
   async startGame(roomId: string): Promise<{ game: Game; created: boolean }> {
     const room = await this.roomRepo.findById(roomId);
     if (!room) throw new RoomNotFound(roomId);
-    const result = await this.gameRepo.createFromRoom(roomId, room.players);
+    // Players past the limit stay in the room as the waitlist.
+    const { confirmed } = splitByCapacity(room.players, room.details.maxPlayers);
+    const result = await this.gameRepo.createFromRoom(roomId, confirmed);
     if (!result.ok) {
       if (result.reason === 'room_not_found') throw new RoomNotFound(roomId);
       const existing = await this.gameRepo.findByRoomId(roomId);

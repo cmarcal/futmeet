@@ -46,7 +46,8 @@ export class RoomQuery {
     return this.db
       .prepare(
         `UPDATE rooms
-         SET play_date = ?, play_time = ?, place_name = ?, map_url = ?, cost_per_player_cents = ?
+         SET play_date = ?, play_time = ?, place_name = ?, map_url = ?, cost_per_player_cents = ?,
+             max_players = ?
          WHERE id = ? AND ${ROOM_OPEN}
          RETURNING id, ${detailsColumns()}`
       )
@@ -56,6 +57,7 @@ export class RoomQuery {
         details.placeName,
         details.mapUrl,
         details.costPerPlayerCents,
+        details.maxPlayers,
         roomId,
         roomId,
         roomId

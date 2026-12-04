@@ -14,6 +14,10 @@ export interface PlayerListProps {
   showActions?: boolean;
   emptyMessage?: string;
   emptySubMessage?: string;
+  /** Accessible name of the list. */
+  listLabel?: string;
+  /** Rows before this list; the first row shows the number startIndex + 1. */
+  startIndex?: number;
 }
 
 export const PlayerList = memo(
@@ -26,6 +30,8 @@ export const PlayerList = memo(
     showActions = true,
     emptyMessage = 'Nenhum jogador ainda',
     emptySubMessage = 'Adicione o primeiro jogador para começar',
+    listLabel = 'Jogadores',
+    startIndex = 0,
   }: PlayerListProps) => {
     const dragAndDrop = useDragAndDrop({
       itemCount: players.length,
@@ -94,7 +100,7 @@ export const PlayerList = memo(
     return (
       <>
         <ul
-          aria-label="Jogadores"
+          aria-label={listLabel}
           ref={listRef}
           className={styles.list}
           onTouchMove={handleTouchMove}
@@ -114,7 +120,7 @@ export const PlayerList = memo(
               <DraggableListItem
                 key={player.id}
                 player={player}
-                index={index}
+                index={index + startIndex}
                 isDragging={isDragging(index)}
                 isDragOver={isDragOver(index)}
                 isShifting={shift !== 0}

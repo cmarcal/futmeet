@@ -65,6 +65,7 @@ const NO_DETAILS = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 
 describe('GamePage', () => {
@@ -576,6 +577,7 @@ describe('GamePage match details', () => {
         placeName: 'Quadra do Parque',
         mapUrl: 'https://maps.example.com/q',
         costPerPlayerCents: 1200,
+        maxPlayers: null,
       },
     };
     renderGamePage();

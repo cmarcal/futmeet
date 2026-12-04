@@ -38,6 +38,7 @@ describe('rooms api', () => {
       placeName: 'Quadra',
       mapUrl: null,
       costPerPlayerCents: null,
+      maxPlayers: null,
     };
     requestMock.mockResolvedValue(details);
     await expect(updateRoomDetails('r1', details)).resolves.toEqual(details);

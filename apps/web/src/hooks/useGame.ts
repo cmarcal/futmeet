@@ -42,6 +42,7 @@ const EMPTY_DETAILS: RoomDetails = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 const DEFAULT_TEAM_COUNT = 2;
 

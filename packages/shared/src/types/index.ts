@@ -35,6 +35,7 @@ export interface RoomDetails {
   placeName: string | null;
   mapUrl: string | null; // address as free text, or an https map link
   costPerPlayerCents: number | null; // BRL cents, price per player; informational only
+  maxPlayers: number | null; // vagas: spots in the game, 2 to 100; null means no limit
 }
 
 export interface Room {

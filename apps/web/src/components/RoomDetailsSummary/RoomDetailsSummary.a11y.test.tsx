@@ -13,6 +13,7 @@ describe('RoomDetailsSummary accessibility', () => {
           placeName: 'Quadra do Parque',
           mapUrl: 'https://maps.example.com/q',
           costPerPlayerCents: 1200,
+          maxPlayers: null,
         }}
       />
     );

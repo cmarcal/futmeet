@@ -116,7 +116,7 @@ export const PlayerCard = memo(
         onDrop={onDrop}
       >
         <div className={styles.row}>
-          {showActions && (
+          {showActions && onMove && (
             <button
               type="button"
               className={styles.reorderHandle}

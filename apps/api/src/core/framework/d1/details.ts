@@ -7,11 +7,12 @@ export interface DetailsColumns {
   place_name?: string | null;
   map_url?: string | null;
   cost_per_player_cents?: number | null;
+  max_players?: number | null;
 }
 
 /** Column list for selects. `prefix` is the table alias when the rooms table is joined, for example `r.`. */
 export const detailsColumns = (prefix = ''): string =>
-  ['play_date', 'play_time', 'place_name', 'map_url', 'cost_per_player_cents']
+  ['play_date', 'play_time', 'place_name', 'map_url', 'cost_per_player_cents', 'max_players']
     .map((column) => `${prefix}${column}`)
     .join(', ');
 
@@ -22,4 +23,5 @@ export const rowToDetails = (row: DetailsColumns): RoomDetails => ({
   placeName: row.place_name ?? null,
   mapUrl: row.map_url ?? null,
   costPerPlayerCents: row.cost_per_player_cents ?? null,
+  maxPlayers: row.max_players ?? null,
 });

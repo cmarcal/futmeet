@@ -110,6 +110,7 @@ describe('Worker in workerd with a real local D1', () => {
       placeName: 'Quadra do Parque',
       mapUrl: 'https://maps.example.com/q',
       costPerPlayerCents: 12000,
+      maxPlayers: 12,
     };
     const empty = {
       date: null,
@@ -117,6 +118,7 @@ describe('Worker in workerd with a real local D1', () => {
       placeName: null,
       mapUrl: null,
       costPerPlayerCents: null,
+      maxPlayers: null,
     };
     const put = (id: string, body: unknown) =>
       call(`/api/v1/rooms/${id}/details`, jsonInit('PUT', body, { cookie }), ip);
@@ -176,6 +178,7 @@ describe('Worker in workerd with a real local D1', () => {
       placeName: null,
       mapUrl: null,
       costPerPlayerCents: null,
+      maxPlayers: null,
     });
   });
 

@@ -108,8 +108,16 @@ describe('roomDetailsBodySchema', () => {
     placeName: 'Quadra do Parque',
     mapUrl: 'https://maps.example.com/q?x=1',
     costPerPlayerCents: 12000,
+    maxPlayers: 12,
   };
-  const empty = { date: null, time: null, placeName: null, mapUrl: null, costPerPlayerCents: null };
+  const empty = {
+    date: null,
+    time: null,
+    placeName: null,
+    mapUrl: null,
+    costPerPlayerCents: null,
+    maxPlayers: null,
+  };
   const withField = (field: string, value: unknown) => ({ ...valid, [field]: value });
 
   it('accepts a full set and a set where every field is null', () => {
@@ -187,6 +195,23 @@ describe('roomDetailsBodySchema', () => {
     expect(ok(roomDetailsBodySchema, withField('costPerPlayerCents', { amountCents: 100 }))).toBe(
       false
     );
+  });
+
+  it('accepts null and whole numbers from 2 to 100 for maxPlayers', () => {
+    for (const value of [null, 2, 12, 100]) {
+      expect(ok(roomDetailsBodySchema, withField('maxPlayers', value))).toBe(true);
+    }
+  });
+
+  it('rejects maxPlayers below 2, above 100, fractional or not a number', () => {
+    for (const value of [1, 0, -3, 101, 2.5, '12']) {
+      expect(ok(roomDetailsBodySchema, withField('maxPlayers', value))).toBe(false);
+    }
+  });
+
+  it('requires the maxPlayers key', () => {
+    const { maxPlayers: _omit, ...withoutMax } = valid;
+    expect(ok(roomDetailsBodySchema, withoutMax)).toBe(false);
   });
 
   it('requires the price key, null clears it', () => {

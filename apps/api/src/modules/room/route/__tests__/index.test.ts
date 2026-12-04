@@ -13,6 +13,7 @@ const EMPTY_DETAILS = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 
 const ok = (status: 200 | 201 = 200) => vi.fn(async (c: Context) => c.json({}, status));
@@ -130,6 +131,8 @@ describe('room routes: details body validation', () => {
     ['a non-https link', { ...EMPTY_DETAILS, mapUrl: 'http://maps.example.com' }],
     ['a negative price', { ...EMPTY_DETAILS, costPerPlayerCents: -1 }],
     ['a fractional price', { ...EMPTY_DETAILS, costPerPlayerCents: 10.5 }],
+    ['maxPlayers of 1', { ...EMPTY_DETAILS, maxPlayers: 1 }],
+    ['maxPlayers of 101', { ...EMPTY_DETAILS, maxPlayers: 101 }],
     ['an overlong place', { ...EMPTY_DETAILS, placeName: 'a'.repeat(101) }],
     ['a bad date', { ...EMPTY_DETAILS, date: '2026-02-30' }],
     ['a bad time', { ...EMPTY_DETAILS, time: '25:00' }],

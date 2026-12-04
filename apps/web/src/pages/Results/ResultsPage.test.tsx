@@ -20,6 +20,7 @@ const NO_DETAILS = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 
 const mockNavigate = vi.fn();
@@ -149,6 +150,7 @@ describe('ResultsPage', () => {
         placeName: 'Quadra do Parque',
         mapUrl: null,
         costPerPlayerCents: 1200,
+        maxPlayers: null,
       },
     });
     renderResultsPage();

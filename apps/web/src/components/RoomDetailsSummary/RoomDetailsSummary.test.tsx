@@ -10,6 +10,7 @@ const EMPTY: RoomDetails = {
   placeName: null,
   mapUrl: null,
   costPerPlayerCents: null,
+  maxPlayers: null,
 };
 const FULL: RoomDetails = {
   date: '2026-12-05',
@@ -17,6 +18,7 @@ const FULL: RoomDetails = {
   placeName: 'Quadra do Parque',
   mapUrl: 'https://maps.example.com/q',
   costPerPlayerCents: 1200,
+  maxPlayers: 12,
 };
 
 const renderSummary = (details: RoomDetails) => render(<RoomDetailsSummary details={details} />);
@@ -26,6 +28,7 @@ describe('hasRoomDetails', () => {
     expect(hasRoomDetails(EMPTY)).toBe(false);
     expect(hasRoomDetails({ ...EMPTY, placeName: 'Quadra' })).toBe(true);
     expect(hasRoomDetails({ ...EMPTY, costPerPlayerCents: 0 })).toBe(true);
+    expect(hasRoomDetails({ ...EMPTY, maxPlayers: 12 })).toBe(true);
   });
 });
 
@@ -56,7 +59,8 @@ describe('RoomDetailsSummary', () => {
     ['only the date', { date: '2026-12-05' }, 'sábado, 5 de dezembro de 2026'],
     ['only the time', { time: '19:30' }, '19:30'],
     ['only the place', { placeName: 'Quadra' }, 'Quadra'],
-    ['only a price', { costPerPlayerCents: 1500 }, 'R$ 15 por jogador'],
+    ['only vagas', { maxPlayers: 12 }, '12 vagas'],
+    ['only a price', { costPerPlayerCents: 1500, maxPlayers: null }, 'R$ 15 por jogador'],
   ])('shows %s and hides the rest', (_name, partial, text) => {
     renderSummary({ ...EMPTY, ...partial });
     expect(screen.getByText(text)).toBeInTheDocument();
@@ -82,10 +86,15 @@ describe('RoomDetailsSummary', () => {
   });
 
   it('shows cents and a zero price', () => {
-    renderSummary({ ...EMPTY, costPerPlayerCents: 1250 });
+    renderSummary({ ...EMPTY, costPerPlayerCents: 1250, maxPlayers: null });
     expect(screen.getByText('R$ 12,50 por jogador')).toBeInTheDocument();
-    renderSummary({ ...EMPTY, costPerPlayerCents: 0 });
+    renderSummary({ ...EMPTY, costPerPlayerCents: 0, maxPlayers: null });
     expect(screen.getByText('R$ 0 por jogador')).toBeInTheDocument();
+  });
+
+  it('shows nothing for vagas when it is null', () => {
+    renderSummary({ ...EMPTY, placeName: 'Quadra' });
+    expect(screen.queryByText(/vagas/)).not.toBeInTheDocument();
   });
 
   it('shows no total and no player count', () => {
