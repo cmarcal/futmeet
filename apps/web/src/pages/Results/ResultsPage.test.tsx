@@ -103,6 +103,43 @@ describe('ResultsPage', () => {
     expect(gamesApi.getGame).toHaveBeenCalledWith(VALID_GAME_ID);
   });
 
+  describe('with goalkeepers', () => {
+    const withKeepers: Game = {
+      ...sortedGame,
+      players: [
+        ...sortedGame.players,
+        { ...makePlayer('Gil'), role: 'goalkeeper' },
+        { ...makePlayer('Gui'), role: 'goalkeeper' },
+      ],
+    };
+
+    it('should list them in a Goleiros block outside the teams and count only the others', async () => {
+      vi.mocked(gamesApi.getGame).mockResolvedValue(withKeepers);
+      renderResultsPage();
+
+      const block = await screen.findByRole('region', { name: 'Goleiros' });
+      expect(block).toHaveTextContent('Gil');
+      expect(block).toHaveTextContent('Gui');
+      expect(screen.getByText('2 jogadores sorteados em 2 times')).toBeInTheDocument();
+    });
+
+    it('should not show a Goleiros block without goalkeepers', async () => {
+      renderResultsPage();
+
+      await screen.findByRole('heading', { name: 'Resultado dos Times' });
+      expect(screen.queryByRole('region', { name: 'Goleiros' })).not.toBeInTheDocument();
+    });
+
+    it('should add the goalkeepers to the shared text', async () => {
+      vi.mocked(gamesApi.getGame).mockResolvedValue(withKeepers);
+      renderResultsPage();
+
+      const link = await screen.findByRole('link', { name: /whatsapp/i });
+      const text = decodeURIComponent((link.getAttribute('href') ?? '').split('?text=')[1] ?? '');
+      expect(text).toContain('*Goleiros* (2)\n1. Gil\n2. Gui');
+    });
+  });
+
   it('should show the match details above the teams', async () => {
     vi.mocked(gamesApi.getGame).mockResolvedValue({
       ...sortedGame,

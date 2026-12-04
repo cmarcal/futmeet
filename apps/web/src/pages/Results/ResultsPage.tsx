@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Check, RefreshCw } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { TeamList } from '../../components/TeamList';
+import { GoalkeeperList } from '../../components/GoalkeeperList';
 import { PageState } from '../../components/PageState';
 import { GameNotFound } from '../../components/GameNotFound';
 import { Alert } from '../../components/Alert';
@@ -10,6 +11,7 @@ import { ShareBar } from '../../components/ShareBar';
 import { RoomDetailsSummary } from '../../components/RoomDetailsSummary';
 import { useToast } from '../../components/Toast';
 import { formatResultText } from '../../utils/shareResult';
+import { splitGoalkeepers } from '../../utils/roles';
 import { useGame } from '../../hooks/useGame';
 import { useCreateGame } from '../../hooks/api/gameHooks';
 import { readPlayersPerTeam } from '../../hooks/usePlayersPerTeam';
@@ -68,6 +70,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
     navigate(`/game/${gameId}`);
   };
 
+  const { goalkeepers, outfield } = splitGoalkeepers(players);
   const isSorting = gameStatus === 'sorting';
   const shownError = actionError ?? createGame.error;
 
@@ -87,7 +90,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
         <header className={styles.header}>
           <h1 className={styles.title}>Resultado dos Times</h1>
           <p className={styles.subtitle}>
-            {players.length} jogador{players.length === 1 ? '' : 'es'} sorteados em {teams.length}{' '}
+            {outfield.length} jogador{outfield.length === 1 ? '' : 'es'} sorteados em {teams.length}{' '}
             time
             {teams.length === 1 ? '' : 's'}
           </p>
@@ -97,7 +100,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
           <RoomDetailsSummary details={details} />
         </div>
 
-        <ShareBar text={formatResultText(teams, details, globalThis.location.href)} />
+        <ShareBar text={formatResultText(teams, details, globalThis.location.href, goalkeepers)} />
 
         <p className={styles.status} role="status" aria-live="polite" aria-atomic="true">
           <Check size={16} aria-hidden="true" />
@@ -108,6 +111,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
 
         <section className={styles.teamsSection}>
           <TeamList teams={teams} />
+          <GoalkeeperList goalkeepers={goalkeepers} />
         </section>
 
         <div className={styles.actions}>
