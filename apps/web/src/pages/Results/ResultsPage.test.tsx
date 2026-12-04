@@ -117,7 +117,7 @@ describe('ResultsPage', () => {
       vi.mocked(gamesApi.getGame).mockResolvedValue(withKeepers);
       renderResultsPage();
 
-      const block = await screen.findByRole('region', { name: 'Goleiros' });
+      const block = (await screen.findByRole('heading', { name: 'Goleiros' })).closest('article')!;
       expect(block).toHaveTextContent('Gil');
       expect(block).toHaveTextContent('Gui');
       expect(screen.getByText('2 jogadores sorteados em 2 times')).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe('ResultsPage', () => {
       renderResultsPage();
 
       await screen.findByRole('heading', { name: 'Resultado dos Times' });
-      expect(screen.queryByRole('region', { name: 'Goleiros' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Goleiros' })).not.toBeInTheDocument();
     });
 
     it('should add the goalkeepers to the shared text', async () => {

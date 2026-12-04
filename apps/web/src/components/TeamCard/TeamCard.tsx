@@ -26,7 +26,8 @@ const teamColors = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--results-team-${n})
 export const TeamCard = memo(({ team, colorIndex = 0 }: TeamCardProps) => {
   const cardColor = teamColors[colorIndex % teamColors.length];
   const counts = countByRole(team.players);
-  const hasRoles = counts.none < team.players.length;
+  // Goalkeepers are not in the mix, so a card of only goalkeepers has no mix.
+  const hasRoles = OUTFIELD_ROLES.some((role) => counts[role] > 0);
 
   return (
     <article className={styles.card} style={{ '--team-color': cardColor } as React.CSSProperties}>

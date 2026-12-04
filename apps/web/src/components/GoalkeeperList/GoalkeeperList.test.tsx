@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { GoalkeeperList } from './GoalkeeperList';
-import css from './GoalkeeperList.module.css?raw';
+import type { Player } from '../../types';
+
+const keeper = (name: string): Player => ({
+  id: name,
+  name,
+  priority: false,
+  timestamp: new Date(0),
+  role: 'goalkeeper',
+});
 
 describe('GoalkeeperList', () => {
   it('renders nothing without goalkeepers', () => {
@@ -9,31 +17,17 @@ describe('GoalkeeperList', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('lists every goalkeeper under a Goleiros heading with the count and the glove', () => {
-    render(
-      <GoalkeeperList
-        goalkeepers={[
-          { id: 'a', name: 'Ana' },
-          { id: 'b', name: 'Bia' },
-        ]}
-      />
-    );
-    const block = screen.getByRole('region', { name: 'Goleiros' });
-    expect(within(block).getByRole('heading', { name: 'Goleiros' })).toBeInTheDocument();
-    expect(
-      within(block)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent)
-    ).toEqual(['Ana', 'Bia']);
-    expect(within(block).getByText('2')).toBeInTheDocument();
-    expect(within(block).getByTestId('goalkeeper-glove-icon')).toHaveAttribute(
-      'aria-hidden',
-      'true'
-    );
+  it('lists every goalkeeper under a Goleiros heading, tagged GOL', () => {
+    render(<GoalkeeperList goalkeepers={[keeper('Ana'), keeper('Bia')]} />);
+    const card = screen.getByRole('article');
+    expect(within(card).getByRole('heading', { name: 'Goleiros' })).toBeInTheDocument();
+    expect(within(card).getByText('Ana')).toBeInTheDocument();
+    expect(within(card).getByText('Bia')).toBeInTheDocument();
+    expect(within(card).getAllByRole('img', { name: 'Goleiro' })).toHaveLength(2);
   });
 
-  it('keeps long names on one line with an ellipsis', () => {
-    expect(css).toMatch(/text-overflow:\s*ellipsis/);
-    expect(css).toMatch(/white-space:\s*nowrap/);
+  it('has no position mix, since goalkeepers are not part of a team', () => {
+    render(<GoalkeeperList goalkeepers={[keeper('Ana')]} />);
+    expect(screen.queryByRole('list', { name: 'Posições do time' })).not.toBeInTheDocument();
   });
 });

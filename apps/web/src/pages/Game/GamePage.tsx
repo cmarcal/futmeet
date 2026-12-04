@@ -193,10 +193,12 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                   {outfield.length} {outfield.length === 1 ? 'jogador' : 'jogadores'}
                 </span>
                 {goalkeepers.length > 0 && (
-                  <span className={styles.goalkeeperChip}>
+                  <>
                     <GoalkeeperGloveIcon size={14} strokeWidth={1.75} />
-                    {goalkeepers.length} {goalkeepers.length === 1 ? 'goleiro' : 'goleiros'}
-                  </span>
+                    <span>
+                      {goalkeepers.length} {goalkeepers.length === 1 ? 'goleiro' : 'goleiros'}
+                    </span>
+                  </>
                 )}
               </p>
             </div>

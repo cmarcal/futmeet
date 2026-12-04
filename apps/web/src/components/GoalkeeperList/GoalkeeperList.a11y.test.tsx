@@ -5,7 +5,13 @@ import { GoalkeeperList } from './GoalkeeperList';
 
 describe('GoalkeeperList accessibility', () => {
   it('has no violations', async () => {
-    const { container } = render(<GoalkeeperList goalkeepers={[{ id: 'a', name: 'Ana' }]} />);
+    const { container } = render(
+      <GoalkeeperList
+        goalkeepers={[
+          { id: 'a', name: 'Ana', priority: false, timestamp: new Date(0), role: 'goalkeeper' },
+        ]}
+      />
+    );
     expect(await axe(container)).toHaveNoViolations();
   });
 });
