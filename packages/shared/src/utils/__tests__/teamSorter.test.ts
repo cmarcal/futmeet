@@ -493,4 +493,66 @@ describe('sortTeams', () => {
       }
     });
   });
+
+  describe('with goalkeepers', () => {
+    const names = (teams: ReturnType<typeof sortTeams>) =>
+      teams.flatMap((t) => t.players.map((p) => p.name)).sort();
+
+    it('leaves goalkeepers out of every team', () => {
+      const players = [
+        makePlayer('G1', false, 'goalkeeper'),
+        makePlayer('G2', true, 'goalkeeper'),
+        ...Array.from({ length: 6 }, (_, i) => makePlayer(`P${i}`)),
+      ];
+      const teams = sortTeams(players, 2);
+      expect(names(teams)).toEqual(['P0', 'P1', 'P2', 'P3', 'P4', 'P5']);
+      expect(teams.map((t) => t.players.length)).toEqual([3, 3]);
+    });
+
+    it('sizes the teams from the outfield players only', () => {
+      const outfield = Array.from({ length: 7 }, (_, i) => makePlayer(`P${i}`));
+      const withKeepers = [
+        ...outfield,
+        makePlayer('G1', false, 'goalkeeper'),
+        makePlayer('G2', false, 'goalkeeper'),
+      ];
+      expect(sortTeams(withKeepers, 3).map((t) => t.players.length)).toEqual(getTeamSizes(7, 3));
+      expect(sortTeams(withKeepers, 3, 3).map((t) => t.players.length)).toEqual([3, 3, 1]);
+    });
+
+    it('returns empty teams when everyone is a goalkeeper', () => {
+      const teams = sortTeams(
+        [makePlayer('G1', false, 'goalkeeper'), makePlayer('G2', false, 'goalkeeper')],
+        2
+      );
+      expect(teams).toHaveLength(2);
+      expect(teams.every((t) => t.players.length === 0)).toBe(true);
+    });
+
+    it('gives the same split with a fixed random whether or not goalkeepers are present', () => {
+      const outfield = Array.from({ length: 6 }, (_, i) =>
+        makePlayer(`P${i}`, i === 0, i % 2 ? 'defender' : 'attacker')
+      );
+      const keepers = [makePlayer('G1', false, 'goalkeeper'), makePlayer('G2', true, 'goalkeeper')];
+      const seq = () => {
+        let n = 0;
+        return () => (n = (n * 7 + 3) % 11) / 11;
+      };
+      const plain = sortTeams(outfield, 2, undefined, seq());
+      const mixed = sortTeams([...keepers, ...outfield], 2, undefined, seq());
+      expect(mixed.map((t) => t.players.map((p) => p.name))).toEqual(
+        plain.map((t) => t.players.map((p) => p.name))
+      );
+    });
+
+    it('ignores the priority of a goalkeeper', () => {
+      const players = [
+        makePlayer('G1', true, 'goalkeeper'),
+        makePlayer('P1', true),
+        makePlayer('P2'),
+        makePlayer('P3'),
+      ];
+      expect(names(sortTeams(players, 2))).toEqual(['P1', 'P2', 'P3']);
+    });
+  });
 });

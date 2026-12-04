@@ -3,10 +3,15 @@ export type GameStatus = 'setup' | 'sorting' | 'complete';
 export type ServerGameStatus = 'setup' | 'complete';
 
 /** Optional position of a player. A player without one has no `role`. */
-export type PlayerRole = 'defender' | 'midfielder' | 'attacker';
+export type PlayerRole = 'goalkeeper' | 'defender' | 'midfielder' | 'attacker';
 
-/** The roles in display and balancing order. */
-export const PLAYER_ROLES: readonly PlayerRole[] = ['defender', 'midfielder', 'attacker'];
+/** The roles in display order. Goalkeepers come first and are never balanced into a team. */
+export const PLAYER_ROLES: readonly PlayerRole[] = [
+  'goalkeeper',
+  'defender',
+  'midfielder',
+  'attacker',
+];
 
 export interface Player {
   id: string; // UUID (crypto.randomUUID())
