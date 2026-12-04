@@ -17,6 +17,7 @@ import type { PlayerRole } from '../../types';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import { useWaitingRoom } from '../../hooks/useWaitingRoom';
 import { isValidGameId } from '../../utils/gameId';
+import { splitGoalkeepers } from '../../utils/roles';
 import { buildWhatsAppUrl, formatWaitingRoomText } from '../../utils/shareResult';
 import styles from './WaitingRoomPage.module.css';
 
@@ -56,7 +57,9 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     reorderPlayers,
     startGame,
   } = useWaitingRoom(roomId);
-  const canStart = players.length >= 2;
+  // Goalkeepers are not part of the teams, so only the other players count toward the minimum.
+  const { outfield } = splitGoalkeepers(players);
+  const canStart = outfield.length >= 2;
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   const detailsSet = hasRoomDetails(details);
 
@@ -185,7 +188,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
           <ShareSection getShareText={buildShareText} onShareWhatsApp={handleShareWhatsApp} />
 
           <output aria-live="polite" aria-atomic="true" className={styles.srOnly}>
-            {players.length} {players.length === 1 ? 'jogador' : 'jogadores'} na sala de espera
+            {outfield.length} {outfield.length === 1 ? 'jogador' : 'jogadores'} na sala de espera
           </output>
 
           <section className={styles.playerListSection} aria-label="Lista de jogadores">
@@ -211,7 +214,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               className={styles.startHint}
               data-ready={canStart ? 'true' : 'false'}
             >
-              {canStart ? `${players.length} jogadores prontos` : 'Mínimo de 2 jogadores'}
+              {canStart ? `${outfield.length} jogadores prontos` : 'Mínimo de 2 jogadores'}
             </p>
             <Button
               variant="primary"

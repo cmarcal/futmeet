@@ -146,6 +146,31 @@ describe('WaitingRoomPage', () => {
     expect(hint).toHaveAttribute('data-ready', 'true');
   });
 
+  it('should not count goalkeepers toward the two-player minimum', async () => {
+    room.players = [
+      makePlayer('Ana'),
+      makePlayer('Gil', false, 'goalkeeper'),
+      makePlayer('Gui', false, 'goalkeeper'),
+    ];
+    renderWaitingRoomPage();
+
+    const start = await screen.findByRole('button', { name: START_LABEL });
+    expect(start).toBeDisabled();
+    expect(start).toHaveAccessibleDescription('Mínimo de 2 jogadores');
+    expect(screen.getByText('1 jogador')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Goleiro: 2' })).toBeInTheDocument();
+  });
+
+  it('should enable start with two other players and goalkeepers, and count only the two', async () => {
+    room.players = [makePlayer('Ana'), makePlayer('Bia'), makePlayer('Gil', false, 'goalkeeper')];
+    renderWaitingRoomPage();
+
+    const start = await screen.findByRole('button', { name: START_LABEL });
+    expect(start).toBeEnabled();
+    expect(start).toHaveAccessibleDescription('2 jogadores prontos');
+    expect(screen.getByText('2 jogadores')).toBeInTheDocument();
+  });
+
   it('should not mark the start hint ready below two players', async () => {
     renderWaitingRoomPage();
 
