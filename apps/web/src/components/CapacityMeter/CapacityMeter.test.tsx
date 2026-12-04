@@ -103,6 +103,12 @@ describe('CapacityMeter', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('draws the bar on the dark control track with the primary fill', () => {
+    expect(css).toMatch(/[.]bar [{][^}]*background-color: var[(]--color-control-track[)]/);
+    expect(css).toMatch(/::-webkit-progress-value [{][^}]*var[(]--color-primary[)]/);
+    expect(css).toMatch(/::-moz-progress-bar [{][^}]*var[(]--color-primary[)]/);
+  });
+
   it('styles with tokens only', () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(css).not.toMatch(/var\(--palette-/);
