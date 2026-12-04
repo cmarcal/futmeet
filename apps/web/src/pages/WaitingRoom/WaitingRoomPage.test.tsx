@@ -627,6 +627,8 @@ describe('WaitingRoomPage', () => {
     expect(rule(css, 'title')).toContain('font-size: var(--font-size-display)');
     expect(rule(css, 'container')).toContain('flex: 1');
     expect(rule(css, 'playerListSection')).toContain('flex: 1');
+    expect(rule(css, 'playerListSection')).toContain('gap: var(--spacing-sm)');
+    expect(rule(css, 'waitlistSection')).toContain('gap: var(--spacing-sm)');
     expect(rule(css, 'startGameButton')).toContain('border-radius: var(--radius-full)');
   });
 });

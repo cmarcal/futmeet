@@ -61,3 +61,15 @@
   border-radius: var(--radius-control);
   min-width: var(--size-touch-lg);
 }
+
+/* Text button: grows with its label instead of staying a square. */
+.submitButtonLabeled {
+  width: auto;
+  padding-inline: var(--spacing-md);
+}
+
+.submitLabel {
+  white-space: nowrap;
+  font-size: var(--font-size-body-sm);
+  font-weight: var(--font-weight-semibold);
+}

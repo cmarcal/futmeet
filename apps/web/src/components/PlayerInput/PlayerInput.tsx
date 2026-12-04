@@ -13,12 +13,15 @@ export interface PlayerInputProps {
   onSubmit: (name: string, role?: PlayerRole) => void;
   disabled?: boolean;
   placeholder?: string;
+  /** Visible text on the submit button. The accessible name stays "Adicionar jogador". */
+  submitLabel?: string;
 }
 
 export const PlayerInput = ({
   onSubmit,
   disabled = false,
   placeholder = 'Digite o nome do jogador',
+  submitLabel,
 }: PlayerInputProps) => {
   const {
     register,
@@ -77,10 +80,16 @@ export const PlayerInput = ({
           variant="primary"
           size="medium"
           disabled={disabled}
-          className={styles.submitButton}
+          className={
+            submitLabel ? `${styles.submitButton} ${styles.submitButtonLabeled}` : styles.submitButton
+          }
           aria-label="Adicionar jogador"
         >
-          <Plus size={20} aria-hidden="true" />
+          {submitLabel ? (
+            <span className={styles.submitLabel}>{submitLabel}</span>
+          ) : (
+            <Plus size={20} aria-hidden="true" />
+          )}
         </Button>
       </div>
       <div className={styles.roleRow}>

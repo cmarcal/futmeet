@@ -5,6 +5,26 @@ import { PlayerInput } from './PlayerInput';
 import css from './PlayerInput.module.css?raw';
 
 describe('PlayerInput', () => {
+  it('should show the submit label and keep the accessible name', async () => {
+    const handleSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<PlayerInput onSubmit={handleSubmit} submitLabel="Entrar na lista" />);
+    const button = screen.getByRole('button', { name: 'Adicionar jogador' });
+    expect(button).toHaveTextContent('Entrar na lista');
+    await user.type(screen.getByLabelText('Nome do jogador'), 'Marina Souza');
+    await user.click(button);
+    await waitFor(() => expect(handleSubmit).toHaveBeenCalledWith('Marina Souza'));
+  });
+
+  it('should show only the plus icon without a submit label', () => {
+    render(<PlayerInput onSubmit={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Adicionar jogador' })).toHaveTextContent('');
+  });
+
+  it('should let the labelled button grow past a square', () => {
+    expect(css).toMatch(/[.]submitButtonLabeled [{][^}]*width: auto/);
+  });
+
   it('should render input and button', () => {
     const handleSubmit = vi.fn();
     render(<PlayerInput onSubmit={handleSubmit} />);

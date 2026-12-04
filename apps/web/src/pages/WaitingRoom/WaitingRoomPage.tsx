@@ -174,7 +174,11 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
           </header>
 
           <section className={styles.addPlayerSection} aria-label="Adicionar jogador">
-            <PlayerInput onSubmit={handleAddPlayer} placeholder="Nome do jogador..." />
+            <PlayerInput
+              onSubmit={handleAddPlayer}
+              placeholder="Nome do jogador..."
+              submitLabel="Entrar na lista"
+            />
           </section>
 
           <section className={styles.detailsSection} aria-label="Detalhes da partida">
