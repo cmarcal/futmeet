@@ -122,6 +122,7 @@ describe('Game Flow Integration', () => {
     await user.click(
       screen.getByRole('button', { name: 'Criar partida com os jogadores da sala de espera' })
     );
+    await user.click(screen.getByRole('button', { name: 'Criar partida' }));
     expect(await screen.findByRole('heading', { name: 'Jogadores' })).toBeInTheDocument();
     expect(await screen.findByText('Alice')).toBeInTheDocument();
 

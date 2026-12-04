@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CalendarPlus, House, Pencil } from 'lucide-react';
 import { Layout } from '../../components/Layout';
@@ -9,6 +9,7 @@ import { PlayerStatistics } from '../../components/PlayerStatistics';
 import { ShareSection } from '../../components/ShareSection';
 import { RoomDetailsForm } from '../../components/RoomDetailsForm';
 import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetailsSummary';
+import { ConfirmStartSheet } from '../../components/ConfirmStartSheet';
 import { Alert } from '../../components/Alert';
 import { RoomAlreadyStarted } from '../../components/RoomAlreadyStarted';
 import { PageState, NotFoundState } from '../../components/PageState';
@@ -61,6 +62,8 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
   const { outfield } = splitGoalkeepers(players);
   const canStart = outfield.length >= 2;
   const [isEditingDetails, setIsEditingDetails] = useState(false);
+  const startInFlight = useRef(false);
+  const [isConfirmingStart, setIsConfirmingStart] = useState(false);
   const detailsSet = hasRoomDetails(details);
 
   const handleToggleDetails = () => setIsEditingDetails((open) => !open);
@@ -74,10 +77,23 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     addPlayer(name, role);
   };
 
-  const handleStartGame = async () => {
+  const handleOpenStartConfirm = () => {
     if (!canStart || isStarting) return;
+    setIsConfirmingStart(true);
+  };
+
+  const handleCancelStart = () => setIsConfirmingStart(false);
+
+  const handleConfirmStart = async () => {
+    if (!canStart || isStarting || startInFlight.current) return;
+    startInFlight.current = true;
     const gameId = await startGame().catch(() => null);
-    if (gameId) navigate(`/game/${gameId}`);
+    if (gameId) {
+      navigate(`/game/${gameId}`);
+      return;
+    }
+    startInFlight.current = false;
+    setIsConfirmingStart(false);
   };
 
   const buildShareText = () => formatWaitingRoomText(players, globalThis.location.href, details);
@@ -219,7 +235,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
             <Button
               variant="primary"
               size="medium"
-              onClick={handleStartGame}
+              onClick={handleOpenStartConfirm}
               disabled={!canStart || isStarting}
               className={styles.startGameButton}
               aria-label="Criar partida com os jogadores da sala de espera"
@@ -230,6 +246,13 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
           </section>
         </div>
       </Layout>
+      <ConfirmStartSheet
+        open={isConfirmingStart}
+        playerCount={players.length}
+        isStarting={isStarting}
+        onConfirm={handleConfirmStart}
+        onCancel={handleCancelStart}
+      />
     </div>
   );
 };

@@ -315,39 +315,88 @@ describe('WaitingRoomPage', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/');
   });
 
-  it('should start the game and navigate to the new game id', async () => {
+  it('should open the confirmation sheet without starting the game', async () => {
+    room.players = [makePlayer('Alice'), makePlayer('Bob')];
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: START_LABEL }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Começar nova partida?' });
+    expect(within(dialog).getByText('2 jogadores')).toBeInTheDocument();
+    expect(roomsApi.startGame).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('should close the sheet on Cancelar and keep the room as it was', async () => {
+    room.players = [makePlayer('Alice'), makePlayer('Bob')];
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: START_LABEL }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(roomsApi.startGame).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(screen.getByText('Alice')).toBeInTheDocument();
+    expect(screen.getByText('Bob')).toBeInTheDocument();
+  });
+
+  it('should start the game once on confirm and navigate to the new game id', async () => {
     room.players = [makePlayer('Alice'), makePlayer('Bob')];
     vi.mocked(roomsApi.startGame).mockResolvedValue('newGameId');
     const user = userEvent.setup();
     renderWaitingRoomPage();
 
     await user.click(await screen.findByRole('button', { name: START_LABEL }));
+    await user.click(screen.getByRole('button', { name: 'Criar partida' }));
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/game/newGameId'));
+    expect(roomsApi.startGame).toHaveBeenCalledTimes(1);
     expect(roomsApi.startGame).toHaveBeenCalledWith(VALID_ROOM_ID);
   });
 
-  it('should not start with fewer than 2 players', async () => {
-    room.players = [makePlayer('Alice')];
+  it('should create only one match on a double tap of confirm', async () => {
+    room.players = [makePlayer('Alice'), makePlayer('Bob')];
+    vi.mocked(roomsApi.startGame).mockResolvedValue('newGameId');
     const user = userEvent.setup();
     renderWaitingRoomPage();
 
     await user.click(await screen.findByRole('button', { name: START_LABEL }));
+    const confirm = screen.getByRole('button', { name: 'Criar partida' });
+    await user.dblClick(confirm);
 
-    expect(roomsApi.startGame).not.toHaveBeenCalled();
-    expect(mockNavigate).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(1));
+    expect(roomsApi.startGame).toHaveBeenCalledTimes(1);
   });
 
-  it('should show an alert and not navigate when starting fails', async () => {
+  it('should not open the sheet with fewer than 2 players', async () => {
+    room.players = [makePlayer('Alice')];
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    const button = await screen.findByRole('button', { name: START_LABEL });
+    expect(button).toBeDisabled();
+    await user.click(button);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(roomsApi.startGame).not.toHaveBeenCalled();
+  });
+
+  it('should close the sheet, show an alert and stay when starting fails', async () => {
     room.players = [makePlayer('Alice'), makePlayer('Bob')];
     vi.mocked(roomsApi.startGame).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
     const user = userEvent.setup();
     renderWaitingRoomPage();
 
     await user.click(await screen.findByRole('button', { name: START_LABEL }));
+    await user.click(screen.getByRole('button', { name: 'Criar partida' }));
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+    expect(screen.getByText('Alice')).toBeInTheDocument();
   });
 
   it('should share the current location through WhatsApp on desktop', async () => {
