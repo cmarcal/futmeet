@@ -56,6 +56,7 @@ describe('D1 migrations', () => {
       '0005_create_teams.sql',
       '0006_add_room_details.sql',
       '0007_add_player_role.sql',
+      '0008_add_goalkeeper_role.sql',
     ]);
   });
 
@@ -100,21 +101,118 @@ describe('D1 migrations', () => {
     });
   });
 
-  it('role defaults to NULL, accepts the three roles and rejects anything else', () => {
+  it('role defaults to NULL, accepts the four roles and rejects anything else', () => {
     seedGraph(db);
     expect(db.prepare('SELECT role FROM room_players').get()).toEqual({ role: null });
     expect(db.prepare('SELECT role FROM game_players').get()).toEqual({ role: null });
-    for (const role of ['defender', 'midfielder', 'attacker']) {
+    for (const role of ['goalkeeper', 'defender', 'midfielder', 'attacker']) {
       db.exec(`UPDATE room_players SET role = '${role}'`);
       db.exec(`UPDATE game_players SET role = '${role}'`);
     }
     db.exec('UPDATE room_players SET role = NULL');
-    expect(() => db.exec("UPDATE room_players SET role = 'goalkeeper'")).toThrow(
+    expect(() => db.exec("UPDATE room_players SET role = 'keeper'")).toThrow(
       /CHECK constraint failed/
     );
-    expect(() => db.exec("UPDATE game_players SET role = 'goalkeeper'")).toThrow(
+    expect(() => db.exec("UPDATE game_players SET role = 'keeper'")).toThrow(
       /CHECK constraint failed/
     );
+  });
+
+  describe('0008 goalkeeper rebuild', () => {
+    const upgradedDb = (): DatabaseSync => {
+      const old = new Database(':memory:');
+      old.exec('PRAGMA foreign_keys = ON');
+      migrationFiles()
+        .filter((file) => file < '0008')
+        .forEach((file) => old.exec(read(`migrations/${file}`)));
+      old.exec(`
+        INSERT INTO rooms (id) VALUES ('room1');
+        INSERT INTO room_players (id, room_id, name, priority, notes, position, role)
+          VALUES ('${UUID(1)}', 'room1', 'Ana', 1, 'nota', 0, 'defender'),
+                 ('${UUID(4)}', 'room1', 'Caio', 0, NULL, 1, NULL);
+        INSERT INTO games (id, room_id) VALUES ('game1', 'room1');
+        INSERT INTO game_players (id, game_id, name, position, role)
+          VALUES ('${UUID(2)}', 'game1', 'Bia', 0, 'attacker');
+        INSERT INTO teams (id, game_id, name, position) VALUES ('${UUID(3)}', 'game1', 'Time 1', 1);
+        INSERT INTO team_players (team_id, game_player_id) VALUES ('${UUID(3)}', '${UUID(2)}');
+      `);
+      old.exec('BEGIN');
+      old.exec(read('migrations/0008_add_goalkeeper_role.sql'));
+      old.exec('COMMIT');
+      return old;
+    };
+
+    it('keeps every row, id, position and role', () => {
+      const up = upgradedDb();
+      expect(
+        up
+          .prepare(
+            'SELECT id, name, priority, notes, position, role FROM room_players ORDER BY position'
+          )
+          .all()
+      ).toEqual([
+        { id: UUID(1), name: 'Ana', priority: 1, notes: 'nota', position: 0, role: 'defender' },
+        { id: UUID(4), name: 'Caio', priority: 0, notes: null, position: 1, role: null },
+      ]);
+      expect(up.prepare('SELECT id, position, role FROM game_players').all()).toEqual([
+        { id: UUID(2), position: 0, role: 'attacker' },
+      ]);
+      expect(count(up, 'team_players')).toBe(1);
+    });
+
+    it('accepts goalkeeper after the rebuild and still rejects other values', () => {
+      const up = upgradedDb();
+      up.exec("UPDATE room_players SET role = 'goalkeeper'");
+      up.exec("UPDATE game_players SET role = 'goalkeeper'");
+      expect(() => up.exec("UPDATE room_players SET role = 'keeper'")).toThrow(
+        /CHECK constraint failed/
+      );
+      expect(() => up.exec("UPDATE game_players SET role = 'keeper'")).toThrow(
+        /CHECK constraint failed/
+      );
+    });
+
+    it('recreates the indexes, including the unique position', () => {
+      const up = upgradedDb();
+      const names = (
+        up.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all() as {
+          name: string;
+        }[]
+      ).map((row) => row.name);
+      expect(names).toEqual(
+        expect.arrayContaining([
+          'idx_room_players_room_id',
+          'idx_room_players_position',
+          'idx_game_players_game_id',
+          'idx_game_players_position',
+        ])
+      );
+      expect(() =>
+        up.exec(
+          `INSERT INTO room_players (id, room_id, name, position) VALUES ('${UUID(9)}', 'room1', 'Dup', 0)`
+        )
+      ).toThrow(/UNIQUE constraint failed/);
+    });
+
+    it('keeps team_players tied to game_players by foreign key', () => {
+      const up = upgradedDb();
+      expect(up.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+      expect(() =>
+        up.exec(
+          `INSERT INTO team_players (team_id, game_player_id) VALUES ('${UUID(3)}', '${UUID(8)}')`
+        )
+      ).toThrow(/FOREIGN KEY constraint failed/);
+      expect(() => up.exec(`DELETE FROM game_players WHERE id = '${UUID(2)}'`)).toThrow(
+        /FOREIGN KEY constraint failed/
+      );
+    });
+
+    it('still cascades game deletion to players and teams', () => {
+      const up = upgradedDb();
+      up.exec("DELETE FROM games WHERE id = 'game1'");
+      expect(count(up, 'game_players')).toBe(0);
+      expect(count(up, 'team_players')).toBe(0);
+    });
   });
 
   describe('CHECK constraints', () => {
