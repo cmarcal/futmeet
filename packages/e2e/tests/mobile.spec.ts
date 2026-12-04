@@ -14,8 +14,6 @@ import {
 } from './helpers';
 
 // The statistics card has a label and a number; only the waiting room names the section, so go by the label text.
-// The statistics line has one chip per count; the priority chip is labelled 'Prioridade: 1'.
-const prioritySummary = (page: Page) => page.getByRole('img', { name: 'Prioridade: 1' });
 const playersPerTeam = (page: Page) => page.getByRole('spinbutton', { name: 'Jogadores por time' });
 const addButton = (page: Page) =>
   page.getByRole('button', { name: 'Adicionar jogador', exact: true });
@@ -66,12 +64,6 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     await expect(page.getByText('Fabio', { exact: true })).toHaveCount(0);
   });
 
-  await test.step('mark a priority player', async () => {
-    await page.getByRole('button', { name: 'Marcar como prioridade' }).first().click();
-    await expect(prioritySummary(page)).toBeVisible();
-    await snap(page, testInfo, '05-priority');
-  });
-
   await test.step('set the match details on the waiting room', async () => {
     await expect(page.getByRole('region', { name: 'Detalhes da partida' })).toHaveCount(1);
     await expect(page.getByRole('link', { name: /no mapa/ })).toHaveCount(0);
@@ -111,6 +103,8 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     for (const name of ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa']) {
       await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     }
+    // The waiting room has no priority star, so Ana is marked here, on the game page.
+    await page.getByRole('button', { name: 'Marcar como prioridade' }).first().click();
     // The priority shows only as a filled star: one toggle reads "Remover prioridade".
     await expect(page.getByRole('button', { name: 'Remover prioridade' })).toHaveCount(1);
     await snap(page, testInfo, '06-game');
