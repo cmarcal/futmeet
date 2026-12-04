@@ -366,6 +366,88 @@ describe('GamePage', () => {
     expect(screen.getByText('2 times de 3 e 1 de 1')).toBeInTheDocument();
   });
 
+  it('should show the vagas chip and free spots when the game has vagas', async () => {
+    game.players = ['A', 'B', 'C'].map((n) => makePlayer(n));
+    game.details = { ...NO_DETAILS, maxPlayers: 5 };
+    renderGamePage();
+
+    const chip = await screen.findByLabelText('Vagas: 3 de 5');
+    expect(chip).toHaveTextContent('3 / 5');
+    expect(chip).toHaveTextContent('2 livres');
+  });
+
+  it('should use the singular for one free spot', async () => {
+    game.players = ['A', 'B'].map((n) => makePlayer(n));
+    game.details = { ...NO_DETAILS, maxPlayers: 3 };
+    renderGamePage();
+
+    expect(await screen.findByLabelText('Vagas: 2 de 3')).toHaveTextContent('1 livre');
+  });
+
+  it('should show no chip when the game has no vagas', async () => {
+    game.players = ['A', 'B'].map((n) => makePlayer(n));
+    renderGamePage();
+
+    await screen.findByText('Total: 2 jogadores · 2 times');
+    expect(screen.queryByLabelText(/^Vagas:/)).not.toBeInTheDocument();
+  });
+
+  it('should block adding a player at the limit and say why', async () => {
+    const user = userEvent.setup();
+    game.players = ['A', 'B'].map((n) => makePlayer(n));
+    game.details = { ...NO_DETAILS, maxPlayers: 2 };
+    renderGamePage();
+
+    const chip = await screen.findByLabelText('Vagas: 2 de 2');
+    expect(chip).not.toHaveTextContent('livre');
+    await user.type(screen.getByPlaceholderText('Digite o nome do jogador...'), 'Marcos');
+    await user.keyboard('{Enter}');
+
+    expect(
+      await screen.findByText('Vagas completas (2 / 2). Marcos não foi adicionado.')
+    ).toBeInTheDocument();
+    expect(gamesApi.addGamePlayer).not.toHaveBeenCalled();
+    expect(screen.queryByText('Marcos')).not.toBeInTheDocument();
+  });
+
+  it('should free a spot when a player is removed and clear the limit message', async () => {
+    const user = userEvent.setup();
+    game.players = ['A', 'B'].map((n) => makePlayer(n));
+    game.details = { ...NO_DETAILS, maxPlayers: 2 };
+    vi.mocked(gamesApi.removeGamePlayer).mockImplementation(async (_id, playerId) => {
+      game.players = game.players.filter((p) => p.id !== playerId);
+    });
+    renderGamePage(VALID_GAME_ID, true);
+
+    await user.type(await screen.findByPlaceholderText('Digite o nome do jogador...'), 'Marcos');
+    await user.keyboard('{Enter}');
+    await screen.findByText('Vagas completas (2 / 2). Marcos não foi adicionado.');
+
+    await user.click(screen.getAllByRole('button', { name: /remover/i })[0]);
+
+    expect(await screen.findByLabelText('Vagas: 1 de 2')).toHaveTextContent('1 livre');
+    expect(screen.queryByText(/Vagas completas/)).not.toBeInTheDocument();
+  });
+
+  it('should warn when 12 players are split 7 and 5', async () => {
+    game.players = Array.from({ length: 12 }, (_, i) => makePlayer(`P${i}`));
+    window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '7');
+    renderGamePage();
+
+    expect(
+      await screen.findByText('Times desiguais: 7 e 5. Com 6 por time: 2 times de 6.')
+    ).toBeInTheDocument();
+  });
+
+  it('should not warn for 12 players at 6 per team', async () => {
+    game.players = Array.from({ length: 12 }, (_, i) => makePlayer(`P${i}`));
+    window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '6');
+    renderGamePage();
+
+    await screen.findByText('Total: 12 jogadores · 2 times');
+    expect(screen.queryByText(/Times desiguais/)).not.toBeInTheDocument();
+  });
+
   it('should say how many players are missing and keep sort disabled', async () => {
     game.players = [makePlayer('Alice')];
     renderGamePage();
