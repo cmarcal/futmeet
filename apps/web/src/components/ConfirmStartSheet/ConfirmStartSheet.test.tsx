@@ -130,10 +130,13 @@ describe('ConfirmStartSheet', () => {
 
   it('is styled as a bottom sheet above the action bar, centred from the tablet width', () => {
     expect(css).toMatch(/\.root \{[^}]*z-index: 200/);
+    expect(css).toContain("@import '../../styles/media.css'");
     expect(css).toContain('var(--color-scrim)');
     expect(css).toContain('env(safe-area-inset-bottom)');
     expect(css).toContain('var(--shadow-sheet)');
-    expect(css).toMatch(/@media \(--tablet\)[^]*max-width: var\(--content-max-width-narrow\)/);
+    expect(css).toMatch(
+      /@media \(--tablet\)[^]*width: 100%;[^]*max-width: var\(--content-max-width-narrow\);[^]*margin: 0 auto/
+    );
     expect(css).toMatch(/prefers-reduced-motion[^]*animation: none/);
   });
 });
