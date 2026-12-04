@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Ban } from 'lucide-react';
 import type { PlayerRole } from '../../types';
-import { ROLES, ROLE_META } from '../../utils/roles';
+import { ROLES, ROLE_META, type RoleIcon } from '../../utils/roles';
 import styles from './RoleSelector.module.css';
 
 export interface RoleSelectorProps {
@@ -10,7 +10,7 @@ export interface RoleSelectorProps {
   /** Id of the element that names the group. */
   labelledBy?: string;
   ariaLabel?: string;
-  /** `compact`: three pills in one row; tapping the selected one clears it. `picker`: four options. */
+  /** `compact`: four pills in one row; tapping the selected one clears it. `picker`: five options. */
   variant: 'compact' | 'picker';
   disabled?: boolean;
 }
@@ -18,7 +18,7 @@ export interface RoleSelectorProps {
 interface Option {
   role: PlayerRole | null;
   label: string;
-  Icon: (typeof ROLE_META)[PlayerRole]['Icon'] | typeof Ban;
+  Icon: RoleIcon | typeof Ban;
 }
 
 const ROLE_OPTIONS: Option[] = ROLES.map((role) => ({ role, ...ROLE_META[role] }));
