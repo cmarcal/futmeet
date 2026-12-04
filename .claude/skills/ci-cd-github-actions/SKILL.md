@@ -5,7 +5,7 @@ description: Use when setting up, modifying, or debugging the GitHub Actions CI 
 
 # CI/CD with GitHub Actions
 
-The CI workflow (`.github/workflows/ci.yml`) runs on all PRs targeting `main` and all pushes to `main`.
+The CI workflow (`.github/workflows/ci.yml`) runs on every pull request, whatever its base branch (so stacked PRs are checked), and on all pushes to `main`.
 
 ## Jobs
 
