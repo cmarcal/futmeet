@@ -1036,3 +1036,54 @@ describe('WaitingRoomPage positions', () => {
     );
   });
 });
+
+describe('WaitingRoomPage match card', () => {
+  const DETAILS = {
+    date: '2026-12-05',
+    time: '19:30',
+    placeName: 'Quadra do Parque',
+    mapUrl: null,
+    costPerPlayerCents: 1200,
+    maxPlayers: 12,
+  };
+  const cardOf = (element: HTMLElement) => element.closest<HTMLElement>('[class*="card"]');
+
+  it('puts the details and the vagas meter in one card', async () => {
+    room = { ...room, players: [makePlayer('Ana')], details: DETAILS };
+    renderWaitingRoomPage();
+
+    const edit = await screen.findByRole('button', { name: 'Editar detalhes da partida' });
+    const card = cardOf(edit);
+    expect(card).not.toBeNull();
+    expect(card).toContainElement(screen.getByText('Quadra do Parque'));
+    expect(card).toContainElement(screen.getByRole('region', { name: 'Vagas da partida' }));
+    expect(card).toContainElement(screen.getByRole('button', { name: 'Aumentar vagas' }));
+  });
+
+  it('drops the vagas line from the summary while the meter shows the vagas', async () => {
+    room = { ...room, players: [makePlayer('Ana')], details: DETAILS };
+    renderWaitingRoomPage();
+
+    expect(await screen.findByText('1 / 12')).toBeInTheDocument();
+    expect(screen.queryByText('12 vagas')).not.toBeInTheDocument();
+  });
+
+  it('puts both compact rows in one card when there are no details and no vagas', async () => {
+    renderWaitingRoomPage();
+
+    const add = await screen.findByRole('button', { name: 'Adicionar detalhes da partida' });
+    expect(cardOf(add)).toContainElement(screen.getByRole('button', { name: 'Definir vagas' }));
+  });
+
+  it('opens the form below the card, outside it', async () => {
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    const add = await screen.findByRole('button', { name: 'Adicionar detalhes da partida' });
+    await user.click(add);
+    expect(add).toHaveAttribute('aria-expanded', 'true');
+    expect(add).toHaveAttribute('aria-controls', 'room-details-form');
+    const form = screen.getByRole('form', { name: 'Detalhes da partida' });
+    expect(cardOf(add)).not.toContainElement(form);
+  });
+});

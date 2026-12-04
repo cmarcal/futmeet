@@ -6,20 +6,35 @@ import styles from './RoomDetailsSummary.module.css';
 
 export interface RoomDetailsSummaryProps {
   details: RoomDetails;
+  /** Drop the card chrome when a parent card already draws it. */
+  embedded?: boolean;
+  /** Leave out the vagas line when the vagas are shown somewhere else. */
+  hideMaxPlayers?: boolean;
 }
 
 export const hasRoomDetails = (details: RoomDetails): boolean =>
   Object.values(details).some((value) => value !== null);
 
 /** Read-only match details. Empty fields are not rendered, and no details renders nothing. */
-export const RoomDetailsSummary = ({ details }: RoomDetailsSummaryProps) => {
-  if (!hasRoomDetails(details)) return null;
+export const RoomDetailsSummary = ({
+  details,
+  embedded = false,
+  hideMaxPlayers = false,
+}: RoomDetailsSummaryProps) => {
+  if (!hasRoomDetails({ ...details, maxPlayers: hideMaxPlayers ? null : details.maxPlayers })) {
+    return null;
+  }
 
-  const { date, time, placeName, mapUrl, costPerPlayerCents, maxPlayers } = details;
+  const { date, time, placeName, mapUrl, costPerPlayerCents } = details;
+  const maxPlayers = hideMaxPlayers ? null : details.maxPlayers;
   const when = [date ? formatDate(date) : null, time].filter(Boolean).join(' às ');
 
   return (
-    <section className={styles.summary} aria-label="Detalhes da partida">
+    <section
+      className={styles.summary}
+      aria-label="Detalhes da partida"
+      data-embedded={embedded ? 'true' : 'false'}
+    >
       <ul className={styles.list}>
         {when && (
           <li className={styles.item}>

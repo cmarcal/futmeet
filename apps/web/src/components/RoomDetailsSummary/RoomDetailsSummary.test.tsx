@@ -113,3 +113,33 @@ describe('RoomDetailsSummary', () => {
     expect(css).not.toMatch(/--color-priority/);
   });
 });
+
+describe('RoomDetailsSummary embedded and hideMaxPlayers', () => {
+  it('hides the vagas line when asked and keeps the other lines', () => {
+    render(<RoomDetailsSummary details={FULL} hideMaxPlayers />);
+    expect(screen.queryByText('12 vagas')).not.toBeInTheDocument();
+    expect(screen.getByText('Quadra do Parque')).toBeInTheDocument();
+  });
+
+  it('shows the vagas line by default', () => {
+    renderSummary(FULL);
+    expect(screen.getByText('12 vagas')).toBeInTheDocument();
+  });
+
+  it('renders nothing when only the hidden vagas line would remain', () => {
+    const { container } = render(
+      <RoomDetailsSummary details={{ ...EMPTY, maxPlayers: 8 }} hideMaxPlayers />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('marks the summary as embedded and resets its card chrome', () => {
+    render(<RoomDetailsSummary details={FULL} embedded />);
+    expect(screen.getByRole('region', { name: 'Detalhes da partida' })).toHaveAttribute(
+      'data-embedded',
+      'true'
+    );
+    expect(css).toMatch(/data-embedded='true'[^}]*background: none/);
+    expect(css).toMatch(/data-embedded='true'[^}]*border: 0/);
+  });
+});
