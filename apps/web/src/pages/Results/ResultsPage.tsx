@@ -110,8 +110,9 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
         </p>
 
         <section className={styles.teamsSection}>
-          <TeamList teams={teams} />
-          <GoalkeeperList goalkeepers={goalkeepers} />
+          <TeamList teams={teams}>
+            <GoalkeeperList goalkeepers={goalkeepers} />
+          </TeamList>
         </section>
 
         <div className={styles.actions}>
