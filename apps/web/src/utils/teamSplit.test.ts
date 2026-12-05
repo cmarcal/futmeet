@@ -5,6 +5,7 @@ import {
   describeTeamSplit,
   describeUnevenSplit,
   defaultPlayersPerTeam,
+  maxPlayersPerTeam,
   deriveTeamCount,
   MIN_TEAM_COUNT,
   MAX_TEAM_COUNT,
@@ -172,5 +173,23 @@ describe('defaultPlayersPerTeam', () => {
     [0, 1],
   ])('maps vagas %s to %s per team', (maxPlayers, expected) => {
     expect(defaultPlayersPerTeam(maxPlayers)).toBe(expected);
+  });
+});
+
+describe('maxPlayersPerTeam', () => {
+  it.each([
+    [null, 15],
+    [40, 15],
+    [30, 15],
+    [15, 7],
+    [14, 7],
+    [11, 5],
+    [4, 2],
+    [3, 1],
+    [2, 1],
+    [1, 1],
+    [0, 1],
+  ])('maps vagas %s to a maximum of %s per team', (maxPlayers, expected) => {
+    expect(maxPlayersPerTeam(maxPlayers)).toBe(expected);
   });
 });

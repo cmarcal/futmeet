@@ -4,6 +4,7 @@ import {
   MIN_PLAYERS_PER_TEAM,
   defaultPlayersPerTeam,
   deriveTeamCount,
+  maxPlayersPerTeam,
 } from '../utils/teamSplit';
 
 const storageKey = (gameId: string) => `futmeet:players-per-team:${gameId}`;
@@ -24,7 +25,7 @@ const readStored = (gameId: string): number | null => {
 
 /** The players-per-team choice of this browser for a game, or the default for its vagas. */
 export const readPlayersPerTeam = (gameId: string, maxPlayers: number | null): number =>
-  readStored(gameId) ?? defaultPlayersPerTeam(maxPlayers);
+  Math.min(readStored(gameId) ?? defaultPlayersPerTeam(maxPlayers), maxPlayersPerTeam(maxPlayers));
 
 const writeStored = (gameId: string, value: number) => {
   try {
@@ -64,7 +65,8 @@ export const usePlayersPerTeam = ({
   enabled,
 }: Options) => {
   const [chosen, setChosen] = useState(() => readStored(gameId));
-  const playersPerTeam = chosen ?? defaultPlayersPerTeam(maxPlayers);
+  const maxPerTeam = maxPlayersPerTeam(maxPlayers);
+  const playersPerTeam = Math.min(chosen ?? defaultPlayersPerTeam(maxPlayers), maxPerTeam);
   const setRef = useRef(setTeamCount);
   setRef.current = setTeamCount;
   const handled = useRef<number | null>(null);
@@ -80,10 +82,15 @@ export const usePlayersPerTeam = ({
   }, [enabled, derived]);
 
   const setPlayersPerTeam = (value: number) => {
-    if (!isValid(value)) return;
+    if (!isValid(value) || value > maxPerTeam) return;
     setChosen(value);
     writeStored(gameId, value);
   };
 
-  return { playersPerTeam, setPlayersPerTeam, derivedTeamCount: derived };
+  return {
+    playersPerTeam,
+    maxPlayersPerTeam: maxPerTeam,
+    setPlayersPerTeam,
+    derivedTeamCount: derived,
+  };
 };
