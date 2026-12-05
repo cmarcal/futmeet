@@ -68,13 +68,12 @@ export const moveCard = (page: Page, index: number) =>
 /** The bottom sheet that opens when a card is tapped. */
 export const moveSheet = (page: Page) => page.getByRole('dialog', { name: /^Mover / });
 
-/** Opens the move sheet on the card at `index` and picks the 1-based `position` in the grid. */
+/** Opens the move sheet on the card at `index` and types the 1-based `position` and presses Enter. */
 export const moveThroughSheet = async (page: Page, index: number, position: number) => {
   await moveCard(page, index).click();
   await expect(moveSheet(page)).toBeVisible();
-  await moveSheet(page)
-    .getByRole('button', { name: new RegExp(`^Mover para a posição ${position}(,|$)`) })
-    .click();
+  await moveSheet(page).getByRole('textbox', { name: 'Ir para a posição' }).fill(String(position));
+  await moveSheet(page).getByRole('button', { name: 'Mover', exact: true }).click();
   await expect(moveSheet(page)).toHaveCount(0);
 };
 
