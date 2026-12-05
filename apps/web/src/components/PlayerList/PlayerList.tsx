@@ -160,46 +160,43 @@ export const PlayerList = memo(
 
     return (
       <>
-        {showHint && canReorder && <p className={styles.hint}>{REORDER_HINT}</p>}
-        <ul
-          aria-label={listLabel}
-          ref={listRef}
-          className={styles.list}
-          data-dragging={draggedIndex !== null}
-        >
-          {players.map((player, index) => {
-            const shift = getItemShift(index);
-            const shiftAmount = shift * getItemHeight();
-            const offset = isDragging(index) ? dragOffset : null;
+        <div className={styles.wrap}>
+          {showHint && canReorder && <p className={styles.hint}>{REORDER_HINT}</p>}
+          <ul aria-label={listLabel} ref={listRef} className={styles.list}>
+            {players.map((player, index) => {
+              const shift = getItemShift(index);
+              const shiftAmount = shift * getItemHeight();
+              const offset = isDragging(index) ? dragOffset : null;
 
-            return (
-              <DraggableListItem
-                key={player.id}
-                player={player}
-                index={index + startIndex}
-                total={total}
-                isDragging={isDragging(index)}
-                isDragOver={isDragOver(index)}
-                isShifting={shift !== 0}
-                shiftAmount={shiftAmount}
-                dragOffset={offset}
-                draggedIndex={draggedIndex}
-                dragOverIndex={dragOverIndex}
-                onTogglePriority={onTogglePriority}
-                onSetRole={onSetRole}
-                rolePickerOpen={openRolePlayerId === player.id}
-                onRolePickerOpenChange={handleRolePickerOpenChange}
-                onRemove={onRemove}
-                showActions={showActions}
-                onOpenMove={canReorder ? () => handleOpenMove(player.id) : undefined}
-                onMove={canReorder ? (direction) => handleMove(index, direction) : undefined}
-                onItemRef={(el) => {
-                  itemRefs.current[index] = el;
-                }}
-              />
-            );
-          })}
-        </ul>
+              return (
+                <DraggableListItem
+                  key={player.id}
+                  player={player}
+                  index={index + startIndex}
+                  total={total}
+                  isDragging={isDragging(index)}
+                  isDragOver={isDragOver(index)}
+                  isShifting={shift !== 0}
+                  shiftAmount={shiftAmount}
+                  dragOffset={offset}
+                  draggedIndex={draggedIndex}
+                  dragOverIndex={dragOverIndex}
+                  onTogglePriority={onTogglePriority}
+                  onSetRole={onSetRole}
+                  rolePickerOpen={openRolePlayerId === player.id}
+                  onRolePickerOpenChange={handleRolePickerOpenChange}
+                  onRemove={onRemove}
+                  showActions={showActions}
+                  onOpenMove={canReorder ? () => handleOpenMove(player.id) : undefined}
+                  onMove={canReorder ? (direction) => handleMove(index, direction) : undefined}
+                  onItemRef={(el) => {
+                    itemRefs.current[index] = el;
+                  }}
+                />
+              );
+            })}
+          </ul>
+        </div>
         <div role="status" aria-live="polite" className={styles.srOnly}>
           {announcement}
         </div>

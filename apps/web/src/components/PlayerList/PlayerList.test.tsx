@@ -423,7 +423,7 @@ describe('PlayerList move sheet', () => {
   });
 
   it('should leave a 10px strip beside the cards', () => {
-    expect(css).toMatch(/\.list \{[^}]*padding: 0 var\(--player-list-gutter\);/);
+    expect(css).toMatch(/\.wrap \{[^}]*padding-inline: var\(--player-list-gutter\);/);
   });
 
   it('should reorder after a mouse drag and announce it', async () => {

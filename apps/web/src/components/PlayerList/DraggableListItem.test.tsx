@@ -73,8 +73,8 @@ describe('DraggableListItem', () => {
   it('should disable list motion under reduced motion', () => {
     const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
     expect(block).toContain('.listItem');
-    expect(block).toContain('.dropPlaceholder');
-    expect(block).toContain('animation: none');
+    expect(block).toContain('transition: none');
+    expect(css).not.toContain('animation');
   });
 
   it('should forward the position props to the card', () => {

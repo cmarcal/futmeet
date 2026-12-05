@@ -1,7 +1,6 @@
 @import '../../styles/media.css';
 
 .card {
-  -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   display: flex;
@@ -67,36 +66,12 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: var(--size-touch);
-  margin: 0;
   padding: 0;
-  border: none;
-  border-radius: var(--radius-control);
-  background-color: transparent;
+  border: 0;
+  background: none;
   color: inherit;
   font: inherit;
   text-align: left;
-  -webkit-tap-highlight-color: transparent;
-}
-
-button.main {
-  cursor: grab;
-  touch-action: pan-y;
-
-  &:active {
-    cursor: grabbing;
-    background-color: var(--color-pressed-overlay);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-  }
-
-  @media (hover: hover) {
-    &:hover {
-      background-color: var(--color-hover-overlay);
-    }
-  }
 }
 
 .badge {

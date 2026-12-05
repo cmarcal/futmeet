@@ -58,7 +58,7 @@ export const DraggableListItem = ({
     <li
       ref={onItemRef}
       data-player-id={player.id}
-      className={`${styles.listItem} ${isDragging ? styles.dragging : ''} ${isDragOver ? styles.dragOver : ''} ${isShifting ? styles.shifting : ''}`}
+      className={`${styles.listItem} ${isShifting ? styles.shifting : ''}`}
       style={{
         transform,
         zIndex: isDragging ? 1000 : isShifting ? 1 : undefined,

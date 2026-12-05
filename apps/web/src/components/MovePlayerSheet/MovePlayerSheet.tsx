@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { getPositions, getQuickMoves, isWaitlistPosition } from '../../utils/movePlayer';
+// The shell (layer, scrim, panel, handle) is the one ConfirmStartSheet uses.
+import shell from '../ConfirmStartSheet/ConfirmStartSheet.module.css';
 import styles from './MovePlayerSheet.module.css';
 
 export const ORDER_LEGEND = 'A posição define a ordem da lista antes do sorteio.';
@@ -73,67 +75,68 @@ export const MovePlayerSheet = ({
   const legend = showWaitlistLegend ? waitlistLegend(capacity) : ORDER_LEGEND;
 
   return (
-    <div className={styles.root} onKeyDown={handleKeyDown} role="presentation">
-      <div className={styles.scrim} aria-hidden="true" onClick={onClose} />
+    <div className={shell.root} onKeyDown={handleKeyDown} role="presentation">
+      <div className={shell.scrim} aria-hidden="true" onClick={onClose} />
       <div
         ref={panelRef}
-        className={styles.panel}
+        className={shell.panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="move-player-title"
         aria-describedby="move-player-position"
         tabIndex={-1}
       >
-        <div className={styles.handle} aria-hidden="true" />
-        <h2 id="move-player-title" className={styles.title}>
-          Mover {name}
-        </h2>
-        <p id="move-player-position" className={styles.current}>
-          Posição atual: {position} de {total}
-        </p>
-        <div className={styles.quickMoves}>
-          {quickMoves.map((move) => (
-            <button
-              key={move.id}
-              type="button"
-              className={styles.quickMove}
-              disabled={move.disabled}
-              aria-label={move.label}
-              onClick={() => onSelect(move.toIndex)}
-            >
-              {move.label}
-            </button>
-          ))}
-        </div>
-        <div className={styles.grid} role="group" aria-label="Escolher posição">
-          {getPositions(total).map((value) => {
-            const current = value === position;
-            const waitlist = isWaitlistPosition(value, capacity);
-            return (
+        <div className={shell.handle} aria-hidden="true" />
+        <div className={styles.body}>
+          <h2 id="move-player-title" className={shell.title}>
+            Mover {name}
+          </h2>
+          <p id="move-player-position" className={shell.description}>
+            Posição atual: {position} de {total}
+          </p>
+          <div className={styles.quickMoves}>
+            {quickMoves.map((move) => (
               <button
-                key={value}
+                key={move.id}
                 type="button"
-                className={styles.cell}
-                data-current={current}
-                data-waitlist={waitlist}
-                disabled={current}
-                aria-current={current ? 'true' : undefined}
-                aria-label={
-                  current
-                    ? `Posição atual, ${value}`
-                    : `Mover para a posição ${value}${waitlist ? ', lista de espera' : ''}`
-                }
-                onClick={() => onSelect(value - 1)}
+                className={styles.quickMove}
+                disabled={move.disabled}
+                aria-label={move.label}
+                onClick={() => onSelect(move.toIndex)}
               >
-                {value}
+                {move.label}
               </button>
-            );
-          })}
+            ))}
+          </div>
+          <div className={styles.grid} role="group" aria-label="Escolher posição">
+            {getPositions(total).map((value) => {
+              const current = value === position;
+              const waitlist = isWaitlistPosition(value, capacity);
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  className={styles.cell}
+                  data-waitlist={waitlist}
+                  disabled={current}
+                  aria-current={current ? 'true' : undefined}
+                  aria-label={
+                    current
+                      ? `Posição atual, ${value}`
+                      : `Mover para a posição ${value}${waitlist ? ', lista de espera' : ''}`
+                  }
+                  onClick={() => onSelect(value - 1)}
+                >
+                  {value}
+                </button>
+              );
+            })}
+          </div>
+          <p className={shell.description}>{legend}</p>
+          <button type="button" className={styles.close} aria-label="Fechar" onClick={onClose}>
+            Fechar
+          </button>
         </div>
-        <p className={styles.legend}>{legend}</p>
-        <button type="button" className={styles.close} aria-label="Fechar" onClick={onClose}>
-          Fechar
-        </button>
       </div>
     </div>
   );

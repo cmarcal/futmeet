@@ -1,5 +1,10 @@
 @import '../../styles/media.css';
 
+/* The strip beside the cards: a finger here scrolls the page instead of grabbing a card. */
+.wrap {
+  padding-inline: var(--player-list-gutter);
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -7,9 +12,6 @@
   width: 100%;
   list-style: none;
   margin: 0;
-  /* The strip beside the cards: a finger here scrolls the page instead of grabbing a card. */
-  padding: 0 var(--player-list-gutter);
-  box-sizing: border-box;
   touch-action: pan-y;
 
   @media (--tablet) {
@@ -22,33 +24,15 @@
   border-radius: var(--radius-card);
   transition:
     transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.2s ease-in-out;
+    opacity 0.2s ease-in-out,
+    box-shadow 0.6s ease-out;
 
-  &.dragging {
-    z-index: 1000;
+  &[data-moved='true'] {
+    box-shadow: 0 0 0 3px var(--color-primary);
   }
 
   &.shifting {
-    z-index: 1;
     opacity: 0.7;
-  }
-
-  &.dragOver {
-    position: relative;
-  }
-}
-
-.listItem[data-moved='true'] {
-  animation: moved 1.6s ease-out;
-}
-
-@keyframes moved {
-  0%,
-  40% {
-    box-shadow: 0 0 0 3px var(--color-primary);
-  }
-  100% {
-    box-shadow: 0 0 0 3px transparent;
   }
 }
 
@@ -57,38 +41,11 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+  background: var(--color-primary);
   border-radius: var(--radius-sm);
-  opacity: 0.8;
-  animation:
-    pulse 1.5s ease-in-out infinite,
-    slideIn 0.3s ease-out;
   z-index: 10;
   pointer-events: none;
   box-shadow: 0 0 8px var(--color-primary);
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 0.6;
-    transform: scaleX(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  to {
-    opacity: 0.8;
-    transform: scaleX(1);
-  }
 }
 
 .empty {
@@ -137,21 +94,10 @@
   .listItem {
     transition: none;
   }
-
-  .dropPlaceholder {
-    animation: none;
-  }
-
-  .listItem[data-moved='true'] {
-    animation: none;
-    box-shadow: 0 0 0 3px var(--color-primary);
-  }
 }
 
 .hint {
   margin: 0 0 var(--spacing-sm);
-  padding-inline: var(--player-list-gutter);
   font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
   color: var(--color-text-muted);
 }
