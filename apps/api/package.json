@@ -11,6 +11,7 @@
     "lint": "oxlint-node src/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests --coverage",
+    "flag:set": "node --import tsx/esm src/scripts/set-flag.ts",
     "d1:migrate": "wrangler d1 migrations apply DB --local",
     "d1:seed": "wrangler d1 execute DB --local --file=seeds/01_initial_data.sql",
     "d1:reset": "node -e \"require('node:fs').rmSync('.wrangler/state/v3/d1',{recursive:true,force:true})\" && npm run d1:migrate",
