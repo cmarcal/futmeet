@@ -56,3 +56,12 @@ export interface Game {
   createdAt: Date;
   details: RoomDetails; // read from the room the game came from; all null without a room
 }
+
+/** Flag states by name, as GET /api/v1/flags returns them. A name that is absent is off. */
+export type FeatureFlags = Record<string, boolean>;
+
+/**
+ * The flags the app knows. To add one, list its name here and set it with `npm run flag:set`
+ * (see the README). Names are lowercase with hyphens, and public: never put a secret in one.
+ */
+export const FLAG_NAMES: readonly string[] = [];
