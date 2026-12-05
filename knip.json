@@ -13,7 +13,7 @@
       "ignoreDependencies": ["@secretlint/secretlint-rule-preset-recommend"]
     },
     "apps/api": {
-      "entry": ["src/server.ts", "src/scripts/set-flag.ts"],
+      "entry": ["src/server.ts", "src/cli/set-flag.ts"],
       "project": ["src/**/*.ts"],
       "ignoreDependencies": ["oxlint", "cloudflare"]
     },
