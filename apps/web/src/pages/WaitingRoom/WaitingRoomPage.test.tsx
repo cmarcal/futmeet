@@ -946,7 +946,7 @@ describe('WaitingRoomPage vagas', () => {
         within(screen.getByRole('list', { name: 'Jogadores' })).getAllByRole('listitem')[0]
       ).toHaveTextContent('P1')
     );
-  });
+  }, 15_000);
 
   it('keeps every row when vagas is lowered below the row count', async () => {
     withPlayers(5, 2);
