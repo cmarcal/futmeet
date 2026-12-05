@@ -81,8 +81,6 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     void saveDetails({ ...details, maxPlayers });
   };
 
-  const handleSetLimit = () => setIsEditingDetails(true);
-
   const handleAddPlayer = (name: string, role?: PlayerRole) => {
     addPlayer(name, role);
   };
@@ -143,6 +141,25 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     return <RoomAlreadyStarted gameId={startedGameId} />;
   }
 
+  const detailsToggle = (
+    <Button
+      variant="secondary"
+      size="compact"
+      onClick={handleToggleDetails}
+      className={styles.detailsToggle}
+      aria-expanded={isEditingDetails}
+      aria-controls="room-details-form"
+      aria-label={detailsSet ? 'Editar detalhes da partida' : 'Adicionar detalhes da partida'}
+    >
+      {detailsSet ? (
+        <Pencil size={16} aria-hidden="true" />
+      ) : (
+        <CalendarPlus size={16} aria-hidden="true" />
+      )}
+      <span>{detailsSet ? 'Editar detalhes' : 'Adicionar detalhes'}</span>
+    </Button>
+  );
+
   return (
     <div className={styles.page} data-surface="pitch">
       <Layout width="narrow" className={styles.layout}>
@@ -184,41 +201,29 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
           </section>
 
           <section className={styles.detailsSection} aria-label="Detalhes da partida">
-            <MatchCard>
-              <div className={styles.detailsPart} data-filled={detailsSet ? 'true' : 'false'}>
-                <RoomDetailsSummary
-                  details={details}
-                  embedded
-                  hideMaxPlayers={details.maxPlayers !== null}
-                />
-                <Button
-                  variant="secondary"
-                  size="compact"
-                  onClick={handleToggleDetails}
-                  className={styles.detailsToggle}
-                  aria-expanded={isEditingDetails}
-                  aria-controls="room-details-form"
-                  aria-label={
-                    detailsSet ? 'Editar detalhes da partida' : 'Adicionar detalhes da partida'
-                  }
-                >
-                  {detailsSet ? (
-                    <Pencil size={16} aria-hidden="true" />
-                  ) : (
-                    <CalendarPlus size={16} aria-hidden="true" />
-                  )}
-                  <span>{detailsSet ? 'Editar detalhes' : 'Adicionar detalhes'}</span>
-                </Button>
-              </div>
-              <CapacityMeter
-                playerCount={players.length}
-                maxPlayers={details.maxPlayers}
-                onChange={handleChangeMaxPlayers}
-                onSetLimit={handleSetLimit}
-                disabled={isSavingDetails}
-                embedded
-              />
-            </MatchCard>
+            {detailsSet ? (
+              <MatchCard>
+                <div className={styles.detailsPart}>
+                  <RoomDetailsSummary
+                    details={details}
+                    embedded
+                    hideMaxPlayers={details.maxPlayers !== null}
+                  />
+                  {detailsToggle}
+                </div>
+                {details.maxPlayers !== null && (
+                  <CapacityMeter
+                    playerCount={players.length}
+                    maxPlayers={details.maxPlayers}
+                    onChange={handleChangeMaxPlayers}
+                    disabled={isSavingDetails}
+                    embedded
+                  />
+                )}
+              </MatchCard>
+            ) : (
+              detailsToggle
+            )}
             {isEditingDetails && (
               <div id="room-details-form">
                 <RoomDetailsForm

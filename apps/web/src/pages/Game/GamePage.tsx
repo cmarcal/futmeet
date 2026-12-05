@@ -20,12 +20,10 @@ import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
 import { isValidGameId } from '../../utils/gameId';
 import { splitGoalkeepers } from '../../utils/roles';
 import {
-  MAX_PLAYERS_PER_TEAM,
   MIN_PLAYERS_PER_TEAM,
   capacityFullMessage,
   describeCapacity,
   describeTeamSplit,
-  describeUnevenSplit,
 } from '../../utils/teamSplit';
 import styles from './GamePage.module.css';
 
@@ -73,7 +71,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   const createGame = useCreateGame();
   // Goalkeepers are never shuffled and do not count toward the teams.
   const { goalkeepers, outfield } = splitGoalkeepers(players);
-  const { playersPerTeam, setPlayersPerTeam } = usePlayersPerTeam({
+  const { playersPerTeam, maxPlayersPerTeam, setPlayersPerTeam } = usePlayersPerTeam({
     gameId,
     playerCount: outfield.length,
     teamCount,
@@ -122,7 +120,6 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   };
 
   const split = describeTeamSplit(outfield.length, teamCount, playersPerTeam);
-  const unevenHint = describeUnevenSplit(outfield.length, teamCount, playersPerTeam);
   const capacity = describeCapacity(players.length, maxPlayers);
   // The API sorts with the stored team count, so wait for a pending team count update.
   const canSort = split.ready && gameStatus !== 'sorting' && !isSettingTeamCount;
@@ -185,7 +182,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                 value={playersPerTeam}
                 onChange={setPlayersPerTeam}
                 min={MIN_PLAYERS_PER_TEAM}
-                max={MAX_PLAYERS_PER_TEAM}
+                max={maxPlayersPerTeam}
                 disabled={gameStatus === 'sorting'}
               />
               <p
@@ -199,11 +196,6 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                 <span className={styles.splitTotal}>{split.total}</span>
                 <span className={styles.splitDetail}>{split.detail}</span>
               </p>
-              {unevenHint && (
-                <p className={styles.unevenHint} role="status">
-                  {unevenHint}
-                </p>
-              )}
             </section>
 
             <div className={styles.actionBar}>
@@ -217,6 +209,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                 <Shuffle size={18} aria-hidden="true" />
                 Sortear Times
               </Button>
+              <p className={styles.sortHint}>A ordem da lista define quem joga primeiro.</p>
             </div>
           </div>
 

@@ -7,6 +7,8 @@ import { RoomService } from '@modules/room/service/index.js';
 import { RoomController } from '@modules/room/controller/index.js';
 import { GameService } from '@modules/game/service/index.js';
 import { GameController } from '@modules/game/controller/index.js';
+import { FlagService } from '@modules/flags/service/index.js';
+import { FlagController } from '@modules/flags/controller/index.js';
 
 // Wire contract of the HTTP layer (paths, methods, status codes, JSON bodies) that apps/web depends on.
 // Real app, controllers and services; only the repositories are fakes.
@@ -51,6 +53,8 @@ const gameRepo = {
   sort: vi.fn(),
 };
 
+const flagRepo = { findAll: vi.fn() };
+
 const silent = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
 const build = (): Hono<AppEnv> =>
@@ -63,6 +67,7 @@ const build = (): Hono<AppEnv> =>
     logger: silent,
     roomController: new RoomController(new RoomService(roomRepo as never, gameRepo as never)),
     gameController: new GameController(new GameService(gameRepo as never)),
+    flagController: new FlagController(new FlagService(flagRepo as never)),
     readiness: { check: vi.fn().mockResolvedValue(undefined) },
     rateLimits: {},
   });
@@ -266,6 +271,37 @@ describe('contract: /api/v1/rooms', () => {
       code: 'INTERNAL_ERROR',
       message: 'Internal server error',
     });
+  });
+});
+
+describe('contract: /api/v1/flags', () => {
+  it('GET / -> 200 { name: boolean }', async () => {
+    flagRepo.findAll.mockResolvedValue({ waitlist: true, chat: false });
+    const res = await call('GET', '/api/v1/flags');
+    expect(res.status).toBe(200);
+    expect((await res.json()) as Record<string, unknown>).toEqual({ waitlist: true, chat: false });
+  });
+
+  it('GET / -> 200 {} when no flag is stored', async () => {
+    flagRepo.findAll.mockResolvedValue({});
+    const res = await call('GET', '/api/v1/flags');
+    expect((await res.json()) as Record<string, unknown>).toEqual({});
+  });
+
+  it('a repository failure -> 500 INTERNAL_ERROR without leaking details', async () => {
+    flagRepo.findAll.mockRejectedValue(new Error('no such table: feature_flags'));
+    const res = await call('GET', '/api/v1/flags');
+    expect(res.status).toBe(500);
+    expect((await res.json()) as Record<string, unknown>).toEqual({
+      code: 'INTERNAL_ERROR',
+      message: 'Internal server error',
+    });
+  });
+
+  it.each(['POST', 'PUT', 'PATCH', 'DELETE'])('%s is not served', async (method) => {
+    const res = await call(method, '/api/v1/flags', {});
+    expect([404, 405]).toContain(res.status);
+    expect(flagRepo.findAll).not.toHaveBeenCalled();
   });
 });
 

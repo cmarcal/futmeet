@@ -427,16 +427,18 @@ describe('sortTeams', () => {
       expect(teams.map((t) => t.players.length)).toEqual([4, 4, 2]);
     });
 
-    it('balances 3 and 4 teams', () => {
+    it('balances the roles inside each group of two teams, for 3 and 4 teams', () => {
       for (const teamCount of [3, 4]) {
         const teams = sortTeams(
           roster({ defender: teamCount * 2, midfielder: teamCount, attacker: teamCount }),
           teamCount
         );
-        for (const team of teams) {
-          expect(countRole(team, 'defender')).toBe(2);
-          expect(countRole(team, 'midfielder')).toBe(1);
-          expect(countRole(team, 'attacker')).toBe(1);
+        for (let first = 0; first + 1 < teamCount; first += 2) {
+          for (const role of ['defender', 'midfielder', 'attacker'] as const) {
+            expect(
+              Math.abs(countRole(teams[first], role) - countRole(teams[first + 1], role))
+            ).toBeLessThanOrEqual(1);
+          }
         }
       }
     });
@@ -484,11 +486,15 @@ describe('sortTeams', () => {
         const stars = teams.slice(0, 2).map((t) => t.players.filter((p) => p.priority).length);
         const starCount = players.filter((p) => p.priority).length;
         if (starCount <= perTeam * 2) expect(Math.abs(stars[0] - stars[1])).toBeLessThanOrEqual(1);
-        // Priority players are fixed in the first two teams, which can leave other teams short of a role.
-        if (withPriority) continue;
-        for (const role of ['defender', 'midfielder', 'attacker'] as const) {
-          const counts = teams.map((t) => countRole(t, role));
-          expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+        // Priority players are fixed in the first two teams, which can leave them short of a role.
+        for (let first = 0; first + 1 < teamCount; first += 2) {
+          if (withPriority && first === 0) continue;
+          if (teams[first].players.length !== teams[first + 1].players.length) continue;
+          for (const role of ['defender', 'midfielder', 'attacker'] as const) {
+            expect(
+              Math.abs(countRole(teams[first], role) - countRole(teams[first + 1], role))
+            ).toBeLessThanOrEqual(1);
+          }
         }
       }
     });
@@ -553,6 +559,243 @@ describe('sortTeams', () => {
         makePlayer('P3'),
       ];
       expect(names(sortTeams(players, 2))).toEqual(['P1', 'P2', 'P3']);
+    });
+  });
+
+  describe('list order between matches', () => {
+    const mulberry32 = (seed: number) => () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+    };
+    type Sorted = ReturnType<typeof sortTeams>;
+    const list = (
+      count: number,
+      priority: number[] = [],
+      role?: (place: number) => PlayerRole | undefined
+    ) =>
+      Array.from({ length: count }, (_, i) =>
+        makePlayer(String(i + 1), priority.includes(i + 1), role?.(i + 1))
+      );
+    const byNumber = (a: string, b: string) => Number(a) - Number(b);
+    const teamNames = (teams: Sorted, i: number) =>
+      teams[i].players.map((p) => p.name).sort(byNumber);
+    const groupNames = (teams: Sorted, group: number) =>
+      teams
+        .slice(group * 2, group * 2 + 2)
+        .flatMap((t) => t.players.map((p) => p.name))
+        .sort(byNumber);
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
+    const SEEDS = Array.from({ length: 60 }, (_, i) => i + 1);
+
+    it('keeps the last two places of 12 players in Time 3 at 5 per team, on every draw', () => {
+      const players = list(12, [1, 5]);
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 3, 5, mulberry32(seed));
+        expect(teams.map((t) => t.players.length)).toEqual([5, 5, 2]);
+        expect(teamNames(teams, 2)).toEqual(['11', '12']);
+        expect(groupNames(teams, 0)).toEqual(range(1, 10));
+      }
+    });
+
+    it('keeps the last two places in Time 3 with the real random source', () => {
+      const players = list(12, [1, 5]);
+      for (let run = 0; run < 30; run++) {
+        expect(teamNames(sortTeams(players, 3, 5), 2)).toEqual(['11', '12']);
+      }
+    });
+
+    it('still mixes Time 1 and Time 2 between draws', () => {
+      const players = list(12, [1, 5]);
+      const splits = new Set(
+        SEEDS.map((seed) => teamNames(sortTeams(players, 3, 5, mulberry32(seed)), 0).join())
+      );
+      expect(splits.size).toBeGreaterThan(5);
+    });
+
+    it('splits the priority players between Time 1 and Time 2', () => {
+      const players = list(12, [1, 5]);
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 3, 5, mulberry32(seed));
+        expect(teams[0].players.filter((p) => p.priority)).toHaveLength(1);
+        expect(teams[1].players.filter((p) => p.priority)).toHaveLength(1);
+      }
+    });
+
+    it('splits 12 players in 4 teams of 3 into places 1 to 6 and 7 to 12', () => {
+      const players = list(12, [1, 5]);
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 4, 3, mulberry32(seed));
+        expect(groupNames(teams, 0)).toEqual(range(1, 6));
+        expect(groupNames(teams, 1)).toEqual(range(7, 12));
+      }
+    });
+
+    it('takes a priority player from late in the list into the first match', () => {
+      const players = list(12, [11]);
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 4, 3, mulberry32(seed));
+        expect(groupNames(teams, 0)).toEqual(['1', '2', '3', '4', '5', '11']);
+        expect(groupNames(teams, 1)).toEqual(['10', '12', '6', '7', '8', '9'].sort(byNumber));
+      }
+    });
+
+    it('gives the single last team of an odd team count the remaining places in list order', () => {
+      const players = list(15);
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 5, 3, mulberry32(seed));
+        expect(teams[4].players.map((p) => p.name)).toEqual(['13', '14', '15']);
+        expect(groupNames(teams, 1)).toEqual(range(7, 12));
+      }
+    });
+
+    it('keeps the last team of 3 teams with an even split in the last places', () => {
+      const players = list(9);
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 3, undefined, mulberry32(seed));
+        expect(teams.map((t) => t.players.length)).toEqual([3, 3, 3]);
+        expect(teams[2].players.map((p) => p.name)).toEqual(['7', '8', '9']);
+      }
+    });
+
+    it('shuffles everyone between the two teams when there are only 2', () => {
+      const players = list(8);
+      const splits = new Set(
+        SEEDS.map((seed) => teamNames(sortTeams(players, 2, undefined, mulberry32(seed)), 0).join())
+      );
+      expect(splits.size).toBeGreaterThan(5);
+    });
+
+    it('sends priority players that do not fit the first match to Time 3 in list order', () => {
+      const players = list(12, [1, 2, 3, 4, 5, 6, 7, 12]);
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 4, 3, mulberry32(seed));
+        expect(groupNames(teams, 0)).toEqual(range(1, 6));
+        expect(teams[2].players.slice(0, 2).map((p) => p.name)).toEqual(['7', '12']);
+        expect(groupNames(teams, 1)).toEqual(['10', '11', '12', '7', '8', '9'].sort(byNumber));
+      }
+    });
+
+    it('fills Time 3 before Time 4 with overflow priority players, then the group takes the next places in the list', () => {
+      const players = list(12, [1, 2, 3, 4, 5, 6, 7, 8]);
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 4, 3, mulberry32(seed));
+        expect(teams[2].players.slice(0, 2).map((p) => p.name)).toEqual(['7', '8']);
+        expect(teams[2].players).toHaveLength(3);
+        expect(teams[3].players).toHaveLength(3);
+        expect(groupNames(teams, 1)).toEqual(range(7, 12));
+      }
+    });
+
+    it('is deterministic between groups with no priority players and no roles', () => {
+      const players = list(16);
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 3, 6, mulberry32(seed));
+        expect(teams.map((t) => t.players.length)).toEqual([6, 6, 4]);
+        expect(groupNames(teams, 0)).toEqual(range(1, 12));
+        expect(teamNames(teams, 2)).toEqual(range(13, 16));
+      }
+    });
+
+    it('never moves a player from one group to another, whatever the team count and size', () => {
+      for (const seed of SEEDS) {
+        const random = mulberry32(seed);
+        const teamCount = 2 + Math.floor(random() * 6);
+        const perTeam = 2 + Math.floor(random() * 4);
+        const count = (teamCount - 1) * perTeam + 1 + Math.floor(random() * perTeam);
+        const players = list(count);
+        const sizes = getTeamSizes(count, teamCount, perTeam);
+        const sorted = sortTeams(players, teamCount, perTeam, mulberry32(seed + 1000));
+        expect(sorted.map((t) => t.players.length)).toEqual(sizes);
+        let next = 1;
+        for (let g = 0; g * 2 < teamCount; g++) {
+          const places = sizes.slice(g * 2, g * 2 + 2).reduce((a, b) => a + b, 0);
+          expect(groupNames(sorted, g)).toEqual(range(next, next + places - 1));
+          next += places;
+        }
+      }
+    });
+
+    it('keeps each role within one between the two teams of a group', () => {
+      const roles: (PlayerRole | undefined)[] = ['defender', 'midfielder', 'attacker', undefined];
+      for (const seed of SEEDS) {
+        const random = mulberry32(seed);
+        const teamCount = 2 + Math.floor(random() * 4);
+        const perTeam = 2 + Math.floor(random() * 4);
+        const players = list(
+          teamCount * perTeam,
+          [],
+          () => roles[Math.floor(random() * roles.length)]
+        );
+        const teams = sortTeams(players, teamCount, perTeam, random);
+        for (let g = 0; g * 2 + 1 < teamCount; g++) {
+          const [a, b] = teams.slice(g * 2, g * 2 + 2);
+          for (const role of ['defender', 'midfielder', 'attacker'] as const) {
+            const count = (t: Sorted[number]) => t.players.filter((p) => p.role === role).length;
+            expect(Math.abs(count(a) - count(b))).toBeLessThanOrEqual(1);
+          }
+        }
+      }
+    });
+
+    it('lets players with no role take the places left in their own group', () => {
+      const players = list(12, [], (place) => (place <= 6 ? 'defender' : undefined));
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 4, 3, mulberry32(seed));
+        expect(groupNames(teams, 0)).toEqual(range(1, 6));
+        expect(teams[0].players.filter((p) => p.role === 'defender')).toHaveLength(3);
+        expect(teams[1].players.filter((p) => p.role === 'defender')).toHaveLength(3);
+      }
+    });
+
+    it('keeps the team sizes from getTeamSizes', () => {
+      for (const [count, teamCount, perTeam] of [
+        [16, 3, 6],
+        [12, 3, 5],
+        [13, 4, undefined],
+        [9, 2, 6],
+      ] as const) {
+        const teams = sortTeams(list(count), teamCount, perTeam, mulberry32(count));
+        expect(teams.map((t) => t.players.length)).toEqual(getTeamSizes(count, teamCount, perTeam));
+      }
+    });
+
+    it('leaves goalkeepers out of the groups', () => {
+      const players = [makePlayer('G', false, 'goalkeeper'), ...list(12, [1, 5])];
+      for (const seed of SEEDS) {
+        const teams = sortTeams(players, 3, 5, mulberry32(seed));
+        expect(teams.map((t) => t.players.length)).toEqual([5, 5, 2]);
+        expect(teamNames(teams, 2)).toEqual(['11', '12']);
+        expect(teams.flatMap((t) => t.players).some((p) => p.name === 'G')).toBe(false);
+      }
+    });
+
+    it('gives the same teams for the same random source', () => {
+      const players = list(12, [1]);
+      const a = sortTeams(players, 3, 5, mulberry32(42));
+      const b = sortTeams(players, 3, 5, mulberry32(42));
+      expect(a.map((t) => t.players.map((p) => p.name))).toEqual(
+        b.map((t) => t.players.map((p) => p.name))
+      );
+    });
+
+    it('does not change the list it was given', () => {
+      const players = list(12, [1]);
+      const before = players.map((p) => p.name);
+      sortTeams(players, 3, 5, mulberry32(1));
+      expect(players.map((p) => p.name)).toEqual(before);
+    });
+
+    it('puts a player moved from place 12 to place 1 in the first match', () => {
+      const players = list(12);
+      const moved = [players[11], ...players.slice(0, 11)];
+      for (const seed of SEEDS) {
+        const teams = sortTeams(moved, 3, 5, mulberry32(seed));
+        expect(groupNames(teams, 0)).toContain('12');
+        expect(teamNames(teams, 2)).toEqual(['10', '11']);
+      }
     });
   });
 });

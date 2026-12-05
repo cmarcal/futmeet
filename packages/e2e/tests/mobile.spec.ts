@@ -170,6 +170,9 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
         .or(teams.filter({ has: page.getByRole('heading', { name: 'Time 2' }) }));
       await expect(firstMatch).toHaveCount(2);
       await expect(firstMatch.filter({ hasText: 'Ana' })).toHaveCount(1);
+      // The list order decides the group: Gabi is last in the list, so she is in Time 3 on every draw.
+      const timeThree = teams.filter({ has: page.getByRole('heading', { name: 'Time 3' }) });
+      await expect(timeThree.filter({ hasText: 'Gabi' })).toHaveCount(1);
     };
 
     await verifyTeams();

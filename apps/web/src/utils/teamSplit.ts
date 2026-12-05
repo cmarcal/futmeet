@@ -63,46 +63,20 @@ export const defaultPlayersPerTeam = (maxPlayers: number | null): number => {
   return Math.max(MIN_PLAYERS_PER_TEAM, half);
 };
 
+/**
+ * The most players a team can have: half of the vagas, rounded down, because a game needs at least 2
+ * teams. At least 1 and never above the stepper maximum; the stepper maximum when there are no vagas.
+ */
+export const maxPlayersPerTeam = (maxPlayers: number | null): number => {
+  if (maxPlayers === null) return MAX_PLAYERS_PER_TEAM;
+  return Math.min(MAX_PLAYERS_PER_TEAM, Math.max(MIN_PLAYERS_PER_TEAM, Math.floor(maxPlayers / 2)));
+};
+
 /** Teams needed so that no team has more than `playersPerTeam` players, within the API limits. */
 export const deriveTeamCount = (playerCount: number, playersPerTeam: number): number => {
   const perTeam = Math.max(MIN_PLAYERS_PER_TEAM, Math.floor(playersPerTeam));
   const needed = Math.ceil(Math.max(0, playerCount) / perTeam);
   return Math.min(MAX_TEAM_COUNT, Math.max(MIN_TEAM_COUNT, needed));
-};
-
-const formatSizes = (sizes: number[]): string => {
-  const distinct = [...new Set(sizes)].sort((a, b) => b - a);
-  return distinct.join(' e ');
-};
-
-/**
- * A short warning when the draw leaves teams more than one player apart (12 players, 7 per team:
- * 7 and 5), with the even split closest to the chosen size when one exists. Null when the sizes are
- * even enough or the draw cannot run yet.
- */
-export const describeUnevenSplit = (
-  playerCount: number,
-  teamCount: number,
-  playersPerTeam?: number
-): string | null => {
-  if (playerCount < teamCount) return null;
-
-  const sizes = getTeamSizes(playerCount, teamCount, playersPerTeam);
-  if (sizes.length === 0 || Math.max(...sizes) - Math.min(...sizes) <= 1) return null;
-
-  const warning = `Times desiguais: ${formatSizes(sizes)}.`;
-  const target = playersPerTeam ?? DEFAULT_PLAYERS_PER_TEAM;
-  let best: { perTeam: number; teams: number } | null = null;
-  for (let teams = MIN_TEAM_COUNT; teams <= MAX_TEAM_COUNT; teams += 1) {
-    const perTeam = playerCount / teams;
-    if (!Number.isInteger(perTeam) || perTeam < MIN_PLAYERS_PER_TEAM) continue;
-    if (perTeam > MAX_PLAYERS_PER_TEAM) continue;
-    if (!best || Math.abs(perTeam - target) < Math.abs(best.perTeam - target)) {
-      best = { perTeam, teams };
-    }
-  }
-  if (!best) return warning;
-  return `${warning} Com ${best.perTeam} por time: ${best.teams} times de ${best.perTeam}.`;
 };
 
 export interface CapacityChip {

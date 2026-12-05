@@ -285,13 +285,10 @@
   font-weight: var(--font-weight-medium);
 }
 
-.unevenHint {
-  margin: 0;
-  padding: var(--spacing-smd) var(--spacing-md);
-  border-radius: var(--radius-control);
-  background-color: var(--color-warning-container);
+.sortHint {
+  margin: var(--spacing-sm) 0 0;
+  text-align: center;
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-on-warning-container);
+  color: var(--color-text-muted);
 }

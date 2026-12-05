@@ -129,6 +129,16 @@ describe('GamePage', () => {
     expect(rule(css, 'subtitle')).toContain('font-weight: var(--font-weight-regular)');
   });
 
+  it('should say under the sort button that the list order decides who plays first', async () => {
+    renderGamePage();
+
+    const button = await screen.findByRole('button', { name: 'Sortear Times' });
+    const hint = screen.getByText('A ordem da lista define quem joga primeiro.');
+    expect(button.parentElement).toContainElement(hint);
+    expect(hint.className).toMatch(/sortHint/);
+    expect(rule(css, 'sortHint')).toContain('var(--color-text-muted)');
+  });
+
   it('should pin the sort button to the bottom on phones with a fade behind it', async () => {
     renderGamePage();
 
@@ -415,7 +425,7 @@ describe('GamePage', () => {
 
     expect(await screen.findByText('Total: 7 jogadores · 3 times')).toBeInTheDocument();
     expect(screen.getByText(/2 times de 3 e 1 de 1/)).toBeInTheDocument();
-    expect(screen.getByText(/Times desiguais/)).toBeInTheDocument();
+    expect(screen.queryByText(/Times desiguais/)).not.toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Jogadores por time' })).toHaveAttribute(
       'aria-valuenow',
       '3'
@@ -439,7 +449,7 @@ describe('GamePage', () => {
   it('should let a stored choice win over the vagas default', async () => {
     game.players = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n));
     game.teamCount = 2;
-    game.details = { ...NO_DETAILS, maxPlayers: 7 };
+    game.details = { ...NO_DETAILS, maxPlayers: 9 };
     window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '4');
     renderGamePage();
 
@@ -448,6 +458,28 @@ describe('GamePage', () => {
       'aria-valuenow',
       '4'
     );
+  });
+  it('should cap a stored choice at half the vagas and disable the plus button', async () => {
+    game.players = Array.from({ length: 15 }, (_, i) => makePlayer(`P${i}`));
+    game.teamCount = 2;
+    game.details = { ...NO_DETAILS, maxPlayers: 15 };
+    window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '15');
+    vi.mocked(gamesApi.setTeamCount).mockImplementation(async (_id, count) => {
+      game.teamCount = count;
+      return { ...game };
+    });
+    renderGamePage();
+
+    const stepper = await screen.findByRole('spinbutton', { name: 'Jogadores por time' });
+    expect(stepper).toHaveAttribute('aria-valuenow', '7');
+    expect(stepper).toHaveAttribute('aria-valuemax', '7');
+    expect(screen.getByRole('button', { name: 'Aumentar jogadores por time' })).toBeDisabled();
+    expect(await screen.findByText('Total: 15 jogadores · 3 times')).toBeInTheDocument();
+    expect(screen.getByText('2 times de 7 e 1 de 1')).toBeInTheDocument();
+    expect(screen.queryByText(/Times desiguais/)).not.toBeInTheDocument();
+    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledTimes(1));
+    expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3);
+    expect(window.localStorage.getItem(`futmeet:players-per-team:${VALID_GAME_ID}`)).toBe('15');
   });
 
   it('should show the vagas chip and free spots when the game has vagas', async () => {
@@ -513,17 +545,16 @@ describe('GamePage', () => {
     expect(screen.queryByText(/Vagas completas/)).not.toBeInTheDocument();
   });
 
-  it('should warn when 12 players are split 7 and 5', async () => {
+  it('should not warn when 12 players are split 7 and 5', async () => {
     game.players = Array.from({ length: 12 }, (_, i) => makePlayer(`P${i}`));
     window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '7');
     renderGamePage();
 
-    expect(
-      await screen.findByText('Times desiguais: 7 e 5. Com 6 por time: 2 times de 6.')
-    ).toBeInTheDocument();
+    await screen.findByText('Total: 12 jogadores · 2 times');
+    expect(screen.queryByText(/Times desiguais/)).not.toBeInTheDocument();
   });
 
-  it('should not warn for 12 players at 6 per team', async () => {
+  it('should show an even split for 12 players at 6 per team', async () => {
     game.players = Array.from({ length: 12 }, (_, i) => makePlayer(`P${i}`));
     window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '6');
     renderGamePage();

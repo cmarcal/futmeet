@@ -14,6 +14,14 @@ describe('README team sorting rule', () => {
     expect(readme).toContain('the rest go to Time 3');
   });
 
+  it('says the list order decides the match group', () => {
+    expect(readme).toContain('The list order decides the match group');
+    expect(readme).not.toMatch(/The other players take the places left/);
+    expect(howItWorks).toContain('the list order decides the group of every player');
+    expect(howItWorks).toContain('never moves a player to another group');
+    expect(howItWorks).not.toMatch(/the order of the list only decides/);
+  });
+
   it('does not describe the old rule of spreading priority players over the teams', () => {
     expect(readme).not.toMatch(/spread across the teams/i);
     expect(howItWorks).not.toMatch(/spread across the teams/i);

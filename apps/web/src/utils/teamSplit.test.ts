@@ -3,8 +3,8 @@ import {
   capacityFullMessage,
   describeCapacity,
   describeTeamSplit,
-  describeUnevenSplit,
   defaultPlayersPerTeam,
+  maxPlayersPerTeam,
   deriveTeamCount,
   MIN_TEAM_COUNT,
   MAX_TEAM_COUNT,
@@ -102,36 +102,6 @@ describe('team count limits', () => {
   });
 });
 
-describe('describeUnevenSplit', () => {
-  it('warns with a suggestion for 12 players at 7 per team', () => {
-    expect(describeUnevenSplit(12, 2, 7)).toBe(
-      'Times desiguais: 7 e 5. Com 6 por time: 2 times de 6.'
-    );
-  });
-
-  it('stays quiet for 12 players at 6 per team', () => {
-    expect(describeUnevenSplit(12, 2, 6)).toBeNull();
-  });
-
-  it('stays quiet when the sizes differ by one', () => {
-    expect(describeUnevenSplit(13, 2, 7)).toBeNull();
-  });
-
-  it('stays quiet when the draw cannot run yet', () => {
-    expect(describeUnevenSplit(1, 2, 6)).toBeNull();
-  });
-
-  it('names the sizes without a suggestion when no even split exists', () => {
-    expect(describeUnevenSplit(11, 2, 8)).toBe('Times desiguais: 8 e 3.');
-  });
-
-  it('suggests the even split closest to the chosen size', () => {
-    expect(describeUnevenSplit(16, 3, 6)).toBe(
-      'Times desiguais: 6 e 4. Com 8 por time: 2 times de 8.'
-    );
-  });
-});
-
 describe('describeCapacity', () => {
   it('is null without vagas', () => {
     expect(describeCapacity(5, null)).toBeNull();
@@ -172,5 +142,23 @@ describe('defaultPlayersPerTeam', () => {
     [0, 1],
   ])('maps vagas %s to %s per team', (maxPlayers, expected) => {
     expect(defaultPlayersPerTeam(maxPlayers)).toBe(expected);
+  });
+});
+
+describe('maxPlayersPerTeam', () => {
+  it.each([
+    [null, 15],
+    [40, 15],
+    [30, 15],
+    [15, 7],
+    [14, 7],
+    [11, 5],
+    [4, 2],
+    [3, 1],
+    [2, 1],
+    [1, 1],
+    [0, 1],
+  ])('maps vagas %s to a maximum of %s per team', (maxPlayers, expected) => {
+    expect(maxPlayersPerTeam(maxPlayers)).toBe(expected);
   });
 });
