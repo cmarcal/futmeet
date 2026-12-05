@@ -295,6 +295,19 @@ describe('ResultsPage', () => {
     await waitFor(() => expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID, 4));
   });
 
+  it('sorts again with the default from the vagas when nothing is stored', async () => {
+    vi.mocked(gamesApi.getGame).mockResolvedValue({
+      ...sortedGame,
+      details: { ...NO_DETAILS, maxPlayers: 7 },
+    });
+    vi.mocked(gamesApi.sortTeams).mockResolvedValue(undefined as never);
+    renderResultsPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sortear de novo' }));
+
+    await waitFor(() => expect(gamesApi.sortTeams).toHaveBeenCalledWith(VALID_GAME_ID, 3));
+  });
+
   it('shows an alert when sorting again fails', async () => {
     vi.mocked(gamesApi.sortTeams).mockRejectedValue(new ApiError(500, 'INTERNAL', 'boom'));
     renderResultsPage();

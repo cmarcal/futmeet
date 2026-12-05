@@ -366,6 +366,53 @@ describe('GamePage', () => {
     expect(screen.getByText('2 times de 3 e 1 de 1')).toBeInTheDocument();
   });
 
+  it('should default to half of the vagas per team and send the derived team count once', async () => {
+    game.players = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n));
+    game.teamCount = 2;
+    game.details = { ...NO_DETAILS, maxPlayers: 7 };
+    vi.mocked(gamesApi.setTeamCount).mockImplementation(async (_id, count) => {
+      game.teamCount = count;
+      return { ...game };
+    });
+    renderGamePage();
+
+    expect(await screen.findByText('Total: 7 jogadores · 3 times')).toBeInTheDocument();
+    expect(screen.getByText(/2 times de 3 e 1 de 1/)).toBeInTheDocument();
+    expect(screen.getByText(/Times desiguais/)).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Jogadores por time' })).toHaveAttribute(
+      'aria-valuenow',
+      '3'
+    );
+    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledTimes(1));
+    expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3);
+  });
+
+  it('should keep 6 per team when the game has no vagas', async () => {
+    game.players = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n));
+    game.teamCount = 2;
+    renderGamePage();
+
+    expect(await screen.findByText('Total: 7 jogadores · 2 times')).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: 'Jogadores por time' })).toHaveAttribute(
+      'aria-valuenow',
+      '6'
+    );
+  });
+
+  it('should let a stored choice win over the vagas default', async () => {
+    game.players = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n));
+    game.teamCount = 2;
+    game.details = { ...NO_DETAILS, maxPlayers: 7 };
+    window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '4');
+    renderGamePage();
+
+    await screen.findByText('Total: 7 jogadores · 2 times');
+    expect(screen.getByRole('spinbutton', { name: 'Jogadores por time' })).toHaveAttribute(
+      'aria-valuenow',
+      '4'
+    );
+  });
+
   it('should show the vagas chip and free spots when the game has vagas', async () => {
     game.players = ['A', 'B', 'C'].map((n) => makePlayer(n));
     game.details = { ...NO_DETAILS, maxPlayers: 5 };

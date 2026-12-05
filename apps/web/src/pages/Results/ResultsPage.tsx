@@ -60,7 +60,7 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
   };
 
   const handleResort = () => {
-    sortTeams(readPlayersPerTeam(gameId)).then(
+    sortTeams(readPlayersPerTeam(gameId, details.maxPlayers)).then(
       () => showToast({ message: 'Times sorteados de novo' }),
       () => undefined
     );

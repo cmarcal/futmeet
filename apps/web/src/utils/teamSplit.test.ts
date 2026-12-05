@@ -4,6 +4,7 @@ import {
   describeCapacity,
   describeTeamSplit,
   describeUnevenSplit,
+  defaultPlayersPerTeam,
   deriveTeamCount,
   MIN_TEAM_COUNT,
   MAX_TEAM_COUNT,
@@ -151,5 +152,25 @@ describe('capacityFullMessage', () => {
     expect(capacityFullMessage('Marcos', 12)).toBe(
       'Vagas completas (12 / 12). Marcos não foi adicionado.'
     );
+  });
+});
+
+describe('defaultPlayersPerTeam', () => {
+  it.each([
+    [null, 6],
+    [14, 6],
+    [13, 6],
+    [12, 6],
+    [11, 5],
+    [10, 5],
+    [9, 4],
+    [7, 3],
+    [5, 2],
+    [3, 1],
+    [2, 1],
+    [1, 1],
+    [0, 1],
+  ])('maps vagas %s to %s per team', (maxPlayers, expected) => {
+    expect(defaultPlayersPerTeam(maxPlayers)).toBe(expected);
   });
 });
