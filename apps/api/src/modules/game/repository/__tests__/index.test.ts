@@ -412,6 +412,32 @@ describe('setPriority', () => {
   });
 });
 
+describe('sort and the list order', () => {
+  const placeOf = (teams: { players: Player[] }[], name: string): number =>
+    teams.findIndex((t) => t.players.some((p) => p.name === name));
+
+  it('keeps the last players of the list in the last team on every sort', async () => {
+    const id = await gameWith('1', '2', '3', '4', '5', '6', '7');
+    await repo.setTeamCount(id, 3);
+    for (let run = 0; run < 8; run++) {
+      const sorted = await repo.sort(id, 3);
+      expect(sorted!.teams.map((t) => t.players.length)).toEqual([3, 3, 1]);
+      expect(placeOf(sorted!.teams, '7')).toBe(2);
+    }
+  });
+
+  it('puts a player moved to the top of the list in the first match on the next sort', async () => {
+    const id = await gameWith('1', '2', '3', '4', '5', '6', '7');
+    await repo.setTeamCount(id, 3);
+    await repo.reorder(id, 6, 0);
+    for (let run = 0; run < 8; run++) {
+      const sorted = await repo.sort(id, 3);
+      expect(placeOf(sorted!.teams, '7')).toBeLessThanOrEqual(1);
+      expect(placeOf(sorted!.teams, '6')).toBe(2);
+    }
+  });
+});
+
 describe('reorder', () => {
   it.each([
     [0, 3, ['B', 'C', 'D', 'A']],
