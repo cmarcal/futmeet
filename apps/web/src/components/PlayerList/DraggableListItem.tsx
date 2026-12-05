@@ -5,11 +5,14 @@ import styles from './PlayerList.module.css';
 export interface DraggableListItemProps {
   player: Player;
   index: number;
+  /** Players in the whole list, for the card's position label. */
+  total?: number;
   isDragging: boolean;
   isDragOver: boolean;
   isShifting: boolean;
   shiftAmount: number;
-  touchOffset: number | null;
+  /** Vertical distance the dragged card follows the pointer; null when it is not the dragged one. */
+  dragOffset: number | null;
   draggedIndex: number | null;
   dragOverIndex: number | null;
   onTogglePriority?: (playerId: string) => void;
@@ -18,13 +21,7 @@ export interface DraggableListItemProps {
   onRolePickerOpenChange?: (playerId: string, open: boolean) => void;
   onRemove?: (playerId: string) => void;
   showActions: boolean;
-  draggable: boolean;
-  onDragStart: (e: React.DragEvent) => void;
-  onDragEnd: (e: React.DragEvent) => void;
-  onDragOver: (e: React.DragEvent) => void;
-  onDragLeave: (e: React.DragEvent) => void;
-  onDrop: (e: React.DragEvent) => void;
-  onTouchStart: (e: React.TouchEvent) => void;
+  onOpenMove?: () => void;
   onMove?: (direction: -1 | 1) => void;
   onItemRef: (el: HTMLLIElement | null) => void;
 }
@@ -32,11 +29,12 @@ export interface DraggableListItemProps {
 export const DraggableListItem = ({
   player,
   index,
+  total,
   isDragging,
   isDragOver,
   isShifting,
   shiftAmount,
-  touchOffset,
+  dragOffset,
   draggedIndex,
   dragOverIndex,
   onTogglePriority,
@@ -45,19 +43,13 @@ export const DraggableListItem = ({
   onRolePickerOpenChange,
   onRemove,
   showActions,
-  draggable,
-  onDragStart,
-  onDragEnd,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-  onTouchStart,
+  onOpenMove,
   onMove,
   onItemRef,
 }: DraggableListItemProps) => {
   const transform =
-    touchOffset !== null
-      ? `translateY(${touchOffset}px)`
+    dragOffset !== null
+      ? `translateY(${dragOffset}px)`
       : isShifting
         ? `translateY(${shiftAmount}px)`
         : undefined;
@@ -65,11 +57,12 @@ export const DraggableListItem = ({
   return (
     <li
       ref={onItemRef}
-      className={`${styles.listItem} ${isDragging ? styles.dragging : ''} ${isDragOver ? styles.dragOver : ''} ${isShifting ? styles.shifting : ''}`}
+      data-player-id={player.id}
+      className={`${styles.listItem} ${isShifting ? styles.shifting : ''}`}
       style={{
         transform,
         zIndex: isDragging ? 1000 : isShifting ? 1 : undefined,
-        transition: touchOffset !== null ? 'none' : undefined,
+        transition: dragOffset !== null ? 'none' : undefined,
       }}
     >
       {isDragOver && !isDragging && draggedIndex !== null && (
@@ -88,19 +81,14 @@ export const DraggableListItem = ({
       <PlayerCard
         player={player}
         index={index}
+        total={total}
         onTogglePriority={onTogglePriority}
         onSetRole={onSetRole}
         rolePickerOpen={rolePickerOpen}
         onRolePickerOpenChange={onRolePickerOpenChange}
         onRemove={onRemove}
         showActions={showActions}
-        draggable={draggable}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-        onTouchStart={onTouchStart}
+        onOpenMove={onOpenMove}
         onMove={onMove}
         isDragging={isDragging}
       />

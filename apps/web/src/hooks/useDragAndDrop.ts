@@ -1,10 +1,27 @@
-import { useReducer, useRef, useCallback } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import {
   calculateInsertIndex,
   calculateItemShift,
-  getItemBounds,
   getItemHeightWithGap,
+  type ItemBounds,
 } from '../utils/dragAndDropUtils';
+
+/** Touch: how long a finger must rest on a card before the drag starts. */
+export const LONG_PRESS_MS = 260;
+/** Touch: moving farther than this before the long press completes is a page scroll. */
+export const TOUCH_SCROLL_CANCEL_PX = 8;
+/** Mouse: moving farther than this with the button down starts the drag. */
+export const MOUSE_DRAG_START_PX = 6;
+/** Vibration played when a touch drag starts, where the device supports it. */
+export const DRAG_HAPTIC_MS = 10;
+/** The page scrolls while a drag is within this distance of the top or bottom of the screen. */
+export const AUTOSCROLL_EDGE_PX = 80;
+export const AUTOSCROLL_MAX_STEP_PX = 16;
+/** A click right after a drag ends is the end of the gesture, not a tap. */
+export const CLICK_SUPPRESS_MS = 300;
+
+/** Presses that start on an element inside one of these never drag (star, remove, role picker). */
+const NO_DRAG_SELECTOR = '[data-no-drag]';
 
 export interface UseDragAndDropOptions {
   itemCount: number;
@@ -15,117 +32,72 @@ export interface UseDragAndDropOptions {
 interface DragState {
   draggedIndex: number | null;
   dragOverIndex: number | null;
-  touchStartIndex: number | null;
-  touchStartY: number | null;
-  touchCurrentY: number | null;
+  dragOffset: number;
 }
 
 type DragAction =
-  | { type: 'DRAG_START'; payload: { index: number } }
-  | { type: 'DRAG_END' }
-  | { type: 'DRAG_OVER'; payload: { index: number } }
-  | { type: 'DRAG_LEAVE' }
-  | { type: 'TOUCH_START'; payload: { index: number; y: number } }
-  | { type: 'TOUCH_MOVE'; payload: { y: number } }
-  | { type: 'TOUCH_END' }
-  | { type: 'TOUCH_CANCEL' }
-  | { type: 'RESET' };
+  | { type: 'START'; index: number }
+  | { type: 'MOVE'; offset: number; over: number | null }
+  | { type: 'END' };
 
-export interface UseDragAndDropReturn {
-  draggedIndex: number | null;
-  dragOverIndex: number | null;
-  touchStartIndex: number | null;
-  touchStartY: number | null;
-  touchCurrentY: number | null;
-  handleDragStart: (e: React.DragEvent, index: number) => void;
-  handleDragEnd: () => void;
-  handleDragOver: (e: React.DragEvent, index: number) => void;
-  handleDragLeave: () => void;
-  handleDrop: (e: React.DragEvent, index: number) => void;
-  handleTouchStart: (e: React.TouchEvent, index: number) => void;
-  handleTouchMove: (e: React.TouchEvent) => void;
-  handleTouchEnd: () => void;
-  handleTouchCancel: () => void;
-  getItemShift: (index: number) => number;
-  getItemHeight: () => number;
-  isDragging: (index: number) => boolean;
-  isDragOver: (index: number) => boolean;
-  listRef: React.RefObject<HTMLUListElement | null>;
-  itemRefs: React.RefObject<(HTMLLIElement | null)[]>;
-}
-
-const initialState: DragState = {
-  draggedIndex: null,
-  dragOverIndex: null,
-  touchStartIndex: null,
-  touchStartY: null,
-  touchCurrentY: null,
-};
+const initialState: DragState = { draggedIndex: null, dragOverIndex: null, dragOffset: 0 };
 
 const dragReducer = (state: DragState, action: DragAction): DragState => {
   switch (action.type) {
-    case 'DRAG_START':
-      return { ...state, draggedIndex: action.payload.index };
-
-    case 'DRAG_END':
-      return { ...state, draggedIndex: null, dragOverIndex: null };
-
-    case 'DRAG_OVER':
-      return { ...state, dragOverIndex: action.payload.index };
-
-    case 'DRAG_LEAVE':
-      return { ...state, dragOverIndex: null };
-
-    case 'TOUCH_START':
-      return {
-        ...state,
-        touchStartIndex: action.payload.index,
-        touchStartY: action.payload.y,
-        touchCurrentY: action.payload.y,
-        draggedIndex: action.payload.index,
-      };
-
-    case 'TOUCH_MOVE':
-      return { ...state, touchCurrentY: action.payload.y };
-
-    case 'TOUCH_END':
-    case 'TOUCH_CANCEL':
-    case 'RESET':
+    case 'START':
+      return { draggedIndex: action.index, dragOverIndex: null, dragOffset: 0 };
+    case 'MOVE':
+      return { ...state, dragOffset: action.offset, dragOverIndex: action.over };
+    case 'END':
       return initialState;
-
     default:
       return state;
   }
 };
 
-const calculateDesktopTargetIndex = (
-  mouseY: number,
-  elementRect: DOMRect,
-  currentIndex: number,
-  draggedIndex: number,
-  itemCount: number
-): number | null => {
-  const middle = elementRect.top + elementRect.height / 2;
-  let targetIndex = mouseY < middle ? currentIndex : currentIndex + 1;
+interface Press {
+  kind: 'mouse' | 'touch';
+  index: number;
+  startX: number;
+  startY: number;
+  startScrollY: number;
+  pointerY: number;
+  active: boolean;
+  over: number | null;
+  bounds: ItemBounds[];
+  timer: ReturnType<typeof setTimeout> | null;
+  frame: number | null;
+}
 
-  if (draggedIndex < targetIndex) {
-    targetIndex = targetIndex - 1;
+export interface UseDragAndDropReturn {
+  draggedIndex: number | null;
+  dragOverIndex: number | null;
+  /** Vertical distance the dragged card follows the pointer, in px. */
+  dragOffset: number;
+  getItemShift: (index: number) => number;
+  getItemHeight: () => number;
+  isDragging: (index: number) => boolean;
+  isDragOver: (index: number) => boolean;
+  /** True for a moment after a drag ends, so the click that ends it does not open the sheet. */
+  isClickSuppressed: () => boolean;
+  listRef: React.RefObject<HTMLUListElement | null>;
+  itemRefs: React.RefObject<(HTMLLIElement | null)[]>;
+}
+
+const autoScrollStep = (pointerY: number): number => {
+  const height = window.innerHeight;
+  if (pointerY < AUTOSCROLL_EDGE_PX) {
+    return -Math.ceil(
+      AUTOSCROLL_MAX_STEP_PX * Math.min(1, (AUTOSCROLL_EDGE_PX - pointerY) / AUTOSCROLL_EDGE_PX)
+    );
   }
-
-  if (targetIndex >= 0 && targetIndex < itemCount && targetIndex !== draggedIndex) {
-    return targetIndex;
+  if (pointerY > height - AUTOSCROLL_EDGE_PX) {
+    return Math.ceil(
+      AUTOSCROLL_MAX_STEP_PX *
+        Math.min(1, (pointerY - (height - AUTOSCROLL_EDGE_PX)) / AUTOSCROLL_EDGE_PX)
+    );
   }
-
-  if (targetIndex === draggedIndex && draggedIndex < itemCount - 1) {
-    return draggedIndex + 1;
-  }
-
-  return null;
-};
-
-const isBlockingButton = (target: HTMLElement): boolean => {
-  if (target.closest('[data-drag-handle]') !== null) return false;
-  return target.tagName === 'BUTTON' || target.closest('button') !== null;
+  return 0;
 };
 
 export const useDragAndDrop = ({
@@ -134,117 +106,199 @@ export const useDragAndDrop = ({
   enabled = true,
 }: UseDragAndDropOptions): UseDragAndDropReturn => {
   const [state, dispatch] = useReducer(dragReducer, initialState);
-  const { draggedIndex, dragOverIndex, touchStartIndex, touchStartY, touchCurrentY } = state;
-
   const listRef = useRef<HTMLUListElement>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const onReorderRef = useRef(onReorder);
+  const suppressUntil = useRef(0);
 
-  const handleDragStart = useCallback(
-    (e: React.DragEvent, index: number) => {
-      if (!enabled) return;
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/html', index.toString());
-      dispatch({ type: 'DRAG_START', payload: { index } });
-    },
-    [enabled]
-  );
+  useEffect(() => {
+    onReorderRef.current = onReorder;
+  }, [onReorder]);
 
-  const handleDragEnd = useCallback(() => {
-    dispatch({ type: 'DRAG_END' });
-  }, []);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !enabled) return;
 
-  const handleDragOver = useCallback(
-    (e: React.DragEvent, index: number) => {
-      e.preventDefault();
-      e.stopPropagation();
+    let press: Press | null = null;
+    let removeMouseListeners: (() => void) | null = null;
 
-      if (draggedIndex === null || draggedIndex === index || !enabled) return;
+    const findIndex = (target: EventTarget | null): number => {
+      if (!(target instanceof Element)) return -1;
+      if (target.closest(NO_DRAG_SELECTOR)) return -1;
+      return itemRefs.current.findIndex((el) => el?.contains(target));
+    };
 
-      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-      const targetIndex = calculateDesktopTargetIndex(
-        e.clientY,
-        rect,
-        index,
-        draggedIndex,
-        itemCount
+    const snapshotBounds = (): ItemBounds[] =>
+      itemRefs.current.slice(0, itemCount).map((el) => {
+        const rect = el?.getBoundingClientRect();
+        return {
+          top: (rect?.top ?? 0) + window.scrollY,
+          bottom: (rect?.bottom ?? 0) + window.scrollY,
+          height: rect?.height ?? 0,
+        };
+      });
+
+    const update = (current: Press) => {
+      const scrolled = window.scrollY - current.startScrollY;
+      const offset = current.pointerY - current.startY + scrolled;
+      const target = calculateInsertIndex(
+        current.pointerY + window.scrollY,
+        current.bounds,
+        current.index
       );
+      current.over =
+        target !== null && target !== current.index && target >= 0 && target < itemCount
+          ? target
+          : null;
+      dispatch({ type: 'MOVE', offset, over: current.over });
+    };
 
-      if (targetIndex !== null) {
-        dispatch({ type: 'DRAG_OVER', payload: { index: targetIndex } });
+    const stopFrame = (current: Press) => {
+      if (current.frame !== null) cancelAnimationFrame(current.frame);
+      current.frame = null;
+    };
+
+    const tick = (current: Press) => {
+      const step = autoScrollStep(current.pointerY);
+      if (step !== 0) {
+        window.scrollBy(0, step);
+        update(current);
       }
-    },
-    [draggedIndex, itemCount, enabled]
-  );
+      current.frame = requestAnimationFrame(() => tick(current));
+    };
 
-  const handleDragLeave = useCallback(() => {
-    dispatch({ type: 'DRAG_LEAVE' });
-  }, []);
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent, dropIndex: number) => {
-      e.preventDefault();
-      if (draggedIndex !== null && draggedIndex !== dropIndex && onReorder && enabled) {
-        onReorder(draggedIndex, dropIndex);
+    const startDrag = (current: Press) => {
+      current.active = true;
+      current.bounds = snapshotBounds();
+      dispatch({ type: 'START', index: current.index });
+      if (current.kind === 'touch' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(DRAG_HAPTIC_MS);
       }
-      dispatch({ type: 'DRAG_END' });
-    },
-    [draggedIndex, onReorder, enabled]
-  );
+      current.frame = requestAnimationFrame(() => tick(current));
+    };
 
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent, index: number) => {
-      if (!enabled || !onReorder) return;
-      if (isBlockingButton(e.target as HTMLElement)) return;
+    const finish = (commit: boolean) => {
+      const current = press;
+      if (!current) return;
+      press = null;
+      if (current.timer !== null) clearTimeout(current.timer);
+      stopFrame(current);
+      removeMouseListeners?.();
+      removeMouseListeners = null;
+      if (!current.active) return;
+      suppressUntil.current = Date.now() + CLICK_SUPPRESS_MS;
+      dispatch({ type: 'END' });
+      if (commit && current.over !== null) onReorderRef.current(current.index, current.over);
+    };
 
-      const touch = e.touches[0];
-      dispatch({ type: 'TOUCH_START', payload: { index, y: touch.clientY } });
-    },
-    [enabled, onReorder]
-  );
+    const createPress = (kind: Press['kind'], index: number, x: number, y: number): Press => ({
+      kind,
+      index,
+      startX: x,
+      startY: y,
+      startScrollY: window.scrollY,
+      pointerY: y,
+      active: false,
+      over: null,
+      bounds: [],
+      timer: null,
+      frame: null,
+    });
 
-  const handleTouchMove = useCallback(
-    (e: React.TouchEvent) => {
-      if (touchStartIndex === null || touchStartY === null || !enabled) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0 || press) return;
+      const index = findIndex(event.target);
+      if (index === -1) return;
+      const current = createPress('mouse', index, event.clientX, event.clientY);
+      press = current;
 
-      e.preventDefault();
-      const touch = e.touches[0];
-      dispatch({ type: 'TOUCH_MOVE', payload: { y: touch.clientY } });
+      const handleMove = (move: PointerEvent) => {
+        current.pointerY = move.clientY;
+        if (!current.active) {
+          const distance = Math.hypot(move.clientX - current.startX, move.clientY - current.startY);
+          if (distance <= MOUSE_DRAG_START_PX) return;
+          startDrag(current);
+        }
+        update(current);
+      };
+      const handleUp = () => finish(true);
+      const handleCancel = () => finish(false);
+      document.addEventListener('pointermove', handleMove);
+      document.addEventListener('pointerup', handleUp);
+      document.addEventListener('pointercancel', handleCancel);
+      removeMouseListeners = () => {
+        document.removeEventListener('pointermove', handleMove);
+        document.removeEventListener('pointerup', handleUp);
+        document.removeEventListener('pointercancel', handleCancel);
+      };
+    };
 
-      const items = getItemBounds(itemRefs.current);
-      const targetIndex = calculateInsertIndex(touch.clientY, items, touchStartIndex);
+    const handleTouchStart = (event: TouchEvent) => {
+      if (press || event.touches.length !== 1) return;
+      const index = findIndex(event.target);
+      if (index === -1) return;
+      const touch = event.touches[0];
+      const current = createPress('touch', index, touch.clientX, touch.clientY);
+      current.timer = setTimeout(() => {
+        current.timer = null;
+        startDrag(current);
+      }, LONG_PRESS_MS);
+      press = current;
+    };
 
-      if (
-        targetIndex !== null &&
-        targetIndex !== touchStartIndex &&
-        targetIndex >= 0 &&
-        targetIndex < itemCount
-      ) {
-        dispatch({ type: 'DRAG_OVER', payload: { index: targetIndex } });
-      } else {
-        dispatch({ type: 'DRAG_LEAVE' });
+    const handleTouchMove = (event: TouchEvent) => {
+      const current = press;
+      if (!current || current.kind !== 'touch') return;
+      const touch = event.touches[0];
+      if (!current.active) {
+        const distance = Math.hypot(touch.clientX - current.startX, touch.clientY - current.startY);
+        // A swipe before the long press completes is a page scroll.
+        if (distance > TOUCH_SCROLL_CANCEL_PX) finish(false);
+        return;
       }
-    },
-    [touchStartIndex, touchStartY, itemCount, enabled]
-  );
+      if (event.cancelable) event.preventDefault();
+      current.pointerY = touch.clientY;
+      update(current);
+    };
 
-  const handleTouchEnd = useCallback(() => {
-    if (touchStartIndex === null || !enabled) return;
+    const handleTouchEnd = (event: TouchEvent) => {
+      const current = press;
+      if (!current || current.kind !== 'touch') return;
+      // Keeps the browser from turning the end of a drag into a click.
+      if (current.active && event.cancelable) event.preventDefault();
+      finish(true);
+    };
 
-    if (dragOverIndex !== null && dragOverIndex !== touchStartIndex && onReorder) {
-      onReorder(touchStartIndex, dragOverIndex);
-    }
+    const handleTouchCancel = () => {
+      if (press?.kind === 'touch') finish(false);
+    };
 
-    dispatch({ type: 'TOUCH_END' });
-  }, [touchStartIndex, dragOverIndex, onReorder, enabled]);
+    const handleContextMenu = (event: Event) => {
+      if (press?.kind === 'touch') event.preventDefault();
+    };
 
-  const handleTouchCancel = useCallback(() => {
-    dispatch({ type: 'TOUCH_CANCEL' });
-  }, []);
+    list.addEventListener('pointerdown', handlePointerDown);
+    list.addEventListener('touchstart', handleTouchStart, { passive: true });
+    list.addEventListener('touchmove', handleTouchMove, { passive: false });
+    list.addEventListener('touchend', handleTouchEnd, { passive: false });
+    list.addEventListener('touchcancel', handleTouchCancel);
+    list.addEventListener('contextmenu', handleContextMenu);
+
+    return () => {
+      list.removeEventListener('pointerdown', handlePointerDown);
+      list.removeEventListener('touchstart', handleTouchStart);
+      list.removeEventListener('touchmove', handleTouchMove);
+      list.removeEventListener('touchend', handleTouchEnd);
+      list.removeEventListener('touchcancel', handleTouchCancel);
+      list.removeEventListener('contextmenu', handleContextMenu);
+      finish(false);
+    };
+  }, [enabled, itemCount]);
+
+  const { draggedIndex, dragOverIndex, dragOffset } = state;
 
   const getItemShift = useCallback(
-    (index: number): number => {
-      return calculateItemShift(index, draggedIndex ?? -1, dragOverIndex ?? -1);
-    },
+    (index: number): number => calculateItemShift(index, draggedIndex ?? -1, dragOverIndex ?? -1),
     [draggedIndex, dragOverIndex]
   );
 
@@ -257,31 +311,21 @@ export const useDragAndDrop = ({
     (index: number): boolean => draggedIndex === index,
     [draggedIndex]
   );
-
   const isDragOver = useCallback(
     (index: number): boolean => dragOverIndex === index,
     [dragOverIndex]
   );
+  const isClickSuppressed = useCallback((): boolean => Date.now() < suppressUntil.current, []);
 
   return {
     draggedIndex,
     dragOverIndex,
-    touchStartIndex,
-    touchStartY,
-    touchCurrentY,
-    handleDragStart,
-    handleDragEnd,
-    handleDragOver,
-    handleDragLeave,
-    handleDrop,
-    handleTouchStart,
-    handleTouchMove,
-    handleTouchEnd,
-    handleTouchCancel,
+    dragOffset,
     getItemShift,
     getItemHeight,
     isDragging,
     isDragOver,
+    isClickSuppressed,
     listRef,
     itemRefs,
   };

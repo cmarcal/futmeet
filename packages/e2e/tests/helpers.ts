@@ -59,12 +59,32 @@ export const playerOrder = async (page: Page, names: string[]): Promise<string[]
   return rows.flatMap((row) => names.filter((name) => row.includes(name)).slice(0, 1));
 };
 
-/** The drag handle of the player row at `index`. */
-export const dragHandle = (page: Page, index: number) =>
-  playerRows(page).nth(index).getByRole('button', { name: 'Arrastar para reordenar jogador' });
+/** The tappable area of the player card at `index`: it opens the move sheet and is the drag surface. */
+export const moveCard = (page: Page, index: number) =>
+  playerRows(page)
+    .nth(index)
+    .getByRole('button', { name: /^Mover / });
 
-/** Touch drag on a row's drag handle through CDP touch events. */
-export const touchDragHandle = async (
+/** The bottom sheet that opens when a card is tapped. */
+export const moveSheet = (page: Page) => page.getByRole('dialog', { name: /^Mover / });
+
+/** Opens the move sheet on the card at `index` and picks the 1-based `position` in the grid. */
+export const moveThroughSheet = async (page: Page, index: number, position: number) => {
+  await moveCard(page, index).click();
+  await expect(moveSheet(page)).toBeVisible();
+  await moveSheet(page)
+    .getByRole('button', { name: new RegExp(`^Mover para a posição ${position}(,|$)`) })
+    .click();
+  await expect(moveSheet(page)).toHaveCount(0);
+};
+
+const LONG_PRESS_WAIT_MS = 400;
+
+/**
+ * Touch drag from anywhere on a card through CDP touch events: rest the finger past the long press
+ * delay, then move to the target row and lift.
+ */
+export const touchLongPressDrag = async (
   page: Page,
   fromIndex: number,
   toIndex: number
@@ -75,16 +95,17 @@ export const touchDragHandle = async (
   await page
     .getByRole('list', { name: 'Jogadores' })
     .evaluate((list) => list.scrollIntoView({ block: 'center' }));
-  const handle = await dragHandle(page, fromIndex).boundingBox();
+  const card = await moveCard(page, fromIndex).boundingBox();
   const to = await rows.nth(toIndex).boundingBox();
-  if (!handle || !to) throw new Error('player rows are not laid out');
-  const x = handle.x + handle.width / 2;
-  const startY = handle.y + handle.height / 2;
+  if (!card || !to) throw new Error('player rows are not laid out');
+  const x = card.x + card.width / 2;
+  const startY = card.y + card.height / 2;
   const endY = toIndex < fromIndex ? to.y - 6 : to.y + to.height + 6;
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
     touchPoints: [{ x, y: startY }],
   });
+  await page.waitForTimeout(LONG_PRESS_WAIT_MS);
   const steps = 14;
   for (let i = 1; i <= steps; i++) {
     const y = startY + ((endY - startY) * i) / steps;
@@ -92,6 +113,26 @@ export const touchDragHandle = async (
   }
   // Let React render the last move so touchEnd sees the drop target.
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(true))));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+};
+
+/** A quick vertical swipe on a card, starting before the long press can complete. */
+export const touchSwipe = async (page: Page, index: number, deltaY: number): Promise<void> => {
+  const cdp = await page.context().newCDPSession(page);
+  const card = await moveCard(page, index).boundingBox();
+  if (!card) throw new Error('player rows are not laid out');
+  const x = card.x + card.width / 2;
+  const startY = card.y + card.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x, y: startY }],
+  });
+  const steps = 8;
+  for (let i = 1; i <= steps; i++) {
+    const y = startY + (deltaY * i) / steps;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach();
 };

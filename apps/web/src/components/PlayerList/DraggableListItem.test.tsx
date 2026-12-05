@@ -10,41 +10,43 @@ const buildProps = (overrides: Partial<DraggableListItemProps> = {}): DraggableL
   isDragOver: false,
   isShifting: false,
   shiftAmount: 0,
-  touchOffset: null,
+  dragOffset: null,
   draggedIndex: null,
   dragOverIndex: null,
   showActions: true,
-  draggable: true,
-  onDragStart: vi.fn(),
-  onDragEnd: vi.fn(),
-  onDragOver: vi.fn(),
-  onDragLeave: vi.fn(),
-  onDrop: vi.fn(),
-  onTouchStart: vi.fn(),
   onItemRef: vi.fn(),
   ...overrides,
 });
 
 describe('DraggableListItem', () => {
-  it('should forward handle touch start and keyboard moves to the card', () => {
-    const onTouchStart = vi.fn();
+  it('should forward the open and keyboard move callbacks to the card', () => {
+    const onOpenMove = vi.fn();
     const onMove = vi.fn();
     render(
       <ul>
-        <DraggableListItem {...buildProps({ onTouchStart, onMove })} />
+        <DraggableListItem {...buildProps({ onOpenMove, onMove, total: 4 })} />
       </ul>
     );
-    const handle = screen.getByLabelText('Arrastar para reordenar jogador');
-    fireEvent.touchStart(handle, { touches: [{ clientY: 1 }] });
-    fireEvent.keyDown(handle, { key: 'ArrowDown' });
-    expect(onTouchStart).toHaveBeenCalledTimes(1);
+    const main = screen.getByRole('button', { name: 'Mover Ana, posição 1 de 4' });
+    fireEvent.click(main);
+    fireEvent.keyDown(main, { key: 'ArrowDown' });
+    expect(onOpenMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenCalledWith(1);
   });
 
-  it('should translate the item while a touch drag is active', () => {
+  it('should expose the player id so the moved card can be found', () => {
     const { container } = render(
       <ul>
-        <DraggableListItem {...buildProps({ touchOffset: 24 })} />
+        <DraggableListItem {...buildProps()} />
+      </ul>
+    );
+    expect(container.querySelector('li')).toHaveAttribute('data-player-id', '1');
+  });
+
+  it('should translate the item while a drag is active', () => {
+    const { container } = render(
+      <ul>
+        <DraggableListItem {...buildProps({ dragOffset: 24 })} />
       </ul>
     );
     expect(container.querySelector('li')).toHaveStyle({ transform: 'translateY(24px)' });
@@ -59,10 +61,10 @@ describe('DraggableListItem', () => {
     expect((container.querySelector('li') as HTMLElement).style.transition).toBe('');
   });
 
-  it('should turn the transition off while the finger is dragging', () => {
+  it('should turn the transition off while the card is dragged', () => {
     const { container } = render(
       <ul>
-        <DraggableListItem {...buildProps({ touchOffset: 4 })} />
+        <DraggableListItem {...buildProps({ dragOffset: 4 })} />
       </ul>
     );
     expect(container.querySelector('li')).toHaveStyle({ transition: 'none' });
@@ -71,8 +73,8 @@ describe('DraggableListItem', () => {
   it('should disable list motion under reduced motion', () => {
     const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
     expect(block).toContain('.listItem');
-    expect(block).toContain('.dropPlaceholder');
-    expect(block).toContain('animation: none');
+    expect(block).toContain('transition: none');
+    expect(css).not.toContain('animation');
   });
 
   it('should forward the position props to the card', () => {

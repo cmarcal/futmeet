@@ -53,7 +53,7 @@ describe('PlayerCard accessibility', () => {
     expect(results).toHaveNoViolations();
   });
 
-  it('should have no violations when draggable', async () => {
+  it('should have no violations with the move area', async () => {
     const { container } = render(
       <PlayerCard
         player={mockPlayer}
@@ -61,7 +61,8 @@ describe('PlayerCard accessibility', () => {
         onTogglePriority={() => {}}
         onRemove={() => {}}
         showActions={true}
-        draggable={true}
+        onOpenMove={() => {}}
+        total={9}
       />
     );
     const results = await axe(container);
@@ -79,7 +80,8 @@ describe('PlayerCard accessibility', () => {
         index={4}
         onTogglePriority={() => {}}
         onRemove={() => {}}
-        draggable={true}
+        onOpenMove={() => {}}
+        total={9}
       />
     );
     expect(getByText('Prioridade')).toBeInTheDocument();

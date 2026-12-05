@@ -1,6 +1,8 @@
 @import '../../styles/media.css';
 
 .card {
+  -webkit-user-select: none;
+  user-select: none;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -26,10 +28,6 @@
     border-left-color: var(--color-priority);
     padding-left: calc(var(--spacing-sm) - 2px);
     color: var(--color-text);
-  }
-
-  &[draggable='true'] {
-    user-select: none;
   }
 
   &.cardDragging {
@@ -60,45 +58,20 @@
   }
 }
 
-.reorderHandle {
+/* The tappable area: number, name and notes. Taps open the move sheet, long press drags. */
+.main {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  position: relative;
-  width: 28px;
-  height: 36px;
-  touch-action: none;
-  border: none;
-  background-color: transparent;
-  border-radius: var(--radius-control);
-  cursor: grab;
-  color: var(--color-text-muted);
-  opacity: 0.7;
+  gap: var(--spacing-sm);
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--size-touch);
   padding: 0;
-
-  /* Extends the tap area to 44x44 without growing the row. */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -4px -8px;
-  }
-
-  &:active {
-    cursor: grabbing;
-    background-color: var(--color-pressed-overlay);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-focus-ring);
-    outline-offset: 2px;
-  }
-
-  @media (hover: hover) {
-    &:hover {
-      background-color: var(--color-hover-overlay);
-    }
-  }
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
 
 .badge {
