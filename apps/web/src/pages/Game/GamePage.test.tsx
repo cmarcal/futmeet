@@ -129,6 +129,16 @@ describe('GamePage', () => {
     expect(rule(css, 'subtitle')).toContain('font-weight: var(--font-weight-regular)');
   });
 
+  it('should say under the sort button that the list order decides who plays first', async () => {
+    renderGamePage();
+
+    const button = await screen.findByRole('button', { name: 'Sortear Times' });
+    const hint = screen.getByText('A ordem da lista define quem joga primeiro.');
+    expect(button.parentElement).toContainElement(hint);
+    expect(hint.className).toMatch(/sortHint/);
+    expect(rule(css, 'sortHint')).toContain('var(--color-text-muted)');
+  });
+
   it('should pin the sort button to the bottom on phones with a fade behind it', async () => {
     renderGamePage();
 

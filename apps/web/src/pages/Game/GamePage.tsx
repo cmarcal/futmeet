@@ -217,6 +217,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                 <Shuffle size={18} aria-hidden="true" />
                 Sortear Times
               </Button>
+              <p className={styles.sortHint}>A ordem da lista define quem joga primeiro.</p>
             </div>
           </div>
 

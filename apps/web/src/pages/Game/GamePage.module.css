@@ -285,6 +285,14 @@
   font-weight: var(--font-weight-medium);
 }
 
+.sortHint {
+  margin: var(--spacing-sm) 0 0;
+  text-align: center;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
+}
+
 .unevenHint {
   margin: 0;
   padding: var(--spacing-smd) var(--spacing-md);
