@@ -48,7 +48,7 @@ describe('PlayerStatistics', () => {
     expect(screen.getByRole('img', { name: 'Sem posição: 1' })).toBeInTheDocument();
   });
 
-  it('should leave goalkeepers out of the total and count them in their own chip', () => {
+  it('should count goalkeepers in the total and in their own chip', () => {
     const players = [
       makePlayer('G1', false, 'goalkeeper'),
       makePlayer('G2', false, 'goalkeeper'),
@@ -56,13 +56,13 @@ describe('PlayerStatistics', () => {
       makePlayer('B', false, 'defender'),
     ];
     render(<PlayerStatistics players={players} />);
-    expect(screen.getByText('2 jogadores')).toBeInTheDocument();
+    expect(screen.getByText('4 jogadores')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Goleiro: 2' })).toHaveAttribute('data-empty', 'false');
   });
 
-  it('should read 0 jogadores when everyone is a goalkeeper', () => {
+  it('should read 1 jogador when the only player is a goalkeeper', () => {
     render(<PlayerStatistics players={[makePlayer('G1', false, 'goalkeeper')]} />);
-    expect(screen.getByText('0 jogadores')).toBeInTheDocument();
+    expect(screen.getByText('1 jogador')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Goleiro: 1' })).toBeInTheDocument();
   });
 

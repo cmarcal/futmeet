@@ -8,8 +8,8 @@ export interface PlayerStatisticsProps {
 }
 
 export const PlayerStatistics = ({ players }: PlayerStatisticsProps) => {
-  // Goalkeepers are not part of the teams, so the total leaves them out and their chip counts them.
-  const total = players.filter((p) => p.role !== 'goalkeeper').length;
+  // The waiting room lists everyone who joined, goalkeepers included; only the game page leaves them out.
+  const total = players.length;
   const priority = players.filter((p) => p.priority).length;
   const counts = countByRole(players);
 
