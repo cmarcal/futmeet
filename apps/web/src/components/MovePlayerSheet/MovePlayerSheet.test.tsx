@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MovePlayerSheet, ORDER_LEGEND, waitlistLegend } from './MovePlayerSheet';
 
@@ -19,6 +19,10 @@ const setup = (props: Partial<React.ComponentProps<typeof MovePlayerSheet>> = {}
   );
   return { onSelect, onClose, ...view };
 };
+
+const field = () => screen.getByRole('textbox', { name: 'Ir para a posição' });
+const submit = () => screen.getByRole('button', { name: 'Mover' });
+const hint = () => screen.getByRole('status');
 
 describe('MovePlayerSheet', () => {
   it('renders nothing when closed', () => {
@@ -47,7 +51,7 @@ describe('MovePlayerSheet', () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.getByRole('dialog')).toHaveFocus();
+    expect(field()).toHaveFocus();
     rerender(
       <MovePlayerSheet
         open={false}
@@ -87,9 +91,15 @@ describe('MovePlayerSheet', () => {
   it('wraps Shift+Tab from the dialog itself to the last button', async () => {
     const user = userEvent.setup();
     setup();
-    expect(screen.getByRole('dialog')).toHaveFocus();
+    screen.getByRole('dialog').focus();
     await user.tab({ shift: true });
     expect(screen.getByRole('button', { name: 'Fechar' })).toHaveFocus();
+  });
+
+  it('focuses the field when the sheet opens', () => {
+    setup();
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveAttribute('inputmode', 'numeric');
   });
 
   it('offers four quick moves with their targets', async () => {
@@ -110,35 +120,124 @@ describe('MovePlayerSheet', () => {
     expect(screen.getByRole('button', { name: 'Último' })).toBeEnabled();
   });
 
-  it('shows a grid of positions with the current one disabled and marked', () => {
-    setup();
-    const grid = screen.getByRole('group', { name: 'Escolher posição' });
-    expect(within(grid).getAllByRole('button')).toHaveLength(9);
-    const current = within(grid).getByRole('button', { name: 'Posição atual, 3' });
-    expect(current).toBeDisabled();
-    expect(current).toHaveAttribute('aria-current', 'true');
+  it('has no per-place buttons, however long the list is', () => {
+    const count = (total: number) => {
+      const { unmount } = setup({ total, position: 2 });
+      const n = screen.getAllByRole('button').length;
+      unmount();
+      return n;
+    };
+    expect(count(9)).toBe(count(60));
+    expect(screen.queryByRole('group', { name: 'Escolher posição' })).not.toBeInTheDocument();
   });
 
-  it('selects the zero-based index of the chosen position', async () => {
+  it('shows the maximum beside the field and the current place when empty', () => {
+    setup({ total: 18, position: 4 });
+    expect(screen.getByText('de 18')).toBeInTheDocument();
+    expect(hint()).toHaveTextContent('Posição atual: 4. Máximo: 18.');
+    expect(field()).toHaveAccessibleDescription('Posição atual: 4. Máximo: 18.');
+    expect(field()).toHaveAttribute('aria-invalid', 'false');
+    expect(submit()).toBeDisabled();
+  });
+
+  it.each([['1', 0], ['2', 1], ['9', 8], [' 5 ', 4]])(
+    'moves to the zero-based index for %j with the button',
+    async (typed, index) => {
+      const user = userEvent.setup();
+      const { onSelect } = setup();
+      await user.type(field(), typed);
+      expect(submit()).toBeEnabled();
+      await user.click(submit());
+      expect(onSelect).toHaveBeenCalledWith(index);
+    }
+  );
+
+  it('moves with Enter', async () => {
     const user = userEvent.setup();
     const { onSelect } = setup();
-    await user.click(screen.getByRole('button', { name: 'Mover para a posição 9' }));
-    expect(onSelect).toHaveBeenCalledWith(8);
+    await user.type(field(), '7{Enter}');
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(6);
   });
 
-  it('marks positions above the vagas as waitlist and explains it', () => {
+  it.each(['0', '10', '99', '-1'])('refuses %s with a range message', async (typed) => {
+    const user = userEvent.setup();
+    const { onSelect } = setup();
+    await user.type(field(), `${typed}{Enter}`);
+    expect(hint()).toHaveTextContent('Digite de 1 a 9.');
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(submit()).toBeDisabled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it.each(['abc', '2.5', '2,5', '1e1'])('refuses %s as not a whole number', async (typed) => {
+    const user = userEvent.setup();
+    const { onSelect } = setup();
+    await user.type(field(), `${typed}{Enter}`);
+    expect(hint()).toHaveTextContent('Digite só números inteiros, de 1 a 9.');
+    expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(submit()).toBeDisabled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('treats whitespace as empty', async () => {
+    const user = userEvent.setup();
+    const { onSelect } = setup();
+    await user.type(field(), '   {Enter}');
+    expect(hint()).toHaveTextContent('Posição atual: 3. Máximo: 9.');
+    expect(field()).toHaveAttribute('aria-invalid', 'false');
+    expect(submit()).toBeDisabled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('keeps Mover disabled on the current place and says so', async () => {
+    const user = userEvent.setup();
+    const { onSelect } = setup();
+    await user.type(field(), '3{Enter}');
+    expect(hint()).toHaveTextContent('Ana já está na posição 3.');
+    expect(field()).toHaveAttribute('aria-invalid', 'false');
+    expect(submit()).toBeDisabled();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('says where the player goes', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(field(), '5');
+    expect(hint()).toHaveTextContent('Ana vai para a posição 5.');
+  });
+
+  it('says the place is in the waitlist only above the vagas', async () => {
+    const user = userEvent.setup();
     setup({ capacity: 6 });
-    expect(screen.getByRole('button', { name: 'Mover para a posição 6' })).toHaveAttribute(
-      'data-waitlist',
-      'false'
-    );
-    expect(
-      screen.getByRole('button', { name: 'Mover para a posição 7, lista de espera' })
-    ).toHaveAttribute('data-waitlist', 'true');
+    await user.type(field(), '6');
+    expect(hint()).toHaveTextContent('Ana vai para a posição 6.');
+    await user.clear(field());
+    await user.type(field(), '7');
+    expect(hint()).toHaveTextContent('Posição 7: fica na lista de espera.');
+    expect(submit()).toBeEnabled();
+  });
+
+  it('never mentions the waitlist without vagas', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(field(), '9');
+    expect(hint()).not.toHaveTextContent('lista de espera');
+  });
+
+  it('clears the field when the sheet is opened again', () => {
+    const props = { name: 'Ana', position: 3, total: 9, onSelect: vi.fn(), onClose: vi.fn() };
+    const { rerender } = render(<MovePlayerSheet open {...props} />);
+    rerender(<MovePlayerSheet open {...props} />);
+    rerender(<MovePlayerSheet open={false} {...props} />);
+    rerender(<MovePlayerSheet open {...props} />);
+    expect(field()).toHaveValue('');
+  });
+
+  it('explains the waitlist limit in the legend', () => {
+    setup({ capacity: 6 });
     expect(screen.getByText(waitlistLegend(6))).toBeInTheDocument();
-    expect(waitlistLegend(6)).toBe(
-      'Posições tracejadas ficam na lista de espera (acima de 6 vagas).'
-    );
+    expect(waitlistLegend(6)).toBe('Posições acima de 6 vagas ficam na lista de espera.');
   });
 
   it('shows the order legend without a limit', () => {

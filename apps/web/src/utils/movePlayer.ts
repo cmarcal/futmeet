@@ -18,9 +18,25 @@ export const getQuickMoves = (index: number, total: number): QuickMove[] => {
   return targets.map((move) => ({ ...move, disabled: move.toIndex === index }));
 };
 
-/** Position numbers 1..total, as shown in the move grid. */
-export const getPositions = (total: number): number[] =>
-  Array.from({ length: Math.max(total, 0) }, (_, i) => i + 1);
+export type PositionCheck =
+  | { status: 'empty' }
+  | { status: 'not-integer' }
+  | { status: 'out-of-range' }
+  | { status: 'same' }
+  | { status: 'ok'; position: number };
+
+/** Checks what was typed in the move field: whole numbers from 1 to total, other than the current place. */
+export const checkTypedPosition = (raw: string, current: number, total: number): PositionCheck => {
+  const text = raw.trim();
+  if (text === '') return { status: 'empty' };
+  if (!/^[+-]?\d+$/.test(text)) return { status: 'not-integer' };
+  const position = Number(text);
+  if (!Number.isSafeInteger(position) || position < 1 || position > total) {
+    return { status: 'out-of-range' };
+  }
+  if (position === current) return { status: 'same' };
+  return { status: 'ok', position };
+};
 
 /** A position (1-based) above the room limit sits in the waitlist. */
 export const isWaitlistPosition = (

@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
-import type { KeyboardEvent } from 'react';
-import { getPositions, getQuickMoves, isWaitlistPosition } from '../../utils/movePlayer';
+import { useEffect, useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react';
+import { checkTypedPosition, getQuickMoves, isWaitlistPosition } from '../../utils/movePlayer';
 // The shell (layer, scrim, panel, handle) is the one ConfirmStartSheet uses.
 import shell from '../ConfirmStartSheet/ConfirmStartSheet.module.css';
 import styles from './MovePlayerSheet.module.css';
@@ -8,7 +8,7 @@ import styles from './MovePlayerSheet.module.css';
 export const ORDER_LEGEND = 'A posição define a ordem da lista antes do sorteio.';
 
 export const waitlistLegend = (capacity: number): string =>
-  `Posições tracejadas ficam na lista de espera (acima de ${capacity} vagas).`;
+  `Posições acima de ${capacity} vagas ficam na lista de espera.`;
 
 export interface MovePlayerSheetProps {
   open: boolean;
@@ -16,7 +16,7 @@ export interface MovePlayerSheetProps {
   /** Current position, 1-based. */
   position: number;
   total: number;
-  /** Room vagas. Positions above it are drawn dashed. Null or omitted when there is no limit. */
+  /** Room vagas. Positions above it are in the waitlist. Null or omitted when there is no limit. */
   capacity?: number | null;
   /** Called with the zero-based index the player should move to. */
   onSelect: (toIndex: number) => void;
@@ -33,11 +33,14 @@ export const MovePlayerSheet = ({
   onClose,
 }: MovePlayerSheetProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState('');
 
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
+    setTyped('');
+    fieldRef.current?.focus();
     return () => opener?.focus();
   }, [open]);
 
@@ -53,7 +56,7 @@ export const MovePlayerSheet = ({
     const panel = panelRef.current;
     if (!panel) return;
     const focusable = Array.from(
-      panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+      panel.querySelectorAll<HTMLButtonElement>('button:not(:disabled), input')
     );
     if (focusable.length === 0) return;
     const first = focusable[0];
@@ -70,8 +73,34 @@ export const MovePlayerSheet = ({
     }
   };
 
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => setTyped(event.target.value);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (check.status !== 'ok') return;
+    onSelect(check.position - 1);
+  };
+
+  const check = checkTypedPosition(typed, position, total);
+  const invalid = check.status === 'not-integer' || check.status === 'out-of-range';
   const quickMoves = getQuickMoves(position - 1, total);
   const showWaitlistLegend = capacity !== null && total > capacity;
+  const hint = (() => {
+    switch (check.status) {
+      case 'empty':
+        return `Posição atual: ${position}. Máximo: ${total}.`;
+      case 'not-integer':
+        return `Digite só números inteiros, de 1 a ${total}.`;
+      case 'out-of-range':
+        return `Digite de 1 a ${total}.`;
+      case 'same':
+        return `${name} já está na posição ${position}.`;
+      default:
+        return isWaitlistPosition(check.position, capacity)
+          ? `Posição ${check.position}: fica na lista de espera.`
+          : `${name} vai para a posição ${check.position}.`;
+    }
+  })();
   const legend = showWaitlistLegend ? waitlistLegend(capacity) : ORDER_LEGEND;
 
   return (
@@ -108,30 +137,37 @@ export const MovePlayerSheet = ({
               </button>
             ))}
           </div>
-          <div className={styles.grid} role="group" aria-label="Escolher posição">
-            {getPositions(total).map((value) => {
-              const current = value === position;
-              const waitlist = isWaitlistPosition(value, capacity);
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  className={styles.cell}
-                  data-waitlist={waitlist}
-                  disabled={current}
-                  aria-current={current ? 'true' : undefined}
-                  aria-label={
-                    current
-                      ? `Posição atual, ${value}`
-                      : `Mover para a posição ${value}${waitlist ? ', lista de espera' : ''}`
-                  }
-                  onClick={() => onSelect(value - 1)}
-                >
-                  {value}
-                </button>
-              );
-            })}
-          </div>
+          <form className={styles.form} onSubmit={handleSubmit} noValidate>
+            <label htmlFor="move-player-field" className={styles.label}>
+              Ir para a posição
+            </label>
+            <div className={styles.row}>
+              <input
+                ref={fieldRef}
+                id="move-player-field"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                className={styles.field}
+                value={typed}
+                onChange={handleChange}
+                aria-invalid={invalid}
+                aria-describedby="move-player-hint"
+              />
+              <span className={styles.max}>de {total}</span>
+              <button type="submit" className={styles.submit} disabled={check.status !== 'ok'}>
+                Mover
+              </button>
+            </div>
+            <p
+              id="move-player-hint"
+              role="status"
+              aria-live="polite"
+              className={invalid ? styles.hintError : styles.hint}
+            >
+              {hint}
+            </p>
+          </form>
           <p className={shell.description}>{legend}</p>
           <button type="button" className={styles.close} aria-label="Fechar" onClick={onClose}>
             Fechar

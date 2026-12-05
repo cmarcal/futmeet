@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildMovedMessage, getPositions, getQuickMoves, isWaitlistPosition } from './movePlayer';
+import { buildMovedMessage, checkTypedPosition, getQuickMoves, isWaitlistPosition } from './movePlayer';
 
 describe('getQuickMoves', () => {
   it('returns first, up, down and last with their target indices', () => {
@@ -32,10 +32,37 @@ describe('getQuickMoves', () => {
   });
 });
 
-describe('getPositions', () => {
-  it('lists 1..total', () => {
-    expect(getPositions(4)).toEqual([1, 2, 3, 4]);
-    expect(getPositions(0)).toEqual([]);
+describe('checkTypedPosition', () => {
+  const check = (raw: string) => checkTypedPosition(raw, 3, 9);
+
+  it('accepts whole numbers from 1 to the total', () => {
+    expect(check('1')).toEqual({ status: 'ok', position: 1 });
+    expect(check('9')).toEqual({ status: 'ok', position: 9 });
+    expect(check(' 5 ')).toEqual({ status: 'ok', position: 5 });
+    expect(check('007')).toEqual({ status: 'ok', position: 7 });
+  });
+
+  it('treats blank input as empty', () => {
+    expect(check('')).toEqual({ status: 'empty' });
+    expect(check('   ')).toEqual({ status: 'empty' });
+  });
+
+  it('refuses numbers outside the range instead of clamping', () => {
+    expect(check('0')).toEqual({ status: 'out-of-range' });
+    expect(check('10')).toEqual({ status: 'out-of-range' });
+    expect(check('-2')).toEqual({ status: 'out-of-range' });
+    expect(check('99999999999999999999')).toEqual({ status: 'out-of-range' });
+  });
+
+  it('refuses letters and decimals', () => {
+    expect(check('abc')).toEqual({ status: 'not-integer' });
+    expect(check('2.5')).toEqual({ status: 'not-integer' });
+    expect(check('2,5')).toEqual({ status: 'not-integer' });
+    expect(check('1e1')).toEqual({ status: 'not-integer' });
+  });
+
+  it('flags the current place', () => {
+    expect(check('3')).toEqual({ status: 'same' });
   });
 });
 
