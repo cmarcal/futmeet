@@ -58,10 +58,11 @@ describe('D1 migrations', () => {
       '0007_add_player_role.sql',
       '0008_add_goalkeeper_role.sql',
       '0009_add_room_max_players.sql',
+      '0010_create_feature_flags.sql',
     ]);
   });
 
-  it('create all six tables and the named indexes on an empty database', () => {
+  it('create all seven tables and the named indexes on an empty database', () => {
     const names = (type: string): string[] =>
       (
         db
@@ -69,6 +70,7 @@ describe('D1 migrations', () => {
           .all(type) as { name: string }[]
       ).map((row) => row.name);
     expect(names('table').sort()).toEqual([
+      'feature_flags',
       'game_players',
       'games',
       'room_players',
@@ -407,6 +409,33 @@ describe('D1 migrations', () => {
       expect(() => db.exec(`DELETE FROM game_players WHERE id = '${UUID(2)}'`)).toThrow(
         /FOREIGN KEY constraint failed/
       );
+    });
+  });
+
+  describe('feature_flags', () => {
+    it('stores a flag as off unless it is set', () => {
+      db.exec("INSERT INTO feature_flags (name) VALUES ('waitlist')");
+      expect(db.prepare('SELECT enabled FROM feature_flags').get()).toMatchObject({ enabled: 0 });
+    });
+
+    it('accepts 0 and 1 and rejects any other value', () => {
+      db.exec("INSERT INTO feature_flags (name, enabled) VALUES ('a', 1), ('b', 0)");
+      expect(() => db.exec("INSERT INTO feature_flags (name, enabled) VALUES ('c', 2)")).toThrow(
+        /CHECK constraint failed/
+      );
+      expect(count(db, 'feature_flags')).toBe(2);
+    });
+
+    it('rejects a duplicate name', () => {
+      db.exec("INSERT INTO feature_flags (name) VALUES ('waitlist')");
+      expect(() => db.exec("INSERT INTO feature_flags (name) VALUES ('waitlist')")).toThrow(
+        /UNIQUE constraint failed/
+      );
+    });
+
+    it('treats names that differ in case as different flags', () => {
+      db.exec("INSERT INTO feature_flags (name) VALUES ('waitlist'), ('Waitlist')");
+      expect(count(db, 'feature_flags')).toBe(2);
     });
   });
 
