@@ -80,8 +80,6 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     void saveDetails({ ...details, maxPlayers });
   };
 
-  const handleSetLimit = () => setIsEditingDetails(true);
-
   const handleAddPlayer = (name: string, role?: PlayerRole) => {
     addPlayer(name, role);
   };
@@ -209,14 +207,15 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
                   <span>{detailsSet ? 'Editar detalhes' : 'Adicionar detalhes'}</span>
                 </Button>
               </div>
-              <CapacityMeter
-                playerCount={players.length}
-                maxPlayers={details.maxPlayers}
-                onChange={handleChangeMaxPlayers}
-                onSetLimit={handleSetLimit}
-                disabled={isSavingDetails}
-                embedded
-              />
+              {details.maxPlayers !== null && (
+                <CapacityMeter
+                  playerCount={players.length}
+                  maxPlayers={details.maxPlayers}
+                  onChange={handleChangeMaxPlayers}
+                  disabled={isSavingDetails}
+                  embedded
+                />
+              )}
             </MatchCard>
             {isEditingDetails && (
               <div id="room-details-form">

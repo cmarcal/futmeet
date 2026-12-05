@@ -6,17 +6,15 @@ import css from './CapacityMeter.module.css?raw';
 
 const renderMeter = (props: Partial<CapacityMeterProps> = {}) => {
   const onChange = vi.fn();
-  const onSetLimit = vi.fn();
   render(
     <CapacityMeter
       playerCount={8}
       maxPlayers={12}
       onChange={onChange}
-      onSetLimit={onSetLimit}
       {...props}
     />
   );
-  return { onChange, onSetLimit };
+  return { onChange };
 };
 
 describe('CapacityMeter', () => {
@@ -40,16 +38,6 @@ describe('CapacityMeter', () => {
     expect(screen.getByText('8 / 12')).toHaveAttribute('data-full', 'false');
   });
 
-  it('shows "Sem limite" and a button to set vagas when there is no limit', async () => {
-    const { onSetLimit, onChange } = renderMeter({ maxPlayers: null });
-    expect(screen.getByText('Sem limite')).toBeInTheDocument();
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aumentar vagas' })).not.toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Definir vagas' }));
-    expect(onSetLimit).toHaveBeenCalledOnce();
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
   it('steps the vagas by one with the buttons', async () => {
     const user = userEvent.setup();
     const { onChange } = renderMeter();
@@ -60,13 +48,13 @@ describe('CapacityMeter', () => {
 
   it('disables minus at 2 and plus at 100', () => {
     const { unmount } = render(
-      <CapacityMeter playerCount={0} maxPlayers={2} onChange={vi.fn()} onSetLimit={vi.fn()} />
+      <CapacityMeter playerCount={0} maxPlayers={2} onChange={vi.fn()} />
     );
     expect(screen.getByRole('button', { name: 'Diminuir vagas' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Aumentar vagas' })).toBeEnabled();
     unmount();
     render(
-      <CapacityMeter playerCount={0} maxPlayers={100} onChange={vi.fn()} onSetLimit={vi.fn()} />
+      <CapacityMeter playerCount={0} maxPlayers={100} onChange={vi.fn()} />
     );
     expect(screen.getByRole('button', { name: 'Aumentar vagas' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Diminuir vagas' })).toBeEnabled();
@@ -122,7 +110,6 @@ describe('CapacityMeter embedded', () => {
         playerCount={2}
         maxPlayers={null}
         onChange={vi.fn()}
-        onSetLimit={vi.fn()}
         embedded
       />
     );
@@ -135,7 +122,6 @@ describe('CapacityMeter embedded', () => {
         playerCount={2}
         maxPlayers={4}
         onChange={vi.fn()}
-        onSetLimit={vi.fn()}
         embedded
       />
     );
