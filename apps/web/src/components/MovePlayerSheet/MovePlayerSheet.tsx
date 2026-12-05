@@ -137,7 +137,7 @@ export const MovePlayerSheet = ({
               </button>
             ))}
           </div>
-          <form onSubmit={handleSubmit} noValidate>
+          <form className={styles.form} onSubmit={handleSubmit} noValidate>
             <label htmlFor="move-player-field">Ir para a posição</label>
             <div className={styles.row}>
               <input

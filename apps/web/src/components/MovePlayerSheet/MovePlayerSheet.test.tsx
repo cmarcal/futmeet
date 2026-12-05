@@ -236,6 +236,15 @@ describe('MovePlayerSheet', () => {
     expect(field()).toHaveValue('');
   });
 
+  it('keeps the label, the field row and the hint in one spaced form', () => {
+    setup();
+    const form = field().closest('form') as HTMLFormElement;
+    expect(form.className).toMatch(/form/);
+    expect(form).toContainElement(screen.getByText('Ir para a posição'));
+    expect(form).toContainElement(submit());
+    expect(form).toContainElement(hint());
+  });
+
   it('explains the waitlist limit in the legend', () => {
     setup({ capacity: 6 });
     expect(screen.getByText(waitlistLegend(6))).toBeInTheDocument();
