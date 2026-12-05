@@ -15,6 +15,7 @@ const handler = () => vi.fn(async (c: Context) => c.json({ ok: true }));
 const build = () => {
   const roomController = { createRoom: handler(), getRoom: handler() };
   const gameController = { createGame: handler(), getGame: handler() };
+  const flagController = { getFlags: handler() };
   const checkReady = vi.fn().mockResolvedValue(undefined);
   const readiness = { check: checkReady };
   const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -23,10 +24,11 @@ const build = () => {
     logger,
     roomController: roomController as never,
     gameController: gameController as never,
+    flagController: flagController as never,
     readiness,
     rateLimits: {},
   });
-  return { app, roomController, gameController, checkReady, logger };
+  return { app, roomController, gameController, flagController, checkReady, logger };
 };
 
 const auth = { 'x-api-key': 'k' };
@@ -53,6 +55,18 @@ describe('createApp', () => {
     expect(gameController.getGame).toHaveBeenCalledOnce();
   });
 
+  it('mounts the flags route under /api/v1/flags, read only', async () => {
+    const { app, flagController } = build();
+    const res = await app.request('/api/v1/flags', { headers: auth });
+    expect(res.status).toBe(200);
+    expect(flagController.getFlags).toHaveBeenCalledOnce();
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      const write = await app.request('/api/v1/flags', { method, headers: auth });
+      expect([404, 405]).toContain(write.status);
+    }
+    expect(flagController.getFlags).toHaveBeenCalledOnce();
+  });
+
   it('passes unexpected route errors to reportError and keeps the generic 500', async () => {
     const reportError = vi.fn();
     const boom = new Error('boom');
@@ -65,6 +79,7 @@ describe('createApp', () => {
         }),
       } as never,
       gameController: {} as never,
+      flagController: {} as never,
       readiness: { check: vi.fn() },
       rateLimits: {},
       reportError,
@@ -123,6 +138,7 @@ describe('createApp', () => {
       logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
       roomController: {} as never,
       gameController: {} as never,
+      flagController: {} as never,
       readiness: { check },
       rateLimits: { ready: createMemoryRateLimit(2) },
     });

@@ -18,7 +18,11 @@ vi.mock('../nodeEnv.js', () => ({ readNodeEnv: () => mocks.env }));
 vi.mock('@core/config/index.js', () => ({ parseConfig: mocks.parseConfig }));
 vi.mock('../app.js', () => ({ createApp: mocks.createApp }));
 vi.mock('../composition.js', () => ({
-  composeControllers: vi.fn(() => ({ roomController: 'room', gameController: 'game' })),
+  composeControllers: vi.fn(() => ({
+    roomController: 'room',
+    gameController: 'game',
+    flagController: 'flag',
+  })),
 }));
 vi.mock('wrangler', () => ({ getPlatformProxy: mocks.getPlatformProxy }));
 vi.mock('@core/logger/index.js', () => ({ createLogger: () => mocks.logger }));
@@ -62,6 +66,7 @@ describe('Node entry', () => {
         config: mocks.config,
         roomController: 'room',
         gameController: 'game',
+        flagController: 'flag',
       })
     );
     expect(mocks.serve).toHaveBeenCalledWith(
