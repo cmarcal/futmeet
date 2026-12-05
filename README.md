@@ -61,6 +61,26 @@ npm run e2e        # mobile end-to-end tests (see packages/e2e/README.md)
 | `npm run format` | Format the files you changed with Prettier |
 | `npm run e2e` | Mobile end-to-end tests ([packages/e2e](packages/e2e/README.md)) |
 | `npm run d1:migrate -w @futmeet/api` | Apply migrations to the local D1 |
+| `npm run flag:set -w @futmeet/api -- <name> <on or off>` | Set a feature flag, see [Feature flags](#feature-flags) |
+
+## Feature flags
+
+A flag is a row in the `feature_flags` table. A flag with no row, or set to off, is off, so a new feature stays hidden until someone turns it on. There is no environment logic: each database (local, preview, production) has its own rows.
+
+The web app reads every flag with `GET /api/v1/flags`, which answers a record such as `{ "waitlist": true }`. `useFlag('waitlist')` returns a boolean that is false while loading, when the flag is missing and when the request fails. No route writes a flag.
+
+Set a flag with the script, one run per database:
+
+```bash
+npm run flag:set -w @futmeet/api -- waitlist on                            # local (default)
+npm run flag:set -w @futmeet/api -- waitlist off --local
+npm run flag:set -w @futmeet/api -- waitlist on --remote --env preview     # futmeet-preview
+npm run flag:set -w @futmeet/api -- waitlist on --remote --env production  # futmeet-production
+```
+
+Names match `^[a-z][a-z0-9-]{0,49}$` and are case sensitive (`Waitlist` is a different flag). The value is `on` or `off`. `--remote` needs a Cloudflare login (`wrangler login` or `CLOUDFLARE_API_TOKEN`). When a feature uses a flag, add its name to `FLAG_NAMES` in `packages/shared/src/types/index.ts`.
+
+Flags are public: anyone can read them through `GET /api/v1/flags`. Use neutral names (`waitlist`, not a codename) and never put a secret in a flag.
 
 ## Production
 
