@@ -140,11 +140,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--spacing-sm);
-  padding-block: var(--spacing-xs);
-
-  &[data-filled='true'] {
-    padding-block: var(--spacing-sm);
-  }
+  padding-block: var(--spacing-sm);
 }
 
 .detailsToggle {
