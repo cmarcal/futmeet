@@ -438,7 +438,8 @@ describe('GamePage', () => {
     expect(stepper).toHaveAttribute('aria-valuemax', '7');
     expect(screen.getByRole('button', { name: 'Aumentar jogadores por time' })).toBeDisabled();
     expect(await screen.findByText('Total: 15 jogadores · 3 times')).toBeInTheDocument();
-    expect(screen.getByText(/3 times de 5/)).toBeInTheDocument();
+    expect(screen.getByText('2 times de 7 e 1 de 1')).toBeInTheDocument();
+    expect(screen.queryByText(/Times desiguais/)).not.toBeInTheDocument();
     await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledTimes(1));
     expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3);
     expect(window.localStorage.getItem(`futmeet:players-per-team:${VALID_GAME_ID}`)).toBe('15');
