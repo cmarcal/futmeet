@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { usePlayersPerTeam } from './usePlayersPerTeam';
+import { readPlayersPerTeam, usePlayersPerTeam } from './usePlayersPerTeam';
 
 const KEY = 'futmeet:players-per-team:g1';
 
@@ -8,13 +8,20 @@ interface Props {
   playerCount: number;
   teamCount: number;
   enabled?: boolean;
+  maxPlayers?: number | null;
 }
 
 const setup = (initial: Props) => {
   const setTeamCount = vi.fn();
   const hook = renderHook(
     (props: Props) =>
-      usePlayersPerTeam({ gameId: 'g1', setTeamCount, ...props, enabled: props.enabled ?? true }),
+      usePlayersPerTeam({
+        gameId: 'g1',
+        setTeamCount,
+        maxPlayers: null,
+        ...props,
+        enabled: props.enabled ?? true,
+      }),
     { initialProps: initial }
   );
   return { setTeamCount, ...hook };
@@ -28,6 +35,53 @@ describe('usePlayersPerTeam', () => {
 
   it('defaults to 6 players per team', () => {
     const { result } = setup({ playerCount: 12, teamCount: 2 });
+    expect(result.current.playersPerTeam).toBe(6);
+  });
+
+  it('seeds the default from the vagas when nothing is stored', () => {
+    const { result } = setup({ playerCount: 7, teamCount: 3, maxPlayers: 7 });
+    expect(result.current.playersPerTeam).toBe(3);
+    expect(result.current.derivedTeamCount).toBe(3);
+  });
+
+  it('keeps 6 when the vagas are null or large', () => {
+    const none = setup({ playerCount: 12, teamCount: 2, maxPlayers: null });
+    expect(none.result.current.playersPerTeam).toBe(6);
+    const large = setup({ playerCount: 12, teamCount: 2, maxPlayers: 14 });
+    expect(large.result.current.playersPerTeam).toBe(6);
+  });
+
+  it('lets a stored value win over the seeded default', () => {
+    window.localStorage.setItem(KEY, '5');
+    const { result } = setup({ playerCount: 7, teamCount: 2, maxPlayers: 7 });
+    expect(result.current.playersPerTeam).toBe(5);
+  });
+
+  it('uses the seeded default once the vagas load, sending the derived team count once', () => {
+    const { setTeamCount, result, rerender } = setup({
+      playerCount: 7,
+      teamCount: 2,
+      maxPlayers: null,
+      enabled: false,
+    });
+    expect(result.current.playersPerTeam).toBe(6);
+    rerender({ playerCount: 7, teamCount: 2, maxPlayers: 7, enabled: true });
+    expect(result.current.playersPerTeam).toBe(3);
+    expect(setTeamCount).toHaveBeenCalledTimes(1);
+    expect(setTeamCount).toHaveBeenCalledWith(3);
+    rerender({ playerCount: 7, teamCount: 2, maxPlayers: 7, enabled: true });
+    expect(setTeamCount).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not store the seeded default', () => {
+    setup({ playerCount: 7, teamCount: 3, maxPlayers: 7 });
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('keeps an explicit choice when the vagas change', () => {
+    const { result, rerender } = setup({ playerCount: 7, teamCount: 3, maxPlayers: 7 });
+    act(() => result.current.setPlayersPerTeam(6));
+    rerender({ playerCount: 7, teamCount: 3, maxPlayers: 5 });
     expect(result.current.playersPerTeam).toBe(6);
   });
 
@@ -80,6 +134,13 @@ describe('usePlayersPerTeam', () => {
     act(() => result.current.setPlayersPerTeam(0));
     act(() => result.current.setPlayersPerTeam(99));
     expect(result.current.playersPerTeam).toBe(6);
+  });
+
+  it('readPlayersPerTeam falls back to the vagas default', () => {
+    expect(readPlayersPerTeam('g1', 7)).toBe(3);
+    expect(readPlayersPerTeam('g1', null)).toBe(6);
+    window.localStorage.setItem(KEY, '4');
+    expect(readPlayersPerTeam('g1', 7)).toBe(4);
   });
 
   it('reads a stored value and ignores a corrupt one', () => {

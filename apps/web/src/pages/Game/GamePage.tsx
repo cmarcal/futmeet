@@ -77,6 +77,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
     gameId,
     playerCount: outfield.length,
     teamCount,
+    maxPlayers: details.maxPlayers,
     setTeamCount,
     enabled: !isLoading && !error && gameStatus !== 'sorting',
   });

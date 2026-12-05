@@ -52,6 +52,17 @@ export const MAX_PLAYERS_PER_TEAM = 15;
 export const MIN_TEAM_COUNT = 2;
 export const MAX_TEAM_COUNT = 10;
 
+/**
+ * The players-per-team default for a game. Half of the vagas, rounded down, when that is below
+ * the usual 6 per team; otherwise (no vagas, or room for 6 per team) the usual 6.
+ */
+export const defaultPlayersPerTeam = (maxPlayers: number | null): number => {
+  if (maxPlayers === null) return DEFAULT_PLAYERS_PER_TEAM;
+  const half = Math.floor(maxPlayers / 2);
+  if (half >= DEFAULT_PLAYERS_PER_TEAM) return DEFAULT_PLAYERS_PER_TEAM;
+  return Math.max(MIN_PLAYERS_PER_TEAM, half);
+};
+
 /** Teams needed so that no team has more than `playersPerTeam` players, within the API limits. */
 export const deriveTeamCount = (playerCount: number, playersPerTeam: number): number => {
   const perTeam = Math.max(MIN_PLAYERS_PER_TEAM, Math.floor(playersPerTeam));
