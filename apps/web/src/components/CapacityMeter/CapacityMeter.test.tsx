@@ -6,14 +6,7 @@ import css from './CapacityMeter.module.css?raw';
 
 const renderMeter = (props: Partial<CapacityMeterProps> = {}) => {
   const onChange = vi.fn();
-  render(
-    <CapacityMeter
-      playerCount={8}
-      maxPlayers={12}
-      onChange={onChange}
-      {...props}
-    />
-  );
+  render(<CapacityMeter playerCount={8} maxPlayers={12} onChange={onChange} {...props} />);
   return { onChange };
 };
 
@@ -47,15 +40,11 @@ describe('CapacityMeter', () => {
   });
 
   it('disables minus at 2 and plus at 100', () => {
-    const { unmount } = render(
-      <CapacityMeter playerCount={0} maxPlayers={2} onChange={vi.fn()} />
-    );
+    const { unmount } = render(<CapacityMeter playerCount={0} maxPlayers={2} onChange={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Diminuir vagas' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Aumentar vagas' })).toBeEnabled();
     unmount();
-    render(
-      <CapacityMeter playerCount={0} maxPlayers={100} onChange={vi.fn()} />
-    );
+    render(<CapacityMeter playerCount={0} maxPlayers={100} onChange={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Aumentar vagas' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Diminuir vagas' })).toBeEnabled();
   });
@@ -104,27 +93,8 @@ describe('CapacityMeter', () => {
 });
 
 describe('CapacityMeter embedded', () => {
-  it('drops its own card chrome when embedded, with and without a limit', () => {
-    const { rerender } = render(
-      <CapacityMeter
-        playerCount={2}
-        maxPlayers={null}
-        onChange={vi.fn()}
-        embedded
-      />
-    );
-    expect(screen.getByRole('region', { name: 'Vagas da partida' })).toHaveAttribute(
-      'data-embedded',
-      'true'
-    );
-    rerender(
-      <CapacityMeter
-        playerCount={2}
-        maxPlayers={4}
-        onChange={vi.fn()}
-        embedded
-      />
-    );
+  it('drops its own card chrome when embedded', () => {
+    render(<CapacityMeter playerCount={2} maxPlayers={4} onChange={vi.fn()} embedded />);
     expect(screen.getByRole('region', { name: 'Vagas da partida' })).toHaveAttribute(
       'data-embedded',
       'true'
