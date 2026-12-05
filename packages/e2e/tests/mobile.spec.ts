@@ -3,13 +3,16 @@ import {
   PLAYERS,
   addPlayer,
   addPlayers,
-  dragHandle,
+  moveCard,
+  moveSheet,
+  moveThroughSheet,
   nameInput,
   openGameWithPlayers,
   openWaitingRoom,
   playerOrder,
   snap,
-  touchDragHandle,
+  touchLongPressDrag,
+  touchSwipe,
   watchErrors,
 } from './helpers';
 
@@ -136,10 +139,10 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     await expect(page.getByText('Elisa', { exact: true })).toHaveCount(0);
   });
 
-  await test.step('reorder by touch dragging the handle', async () => {
+  await test.step('reorder by long press and drag on the card', async () => {
     const names = ['Ana', 'Bruno', 'Carla', 'Diego', 'Gabi'];
     expect(await playerOrder(page, names)).toEqual(names);
-    await touchDragHandle(page, 2, 0);
+    await touchLongPressDrag(page, 2, 0);
     await expect
       .poll(() => playerOrder(page, names))
       .toEqual(['Carla', 'Ana', 'Bruno', 'Diego', 'Gabi']);
@@ -179,19 +182,77 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
   });
 });
 
-test('touch drag on the handle reorders players', async ({ page }) => {
-  const names = ['Ana', 'Bruno', 'Carla'];
+// One game for every gesture: the API allows 10 creations a minute and each test makes its own.
+test('players move by long press and drag, by tapping the card and by keyboard', async ({
+  page,
+}) => {
+  const names = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elisa', 'Fabio', 'Gabi', 'Hugo', 'Iris'];
+  const order = () => playerOrder(page, names);
   await openGameWithPlayers(page, names);
-  await touchDragHandle(page, 2, 0);
-  await expect.poll(() => playerOrder(page, names)).toEqual(['Carla', 'Ana', 'Bruno']);
+  await expect(page.getByRole('button', { name: 'Arrastar para reordenar jogador' })).toHaveCount(
+    0
+  );
+
+  await test.step('long press and drag from anywhere on the card', async () => {
+    await touchLongPressDrag(page, 2, 0);
+    await expect.poll(order).toEqual(['Carla', 'Ana', 'Bruno', ...names.slice(3)]);
+    await expect(moveSheet(page)).toHaveCount(0);
+  });
+
+  await test.step('a swipe on a card scrolls the page and neither drags nor opens the sheet', async () => {
+    const before = await order();
+    await moveCard(page, 4).scrollIntoViewIfNeeded();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    expect(scrollBefore).toBeGreaterThan(150);
+    // A finger moving down drags the page content down, so the scroll position decreases.
+    await touchSwipe(page, 4, 150);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(scrollBefore);
+    expect(await order()).toEqual(before);
+    await expect(moveSheet(page)).toHaveCount(0);
+  });
+
+  await test.step('tap a card, move the last player to the first position, then undo', async () => {
+    const before = await order();
+    await moveThroughSheet(page, 8, 1);
+    await expect.poll(order).toEqual([before[8], ...before.slice(0, 8)]);
+    await expect(page.getByText(`${before[8]} agora é a 1ª`)).toBeVisible();
+    await page.getByRole('button', { name: 'Desfazer' }).click();
+    await expect.poll(order).toEqual(before);
+  });
+
+  await test.step('keyboard: Enter opens the sheet, Escape closes it, a quick move reorders', async () => {
+    const card = moveCard(page, 0);
+    await card.focus();
+    await page.keyboard.press('Enter');
+    await expect(moveSheet(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(moveSheet(page)).toHaveCount(0);
+    await expect(card).toBeFocused();
+
+    const before = await order();
+    await page.keyboard.press('Space');
+    await moveSheet(page).getByRole('button', { name: 'Descer 1' }).click();
+    await expect.poll(order).toEqual([before[1], before[0], ...before.slice(2)]);
+    await expect(
+      page.getByRole('status').filter({ hasText: 'movido para a posição 2 de 9' })
+    ).toBeAttached();
+  });
+
+  await test.step('arrow keys on the focused card still move a player one place', async () => {
+    const before = await order();
+    await moveCard(page, 0).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(order).toEqual([before[1], before[0], ...before.slice(2)]);
+  });
 });
 
-test('arrow keys on the focused handle move a player', async ({ page }) => {
-  const names = ['Ana', 'Bruno', 'Carla'];
-  await openGameWithPlayers(page, names);
-  await dragHandle(page, 0).focus();
-  await page.keyboard.press('ArrowDown');
-  await expect.poll(() => playerOrder(page, names)).toEqual(['Bruno', 'Ana', 'Carla']);
+test('the waiting room reorders through the sheet and has no priority star', async ({ page }) => {
+  const names = ['Ana', 'Bruno', 'Carla', 'Diego'];
+  await openWaitingRoom(page);
+  await addPlayers(page, names);
+  await expect(page.getByRole('button', { name: 'Marcar como prioridade' })).toHaveCount(0);
+  await moveThroughSheet(page, 3, 1);
+  await expect.poll(() => playerOrder(page, names)).toEqual(['Diego', 'Ana', 'Bruno', 'Carla']);
 });
 
 test('unknown routes and a missing game show a not found state', async ({ page }, testInfo) => {
