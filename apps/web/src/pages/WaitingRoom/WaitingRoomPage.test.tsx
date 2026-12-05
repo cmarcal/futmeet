@@ -833,6 +833,50 @@ describe('WaitingRoomPage vagas', () => {
     expect(screen.queryByRole('heading', { name: 'Lista de espera' })).not.toBeInTheDocument();
   });
 
+  const listCount = () => screen.getByText(/^[0-9]+ jogadores?$/, { selector: 'p' });
+
+  it('counts everyone in the stats row without vagas', async () => {
+    withPlayers(5, null);
+    renderWaitingRoomPage();
+
+    await screen.findByText('P5');
+    expect(listCount()).toHaveTextContent('5 jogadores');
+  });
+
+  it('counts everyone in the stats row under the cap', async () => {
+    withPlayers(2, 3);
+    renderWaitingRoomPage();
+
+    await screen.findByText('P2');
+    expect(listCount()).toHaveTextContent('2 jogadores');
+  });
+
+  it('counts only the players in the list when the room is exactly full', async () => {
+    withPlayers(3, 3);
+    renderWaitingRoomPage();
+
+    await screen.findByText('3 / 3');
+    expect(listCount()).toHaveTextContent('3 jogadores');
+  });
+
+  it('leaves the waitlist out of the stats row count', async () => {
+    withPlayers(5, 3);
+    renderWaitingRoomPage();
+
+    await screen.findByText('3 / 3');
+    expect(listCount()).toHaveTextContent('3 jogadores');
+    expect(screen.queryByText('5 jogadores')).not.toBeInTheDocument();
+  });
+
+  it('uses the singular when one player is in the list and others wait', async () => {
+    withPlayers(3, 1);
+    renderWaitingRoomPage();
+
+    await screen.findByText('1 / 1');
+    expect(await screen.findByText('1 jogador', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.queryByText('3 jogadores', { selector: 'p' })).not.toBeInTheDocument();
+  });
+
   it('puts players past the cap in a numbered waiting list', async () => {
     withPlayers(14, 12);
     renderWaitingRoomPage();

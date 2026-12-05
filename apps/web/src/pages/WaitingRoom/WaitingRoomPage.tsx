@@ -248,7 +248,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
           <section className={styles.playerListSection} aria-label="Lista de jogadores">
             <h2 className={styles.srOnly}>Lista de Jogadores</h2>
             <div className={styles.sectionHeader}>
-              <PlayerStatistics players={players} />
+              <PlayerStatistics players={confirmed} />
             </div>
             <PlayerList
               players={confirmed}

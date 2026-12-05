@@ -82,10 +82,15 @@ export const deriveTeamCount = (playerCount: number, playersPerTeam: number): nu
 export interface CapacityChip {
   /** "n / vagas". */
   label: string;
-  /** "k livres" while there is room, null when full. */
+  /** "k livres" while there is room, "Completo" at the limit, null over it. */
   free: string | null;
   full: boolean;
 }
+
+const describeFree = (left: number): string | null => {
+  if (left > 0) return `${left} ${plural(left, 'livre', 'livres')}`;
+  return left === 0 ? 'Completo' : null;
+};
 
 /** The chip for the game page. Null when the game has no vagas. */
 export const describeCapacity = (
@@ -96,7 +101,7 @@ export const describeCapacity = (
   const left = maxPlayers - playerCount;
   return {
     label: `${playerCount} / ${maxPlayers}`,
-    free: left > 0 ? `${left} ${plural(left, 'livre', 'livres')}` : null,
+    free: describeFree(left),
     full: left <= 0,
   };
 };
