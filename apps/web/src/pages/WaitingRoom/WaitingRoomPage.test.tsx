@@ -947,9 +947,9 @@ describe('WaitingRoomPage vagas', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Mover P9, posição 9 de 9' }));
     expect(
-      screen.getByText('Posições tracejadas ficam na lista de espera (acima de 6 vagas).')
+      screen.getByText('Posições acima de 6 vagas ficam na lista de espera.')
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Mover para a posição 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Ir para a posição' }), '1{Enter}');
 
     await waitFor(() =>
       expect(roomsApi.reorderRoomPlayers).toHaveBeenCalledWith(VALID_ROOM_ID, 8, 0)
@@ -973,9 +973,9 @@ describe('WaitingRoomPage vagas', () => {
     renderWaitingRoomPage(VALID_ROOM_ID, true);
 
     await user.click(await screen.findByRole('button', { name: 'Mover P1, posição 1 de 9' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Mover para a posição 8, lista de espera' })
-    );
+    await user.type(screen.getByRole('textbox', { name: 'Ir para a posição' }), '8');
+    expect(screen.getByText('Posição 8: fica na lista de espera.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mover' }));
     expect(await screen.findByText('P1 agora é a 8ª (lista de espera)')).toBeInTheDocument();
     await waitFor(() =>
       expect(within(waitlist() as HTMLElement).getByText('P1')).toBeInTheDocument()

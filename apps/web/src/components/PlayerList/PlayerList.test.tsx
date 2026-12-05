@@ -293,7 +293,7 @@ describe('PlayerList move sheet', () => {
     const onReorder = vi.fn().mockResolvedValue(true);
     render(<Harness onReorder={onReorder} />);
     await user.click(screen.getByRole('button', { name: 'Mover Davi, posição 4 de 4' }));
-    await user.click(screen.getByRole('button', { name: 'Mover para a posição 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Ir para a posição' }), '1{Enter}');
     expect(onReorder).toHaveBeenCalledWith(3, 0);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() =>
@@ -369,13 +369,13 @@ describe('PlayerList move sheet', () => {
       </ToastProbe>
     );
     await user.click(screen.getByRole('button', { name: 'Mover Davi, posição 4 de 4' }));
-    await user.click(screen.getByRole('button', { name: 'Mover para a posição 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Ir para a posição' }), '1{Enter}');
     expect(await screen.findByText('Davi agora é a 1ª')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Desfazer' }));
     expect(onReorder).toHaveBeenLastCalledWith(0, 3);
   });
 
-  it('should note the waitlist in the toast and dash the positions above the vagas', async () => {
+  it('should note the waitlist in the sheet and in the toast', async () => {
     const user = userEvent.setup();
     render(
       <ToastProbe>
@@ -383,12 +383,9 @@ describe('PlayerList move sheet', () => {
       </ToastProbe>
     );
     await user.click(screen.getByRole('button', { name: 'Mover Ana, posição 1 de 4' }));
-    expect(
-      screen.getByRole('button', { name: 'Mover para a posição 3, lista de espera' })
-    ).toHaveAttribute('data-waitlist', 'true');
-    await user.click(
-      screen.getByRole('button', { name: 'Mover para a posição 3, lista de espera' })
-    );
+    await user.type(screen.getByRole('textbox', { name: 'Ir para a posição' }), '3');
+    expect(screen.getByText('Posição 3: fica na lista de espera.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mover' }));
     expect(await screen.findByText('Ana agora é a 3ª (lista de espera)')).toBeInTheDocument();
   });
 
@@ -408,7 +405,7 @@ describe('PlayerList move sheet', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Mover Eva, posição 5 de 6' }));
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Posição atual: 5 de 6');
-    await user.click(screen.getByRole('button', { name: 'Mover para a posição 1' }));
+    await user.type(screen.getByRole('textbox', { name: 'Ir para a posição' }), '1{Enter}');
     expect(onReorder).toHaveBeenCalledWith(4, 0);
   });
 
