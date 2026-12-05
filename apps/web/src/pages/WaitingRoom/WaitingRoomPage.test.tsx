@@ -1064,15 +1064,57 @@ describe('WaitingRoomPage match card', () => {
     expect(screen.queryByText('12 vagas')).not.toBeInTheDocument();
   });
 
-  it('shows only the Adicionar detalhes button in the card when there are no details and no vagas', async () => {
+  it('shows only the Adicionar detalhes button, with no card, when there are no details', async () => {
     renderWaitingRoomPage();
 
     const add = await screen.findByRole('button', { name: 'Adicionar detalhes da partida' });
-    expect(cardOf(add)?.children).toHaveLength(1);
+    expect(cardOf(add)).toBeNull();
     expect(screen.queryByRole('region', { name: 'Vagas da partida' })).not.toBeInTheDocument();
   });
 
+  it('shows the card when vagas is the only detail', async () => {
+    room = { ...room, details: { ...NO_DETAILS, maxPlayers: 3 } };
+    renderWaitingRoomPage();
+
+    const edit = await screen.findByRole('button', { name: 'Editar detalhes da partida' });
+    expect(cardOf(edit)).toContainElement(screen.getByRole('region', { name: 'Vagas da partida' }));
+  });
+
+  it('adds the card after the first detail is saved and drops it when every detail is cleared', async () => {
+    vi.mocked(roomsApi.updateRoomDetails).mockImplementation(async (_id, body) => {
+      room = { ...room, details: body };
+      return body;
+    });
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar detalhes da partida' }));
+    await user.type(screen.getByLabelText('Local'), 'Quadra do Parque');
+    await user.click(screen.getByRole('button', { name: 'Salvar detalhes da partida' }));
+    const edit = await screen.findByRole('button', { name: 'Editar detalhes da partida' });
+    expect(cardOf(edit)).not.toBeNull();
+
+    await user.click(edit);
+    await user.clear(screen.getByLabelText('Local'));
+    await user.click(screen.getByRole('button', { name: 'Salvar detalhes da partida' }));
+    const add = await screen.findByRole('button', { name: 'Adicionar detalhes da partida' });
+    expect(cardOf(add)).toBeNull();
+  });
+
   it('opens the form below the card, outside it', async () => {
+    room = { ...room, details: DETAILS };
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    const edit = await screen.findByRole('button', { name: 'Editar detalhes da partida' });
+    await user.click(edit);
+    expect(edit).toHaveAttribute('aria-expanded', 'true');
+    expect(edit).toHaveAttribute('aria-controls', 'room-details-form');
+    const form = screen.getByRole('form', { name: 'Detalhes da partida' });
+    expect(cardOf(edit)).not.toContainElement(form);
+  });
+
+  it('opens the form from the lone button with the same wiring', async () => {
     const user = userEvent.setup();
     renderWaitingRoomPage();
 
@@ -1080,7 +1122,6 @@ describe('WaitingRoomPage match card', () => {
     await user.click(add);
     expect(add).toHaveAttribute('aria-expanded', 'true');
     expect(add).toHaveAttribute('aria-controls', 'room-details-form');
-    const form = screen.getByRole('form', { name: 'Detalhes da partida' });
-    expect(cardOf(add)).not.toContainElement(form);
+    expect(screen.getByRole('form', { name: 'Detalhes da partida' })).toBeInTheDocument();
   });
 });
