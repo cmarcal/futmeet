@@ -24,7 +24,6 @@ import {
   capacityFullMessage,
   describeCapacity,
   describeTeamSplit,
-  describeUnevenSplit,
 } from '../../utils/teamSplit';
 import styles from './GamePage.module.css';
 
@@ -121,7 +120,6 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   };
 
   const split = describeTeamSplit(outfield.length, teamCount, playersPerTeam);
-  const unevenHint = describeUnevenSplit(outfield.length, teamCount, playersPerTeam);
   const capacity = describeCapacity(players.length, maxPlayers);
   // The API sorts with the stored team count, so wait for a pending team count update.
   const canSort = split.ready && gameStatus !== 'sorting' && !isSettingTeamCount;
@@ -198,11 +196,6 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                 <span className={styles.splitTotal}>{split.total}</span>
                 <span className={styles.splitDetail}>{split.detail}</span>
               </p>
-              {unevenHint && (
-                <p className={styles.unevenHint} role="status">
-                  {unevenHint}
-                </p>
-              )}
             </section>
 
             <div className={styles.actionBar}>

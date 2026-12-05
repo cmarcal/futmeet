@@ -3,7 +3,6 @@ import {
   capacityFullMessage,
   describeCapacity,
   describeTeamSplit,
-  describeUnevenSplit,
   defaultPlayersPerTeam,
   maxPlayersPerTeam,
   deriveTeamCount,
@@ -100,36 +99,6 @@ describe('team count limits', () => {
   it('match the limits of the shared schema', () => {
     expect(source).toContain(`export const TEAM_COUNT_MIN = ${MIN_TEAM_COUNT};`);
     expect(source).toContain(`export const TEAM_COUNT_MAX = ${MAX_TEAM_COUNT};`);
-  });
-});
-
-describe('describeUnevenSplit', () => {
-  it('warns with a suggestion for 12 players at 7 per team', () => {
-    expect(describeUnevenSplit(12, 2, 7)).toBe(
-      'Times desiguais: 7 e 5. Com 6 por time: 2 times de 6.'
-    );
-  });
-
-  it('stays quiet for 12 players at 6 per team', () => {
-    expect(describeUnevenSplit(12, 2, 6)).toBeNull();
-  });
-
-  it('stays quiet when the sizes differ by one', () => {
-    expect(describeUnevenSplit(13, 2, 7)).toBeNull();
-  });
-
-  it('stays quiet when the draw cannot run yet', () => {
-    expect(describeUnevenSplit(1, 2, 6)).toBeNull();
-  });
-
-  it('names the sizes without a suggestion when no even split exists', () => {
-    expect(describeUnevenSplit(11, 2, 8)).toBe('Times desiguais: 8 e 3.');
-  });
-
-  it('suggests the even split closest to the chosen size', () => {
-    expect(describeUnevenSplit(16, 3, 6)).toBe(
-      'Times desiguais: 6 e 4. Com 8 por time: 2 times de 8.'
-    );
   });
 });
 
