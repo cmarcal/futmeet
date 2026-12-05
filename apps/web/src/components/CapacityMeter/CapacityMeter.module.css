@@ -6,6 +6,19 @@
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
+
+  /* Inside a MatchCard: the card draws the surface, the border and the padding. */
+  &[data-embedded='true'] {
+    padding: var(--spacing-xs) 0;
+    gap: var(--spacing-xs);
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  &[data-embedded='true'] .bar {
+    margin-bottom: var(--spacing-xs);
+  }
 }
 
 .head {

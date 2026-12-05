@@ -16,6 +16,8 @@ export interface CapacityMeterProps {
   /** Called when there is no limit and the person wants to set one. */
   onSetLimit: () => void;
   disabled?: boolean;
+  /** Drop the card chrome when a parent card already draws it. */
+  embedded?: boolean;
 }
 
 export const CapacityMeter = ({
@@ -24,10 +26,15 @@ export const CapacityMeter = ({
   onChange,
   onSetLimit,
   disabled = false,
+  embedded = false,
 }: CapacityMeterProps) => {
   if (maxPlayers === null) {
     return (
-      <section className={styles.meter} aria-label="Vagas da partida">
+      <section
+        className={styles.meter}
+        aria-label="Vagas da partida"
+        data-embedded={embedded ? 'true' : 'false'}
+      >
         <div className={styles.head}>
           <Users size={18} aria-hidden="true" />
           <span className={styles.label}>Sem limite</span>
@@ -66,7 +73,11 @@ export const CapacityMeter = ({
   };
 
   return (
-    <section className={styles.meter} aria-label="Vagas da partida">
+    <section
+      className={styles.meter}
+      aria-label="Vagas da partida"
+      data-embedded={embedded ? 'true' : 'false'}
+    >
       <div className={styles.head}>
         <Users size={18} aria-hidden="true" />
         <span className={styles.count} data-full={isFull ? 'true' : 'false'}>
