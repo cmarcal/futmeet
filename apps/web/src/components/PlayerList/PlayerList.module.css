@@ -7,7 +7,9 @@
   width: 100%;
   list-style: none;
   margin: 0;
-  padding: 0;
+  /* The strip beside the cards: a finger here scrolls the page instead of grabbing a card. */
+  padding: 0 var(--player-list-gutter);
+  box-sizing: border-box;
   touch-action: pan-y;
 
   @media (--tablet) {
@@ -17,6 +19,7 @@
 
 .listItem {
   position: relative;
+  border-radius: var(--radius-card);
   transition:
     transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
     opacity 0.2s ease-in-out;
@@ -32,6 +35,20 @@
 
   &.dragOver {
     position: relative;
+  }
+}
+
+.listItem[data-moved='true'] {
+  animation: moved 1.6s ease-out;
+}
+
+@keyframes moved {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px var(--color-primary);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
   }
 }
 
@@ -124,4 +141,17 @@
   .dropPlaceholder {
     animation: none;
   }
+
+  .listItem[data-moved='true'] {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--color-primary);
+  }
+}
+
+.hint {
+  margin: 0 0 var(--spacing-sm);
+  padding-inline: var(--player-list-gutter);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-muted);
 }

@@ -229,6 +229,43 @@ describe('GamePage', () => {
     expect(text.indexOf('Amy')).toBeLessThan(text.indexOf('Mia'));
   });
 
+  it('should show the move hint above the list', async () => {
+    game.players = [makePlayer('Zed'), makePlayer('Amy')];
+    renderGamePage();
+
+    expect(
+      await screen.findByText('Toque no cartão para mover. Segure e arraste para reordenar.')
+    ).toBeInTheDocument();
+  });
+
+  it('should move a player through the sheet with the game order legend and undo it', async () => {
+    game.players = [makePlayer('Zed'), makePlayer('Amy'), makePlayer('Mia')];
+    vi.mocked(gamesApi.reorderGamePlayers).mockImplementation(async (_id, from, to) => {
+      const players = [...game.players];
+      const [moved] = players.splice(from, 1);
+      players.splice(to, 0, moved);
+      game.players = players;
+      return { ...game, players };
+    });
+    const user = userEvent.setup();
+    renderGamePage(VALID_GAME_ID, true);
+
+    await user.click(await screen.findByRole('button', { name: 'Mover Mia, posição 3 de 3' }));
+    expect(
+      screen.getByText('A posição define a ordem da lista antes do sorteio.')
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Primeiro' }));
+
+    await waitFor(() =>
+      expect(gamesApi.reorderGamePlayers).toHaveBeenCalledWith(VALID_GAME_ID, 2, 0)
+    );
+    expect(await screen.findByText('Mia agora é a 1ª')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() =>
+      expect(gamesApi.reorderGamePlayers).toHaveBeenLastCalledWith(VALID_GAME_ID, 0, 2)
+    );
+  });
+
   it('should sort through the API and navigate to results', async () => {
     game.players = [makePlayer('Alice'), makePlayer('Bob')];
     vi.mocked(gamesApi.sortTeams).mockResolvedValue({ ...game, gameStatus: 'complete' });

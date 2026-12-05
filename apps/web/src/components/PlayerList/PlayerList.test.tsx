@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { PlayerList } from './PlayerList';
+import { PlayerList, REORDER_HINT } from './PlayerList';
+import { ToastProvider } from '../Toast';
 import css from './PlayerList.module.css?raw';
 import type { Player } from '../../types';
 
@@ -82,7 +83,7 @@ describe('PlayerList', () => {
 
   describe('keyboard reorder', () => {
     const players = [createPlayer('1', 'Ana'), createPlayer('2', 'Bia'), createPlayer('3', 'Caio')];
-    const getHandles = () => screen.getAllByLabelText('Arrastar para reordenar jogador');
+    const getHandles = () => screen.getAllByRole('button', { name: /^Mover / });
 
     it('should reorder with ArrowDown and announce the new position', async () => {
       const onReorder = vi.fn().mockResolvedValue(true);
@@ -130,7 +131,7 @@ describe('PlayerList', () => {
       expect(screen.getByRole('status')).not.toHaveTextContent('movido');
     });
 
-    it('should keep focus on the handle after consecutive moves', async () => {
+    it('should keep focus on the card after consecutive moves', async () => {
       const Harness = () => {
         const [list, setList] = useState(players);
         const onReorder = async (from: number, to: number) => {
@@ -222,5 +223,233 @@ describe('PlayerList position picker', () => {
       'aria-expanded',
       'false'
     );
+  });
+});
+
+describe('PlayerList move sheet', () => {
+  const players = [
+    createPlayer('1', 'Ana'),
+    createPlayer('2', 'Bia'),
+    createPlayer('3', 'Caio'),
+    createPlayer('4', 'Davi'),
+  ];
+
+  const Harness = ({
+    onReorder,
+    capacity = null,
+  }: {
+    onReorder: (from: number, to: number) => Promise<boolean>;
+    capacity?: number | null;
+  }) => {
+    const [list, setList] = useState(players);
+    const handleReorder = async (from: number, to: number) => {
+      setList((prev) => {
+        const next = [...prev];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        return next;
+      });
+      return onReorder(from, to);
+    };
+    return <PlayerList players={list} onReorder={handleReorder} capacity={capacity} />;
+  };
+
+  const ToastProbe = ({ children }: { children: React.ReactNode }) => (
+    <ToastProvider>{children}</ToastProvider>
+  );
+
+  it('should open the sheet when a card is tapped and show the current position', async () => {
+    const user = userEvent.setup();
+    render(<PlayerList players={players} onReorder={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Mover Caio, posição 3 de 4' }));
+    const dialog = screen.getByRole('dialog', { name: 'Mover Caio' });
+    expect(dialog).toHaveAccessibleDescription('Posição atual: 3 de 4');
+  });
+
+  it('should not open the sheet from the star or the remove button', async () => {
+    const user = userEvent.setup();
+    render(
+      <PlayerList
+        players={players}
+        onReorder={vi.fn()}
+        onTogglePriority={() => {}}
+        onRemove={() => {}}
+      />
+    );
+    await user.click(screen.getAllByLabelText('Marcar como prioridade')[0]);
+    await user.click(screen.getByLabelText('Remover Ana'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('should not offer the sheet without onReorder or when actions are hidden', () => {
+    const { rerender } = render(<PlayerList players={players} />);
+    expect(screen.queryByRole('button', { name: /^Mover / })).not.toBeInTheDocument();
+    rerender(<PlayerList players={players} onReorder={vi.fn()} showActions={false} />);
+    expect(screen.queryByRole('button', { name: /^Mover / })).not.toBeInTheDocument();
+  });
+
+  it('should move the last player to the first position and announce it', async () => {
+    const user = userEvent.setup();
+    const onReorder = vi.fn().mockResolvedValue(true);
+    render(<Harness onReorder={onReorder} />);
+    await user.click(screen.getByRole('button', { name: 'Mover Davi, posição 4 de 4' }));
+    await user.click(screen.getByRole('button', { name: 'Mover para a posição 1' }));
+    expect(onReorder).toHaveBeenCalledWith(3, 0);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Davi movido para a posição 1 de 4')
+    );
+    expect(screen.getAllByRole('button', { name: /^Mover / })[0]).toHaveAccessibleName(
+      'Mover Davi, posição 1 de 4'
+    );
+  });
+
+  it('should use the quick moves', async () => {
+    const user = userEvent.setup();
+    const onReorder = vi.fn().mockResolvedValue(true);
+    render(<PlayerList players={players} onReorder={onReorder} />);
+    await user.click(screen.getByRole('button', { name: 'Mover Bia, posição 2 de 4' }));
+    await user.click(screen.getByRole('button', { name: 'Descer 1' }));
+    expect(onReorder).toHaveBeenCalledWith(1, 2);
+  });
+
+  it('should return the focus to the card when the sheet closes with Escape', async () => {
+    const user = userEvent.setup();
+    render(<PlayerList players={players} onReorder={vi.fn()} />);
+    const card = screen.getByRole('button', { name: 'Mover Bia, posição 2 de 4' });
+    await user.click(card);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(card).toHaveFocus();
+  });
+
+  it('should open from the keyboard with Enter and Space', async () => {
+    const user = userEvent.setup();
+    render(<PlayerList players={players} onReorder={vi.fn()} />);
+    const card = screen.getByRole('button', { name: 'Mover Ana, posição 1 de 4' });
+    card.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await user.keyboard(' ');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('should do nothing when the same position is chosen through the player moving by zero', async () => {
+    const user = userEvent.setup();
+    const onReorder = vi.fn().mockResolvedValue(true);
+    render(<PlayerList players={players} onReorder={onReorder} />);
+    await user.click(screen.getByRole('button', { name: 'Mover Ana, posição 1 de 4' }));
+    expect(screen.getByRole('button', { name: 'Primeiro' })).toBeDisabled();
+    expect(onReorder).not.toHaveBeenCalled();
+  });
+
+  it('should announce a failed move and show no toast', async () => {
+    const user = userEvent.setup();
+    const onReorder = vi.fn().mockResolvedValue(false);
+    render(
+      <ToastProbe>
+        <PlayerList players={players} onReorder={onReorder} />
+      </ToastProbe>
+    );
+    await user.click(screen.getByRole('button', { name: 'Mover Davi, posição 4 de 4' }));
+    await user.click(screen.getByRole('button', { name: 'Primeiro' }));
+    await waitFor(() =>
+      expect(screen.getByText(/Não foi possível mover Davi/)).toBeInTheDocument()
+    );
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
+  });
+
+  it('should show a toast with Undo that moves the player back', async () => {
+    const user = userEvent.setup();
+    const onReorder = vi.fn().mockResolvedValue(true);
+    render(
+      <ToastProbe>
+        <PlayerList players={players} onReorder={onReorder} />
+      </ToastProbe>
+    );
+    await user.click(screen.getByRole('button', { name: 'Mover Davi, posição 4 de 4' }));
+    await user.click(screen.getByRole('button', { name: 'Mover para a posição 1' }));
+    expect(await screen.findByText('Davi agora é a 1ª')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(onReorder).toHaveBeenLastCalledWith(0, 3);
+  });
+
+  it('should note the waitlist in the toast and dash the positions above the vagas', async () => {
+    const user = userEvent.setup();
+    render(
+      <ToastProbe>
+        <Harness onReorder={vi.fn().mockResolvedValue(true)} capacity={2} />
+      </ToastProbe>
+    );
+    await user.click(screen.getByRole('button', { name: 'Mover Ana, posição 1 de 4' }));
+    expect(
+      screen.getByRole('button', { name: 'Mover para a posição 3, lista de espera' })
+    ).toHaveAttribute('data-waitlist', 'true');
+    await user.click(
+      screen.getByRole('button', { name: 'Mover para a posição 3, lista de espera' })
+    );
+    expect(await screen.findByText('Ana agora é a 3ª (lista de espera)')).toBeInTheDocument();
+  });
+
+  it('should send positions of the whole list when it shows only part of it', async () => {
+    const user = userEvent.setup();
+    const onReorder = vi.fn().mockResolvedValue(true);
+    const waiting = [createPlayer('5', 'Eva'), createPlayer('6', 'Filipe')];
+    render(
+      <PlayerList
+        players={waiting}
+        startIndex={4}
+        totalCount={6}
+        capacity={4}
+        listLabel="Lista de espera"
+        onReorder={onReorder}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: 'Mover Eva, posição 5 de 6' }));
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Posição atual: 5 de 6');
+    await user.click(screen.getByRole('button', { name: 'Mover para a posição 1' }));
+    expect(onReorder).toHaveBeenCalledWith(4, 0);
+  });
+
+  it('should show the hint only when the list can be reordered', () => {
+    const { rerender } = render(<PlayerList players={players} onReorder={vi.fn()} showHint />);
+    expect(screen.getByText(REORDER_HINT)).toBeInTheDocument();
+    expect(REORDER_HINT).toBe('Toque no cartão para mover. Segure e arraste para reordenar.');
+    rerender(<PlayerList players={players} showHint />);
+    expect(screen.queryByText(REORDER_HINT)).not.toBeInTheDocument();
+    rerender(<PlayerList players={players} onReorder={vi.fn()} />);
+    expect(screen.queryByText(REORDER_HINT)).not.toBeInTheDocument();
+  });
+
+  it('should leave a 10px strip beside the cards', () => {
+    expect(css).toMatch(/\.list \{[^}]*padding: 0 var\(--player-list-gutter\);/);
+  });
+
+  it('should reorder after a mouse drag and announce it', async () => {
+    const onReorder = vi.fn().mockResolvedValue(true);
+    render(<PlayerList players={players} onReorder={onReorder} startIndex={0} />);
+    const items = screen.getAllByRole('listitem');
+    items.forEach((el, i) => {
+      el.getBoundingClientRect = () =>
+        ({ top: i * 60, bottom: i * 60 + 50, height: 50 }) as DOMRect;
+    });
+    const fire = (type: string, target: Element | Document, y: number) => {
+      const event = new MouseEvent(type, { bubbles: true, clientX: 10, clientY: y, button: 0 });
+      Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+      act(() => {
+        target.dispatchEvent(event);
+      });
+    };
+    const card = screen.getByRole('button', { name: 'Mover Davi, posição 4 de 4' });
+    fire('pointerdown', card, 205);
+    fire('pointermove', document, 100);
+    fire('pointermove', document, 10);
+    fire('pointerup', document, 10);
+    expect(onReorder).toHaveBeenCalledWith(3, 0);
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Davi movido para a posição 1 de 4')
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

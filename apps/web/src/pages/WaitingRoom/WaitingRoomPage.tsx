@@ -57,6 +57,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     addPlayer,
     removePlayer,
     setRole,
+    reorderPlayers,
     startGame,
   } = useWaitingRoom(roomId);
   const { confirmed, waiting } = splitByCapacity(players, details.maxPlayers);
@@ -248,6 +249,10 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               players={confirmed}
               onSetRole={setRole}
               onRemove={removePlayer}
+              onReorder={reorderPlayers}
+              totalCount={players.length}
+              capacity={details.maxPlayers}
+              showHint
               showActions
               emptyMessage="Nenhum jogador ainda"
               emptySubMessage="Digite um nome acima e aperte Enter."
@@ -266,6 +271,9 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
                 players={waiting}
                 onSetRole={setRole}
                 onRemove={removePlayer}
+                onReorder={reorderPlayers}
+                totalCount={players.length}
+                capacity={details.maxPlayers}
                 showActions
                 listLabel="Lista de espera"
                 startIndex={confirmed.length}

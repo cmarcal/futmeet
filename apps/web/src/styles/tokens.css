@@ -205,6 +205,7 @@
   --content-max-width: 800px;
   --content-max-width-wide: 1200px;
   --page-gutter: var(--spacing-md);
+  --player-list-gutter: 10px;
   --action-bar-clearance: 96px;
   --toast-offset-bottom: var(--action-bar-clearance);
 

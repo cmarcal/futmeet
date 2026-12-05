@@ -873,7 +873,7 @@ describe('WaitingRoomPage vagas', () => {
     expect(within(screen.getByRole('list', { name: 'Jogadores' })).getByText('P3')).toBeVisible();
   });
 
-  it('shows no drag handle and no priority star in the waiting room', async () => {
+  it('shows no drag handle icon and no priority star, but a move area on every card', async () => {
     withPlayers(14, 12);
     const { container } = renderWaitingRoomPage();
 
@@ -881,6 +881,77 @@ describe('WaitingRoomPage vagas', () => {
     expect(container.querySelector('[draggable="true"]')).toBeNull();
     expect(screen.queryByRole('button', { name: /prioridade/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Arrastar para reordenar jogador')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Mover P/ })).toHaveLength(14);
+    expect(screen.getByRole('button', { name: 'Mover P14, posição 14 de 14' })).toBeInTheDocument();
+  });
+
+  it('shows the move hint once, above the confirmed list', async () => {
+    withPlayers(14, 12);
+    renderWaitingRoomPage();
+
+    await screen.findByText('P14');
+    expect(
+      screen.getAllByText('Toque no cartão para mover. Segure e arraste para reordenar.')
+    ).toHaveLength(1);
+  });
+
+  it('moves the last player to the first position through the sheet and sends the indices', async () => {
+    withPlayers(9, 6);
+    vi.mocked(roomsApi.reorderRoomPlayers).mockImplementation(async (_id, from, to) => {
+      const players = [...room.players];
+      const [moved] = players.splice(from, 1);
+      players.splice(to, 0, moved);
+      room.players = players;
+      return { ...room, players };
+    });
+    const user = userEvent.setup();
+    renderWaitingRoomPage(VALID_ROOM_ID, true);
+
+    await user.click(await screen.findByRole('button', { name: 'Mover P9, posição 9 de 9' }));
+    expect(
+      screen.getByText('Posições tracejadas ficam na lista de espera (acima de 6 vagas).')
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mover para a posição 1' }));
+
+    await waitFor(() =>
+      expect(roomsApi.reorderRoomPlayers).toHaveBeenCalledWith(VALID_ROOM_ID, 8, 0)
+    );
+    const confirmed = within(screen.getByRole('list', { name: 'Jogadores' }));
+    await waitFor(() => expect(confirmed.getAllByRole('listitem')[0]).toHaveTextContent('P9'));
+    expect(within(waitlist() as HTMLElement).queryByText('P9')).not.toBeInTheDocument();
+    expect(await screen.findByText('P9 agora é a 1ª')).toBeInTheDocument();
+  });
+
+  it('warns in the toast when a player is moved into the waitlist, and Undo restores the order', async () => {
+    withPlayers(9, 6);
+    vi.mocked(roomsApi.reorderRoomPlayers).mockImplementation(async (_id, from, to) => {
+      const players = [...room.players];
+      const [moved] = players.splice(from, 1);
+      players.splice(to, 0, moved);
+      room.players = players;
+      return { ...room, players };
+    });
+    const user = userEvent.setup();
+    renderWaitingRoomPage(VALID_ROOM_ID, true);
+
+    await user.click(await screen.findByRole('button', { name: 'Mover P1, posição 1 de 9' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Mover para a posição 8, lista de espera' })
+    );
+    expect(await screen.findByText('P1 agora é a 8ª (lista de espera)')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(waitlist() as HTMLElement).getByText('P1')).toBeInTheDocument()
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() =>
+      expect(roomsApi.reorderRoomPlayers).toHaveBeenLastCalledWith(VALID_ROOM_ID, 7, 0)
+    );
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole('list', { name: 'Jogadores' })).getAllByRole('listitem')[0]
+      ).toHaveTextContent('P1')
+    );
   });
 
   it('keeps every row when vagas is lowered below the row count', async () => {

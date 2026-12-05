@@ -243,6 +243,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
               onSetRole={setRole}
               onRemove={handleRemovePlayer}
               onReorder={reorderPlayers}
+              showHint
               showActions={gameStatus !== 'sorting'}
               emptyMessage="Nenhum jogador ainda"
             />

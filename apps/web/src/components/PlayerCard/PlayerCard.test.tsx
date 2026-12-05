@@ -218,49 +218,100 @@ describe('PlayerCard', () => {
     expect(screen.getByLabelText('Remover prioridade')).toBeInTheDocument();
   });
 
-  describe('reorder handle', () => {
-    const handleLabel = 'Arrastar para reordenar jogador';
-
-    it('should mark the handle as the drag handle and make it focusable', () => {
-      render(<PlayerCard player={createPlayer('1', 'Ana')} index={1} onMove={() => {}} />);
-      const handle = screen.getByLabelText(handleLabel);
-      expect(handle).toHaveAttribute('data-drag-handle', 'true');
-      expect(handle).toHaveAttribute('tabindex', '0');
-    });
-
-    it('should forward touch start from the handle only', () => {
-      const onTouchStart = vi.fn();
-      const { container } = render(
+  describe('move area', () => {
+    const renderCard = (props: Partial<React.ComponentProps<typeof PlayerCard>> = {}) =>
+      render(
         <PlayerCard
           player={createPlayer('1', 'Ana')}
-          index={0}
-          onTouchStart={onTouchStart}
-          onTogglePriority={() => {}}
-          onMove={() => {}}
+          index={2}
+          total={9}
+          onOpenMove={() => {}}
+          {...props}
         />
       );
-      fireEvent.touchStart(screen.getByLabelText(handleLabel), { touches: [{ clientY: 5 }] });
-      expect(onTouchStart).toHaveBeenCalledTimes(1);
-      fireEvent.touchStart(screen.getByText('Ana'), { touches: [{ clientY: 5 }] });
-      fireEvent.touchStart(container.firstElementChild as Element, { touches: [{ clientY: 5 }] });
-      expect(onTouchStart).toHaveBeenCalledTimes(1);
+
+    it('should render no drag handle icon', () => {
+      renderCard({ onMove: () => {} });
+      expect(screen.queryByLabelText('Arrastar para reordenar jogador')).not.toBeInTheDocument();
+    });
+
+    it('should label the tappable area with the name and the position', () => {
+      renderCard();
+      const main = screen.getByRole('button', { name: 'Mover Ana, posição 3 de 9' });
+      expect(main).toHaveAttribute('tabindex', '0');
+      expect(main).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(main).toContainElement(screen.getByText('Ana'));
+      expect(main).toContainElement(screen.getByText('3'));
+    });
+
+    it('should leave the total out of the label when it is unknown', () => {
+      renderCard({ total: undefined });
+      expect(screen.getByRole('button', { name: 'Mover Ana, posição 3' })).toBeInTheDocument();
+    });
+
+    it('should call onOpenMove on click, Enter and Space', async () => {
+      const onOpenMove = vi.fn();
+      const user = userEvent.setup();
+      renderCard({ onOpenMove });
+      const main = screen.getByRole('button', { name: /Mover Ana/ });
+      await user.click(main);
+      main.focus();
+      await user.keyboard('{Enter}');
+      await user.keyboard(' ');
+      expect(onOpenMove).toHaveBeenCalledTimes(3);
+    });
+
+    it('should keep the star, the remove and the position buttons from opening the move sheet', async () => {
+      const onOpenMove = vi.fn();
+      const onTogglePriority = vi.fn();
+      const onRemove = vi.fn();
+      const user = userEvent.setup();
+      renderCard({ onOpenMove, onTogglePriority, onRemove, onSetRole: () => {} });
+      await user.click(screen.getByLabelText('Marcar como prioridade'));
+      await user.click(screen.getByLabelText('Remover Ana'));
+      await user.click(screen.getByLabelText('Definir posição de Ana'));
+      expect(onTogglePriority).toHaveBeenCalledWith('1');
+      expect(onRemove).toHaveBeenCalledWith('1');
+      expect(onOpenMove).not.toHaveBeenCalled();
+    });
+
+    it('should mark the actions and the position picker as no-drag areas', () => {
+      const { container } = renderCard({ onRemove: () => {}, onSetRole: () => {} });
+      expect(
+        container.querySelector('[data-no-drag]:has([aria-label="Remover Ana"])')
+      ).not.toBeNull();
+      expect(container.querySelector('[id^="role-picker-"]')).toHaveAttribute(
+        'data-no-drag',
+        'true'
+      );
     });
 
     it('should call onMove with -1 on ArrowUp and 1 on ArrowDown', () => {
       const onMove = vi.fn();
-      render(<PlayerCard player={createPlayer('1', 'Ana')} index={1} onMove={onMove} />);
-      const handle = screen.getByLabelText(handleLabel);
-      fireEvent.keyDown(handle, { key: 'ArrowUp' });
-      fireEvent.keyDown(handle, { key: 'ArrowDown' });
-      fireEvent.keyDown(handle, { key: 'Enter' });
+      renderCard({ onMove });
+      const main = screen.getByRole('button', { name: /Mover Ana/ });
+      fireEvent.keyDown(main, { key: 'ArrowUp' });
+      fireEvent.keyDown(main, { key: 'ArrowDown' });
+      fireEvent.keyDown(main, { key: 'Enter' });
       expect(onMove).toHaveBeenNthCalledWith(1, -1);
       expect(onMove).toHaveBeenNthCalledWith(2, 1);
       expect(onMove).toHaveBeenCalledTimes(2);
     });
 
-    it('should render no handle without onMove', () => {
-      render(<PlayerCard player={createPlayer('1', 'Ana')} index={1} />);
-      expect(screen.queryByLabelText(handleLabel)).not.toBeInTheDocument();
+    it('should render a plain area, not a button, without onOpenMove', () => {
+      renderCard({ onOpenMove: undefined });
+      expect(screen.queryByRole('button', { name: /Mover Ana/ })).not.toBeInTheDocument();
+      expect(screen.getByText('Ana')).toBeInTheDocument();
+    });
+
+    it('should render a plain area when the actions are hidden', () => {
+      renderCard({ showActions: false });
+      expect(screen.queryByRole('button', { name: /Mover Ana/ })).not.toBeInTheDocument();
+    });
+
+    it('should make the card text unselectable and the move area at least 44px tall', () => {
+      expect(css).toMatch(/\.card \{[^}]*user-select: none;/);
+      expect(css).toMatch(/\.main \{[^}]*min-height: var\(--size-touch\);/);
     });
   });
 });
