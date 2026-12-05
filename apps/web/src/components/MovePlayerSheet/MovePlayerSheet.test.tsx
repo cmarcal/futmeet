@@ -140,17 +140,19 @@ describe('MovePlayerSheet', () => {
     expect(submit()).toBeDisabled();
   });
 
-  it.each([['1', 0], ['2', 1], ['9', 8], [' 5 ', 4]])(
-    'moves to the zero-based index for %j with the button',
-    async (typed, index) => {
-      const user = userEvent.setup();
-      const { onSelect } = setup();
-      await user.type(field(), typed);
-      expect(submit()).toBeEnabled();
-      await user.click(submit());
-      expect(onSelect).toHaveBeenCalledWith(index);
-    }
-  );
+  it.each([
+    ['1', 0],
+    ['2', 1],
+    ['9', 8],
+    [' 5 ', 4],
+  ])('moves to the zero-based index for %j with the button', async (typed, index) => {
+    const user = userEvent.setup();
+    const { onSelect } = setup();
+    await user.type(field(), typed);
+    expect(submit()).toBeEnabled();
+    await user.click(submit());
+    expect(onSelect).toHaveBeenCalledWith(index);
+  });
 
   it('moves with Enter', async () => {
     const user = userEvent.setup();

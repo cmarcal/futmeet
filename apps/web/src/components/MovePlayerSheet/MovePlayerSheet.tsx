@@ -137,10 +137,8 @@ export const MovePlayerSheet = ({
               </button>
             ))}
           </div>
-          <form className={styles.form} onSubmit={handleSubmit} noValidate>
-            <label htmlFor="move-player-field" className={styles.label}>
-              Ir para a posição
-            </label>
+          <form onSubmit={handleSubmit} noValidate>
+            <label htmlFor="move-player-field">Ir para a posição</label>
             <div className={styles.row}>
               <input
                 ref={fieldRef}
@@ -154,7 +152,7 @@ export const MovePlayerSheet = ({
                 aria-invalid={invalid}
                 aria-describedby="move-player-hint"
               />
-              <span className={styles.max}>de {total}</span>
+              <span>de {total}</span>
               <button type="submit" className={styles.submit} disabled={check.status !== 'ok'}>
                 Mover
               </button>
@@ -163,7 +161,8 @@ export const MovePlayerSheet = ({
               id="move-player-hint"
               role="status"
               aria-live="polite"
-              className={invalid ? styles.hintError : styles.hint}
+              className={`${shell.description} ${styles.hint}`}
+              data-invalid={invalid}
             >
               {hint}
             </p>

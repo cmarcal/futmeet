@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildMovedMessage, checkTypedPosition, getQuickMoves, isWaitlistPosition } from './movePlayer';
+import {
+  buildMovedMessage,
+  checkTypedPosition,
+  getQuickMoves,
+  isWaitlistPosition,
+} from './movePlayer';
 
 describe('getQuickMoves', () => {
   it('returns first, up, down and last with their target indices', () => {
