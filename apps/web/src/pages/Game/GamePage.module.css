@@ -292,14 +292,3 @@
   line-height: var(--line-height-caption);
   color: var(--color-text-muted);
 }
-
-.unevenHint {
-  margin: 0;
-  padding: var(--spacing-smd) var(--spacing-md);
-  border-radius: var(--radius-control);
-  background-color: var(--color-warning-container);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-on-warning-container);
-}

@@ -388,7 +388,7 @@ describe('GamePage', () => {
 
     expect(await screen.findByText('Total: 7 jogadores · 3 times')).toBeInTheDocument();
     expect(screen.getByText(/2 times de 3 e 1 de 1/)).toBeInTheDocument();
-    expect(screen.getByText(/Times desiguais/)).toBeInTheDocument();
+    expect(screen.queryByText(/Times desiguais/)).not.toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Jogadores por time' })).toHaveAttribute(
       'aria-valuenow',
       '3'
@@ -486,17 +486,17 @@ describe('GamePage', () => {
     expect(screen.queryByText(/Vagas completas/)).not.toBeInTheDocument();
   });
 
-  it('should warn when 12 players are split 7 and 5', async () => {
+  it('should not warn when 12 players are split 7 and 5', async () => {
     game.players = Array.from({ length: 12 }, (_, i) => makePlayer(`P${i}`));
     window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '7');
     renderGamePage();
 
-    expect(
-      await screen.findByText('Times desiguais: 7 e 5. Com 6 por time: 2 times de 6.')
-    ).toBeInTheDocument();
+    await screen.findByText('Total: 12 jogadores · 2 times');
+    expect(screen.getByText('2 times de 7 e 5')).toBeInTheDocument();
+    expect(screen.queryByText(/Times desiguais/)).not.toBeInTheDocument();
   });
 
-  it('should not warn for 12 players at 6 per team', async () => {
+  it('should show an even split for 12 players at 6 per team', async () => {
     game.players = Array.from({ length: 12 }, (_, i) => makePlayer(`P${i}`));
     window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '6');
     renderGamePage();
