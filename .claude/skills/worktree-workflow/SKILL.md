@@ -26,8 +26,9 @@ npm install
 
 1. Write an ADR first when the change is architectural (`adr-on-branch`)
 2. Write tests with the code (`testing-vitest`)
-3. Commit with Conventional Commits (`git-conventional-commits`)
-4. Before opening the PR, `pr-gate` must pass: `npm run verify` green on lint, typecheck, test and build
+3. A new user-visible feature adds a flag, off by default (`feature-flags`)
+4. Commit with Conventional Commits (`git-conventional-commits`)
+5. Before opening the PR, `pr-gate` must pass: `npm run verify` green on lint, typecheck, test and build
 
 ## Finish
 
@@ -36,7 +37,7 @@ git push -u origin <type>/<short-name>
 gh pr create --title "<type>(<scope>): <subject>"
 ```
 
-PR titles follow `git-conventional-commits`. Never push to `main`.
+PR titles follow `git-conventional-commits`. A feature PR body names its flag and how to turn it on; fixes and chores say "Feature flag: not applicable". Never push to `main`.
 
 ## Clean Up
 

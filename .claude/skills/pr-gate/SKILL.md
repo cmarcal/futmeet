@@ -12,7 +12,8 @@ A pull request opens only when every sensor reads green. Red means fix and rerun
 1. From the worktree root run `npm run verify`. It runs every sensor and prints a GREEN/RED summary.
 2. Any RED: run that sensor alone (`npm run <sensor>`), read the first error, fix the cause in the code.
 3. Rerun `npm run verify` until every line reads GREEN.
-4. Commit the fixes (`git-conventional-commits`), push, then `gh pr create`.
+4. Feature PR: the description has a `Feature flag:` line with the flag name and the command to turn it on (`feature-flags`). Fixes and chores write "not applicable".
+5. Commit the fixes (`git-conventional-commits`), push, then `gh pr create`.
 
 Done when `npm run verify` ends with `verify passed: all sensors green.` in this session, after the last edit.
 
