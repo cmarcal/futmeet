@@ -412,7 +412,7 @@ describe('GamePage', () => {
   it('should let a stored choice win over the vagas default', async () => {
     game.players = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n) => makePlayer(n));
     game.teamCount = 2;
-    game.details = { ...NO_DETAILS, maxPlayers: 7 };
+    game.details = { ...NO_DETAILS, maxPlayers: 9 };
     window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '4');
     renderGamePage();
 
@@ -421,6 +421,27 @@ describe('GamePage', () => {
       'aria-valuenow',
       '4'
     );
+  });
+  it('should cap a stored choice at half the vagas and disable the plus button', async () => {
+    game.players = Array.from({ length: 15 }, (_, i) => makePlayer(`P${i}`));
+    game.teamCount = 2;
+    game.details = { ...NO_DETAILS, maxPlayers: 15 };
+    window.localStorage.setItem(`futmeet:players-per-team:${VALID_GAME_ID}`, '15');
+    vi.mocked(gamesApi.setTeamCount).mockImplementation(async (_id, count) => {
+      game.teamCount = count;
+      return { ...game };
+    });
+    renderGamePage();
+
+    const stepper = await screen.findByRole('spinbutton', { name: 'Jogadores por time' });
+    expect(stepper).toHaveAttribute('aria-valuenow', '7');
+    expect(stepper).toHaveAttribute('aria-valuemax', '7');
+    expect(screen.getByRole('button', { name: 'Aumentar jogadores por time' })).toBeDisabled();
+    expect(await screen.findByText('Total: 15 jogadores · 3 times')).toBeInTheDocument();
+    expect(screen.getByText(/3 times de 5/)).toBeInTheDocument();
+    await waitFor(() => expect(gamesApi.setTeamCount).toHaveBeenCalledTimes(1));
+    expect(gamesApi.setTeamCount).toHaveBeenCalledWith(VALID_GAME_ID, 3);
+    expect(window.localStorage.getItem(`futmeet:players-per-team:${VALID_GAME_ID}`)).toBe('15');
   });
 
   it('should show the vagas chip and free spots when the game has vagas', async () => {

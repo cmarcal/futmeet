@@ -51,9 +51,41 @@ describe('usePlayersPerTeam', () => {
     expect(large.result.current.playersPerTeam).toBe(6);
   });
 
+  it('clamps a stored value to half the vagas without rewriting it, sending once', () => {
+    window.localStorage.setItem(KEY, '15');
+    const { result, setTeamCount } = setup({ playerCount: 15, teamCount: 2, maxPlayers: 15 });
+    expect(result.current.maxPlayersPerTeam).toBe(7);
+    expect(result.current.playersPerTeam).toBe(7);
+    expect(result.current.derivedTeamCount).toBe(3);
+    expect(window.localStorage.getItem(KEY)).toBe('15');
+    expect(setTeamCount).toHaveBeenCalledTimes(1);
+    expect(setTeamCount).toHaveBeenCalledWith(3);
+  });
+
+  it('brings the stored choice back when the limit is removed', () => {
+    window.localStorage.setItem(KEY, '15');
+    const { result, rerender } = setup({ playerCount: 15, teamCount: 2, maxPlayers: 15 });
+    expect(result.current.playersPerTeam).toBe(7);
+    rerender({ playerCount: 15, teamCount: 2, maxPlayers: null });
+    expect(result.current.playersPerTeam).toBe(15);
+  });
+
+  it('ignores a choice above the maximum', () => {
+    const { result } = setup({ playerCount: 15, teamCount: 2, maxPlayers: 15 });
+    act(() => result.current.setPlayersPerTeam(8));
+    expect(result.current.playersPerTeam).toBe(6);
+    expect(window.localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('reads a stored value clamped to half the vagas', () => {
+    window.localStorage.setItem(KEY, '15');
+    expect(readPlayersPerTeam('g1', 15)).toBe(7);
+    expect(readPlayersPerTeam('g1', null)).toBe(15);
+  });
+
   it('lets a stored value win over the seeded default', () => {
     window.localStorage.setItem(KEY, '5');
-    const { result } = setup({ playerCount: 7, teamCount: 2, maxPlayers: 7 });
+    const { result } = setup({ playerCount: 7, teamCount: 2, maxPlayers: 11 });
     expect(result.current.playersPerTeam).toBe(5);
   });
 
@@ -79,9 +111,9 @@ describe('usePlayersPerTeam', () => {
   });
 
   it('keeps an explicit choice when the vagas change', () => {
-    const { result, rerender } = setup({ playerCount: 7, teamCount: 3, maxPlayers: 7 });
+    const { result, rerender } = setup({ playerCount: 7, teamCount: 3, maxPlayers: 14 });
     act(() => result.current.setPlayersPerTeam(6));
-    rerender({ playerCount: 7, teamCount: 3, maxPlayers: 5 });
+    rerender({ playerCount: 7, teamCount: 3, maxPlayers: 12 });
     expect(result.current.playersPerTeam).toBe(6);
   });
 
@@ -137,10 +169,10 @@ describe('usePlayersPerTeam', () => {
   });
 
   it('readPlayersPerTeam falls back to the vagas default', () => {
-    expect(readPlayersPerTeam('g1', 7)).toBe(3);
+    expect(readPlayersPerTeam('g1', 9)).toBe(4);
     expect(readPlayersPerTeam('g1', null)).toBe(6);
-    window.localStorage.setItem(KEY, '4');
-    expect(readPlayersPerTeam('g1', 7)).toBe(4);
+    window.localStorage.setItem(KEY, '3');
+    expect(readPlayersPerTeam('g1', 9)).toBe(3);
   });
 
   it('reads a stored value and ignores a corrupt one', () => {

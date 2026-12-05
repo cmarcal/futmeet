@@ -63,6 +63,15 @@ export const defaultPlayersPerTeam = (maxPlayers: number | null): number => {
   return Math.max(MIN_PLAYERS_PER_TEAM, half);
 };
 
+/**
+ * The most players a team can have: half of the vagas, rounded down, because a game needs at least 2
+ * teams. At least 1 and never above the stepper maximum; the stepper maximum when there are no vagas.
+ */
+export const maxPlayersPerTeam = (maxPlayers: number | null): number => {
+  if (maxPlayers === null) return MAX_PLAYERS_PER_TEAM;
+  return Math.min(MAX_PLAYERS_PER_TEAM, Math.max(MIN_PLAYERS_PER_TEAM, Math.floor(maxPlayers / 2)));
+};
+
 /** Teams needed so that no team has more than `playersPerTeam` players, within the API limits. */
 export const deriveTeamCount = (playerCount: number, playersPerTeam: number): number => {
   const perTeam = Math.max(MIN_PLAYERS_PER_TEAM, Math.floor(playersPerTeam));

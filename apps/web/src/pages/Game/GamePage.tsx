@@ -20,7 +20,6 @@ import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
 import { isValidGameId } from '../../utils/gameId';
 import { splitGoalkeepers } from '../../utils/roles';
 import {
-  MAX_PLAYERS_PER_TEAM,
   MIN_PLAYERS_PER_TEAM,
   capacityFullMessage,
   describeCapacity,
@@ -72,7 +71,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
   const createGame = useCreateGame();
   // Goalkeepers are never shuffled and do not count toward the teams.
   const { goalkeepers, outfield } = splitGoalkeepers(players);
-  const { playersPerTeam, setPlayersPerTeam } = usePlayersPerTeam({
+  const { playersPerTeam, maxPlayersPerTeam, setPlayersPerTeam } = usePlayersPerTeam({
     gameId,
     playerCount: outfield.length,
     teamCount,
@@ -183,7 +182,7 @@ const GamePageContent = ({ gameId }: GamePageContentProps) => {
                 value={playersPerTeam}
                 onChange={setPlayersPerTeam}
                 min={MIN_PLAYERS_PER_TEAM}
-                max={MAX_PLAYERS_PER_TEAM}
+                max={maxPlayersPerTeam}
                 disabled={gameStatus === 'sorting'}
               />
               <p
