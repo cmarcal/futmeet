@@ -1,6 +1,6 @@
 # Player positions and a role-balanced shuffle
 
-* Status: accepted
+* Status: accepted (the shuffle now runs per group of two teams: see ADR 20261204-039)
 * Date: 2026-12-03
 * Branch/PR: feat/fm-205
 

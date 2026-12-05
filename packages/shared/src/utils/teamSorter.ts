@@ -19,24 +19,25 @@ const shuffle = <T>(items: T[], random: () => number): T[] => {
 const FIRST_MATCH_TEAMS = 2;
 
 /**
- * Places the players so that each team keeps the size from `getTeamSizes`:
+ * Places the players so that each team keeps the size from `getTeamSizes`. The list order is one of the
+ * rules: teams play in groups of two (Time 1 + Time 2, Time 3 + Time 4, ...; an odd last team is a group
+ * of one) and a player never leaves the group the list order gives them.
  *
- * 1. The priority players take the places of the first two teams (the first match) in list order: when
- *    there are more of them than those places, the ones higher in the list get in. Those chosen are
- *    shuffled and dealt alternately to the two teams, starting with a random one, so the two teams get
- *    the same number of them, give or take one.
- * 2. The priority players that do not fit go to Time 3, then Time 4, and so on, each filled before the
- *    next, in list order.
- * 3. The other players are grouped by role (defender, midfielder, attacker; goalkeepers are skipped), each group is shuffled and
- *    every player goes to the team with room that holds the fewest players of that role, ties broken
- *    by the team with the most places left, then at random. The priority players of the first two
- *    teams count toward that balance. Players with no role are shuffled and take the places that are
- *    left, from Time 1 onwards.
+ * 1. The order is the priority players followed by the other outfield players, each in list order.
+ * 2. Walking the groups, each takes as many players from that order as it has places.
+ * 3. In the first group the priority players are shuffled and dealt alternately to the two teams,
+ *    starting with a random one, so they get the same number of them, give or take one. In later groups
+ *    the priority players that did not fit the first match go to the first team with room, in list order.
+ * 4. The other players of the group are grouped by role (defender, midfielder, attacker), each role
+ *    group is shuffled and every player goes to the team of the group with room that holds the fewest
+ *    players of that role, ties broken by the team with the most places left, then at random. Players
+ *    with no role are shuffled and take the places left in the group. A group of one team takes its
+ *    players in list order.
  *
- * Goalkeepers are never placed: they are dropped before the team sizes are worked out, so the sizes, the
- * priority rule and the role balance only see the outfield players. They are not in the returned teams.
+ * Goalkeepers are never placed: they are dropped before the team sizes are worked out. They are not in
+ * the returned teams. `allPlayers` must be in list order.
  *
- * Every call gives a new split of the first two teams unless `random` is fixed.
+ * Every call gives a new split inside each group unless `random` is fixed.
  */
 export const sortTeams = (
   allPlayers: Player[],
@@ -83,27 +84,40 @@ export const sortTeams = (
     return tied[Math.floor(random() * tied.length)];
   };
 
-  const priority = players.filter((p) => p.priority);
-  const firstMatchPlaces = open[0] + open[1];
-  const firstMatch = byRole(shuffle(priority.slice(0, firstMatchPlaces), random));
-  const overflow = priority.slice(firstMatchPlaces);
-  const regular = players.filter((p) => !p.priority);
-
-  for (const player of firstMatch) {
-    place(leastFilled(player, [0, 1], priorityCounts), player);
-  }
-
-  for (const player of overflow) {
-    place(firstOpenTeam(open, FIRST_MATCH_TEAMS), player);
-  }
-
+  // The order of the list decides the group: priority players first, then the others, both in list order.
+  const order = [...players.filter((p) => p.priority), ...players.filter((p) => !p.priority)];
   const noTieBreak = teams.map(() => 0);
-  const everyTeam = teams.map((_, i) => i);
-  for (const player of byRole(shuffle(regular, random))) {
-    if (player.role) {
-      place(leastFilled(player, everyTeam, noTieBreak), player);
+  let taken = 0;
+
+  for (let first = 0; first < teamCount; first += FIRST_MATCH_TEAMS) {
+    const group = teams.map((_, i) => i).slice(first, first + FIRST_MATCH_TEAMS);
+    const places = group.reduce((sum, i) => sum + open[i], 0);
+    const members = order.slice(taken, taken + places);
+    taken += places;
+
+    if (group.length === 1) {
+      for (const player of members) place(first, player);
+      continue;
+    }
+
+    const stars = members.filter((p) => p.priority);
+    const others = members.filter((p) => !p.priority);
+
+    if (first === 0) {
+      for (const player of byRole(shuffle(stars, random))) {
+        place(leastFilled(player, group, priorityCounts), player);
+      }
     } else {
-      place(firstOpenTeam(open, 0), player);
+      // Priority players that did not fit the first match: Time 3, then Time 4, each filled before the next.
+      for (const player of stars) place(firstOpenTeam(open, first), player);
+    }
+
+    for (const player of byRole(shuffle(others, random))) {
+      if (player.role) {
+        place(leastFilled(player, group, noTieBreak), player);
+      } else {
+        place(firstOpenTeam(open, first), player);
+      }
     }
   }
 
