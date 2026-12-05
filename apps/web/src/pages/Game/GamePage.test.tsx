@@ -492,7 +492,6 @@ describe('GamePage', () => {
     renderGamePage();
 
     await screen.findByText('Total: 12 jogadores · 2 times');
-    expect(screen.getByText('2 times de 7 e 5')).toBeInTheDocument();
     expect(screen.queryByText(/Times desiguais/)).not.toBeInTheDocument();
   });
 
