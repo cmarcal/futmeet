@@ -112,8 +112,13 @@ describe('describeCapacity', () => {
     expect(describeCapacity(11, 12)).toEqual({ label: '11 / 12', free: '1 livre', full: false });
   });
 
-  it('has no free spots label when full', () => {
-    expect(describeCapacity(12, 12)).toEqual({ label: '12 / 12', free: null, full: true });
+  it('says Completo at exactly the limit', () => {
+    expect(describeCapacity(12, 12)).toEqual({ label: '12 / 12', free: 'Completo', full: true });
+    expect(describeCapacity(2, 2)?.free).toBe('Completo');
+  });
+
+  it('shows no free spots label over the limit', () => {
+    expect(describeCapacity(13, 12)).toEqual({ label: '13 / 12', free: null, full: true });
   });
 });
 

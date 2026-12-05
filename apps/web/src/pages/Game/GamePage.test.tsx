@@ -500,6 +500,25 @@ describe('GamePage', () => {
     expect(await screen.findByLabelText('Vagas: 2 de 3')).toHaveTextContent('1 livre');
   });
 
+  it('should show no free label when the game is over the limit', async () => {
+    game.players = ['A', 'B', 'C'].map((n) => makePlayer(n));
+    game.details = { ...NO_DETAILS, maxPlayers: 2 };
+    renderGamePage();
+
+    const chip = await screen.findByLabelText('Vagas: 3 de 2');
+    expect(chip).toHaveTextContent('3 / 2');
+    expect(chip).not.toHaveTextContent('Completo');
+    expect(chip).not.toHaveTextContent('livre');
+  });
+
+  it('should not say Completo below the limit', async () => {
+    game.players = ['A', 'B'].map((n) => makePlayer(n));
+    game.details = { ...NO_DETAILS, maxPlayers: 3 };
+    renderGamePage();
+
+    expect(await screen.findByLabelText('Vagas: 2 de 3')).not.toHaveTextContent('Completo');
+  });
+
   it('should show no chip when the game has no vagas', async () => {
     game.players = ['A', 'B'].map((n) => makePlayer(n));
     renderGamePage();
@@ -516,6 +535,8 @@ describe('GamePage', () => {
 
     const chip = await screen.findByLabelText('Vagas: 2 de 2');
     expect(chip).not.toHaveTextContent('livre');
+    expect(chip).toHaveTextContent('Completo');
+    expect(chip).toHaveAttribute('data-full', 'true');
     await user.type(screen.getByPlaceholderText('Digite o nome do jogador...'), 'Marcos');
     await user.keyboard('{Enter}');
 
