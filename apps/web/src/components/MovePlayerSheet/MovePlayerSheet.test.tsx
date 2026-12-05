@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MovePlayerSheet, ORDER_LEGEND, waitlistLegend } from './MovePlayerSheet';
+import css from './MovePlayerSheet.module.css?raw';
 
 const setup = (props: Partial<React.ComponentProps<typeof MovePlayerSheet>> = {}) => {
   const onSelect = vi.fn();
@@ -236,13 +237,8 @@ describe('MovePlayerSheet', () => {
     expect(field()).toHaveValue('');
   });
 
-  it('keeps the label, the field row and the hint in one spaced form', () => {
-    setup();
-    const form = field().closest('form') as HTMLFormElement;
-    expect(form.className).toMatch(/form/);
-    expect(form).toContainElement(screen.getByText('Ir para a posição'));
-    expect(form).toContainElement(submit());
-    expect(form).toContainElement(hint());
+  it('spaces the field row from the label above and the hint below', () => {
+    expect(css).toMatch(/\.row \{[^}]*margin-block: var\(--spacing-sm\)/);
   });
 
   it('explains the waitlist limit in the legend', () => {

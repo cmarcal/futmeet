@@ -30,16 +30,11 @@
   opacity: 0.4;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-}
-
 .row {
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
+  margin-block: var(--spacing-sm);
 }
 
 .field {
