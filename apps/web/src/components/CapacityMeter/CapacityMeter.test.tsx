@@ -114,3 +114,51 @@ describe('CapacityMeter', () => {
     expect(css).not.toMatch(/var\(--palette-/);
   });
 });
+
+describe('CapacityMeter embedded', () => {
+  it('drops its own card chrome when embedded, with and without a limit', () => {
+    const { rerender } = render(
+      <CapacityMeter
+        playerCount={2}
+        maxPlayers={null}
+        onChange={vi.fn()}
+        onSetLimit={vi.fn()}
+        embedded
+      />
+    );
+    expect(screen.getByRole('region', { name: 'Vagas da partida' })).toHaveAttribute(
+      'data-embedded',
+      'true'
+    );
+    rerender(
+      <CapacityMeter
+        playerCount={2}
+        maxPlayers={4}
+        onChange={vi.fn()}
+        onSetLimit={vi.fn()}
+        embedded
+      />
+    );
+    expect(screen.getByRole('region', { name: 'Vagas da partida' })).toHaveAttribute(
+      'data-embedded',
+      'true'
+    );
+  });
+
+  it('keeps the card chrome by default', () => {
+    renderMeter();
+    expect(screen.getByRole('region', { name: 'Vagas da partida' })).toHaveAttribute(
+      'data-embedded',
+      'false'
+    );
+  });
+
+  it('resets background, border and padding in embedded mode', () => {
+    expect(css).toMatch(/data-embedded='true'[^}]*background: none/);
+    expect(css).toMatch(/data-embedded='true'[^}]*border: 0/);
+  });
+
+  it('keeps the embedded rows tight, one small gap above and below', () => {
+    expect(css).toMatch(/data-embedded='true'[^}]*padding: var[(]--spacing-xs[)] 0/);
+  });
+});

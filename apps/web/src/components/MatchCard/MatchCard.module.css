@@ -1,0 +1,13 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+
+  /* An inset line, so a part that resets its own border keeps the divider. */
+  & > * + * {
+    box-shadow: inset 0 1px 0 var(--color-border-subtle);
+  }
+}

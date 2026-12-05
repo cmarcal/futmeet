@@ -4,6 +4,7 @@ import { ArrowLeft, CalendarPlus, House, Pencil } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { PlayerInput } from '../../components/PlayerInput';
+import { MatchCard } from '../../components/MatchCard';
 import { CapacityMeter } from '../../components/CapacityMeter';
 import { PlayerList } from '../../components/PlayerList';
 import { PlayerStatistics } from '../../components/PlayerStatistics';
@@ -182,25 +183,41 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
           </section>
 
           <section className={styles.detailsSection} aria-label="Detalhes da partida">
-            <RoomDetailsSummary details={details} />
-            <Button
-              variant="secondary"
-              size="compact"
-              onClick={handleToggleDetails}
-              className={styles.detailsToggle}
-              aria-expanded={isEditingDetails}
-              aria-controls="room-details-form"
-              aria-label={
-                detailsSet ? 'Editar detalhes da partida' : 'Adicionar detalhes da partida'
-              }
-            >
-              {detailsSet ? (
-                <Pencil size={16} aria-hidden="true" />
-              ) : (
-                <CalendarPlus size={16} aria-hidden="true" />
-              )}
-              <span>{detailsSet ? 'Editar detalhes' : 'Adicionar detalhes'}</span>
-            </Button>
+            <MatchCard>
+              <div className={styles.detailsPart} data-filled={detailsSet ? 'true' : 'false'}>
+                <RoomDetailsSummary
+                  details={details}
+                  embedded
+                  hideMaxPlayers={details.maxPlayers !== null}
+                />
+                <Button
+                  variant="secondary"
+                  size="compact"
+                  onClick={handleToggleDetails}
+                  className={styles.detailsToggle}
+                  aria-expanded={isEditingDetails}
+                  aria-controls="room-details-form"
+                  aria-label={
+                    detailsSet ? 'Editar detalhes da partida' : 'Adicionar detalhes da partida'
+                  }
+                >
+                  {detailsSet ? (
+                    <Pencil size={16} aria-hidden="true" />
+                  ) : (
+                    <CalendarPlus size={16} aria-hidden="true" />
+                  )}
+                  <span>{detailsSet ? 'Editar detalhes' : 'Adicionar detalhes'}</span>
+                </Button>
+              </div>
+              <CapacityMeter
+                playerCount={players.length}
+                maxPlayers={details.maxPlayers}
+                onChange={handleChangeMaxPlayers}
+                onSetLimit={handleSetLimit}
+                disabled={isSavingDetails}
+                embedded
+              />
+            </MatchCard>
             {isEditingDetails && (
               <div id="room-details-form">
                 <RoomDetailsForm
@@ -212,14 +229,6 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               </div>
             )}
           </section>
-
-          <CapacityMeter
-            playerCount={players.length}
-            maxPlayers={details.maxPlayers}
-            onChange={handleChangeMaxPlayers}
-            onSetLimit={handleSetLimit}
-            disabled={isSavingDetails}
-          />
           {detailsError && !isEditingDetails && (
             <Alert variant="error">{getApiErrorMessage(detailsError)}</Alert>
           )}
