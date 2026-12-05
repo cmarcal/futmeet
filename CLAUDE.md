@@ -16,6 +16,7 @@ Scripts live in each `package.json`. The database is Cloudflare D1: `npm run d1:
 
 - **Every change happens in a git worktree on its own branch.** Follow `worktree-workflow`; the pre-commit hook rejects commits from the primary checkout and from `main`.
 - **Every file you create or modify ships with unit tests** in the same commit (`testing-vitest`).
+- **A new user-visible feature adds a feature flag that is off by default** (`feature-flags`). Fixes, refactors, chores and docs need none.
 - **A PR opens only when `npm run verify` is green** on lint, typecheck, test and build (`pr-gate`). A red sensor is fixed at its cause and rerun; a hook blocks `gh pr create` while any sensor is red (lint, typecheck, format, knip, skills, test presence, secrets, audit, tests with coverage floors, build, bundle budget; D1 migrations in CI). CI treats warnings as errors.
 
 ## Skills
@@ -37,6 +38,7 @@ Load the matching skill from `.claude/skills/` before working in its area.
 | Accessibility, icons | `accessibility-wcag`, `icons-lucide-react` |
 | Forms, error UI | `forms-react-hook-form-zod`, `error-handling-strategy` |
 | State, server data, routing | `state-management-zustand`, `api-tanstack-query`, `routing-react-router` |
+| Feature flags, gating a new feature | `feature-flags` |
 | Security review of a PR | `security-pr-review` |
 
 ## Conventions not found in config
