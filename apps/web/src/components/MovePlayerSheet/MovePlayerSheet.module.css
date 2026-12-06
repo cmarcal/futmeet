@@ -34,6 +34,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
+  margin-block: var(--spacing-sm);
 }
 
 .field {

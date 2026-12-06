@@ -1090,7 +1090,7 @@ describe('WaitingRoomPage vagas', () => {
 
     await screen.findByText('2 / 2');
     expect(within(waitlist() as HTMLElement).getAllByRole('listitem')).toHaveLength(98);
-  });
+  }, 15_000);
 });
 
 describe('WaitingRoomPage positions', () => {

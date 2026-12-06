@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MovePlayerSheet, ORDER_LEGEND, waitlistLegend } from './MovePlayerSheet';
+import css from './MovePlayerSheet.module.css?raw';
 
 const setup = (props: Partial<React.ComponentProps<typeof MovePlayerSheet>> = {}) => {
   const onSelect = vi.fn();
@@ -234,6 +235,10 @@ describe('MovePlayerSheet', () => {
     rerender(<MovePlayerSheet open={false} {...props} />);
     rerender(<MovePlayerSheet open {...props} />);
     expect(field()).toHaveValue('');
+  });
+
+  it('spaces the field row from the label above and the hint below', () => {
+    expect(css).toMatch(/\.row \{[^}]*margin-block: var\(--spacing-sm\)/);
   });
 
   it('explains the waitlist limit in the legend', () => {
