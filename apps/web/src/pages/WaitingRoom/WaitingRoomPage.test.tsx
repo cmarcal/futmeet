@@ -162,13 +162,13 @@ describe('WaitingRoomPage', () => {
     expect(screen.getByRole('img', { name: 'Goleiro: 2' })).toBeInTheDocument();
   });
 
-  it('should enable start with two other players and goalkeepers, and say only the two are ready', async () => {
+  it('should enable start with two other players and goalkeepers, and count the goalkeeper in the ready line', async () => {
     room.players = [makePlayer('Ana'), makePlayer('Bia'), makePlayer('Gil', false, 'goalkeeper')];
     renderWaitingRoomPage();
 
     const start = await screen.findByRole('button', { name: START_LABEL });
     expect(start).toBeEnabled();
-    expect(start).toHaveAccessibleDescription('2 jogadores prontos');
+    expect(start).toHaveAccessibleDescription('3 jogadores prontos');
     expect(screen.getByText('3 jogadores')).toBeInTheDocument();
   });
 

@@ -292,7 +292,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               className={styles.startHint}
               data-ready={canStart ? 'true' : 'false'}
             >
-              {canStart ? `${confirmedOutfield.length} jogadores prontos` : 'Mínimo de 2 jogadores'}
+              {canStart ? `${confirmed.length} jogadores prontos` : 'Mínimo de 2 jogadores'}
             </p>
             <Button
               variant="primary"
