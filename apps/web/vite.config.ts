@@ -47,6 +47,9 @@ export default defineConfig(({ mode }) => {
           new URL('../../packages/shared/src/utils/index.ts', import.meta.url)
         ),
       },
+      // Heavy page tests take 3 to 6 s on a loaded machine, so the 5 s default made them flaky.
+      testTimeout: 15_000,
+      hookTimeout: 15_000,
       globals: true,
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
