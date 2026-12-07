@@ -6,6 +6,7 @@ import type { AppEnv } from '@core/http/index.js';
 import { createLogger } from '@core/logger/index.js';
 import {
   createRateLimiters,
+  isFlagsPath,
   isHealthPath,
   isReadyPath,
   isSessionPath,
@@ -229,6 +230,13 @@ describe('path helpers', () => {
     expect(isReadyPath('/ready')).toBe(true);
     expect(isReadyPath('/ready/')).toBe(true);
     expect(isReadyPath('/ready/x')).toBe(false);
+  });
+
+  it('matches the flags path with and without a trailing slash', () => {
+    expect(isFlagsPath('/api/v1/flags')).toBe(true);
+    expect(isFlagsPath('/api/v1/flags/')).toBe(true);
+    expect(isFlagsPath('/api/v1/flags/x')).toBe(false);
+    expect(isFlagsPath('/api/v1/rooms')).toBe(false);
   });
 
   it('matches the session path with and without a trailing slash', () => {

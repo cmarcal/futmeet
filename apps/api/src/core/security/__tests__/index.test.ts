@@ -50,6 +50,8 @@ const build = (
   registerSecurity(app, config, limiters);
   app.get('/health', (c) => c.json({ status: 'ok' }));
   app.get('/ready', (c) => c.json({ status: 'ready' }));
+  app.get('/api/v1/flags', (c) => c.json({ auth: false }));
+  app.post('/api/v1/flags', (c) => c.json({ changed: true }));
   app.get('/api/v1/rooms/abc', (c) => c.json({ ok: true }));
   app.post('/api/v1/rooms', limiters.create, (c) => c.json({ created: true }));
   return app;
@@ -107,6 +109,17 @@ describe('registerSecurity', () => {
 
     it('serves /ready without credentials', async () => {
       expect((await app.request('/ready')).status).toBe(200);
+    });
+
+    it('serves GET /api/v1/flags without a session or key', async () => {
+      const res = await app.request('/api/v1/flags');
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ auth: false });
+    });
+
+    it('still requires a session for anything else on the flags path', async () => {
+      expect((await app.request('/api/v1/flags', { method: 'POST' })).status).toBe(401);
+      expect((await app.request('/api/v1/flags/other')).status).toBe(401);
     });
 
     it('passes with a valid session cookie and no api key', async () => {

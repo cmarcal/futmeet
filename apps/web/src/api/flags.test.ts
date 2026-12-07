@@ -12,7 +12,7 @@ describe('flags api', () => {
   it('fetchFlags gets /flags and returns the record', async () => {
     requestMock.mockResolvedValue({ waitlist: true, chat: false });
     await expect(fetchFlags()).resolves.toEqual({ waitlist: true, chat: false });
-    expect(requestMock).toHaveBeenCalledWith('/flags');
+    expect(requestMock).toHaveBeenCalledWith('/flags', { anonymous: true });
   });
 
   it('fetchFlags rethrows a failed request', async () => {

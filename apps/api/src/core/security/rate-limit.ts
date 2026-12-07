@@ -19,6 +19,11 @@ export const isReadyPath = (path: string): boolean => trimmed(path) === '/ready'
 
 export const isSessionPath = (path: string): boolean => trimmed(path) === SESSION_PATH;
 
+export const FLAGS_PATH = '/api/v1/flags';
+
+/** Feature flags are public data: reading them needs no session, so a page can ask on load. */
+export const isFlagsPath = (path: string): boolean => trimmed(path) === FLAGS_PATH;
+
 /** One binding per budget. A missing binding fails open only in development and test (see `createRateLimiters`). */
 export interface RateLimitBindings {
   global?: RateLimitBinding;

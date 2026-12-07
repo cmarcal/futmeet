@@ -166,6 +166,22 @@ describe('api client', () => {
     });
   });
 
+  describe('anonymous requests', () => {
+    it('sends no session call and no 401 refresh', async () => {
+      route(() => jsonResponse({ auth: true }));
+      await expect(request('/flags', { anonymous: true })).resolves.toEqual({ auth: true });
+      expect(callsTo('/session')).toHaveLength(0);
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/v1/flags']);
+    });
+
+    it('does not create a session when the answer is 401', async () => {
+      route(() => jsonResponse({ code: 'UNAUTHORIZED', message: 'no' }, 401));
+      await expect(request('/flags', { anonymous: true })).rejects.toMatchObject({ status: 401 });
+      expect(callsTo('/session')).toHaveLength(0);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('apiUrl', () => {
     it('builds a relative URL when VITE_API_URL is unset', () => {
       expect(apiUrl('/auth/start')).toBe('/api/v1/auth/start');
