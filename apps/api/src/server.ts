@@ -26,7 +26,7 @@ const start = async (): Promise<void> => {
   const app = createApp({
     config,
     logger,
-    ...composeControllers(db),
+    ...composeControllers(db, config),
     readiness: createD1ReadinessCheck(db),
     rateLimits: createMemoryRateLimits(),
   });

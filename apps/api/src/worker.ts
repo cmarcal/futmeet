@@ -20,7 +20,7 @@ const getApp = (env: RawEnv): Hono<AppEnv> => {
   cached = createApp({
     config,
     logger: createLogger(env.LOG_LEVEL),
-    ...composeControllers(db),
+    ...composeControllers(db, config),
     readiness: createD1ReadinessCheck(db),
     reportError: (error) => Sentry.captureException(error),
     rateLimits: {

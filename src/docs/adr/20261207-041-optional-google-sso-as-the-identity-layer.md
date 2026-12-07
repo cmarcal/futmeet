@@ -34,9 +34,9 @@ Chosen option: **C, optional Google sign-in**, because it gives a durable owner 
 * **D1 sessions table, separate cookie.** A new cookie `fm_auth` (`HttpOnly; Secure; SameSite=Lax; Path=/`) carries a random session id backed by a `sessions` row. `fm_session` is untouched. `Lax` and not `Strict`, because `Strict` drops the cookie on the redirect back from Google. The OAuth `state` and PKCE verifier live in a separate 10-minute HttpOnly cookie, cleared after the callback.
 * **Session lifetime.** 30 days, sliding, refreshed at most once a day so a request does not write on every call. Logout deletes the row. Expired rows are cleaned up lazily. Only authenticated requests pay the D1 read.
 * **D1 keeps only `users(id uuid, google_sub unique, created_at)`.** No name, email, avatar or Google tokens. The scopes are `openid profile`; the email scope is never requested.
-* **The display name is not stored.** It is read from the Google ID token at login and carried in the signed HttpOnly `fm_auth` payload, so it lives in the browser and refreshes on each login. The web app calls `GET /api/auth/me` and keeps the result in memory (TanStack Query cache), never in localStorage.
+* **The display name is not stored.** It is read from the Google ID token at login and carried in the signed HttpOnly `fm_auth` payload, so it lives in the browser and refreshes on each login. The web app calls `GET /api/v1/auth/me` and keeps the result in memory (TanStack Query cache), never in localStorage.
 * **CSRF.** An `Origin` match check on authenticated non-GET requests, answering 403 otherwise. One Worker serves the web and the API from the same origin (ADR 20261129-026), so the check is cheap and no token machinery is needed.
-* **Routes.** `GET /api/auth/google/start`, `GET /api/auth/google/callback`, `POST /api/auth/logout` and `GET /api/auth/me`, which answers `{ user: null }` (not 401) to anonymous visitors.
+* **Routes.** `GET /api/v1/auth/google/start`, `GET /api/v1/auth/google/callback`, `POST /api/v1/auth/logout` and `GET /api/v1/auth/me`, which answers `{ user: null }` (not 401) to anonymous visitors.
 * **Out of scope here.** Linking users to rooms, claiming existing rooms, groups, and who may edit a player list. Those stay open in issue #197.
 
 Work is split into the API issue (#246), the web issue (#247) and the Google Cloud setup wizard (#248).

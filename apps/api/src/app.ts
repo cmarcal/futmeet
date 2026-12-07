@@ -12,6 +12,8 @@ import { roomRoutes } from '@modules/room/route/index.js';
 import { gameRoutes } from '@modules/game/route/index.js';
 import type { RoomController } from '@modules/room/controller/index.js';
 import { flagRoutes } from '@modules/flags/route/index.js';
+import { authRoutes } from '@modules/auth/route/index.js';
+import type { AuthController } from '@modules/auth/controller/index.js';
 import type { GameController } from '@modules/game/controller/index.js';
 import type { FlagController } from '@modules/flags/controller/index.js';
 
@@ -23,6 +25,7 @@ export interface AppDeps {
   roomController: RoomController;
   gameController: GameController;
   flagController: FlagController;
+  authController: AuthController;
   /** Resolves when the database answers; backs GET /ready. */
   readiness: ReadinessCheck;
   /** Workers Rate Limiting bindings (or the Node in-memory fake). A missing one fails open with a warning, except in production and preview where it is a config error. */
@@ -55,6 +58,7 @@ export const createApp = (deps: AppDeps): Hono<AppEnv> => {
   app.route('/api/v1/rooms', roomRoutes(deps.roomController, limiters.create));
   app.route('/api/v1/games', gameRoutes(deps.gameController));
   app.route('/api/v1/flags', flagRoutes(deps.flagController));
+  app.route('/api/v1/auth', authRoutes(deps.authController));
 
   return app;
 };
