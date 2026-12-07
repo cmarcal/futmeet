@@ -12,9 +12,3 @@ export class InvalidLoginState extends AppError {
     super('INVALID_LOGIN_STATE', 'The sign-in attempt is invalid or expired. Try again.', 400);
   }
 }
-
-export class GoogleLoginFailed extends AppError {
-  constructor() {
-    super('GOOGLE_LOGIN_FAILED', 'Google sign-in failed. Try again.', 502);
-  }
-}

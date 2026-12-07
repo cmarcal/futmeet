@@ -1,7 +1,7 @@
 import { safeEqual } from '@core/security/session.js';
 import { randomToken } from '@core/security/authCookie.js';
 import type { FlagService } from '@modules/flags/service/index.js';
-import type { GoogleClient } from '@modules/auth/google/index.js';
+import type { GoogleClient } from '@core/auth/index.js';
 import type { AuthRepository } from '@modules/auth/repository/index.js';
 import { AuthNotAvailable, InvalidLoginState } from '@modules/auth/error/index.js';
 

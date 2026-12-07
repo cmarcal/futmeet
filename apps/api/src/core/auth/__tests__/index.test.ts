@@ -18,13 +18,22 @@ vi.mock('arctic', () => ({
   decodeIdToken: mocks.decodeIdToken,
 }));
 
-import { createGoogleClient } from '../index.js';
+import { GoogleLoginFailed, createGoogleClient } from '../index.js';
 
 const config = { clientId: 'id', clientSecret: 'secret', redirectUri: 'https://x/cb' };
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.validateAuthorizationCode.mockResolvedValue({ idToken: () => 'jwt' });
+});
+
+describe('GoogleLoginFailed', () => {
+  it('is a 502 with a stable code', () => {
+    expect([new GoogleLoginFailed().statusCode, new GoogleLoginFailed().code]).toEqual([
+      502,
+      'GOOGLE_LOGIN_FAILED',
+    ]);
+  });
 });
 
 describe('createGoogleClient', () => {

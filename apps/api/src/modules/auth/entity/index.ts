@@ -10,9 +10,3 @@ export interface AuthSession {
   expiresAt: string;
   refreshedAt: string;
 }
-
-/** What the Google ID token gives us at login. Never stored: only `sub` reaches D1. */
-export interface GoogleProfile {
-  sub: string;
-  name: string;
-}

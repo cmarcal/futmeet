@@ -1,11 +1,26 @@
 import { Google, decodeIdToken } from 'arctic';
-import type { GoogleProfile } from '@modules/auth/entity/index.js';
-import { GoogleLoginFailed } from '@modules/auth/error/index.js';
+import { AppError } from '@core/error/index.js';
 
 const SCOPES = ['openid', 'profile'];
 const MAX_NAME_LENGTH = 100;
 
-/** The two Google calls the login needs. Declared here so the service can be tested with a fake. */
+/** Google sign-in failed: a bad or reused code, a token without `sub`, or Google being unreachable. */
+export class GoogleLoginFailed extends AppError {
+  constructor() {
+    super('GOOGLE_LOGIN_FAILED', 'Google sign-in failed. Try again.', 502);
+  }
+}
+
+/** What the ID token gives us at login. Never stored: only `sub` reaches D1. */
+export interface GoogleProfile {
+  sub: string;
+  name: string;
+}
+
+/**
+ * The only place that talks to Google. Modules depend on this interface, never on `arctic`, so the
+ * provider can change or be faked in tests without touching a module.
+ */
 export interface GoogleClient {
   createAuthorizationUrl(state: string, codeVerifier: string): URL;
   fetchProfile(code: string, codeVerifier: string): Promise<GoogleProfile>;
