@@ -22,6 +22,7 @@ vi.mock('../composition.js', () => ({
     roomController: 'room',
     gameController: 'game',
     flagController: 'flag',
+    authController: 'auth',
   })),
 }));
 vi.mock('wrangler', () => ({ getPlatformProxy: mocks.getPlatformProxy }));
@@ -67,6 +68,7 @@ describe('Node entry', () => {
         roomController: 'room',
         gameController: 'game',
         flagController: 'flag',
+        authController: 'auth',
       })
     );
     expect(mocks.serve).toHaveBeenCalledWith(

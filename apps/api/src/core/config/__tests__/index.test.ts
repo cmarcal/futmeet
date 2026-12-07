@@ -121,6 +121,47 @@ describe('buildConfig', () => {
   });
 });
 
+describe('buildConfig Google client', () => {
+  const google = {
+    GOOGLE_CLIENT_ID: ' id ',
+    GOOGLE_CLIENT_SECRET: 'secret',
+    GOOGLE_REDIRECT_URI: 'https://x.test/api/v1/auth/callback',
+  };
+
+  it('is undefined when none of the three is set, or all are blank', () => {
+    expect(buildConfig(env).google).toBeUndefined();
+    expect(
+      buildConfig({
+        ...env,
+        GOOGLE_CLIENT_ID: '',
+        GOOGLE_CLIENT_SECRET: ' ',
+        GOOGLE_REDIRECT_URI: '',
+      }).google
+    ).toBeUndefined();
+  });
+
+  it('is built, trimmed, when all three are set', () => {
+    expect(buildConfig({ ...env, ...google }).google).toEqual({
+      clientId: 'id',
+      clientSecret: 'secret',
+      redirectUri: 'https://x.test/api/v1/auth/callback',
+    });
+  });
+
+  it('rejects a partial setup, naming the variables and never the values', () => {
+    const { GOOGLE_REDIRECT_URI: _omitted, ...partial } = google;
+    const error = failure({ ...env, ...partial });
+    expect(error.issues).toEqual([
+      {
+        variable: 'GOOGLE_CLIENT_ID',
+        message:
+          'GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI must be set together',
+      },
+    ]);
+    expect(error.message).not.toContain('secret');
+  });
+});
+
 describe('parseConfig', () => {
   beforeEach(() => {
     resetConfigCache();

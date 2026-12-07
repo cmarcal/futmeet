@@ -29,6 +29,10 @@ export interface Env {
   /** Sentry DSN for error reporting, set as a Worker secret. Unset or blank disables Sentry. */
   SENTRY_DSN?: string;
   TRUST_PROXY?: string;
+  /** Google OAuth client for optional sign-in (ADR 20261207-041). All three set together, or none; secrets set with `wrangler secret put`. */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  GOOGLE_REDIRECT_URI?: string;
   /** Rate Limiting bindings, 60 s windows; the budgets are set in `wrangler.toml`. */
   RL_GLOBAL?: RateLimitBinding;
   RL_CREATE?: RateLimitBinding;
@@ -77,8 +81,21 @@ const schema = z
     SESSION_TTL_SECONDS: positiveInt(2592000),
     ALLOWED_ORIGINS: originList,
     TRUST_PROXY: z.string().optional(),
+    GOOGLE_CLIENT_ID: z.string().optional(),
+    GOOGLE_CLIENT_SECRET: z.string().optional(),
+    GOOGLE_REDIRECT_URI: z.string().optional(),
   })
   .superRefine((value, ctx) => {
+    const google = [value.GOOGLE_CLIENT_ID, value.GOOGLE_CLIENT_SECRET, value.GOOGLE_REDIRECT_URI];
+    const set = google.filter((item) => item !== undefined && item.trim() !== '').length;
+    if (set !== 0 && set !== google.length) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_CLIENT_ID'],
+        message:
+          'GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI must be set together',
+      });
+    }
     // Production rules (placeholder detection, minimum lengths), ADR 20260406-012.
     const checks: [string, () => void][] = [
       [
@@ -107,6 +124,17 @@ const schema = z
     corsOrigins: value.ALLOWED_ORIGINS,
     // true only where the platform sets the client IP header; otherwise clients can spoof their IP.
     trustProxy: value.TRUST_PROXY === 'true',
+    // Present only when the whole OAuth client is configured; the auth routes answer 404 without it.
+    google:
+      value.GOOGLE_CLIENT_ID?.trim() &&
+      value.GOOGLE_CLIENT_SECRET?.trim() &&
+      value.GOOGLE_REDIRECT_URI?.trim()
+        ? {
+            clientId: value.GOOGLE_CLIENT_ID.trim(),
+            clientSecret: value.GOOGLE_CLIENT_SECRET.trim(),
+            redirectUri: value.GOOGLE_REDIRECT_URI.trim(),
+          }
+        : undefined,
   }));
 
 export type AppConfig = z.output<typeof schema>;

@@ -29,6 +29,9 @@ export const NAMES = [
   'LOG_LEVEL',
   'SENTRY_DSN',
   'TRUST_PROXY',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'GOOGLE_REDIRECT_URI',
   'PORT',
 ] as const;
 

@@ -14,7 +14,14 @@ const BINDINGS = new Set(['DB', 'ASSETS', ...RATE_LIMIT_BINDINGS]);
 const NODE_ONLY = new Set(['PORT']);
 // Legacy name for ENVIRONMENT that some tools still set; src/nodeEnv.ts maps it.
 const LEGACY = new Set(['NODE_ENV']);
-const SECRETS = new Set(['SESSION_SECRET', 'API_KEY', 'SENTRY_DSN']);
+const SECRETS = new Set([
+  'SESSION_SECRET',
+  'API_KEY',
+  'SENTRY_DSN',
+  'GOOGLE_CLIENT_ID',
+  'GOOGLE_CLIENT_SECRET',
+  'GOOGLE_REDIRECT_URI',
+]);
 
 const assignedVars = (file: string): string[] =>
   read(file)

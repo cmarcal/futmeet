@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   SESSION_COOKIE,
+  buildCookie,
   buildSetCookie,
   isSecureCookieEnv,
   createSessionCookieValue,
@@ -167,6 +168,21 @@ describe('isSecureCookieEnv', () => {
 
   it.each(['development', 'test'])('is relaxed in %s', (env) => {
     expect(isSecureCookieEnv(env)).toBe(false);
+  });
+});
+
+describe('buildCookie', () => {
+  it('builds an HttpOnly, SameSite=Lax cookie, Secure when asked', () => {
+    expect(buildCookie('fm_auth', 'v', 60, true)).toBe(
+      'fm_auth=v; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=60'
+    );
+    expect(buildCookie('fm_auth', 'v', 60, false)).toBe(
+      'fm_auth=v; HttpOnly; SameSite=Lax; Path=/; Max-Age=60'
+    );
+  });
+
+  it('is what buildSetCookie uses, so fm_session and fm_auth share their attributes', () => {
+    expect(buildSetCookie('v', 60, true)).toBe(buildCookie('fm_session', 'v', 60, true));
   });
 });
 

@@ -59,10 +59,11 @@ describe('D1 migrations', () => {
       '0008_add_goalkeeper_role.sql',
       '0009_add_room_max_players.sql',
       '0010_create_feature_flags.sql',
+      '0011_create_users_and_sessions.sql',
     ]);
   });
 
-  it('create all seven tables and the named indexes on an empty database', () => {
+  it('create all nine tables and the named indexes on an empty database', () => {
     const names = (type: string): string[] =>
       (
         db
@@ -75,8 +76,10 @@ describe('D1 migrations', () => {
       'games',
       'room_players',
       'rooms',
+      'sessions',
       'team_players',
       'teams',
+      'users',
     ]);
     expect(names('index')).toEqual(
       expect.arrayContaining([
@@ -85,6 +88,8 @@ describe('D1 migrations', () => {
         'idx_game_players_game_id',
         'idx_game_players_position',
         'idx_teams_game_id',
+        'idx_sessions_user_id',
+        'idx_sessions_expires_at',
       ])
     );
   });
@@ -436,6 +441,50 @@ describe('D1 migrations', () => {
     it('treats names that differ in case as different flags', () => {
       db.exec("INSERT INTO feature_flags (name) VALUES ('waitlist'), ('Waitlist')");
       expect(count(db, 'feature_flags')).toBe(2);
+    });
+  });
+
+  describe('users and sessions', () => {
+    const HASH = 'a'.repeat(64);
+
+    it('keeps one user per provider and subject', () => {
+      const db = freshDb();
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(1)}', 'idp', 'sub-1')`);
+      expect(() =>
+        db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(2)}', 'idp', 'sub-1')`)
+      ).toThrow(/UNIQUE/);
+    });
+
+    it('allows the same subject under another provider', () => {
+      const db = freshDb();
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(1)}', 'idp-a', 'sub-1')`);
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(2)}', 'idp-b', 'sub-1')`);
+      expect(count(db, 'users')).toBe(2);
+    });
+
+    it('requires a 64 character session id and an existing user', () => {
+      const db = freshDb();
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(1)}', 'idp', 'sub-1')`);
+      expect(() =>
+        db.exec(
+          `INSERT INTO sessions (id, user_id, expires_at, refreshed_at) VALUES ('short', '${UUID(1)}', 'x', 'x')`
+        )
+      ).toThrow(/CHECK/);
+      expect(() =>
+        db.exec(
+          `INSERT INTO sessions (id, user_id, expires_at, refreshed_at) VALUES ('${HASH}', '${UUID(9)}', 'x', 'x')`
+        )
+      ).toThrow(/FOREIGN KEY/);
+    });
+
+    it('deletes a user together with their sessions', () => {
+      const db = freshDb();
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(1)}', 'idp', 'sub-1')`);
+      db.exec(
+        `INSERT INTO sessions (id, user_id, expires_at, refreshed_at) VALUES ('${HASH}', '${UUID(1)}', 'x', 'x')`
+      );
+      db.exec(`DELETE FROM users WHERE id = '${UUID(1)}'`);
+      expect(count(db, 'sessions')).toBe(0);
     });
   });
 

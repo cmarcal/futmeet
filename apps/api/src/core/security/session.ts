@@ -6,13 +6,13 @@ const encoder = new TextEncoder();
 // previous node:crypto implementation produced and accepted.
 const SIGNATURE_PATTERN = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/;
 
-const toBase64Url = (bytes: Uint8Array): string => {
+export const toBase64Url = (bytes: Uint8Array): string => {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
-const fromBase64Url = (value: string): Uint8Array<ArrayBuffer> => {
+export const fromBase64Url = (value: string): Uint8Array<ArrayBuffer> => {
   const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'));
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -105,5 +105,14 @@ export const parseCookies = (header: string | undefined): Record<string, string>
 export const isSecureCookieEnv = (nodeEnv: string): boolean =>
   nodeEnv !== 'development' && nodeEnv !== 'test';
 
+/** The one place that defines the attributes of every cookie this API sets. */
+export const buildCookie = (
+  name: string,
+  value: string,
+  maxAgeSeconds: number,
+  secure: boolean
+): string =>
+  `${name}=${value}; HttpOnly; ${secure ? 'Secure; ' : ''}SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}`;
+
 export const buildSetCookie = (value: string, ttlSeconds: number, secure: boolean): string =>
-  `${SESSION_COOKIE}=${value}; HttpOnly; ${secure ? 'Secure; ' : ''}SameSite=Lax; Path=/; Max-Age=${ttlSeconds}`;
+  buildCookie(SESSION_COOKIE, value, ttlSeconds, secure);

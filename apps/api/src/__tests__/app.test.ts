@@ -25,6 +25,7 @@ const build = () => {
     roomController: roomController as never,
     gameController: gameController as never,
     flagController: flagController as never,
+    authController: {} as never,
     readiness,
     rateLimits: {},
   });
@@ -80,6 +81,7 @@ describe('createApp', () => {
       } as never,
       gameController: {} as never,
       flagController: {} as never,
+      authController: {} as never,
       readiness: { check: vi.fn() },
       rateLimits: {},
       reportError,
@@ -139,6 +141,7 @@ describe('createApp', () => {
       roomController: {} as never,
       gameController: {} as never,
       flagController: {} as never,
+      authController: {} as never,
       readiness: { check },
       rateLimits: { ready: createMemoryRateLimit(2) },
     });
