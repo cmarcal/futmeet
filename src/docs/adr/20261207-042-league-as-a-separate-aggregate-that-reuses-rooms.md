@@ -23,9 +23,9 @@ Today a room is a stateless, link-based list. It has no owner, player names are 
 
 ## Considered Options
 
-* **A. Evolve the room in place.** Add `owner_user_id` and a series to `rooms`.
+* **A. Evolve the room in place.** Add a nullable `owner_user_id` and `series_id` to `rooms`. A room with no owner runs exactly today's code; an owner only adds powers, guests lose none.
 * **B. A separate league aggregate that opens ordinary rooms.** The league owns the roster and history and creates a normal room for each round.
-* **C. A group table that rooms reference.** Add `rooms.group_id`.
+* **C. A group table that rooms reference.** Add a nullable `rooms.group_id`. Its improved variant puts the foreign key on the group side, in a link table `league_rounds (league_id, room_id)`, which is option B.
 * **D. A parallel league flow with its own list and draw UI.**
 
 ## Decision Outcome
@@ -36,8 +36,12 @@ Chosen option: **B, a separate league aggregate that opens ordinary rooms**, bec
 * **The room module does not change.** The league module declares a small `RoomPort` (`createRoomWithPlayers`) that `composition.ts` implements with the existing `RoomService`. `modules/room` never imports `modules/league`; a test keeps it that way.
 * **A round is an ordinary room.** "Nova rodada" copies the roster into a new room (names, positions and the roster order, which ADR 039 uses) and records the link in `league_rounds`. Guests get the same link and the same open behaviour as today. The owner starts the match and the draw with the existing flow.
 * **Stable identity lives in the roster.** `league_players` has uuid ids. `league_round_players` links each roster player to the `room_players` row created for that round, so later stats attach to the roster id and never to a name.
-* **Owner-only.** Every league route needs a valid `fm_auth` session (ADR 041). The owner is `leagues.owner_user_id`. A league that is not yours answers 404, not 403, so its existence is not revealed. The `Origin` check from ADR 041 applies to writes. No co-owners in v1.
+* **Owner-only.** Every league route needs a valid `fm_auth` session (ADR 041). The owner is `leagues.owner_user_id`. A league that is not yours answers 404, not 403, so its existence is not revealed. The `Origin` check from ADR 041 applies to writes. Co-owners are wanted but switched off in the MVP: the "may this user manage the league" check is one repository query, so a later `league_admins` table adds co-owners without changing the tables below.
 * **Feature flag `league`**, off by default, for this first slice. Every league route answers 404 while it is off. Later phases get their own flags (for example `league-history`, `league-grades`, `league-balanced-draw`, `league-vote`) and their own ADRs when they decide something.
+* **Name: "Liga"**, a UI string only. Code, routes and tables say `league`.
+* **A result is one number per player per round**, a grade from 0 to 10 with one decimal (stored as an integer in tenths, 0 to 100). There is no team score in the MVP. The "best player of the week" is the highest value of that round and a player's rating is the average of their values, both computed on read. A player with no row for a round did not play or was not graded, and counts as nothing, never as zero.
+* **Nobody votes in the app.** Friends agree on the values among themselves, outside the site, and the owner types the final number for each player. Personal vote links are not planned; they can come later if the group asks for them.
+* **Retention.** History is kept for at least one year, and in practice until the owner deletes it: there is no automatic purge. One year of a 14-player weekly league is about 730 score rows, far below any D1 limit. Deleting a league removes everything in it (cascade). An export for the owner is a later issue.
 * **Routes of the first slice**, under `/api/v1/leagues`: `POST /`, `GET /` (mine), `GET /:id`, `POST /:id/players`, `PATCH /:id/players/:playerId`, `DELETE /:id/players/:playerId`, `POST /:id/rounds`, `GET /:id/rounds`. The two creating routes use the existing `create` rate limit, because a round creates a room.
 * **Writes.** `POST /:id/rounds` reads the roster inside the owner check (one query that returns nothing for a non-owner), asks the room module for a room in one batch, then records the round in one batch (`league_rounds` plus `league_round_players`). The round number is `MAX + 1` inside the guarded insert, and `UNIQUE (league_id, round_number)` rejects a race. If the second batch fails there is an unreferenced room, which is the same as any room abandoned today, so no cleanup is needed.
 * **Deleting.** `leagues.owner_user_id` and every league child use `ON DELETE CASCADE`, so removing a user (when that feature exists), a league or a roster player removes their league data. Rooms are never cascaded: they stay anonymous and are not deleted by the app.
@@ -87,7 +91,7 @@ sequenceDiagram
     Guest->>Web: opens the room, adds or removes names (ADR 038, unchanged)
     Owner->>Web: starts the match with the existing draw
 
-    Note over Owner,D1: Later phases, each behind its own flag: results, grades, averages, rating-balanced draw, vote by personal links
+    Note over Owner,D1: Later phases, each behind its own flag: the owner types one value per player, averages and best of the week, rating-balanced draw
 ```
 
 ### Database
@@ -146,7 +150,7 @@ Notes on the tables:
 * `league_round_players.room_player_id` becomes `NULL` if a guest removes their row in the room (ADR 038). The room list is therefore not authoritative for attendance; the owner confirms who played when results are recorded (later phase).
 * Indexes: `league_players (league_id, position)` (unique), `league_rounds (league_id, round_number)` (unique), `league_rounds (room_id)` (unique), `leagues (owner_user_id)`.
 
-Planned later, each with its own migration and flag, shown only to prove the model grows without touching rooms: attendance and result per round, grades per player per round (0 to 10, entered by the owner first), vote links per roster player (an unguessable token per player and round, stored as a hash).
+Planned later, each with its own migration and flag, shown only to prove the model grows without touching rooms: `league_round_scores (round_id, league_player_id, value_tenths)` with a primary key on both ids and a check of 0 to 100, entered by the owner after the room's match, and `league_admins (league_id, user_id)` for co-owners.
 
 ### Modules
 
@@ -181,15 +185,19 @@ The arrow from the league to the room exists; there is no arrow back.
 * Names are copied from the roster into each room, so the same person exists in two places until a result links them.
 * A failure between the room batch and the round batch leaves an unreferenced room. It is harmless, but it exists.
 * The room list is not authoritative for attendance, so history needs the owner to confirm who played.
-* Single owner: no co-organizers in v1.
+* One owner in the MVP; co-owners come later and need a small authorization change.
 
 ## Pros and Cons of the Options
 
 ### A. Evolve the room in place
 
-* Good, because it needs the fewest tables.
-* Bad, because the room module learns about owners while ADR 038 says anyone with the link edits everything, so two rules fight in one module.
-* Bad, because it changes a hot table and the anonymous flow with it, and the flag cannot isolate a column.
+Improved so that owners only add powers: the new columns are nullable, a room without an owner takes today's code path, and a guest keeps every right from ADR 038.
+
+* Good, because the two rules no longer fight: ownership adds actions (record values, copy next week) and removes none.
+* Good, because `ALTER TABLE ... ADD COLUMN` with a nullable column is cheap and every existing row stays valid.
+* Bad, because the room module still has to know about users and series, so the coupling to the new feature remains.
+* Bad, because every room test needs an owned and an unowned case, and the feature cannot be removed without another migration on `rooms`.
+* Bad, because the roster and the history still need tables of their own, so the room does not stand alone: this variant ends up needing option C.
 
 ### B. A separate league aggregate that opens ordinary rooms
 
@@ -199,24 +207,32 @@ The arrow from the league to the room exists; there is no arrow back.
 
 ### C. A group table that rooms reference
 
-* Good, because "rooms of a group" is a plain join.
-* Bad, because the room module depends on groups, which inverts the dependency.
-* Bad, because every anonymous room carries a nullable `group_id` and a migration on `rooms`.
+Improved by moving the foreign key: instead of `rooms.group_id`, the group side holds `league_rounds (league_id, room_id)`. That variant is option B.
+
+* Good, because "the rooms of a group" is a plain join.
+* Bad as first written (`rooms.group_id`), because the room module depends on groups, which inverts the dependency, and every anonymous room carries a nullable column and a migration on `rooms`.
+* Fixed by the variant, because the room table and module are untouched and the arrow points from the league to the room.
 
 ### D. A parallel league flow with its own list and draw UI
 
 * Good, because it has total freedom of design.
 * Bad, because it duplicates the waiting room, the RSVP behaviour, sharing and the draw, so two UIs drift apart.
 
+## Decided with the owner
+
+* The name is "Liga".
+* Co-owners are wanted, but off in the MVP.
+* A result is one value per player per round, typed by the owner; voting happens outside the app.
+* History is kept for at least one year, with no automatic purge.
+
 ## Open Questions
 
 Not decided here, each for its own issue or ADR:
 
-* Is "Liga" the final name, or "Racha" or "Grupo"? It is a UI string only.
-* Do leagues need co-owners?
-* What counts as a result: a score, or only grades?
-* Who grades, and how are guests identified for the weekly vote (personal links are the current idea).
-* Retention: how long history is kept, and an export or delete for the owner.
+* The scale of the value: 0 to 10 with one decimal is assumed.
+* The export format for the owner (CSV or JSON) and when to build it.
+* How co-owners are invited, when they are switched on.
+* Whether a team score should be recorded, for a team table, in a later phase.
 
 ## References
 
