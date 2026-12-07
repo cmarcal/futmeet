@@ -1,10 +1,13 @@
--- Optional Google sign-in (ADR 20261207-041). A user is only the Google `sub`: no name, email, avatar
--- or Google token is stored. A session row holds the SHA-256 of the random token kept in the fm_auth
+-- Optional sign-in with a third-party identity provider (ADR 20261207-041). A user is only the provider
+-- name and the provider's stable subject (the OpenID Connect `sub`): no name, email, avatar or provider
+-- token is stored. A session row holds the SHA-256 of the random token kept in the fm_auth
 -- cookie, so a database leak does not hand out usable sessions.
 CREATE TABLE users (
   id         TEXT NOT NULL PRIMARY KEY CHECK (length(id) = 36),
-  google_sub TEXT NOT NULL UNIQUE CHECK (length(google_sub) BETWEEN 1 AND 255),
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  provider   TEXT NOT NULL CHECK (length(provider) BETWEEN 1 AND 32),
+  subject    TEXT NOT NULL CHECK (length(subject) BETWEEN 1 AND 255),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  UNIQUE (provider, subject)
 );
 
 CREATE TABLE sessions (

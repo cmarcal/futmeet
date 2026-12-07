@@ -25,9 +25,10 @@ beforeEach(async () => {
 const count = async (table: string): Promise<number> =>
   (await d1.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())?.n ?? -1;
 
-const login = (googleSub: string, n: number, expiresAt = FUTURE) =>
+const login = (subject: string, n: number, expiresAt = FUTURE, provider = 'idp') =>
   repo.createSession({
-    googleSub,
+    provider,
+    subject,
     userId: UUID(n),
     tokenHash: HASH(n),
     expiresAt,
@@ -45,17 +46,18 @@ describe('AuthRepository.createSession', () => {
     });
   });
 
-  it('stores nothing about the person but the Google sub', async () => {
+  it('stores nothing about the person but the provider and its subject', async () => {
     await login('sub-1', 1);
     const columns = await d1.db.prepare('PRAGMA table_info(users)').all<{ name: string }>();
     expect(columns.results.map((column) => column.name).sort()).toEqual([
       'created_at',
-      'google_sub',
       'id',
+      'provider',
+      'subject',
     ]);
   });
 
-  it('reuses the user when the same Google account signs in again', async () => {
+  it('reuses the user when the same provider account signs in again', async () => {
     await login('sub-1', 1);
     await login('sub-1', 2);
     expect(await count('users')).toBe(1);
@@ -63,10 +65,17 @@ describe('AuthRepository.createSession', () => {
     expect((await repo.findSession(HASH(2)))?.userId).toBe(UUID(1));
   });
 
-  it('gives different Google accounts different users', async () => {
+  it('gives different accounts different users', async () => {
     await login('sub-1', 1);
     await login('sub-2', 2);
     expect(await count('users')).toBe(2);
+  });
+
+  it('keeps the same subject of two providers as two users', async () => {
+    await login('sub-1', 1, FUTURE, 'idp-a');
+    await login('sub-1', 2, FUTURE, 'idp-b');
+    expect(await count('users')).toBe(2);
+    expect((await repo.findSession(HASH(2)))?.userId).toBe(UUID(2));
   });
 
   it('drops expired sessions and keeps live ones', async () => {

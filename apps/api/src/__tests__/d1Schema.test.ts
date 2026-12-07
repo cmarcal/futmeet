@@ -447,17 +447,24 @@ describe('D1 migrations', () => {
   describe('users and sessions', () => {
     const HASH = 'a'.repeat(64);
 
-    it('keeps one user per Google sub', () => {
+    it('keeps one user per provider and subject', () => {
       const db = freshDb();
-      db.exec(`INSERT INTO users (id, google_sub) VALUES ('${UUID(1)}', 'sub-1')`);
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(1)}', 'idp', 'sub-1')`);
       expect(() =>
-        db.exec(`INSERT INTO users (id, google_sub) VALUES ('${UUID(2)}', 'sub-1')`)
+        db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(2)}', 'idp', 'sub-1')`)
       ).toThrow(/UNIQUE/);
+    });
+
+    it('allows the same subject under another provider', () => {
+      const db = freshDb();
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(1)}', 'idp-a', 'sub-1')`);
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(2)}', 'idp-b', 'sub-1')`);
+      expect(count(db, 'users')).toBe(2);
     });
 
     it('requires a 64 character session id and an existing user', () => {
       const db = freshDb();
-      db.exec(`INSERT INTO users (id, google_sub) VALUES ('${UUID(1)}', 'sub-1')`);
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(1)}', 'idp', 'sub-1')`);
       expect(() =>
         db.exec(
           `INSERT INTO sessions (id, user_id, expires_at, refreshed_at) VALUES ('short', '${UUID(1)}', 'x', 'x')`
@@ -472,7 +479,7 @@ describe('D1 migrations', () => {
 
     it('deletes a user together with their sessions', () => {
       const db = freshDb();
-      db.exec(`INSERT INTO users (id, google_sub) VALUES ('${UUID(1)}', 'sub-1')`);
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(1)}', 'idp', 'sub-1')`);
       db.exec(
         `INSERT INTO sessions (id, user_id, expires_at, refreshed_at) VALUES ('${HASH}', '${UUID(1)}', 'x', 'x')`
       );

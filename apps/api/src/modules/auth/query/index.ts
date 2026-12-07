@@ -4,23 +4,24 @@ import type { D1PreparedStatement, Db } from '@core/framework/d1/index.js';
 export class AuthQuery {
   constructor(private readonly db: Db) {}
 
-  insertUserIfMissing(id: string, googleSub: string): D1PreparedStatement {
+  insertUserIfMissing(id: string, provider: string, subject: string): D1PreparedStatement {
     return this.db
-      .prepare('INSERT OR IGNORE INTO users (id, google_sub) VALUES (?, ?)')
-      .bind(id, googleSub);
+      .prepare('INSERT OR IGNORE INTO users (id, provider, subject) VALUES (?, ?, ?)')
+      .bind(id, provider, subject);
   }
 
-  insertSessionForSub(
+  insertSessionForSubject(
     tokenHash: string,
-    googleSub: string,
+    provider: string,
+    subject: string,
     expiresAt: string,
     now: string
   ): D1PreparedStatement {
     return this.db
       .prepare(
-        'INSERT INTO sessions (id, user_id, expires_at, refreshed_at) SELECT ?, id, ?, ? FROM users WHERE google_sub = ?'
+        'INSERT INTO sessions (id, user_id, expires_at, refreshed_at) SELECT ?, id, ?, ? FROM users WHERE provider = ? AND subject = ?'
       )
-      .bind(tokenHash, expiresAt, now, googleSub);
+      .bind(tokenHash, expiresAt, now, provider, subject);
   }
 
   deleteExpiredSessions(now: string): D1PreparedStatement {

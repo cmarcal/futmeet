@@ -173,9 +173,9 @@ Configuration reaches the Worker as `env` (vars, secrets, bindings), typed by `E
 | `LOG_LEVEL` | no | no | Log level: debug, info, warn or error (default `info`) | `info` |
 | `SENTRY_DSN` | no | yes | Sentry DSN of the `futmeet-api` project, set with `wrangler secret put SENTRY_DSN --env <preview|production>`; unset disables Sentry | `<DSN from Sentry project settings>` |
 | `TRUST_PROXY` | no | no | `true` where the platform sets the client IP header (Cloudflare does) | `true` |
-| `GOOGLE_CLIENT_ID` | no | yes | Google OAuth client id for optional sign-in (flag `auth-google`); set all three `GOOGLE_*` or none, with `wrangler secret put` | `<client id from Google Cloud>` |
+| `GOOGLE_CLIENT_ID` | no | yes | Google OAuth client id for optional sign-in (flag `auth`); set all three `GOOGLE_*` or none, with `wrangler secret put` | `<client id from Google Cloud>` |
 | `GOOGLE_CLIENT_SECRET` | no | yes | Google OAuth client secret; never stored in D1 or logged | `<client secret from Google Cloud>` |
-| `GOOGLE_REDIRECT_URI` | no | yes | Callback URL registered in Google Cloud, `https://<host>/api/v1/auth/google/callback` | `https://futmeet.example.com/api/v1/auth/google/callback` |
+| `GOOGLE_REDIRECT_URI` | no | yes | Callback URL registered in Google Cloud, `https://<host>/api/v1/auth/callback` | `https://futmeet.example.com/api/v1/auth/callback` |
 
 Bindings (`DB` for D1, `ASSETS` for the static site, `RL_GLOBAL`, `RL_CREATE`, `RL_SESSION` and `RL_READY` for rate limiting) are declared on `Env`; they are not variables. The Worker answers 500 on every request if `DB` is missing.
 

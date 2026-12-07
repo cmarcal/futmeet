@@ -25,16 +25,17 @@ const build = (secure = true) => {
   const flags = {
     getFlags: vi.fn(async (): Promise<Record<string, boolean>> => ({ [AUTH_FLAG]: true })),
   };
-  const google = {
-    createAuthorizationUrl: vi.fn(() => new URL('https://accounts.google.com/auth?x=1')),
-    fetchProfile: vi.fn(async () => ({ sub: 'sub-1', name: 'Ana' })),
+  const provider = {
+    id: 'test-idp',
+    createAuthorizationUrl: vi.fn(() => new URL('https://idp.test/authorize?x=1')),
+    fetchProfile: vi.fn(async () => ({ subject: 'sub-1', name: 'Ana' })),
   };
-  const service = new AuthService(repo as never, flags as never, google, () => NOW);
+  const service = new AuthService(repo as never, flags as never, provider, () => NOW);
   const controller = new AuthController(service, { sessionSecret: SECRET, secure });
   const app = new Hono<AppEnv>();
   app.onError(createErrorHandler({ warn: vi.fn(), error: vi.fn() } as never));
   app.route('/auth', authRoutes(controller));
-  return { app, repo, flags, google };
+  return { app, repo, flags, provider };
 };
 
 const setCookies = (res: Response): string[] => res.headers.getSetCookie();
@@ -46,8 +47,8 @@ beforeEach(() => {
 
 describe('flag off', () => {
   it.each([
-    ['GET', '/auth/google/start'],
-    ['GET', '/auth/google/callback?code=c&state=s'],
+    ['GET', '/auth/start'],
+    ['GET', '/auth/callback?code=c&state=s'],
     ['GET', '/auth/me'],
     ['POST', '/auth/logout'],
   ])('%s %s is a 404', async (method, path) => {
@@ -58,11 +59,11 @@ describe('flag off', () => {
   });
 });
 
-describe('GET /google/start', () => {
-  it('redirects to Google and sets the signed handshake cookie', async () => {
-    const res = await ctx.app.request('/auth/google/start');
+describe('GET /start', () => {
+  it('redirects to the provider and sets the signed handshake cookie', async () => {
+    const res = await ctx.app.request('/auth/start');
     expect(res.status).toBe(302);
-    expect(res.headers.get('location')).toBe('https://accounts.google.com/auth?x=1');
+    expect(res.headers.get('location')).toBe('https://idp.test/authorize?x=1');
     const [cookie] = setCookies(res);
     expect(cookie).toMatch(/^fm_oauth=[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43};/);
     expect(cookie).toContain('HttpOnly');
@@ -73,12 +74,12 @@ describe('GET /google/start', () => {
 
   it('omits Secure on plain http development', async () => {
     const { app } = build(false);
-    const res = await app.request('/auth/google/start');
+    const res = await app.request('/auth/start');
     expect(setCookies(res)[0]).not.toContain('Secure');
   });
 });
 
-describe('GET /google/callback', () => {
+describe('GET /callback', () => {
   const handshake = async () => {
     const state = randomToken();
     const verifier = randomToken();
@@ -91,12 +92,12 @@ describe('GET /google/callback', () => {
 
   it('opens a session, sets fm_auth, clears the handshake and goes home', async () => {
     const { state, verifier, cookie } = await handshake();
-    const res = await ctx.app.request(`/auth/google/callback?code=abc&state=${state}`, {
+    const res = await ctx.app.request(`/auth/callback?code=abc&state=${state}`, {
       headers: { cookie },
     });
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('/');
-    expect(ctx.google.fetchProfile).toHaveBeenCalledWith('abc', verifier);
+    expect(ctx.provider.fetchProfile).toHaveBeenCalledWith('abc', verifier);
     expect(ctx.repo.createSession).toHaveBeenCalledOnce();
     const cookies = setCookies(res);
     expect(cookies).toHaveLength(2);
@@ -108,7 +109,7 @@ describe('GET /google/callback', () => {
 
   it('rejects a state that does not match the handshake cookie', async () => {
     const { cookie } = await handshake();
-    const res = await ctx.app.request('/auth/google/callback?code=abc&state=other', {
+    const res = await ctx.app.request('/auth/callback?code=abc&state=other', {
       headers: { cookie },
     });
     expect(res.status).toBe(400);
@@ -118,9 +119,9 @@ describe('GET /google/callback', () => {
 
   it('rejects a missing, forged or unsigned handshake cookie', async () => {
     const { state } = await handshake();
-    const none = await ctx.app.request(`/auth/google/callback?code=abc&state=${state}`);
+    const none = await ctx.app.request(`/auth/callback?code=abc&state=${state}`);
     expect(none.status).toBe(400);
-    const forged = await ctx.app.request(`/auth/google/callback?code=abc&state=${state}`, {
+    const forged = await ctx.app.request(`/auth/callback?code=abc&state=${state}`, {
       headers: { cookie: `fm_oauth=${state}.${state}.${state}` },
     });
     expect(forged.status).toBe(400);
@@ -128,12 +129,12 @@ describe('GET /google/callback', () => {
 
   it('rejects a callback without code or state', async () => {
     const { cookie } = await handshake();
-    const res = await ctx.app.request('/auth/google/callback', { headers: { cookie } });
+    const res = await ctx.app.request('/auth/callback', { headers: { cookie } });
     expect(res.status).toBe(400);
   });
 
   it('goes home without a session when the user denied access', async () => {
-    const res = await ctx.app.request('/auth/google/callback?error=access_denied');
+    const res = await ctx.app.request('/auth/callback?error=access_denied');
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('/');
     expect(ctx.repo.createSession).not.toHaveBeenCalled();
@@ -141,16 +142,16 @@ describe('GET /google/callback', () => {
   });
 
   it('answers 400 on an oversized code', async () => {
-    const res = await ctx.app.request(`/auth/google/callback?code=${'a'.repeat(3000)}&state=s`);
+    const res = await ctx.app.request(`/auth/callback?code=${'a'.repeat(3000)}&state=s`);
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ code: 'VALIDATION_ERROR' });
   });
 
-  it('returns 502 when Google fails', async () => {
+  it('returns 502 when the provider fails', async () => {
     const { AppError } = await import('@core/error/index.js');
-    ctx.google.fetchProfile.mockRejectedValue(new AppError('GOOGLE_LOGIN_FAILED', 'x', 502));
+    ctx.provider.fetchProfile.mockRejectedValue(new AppError('AUTH_PROVIDER_FAILED', 'x', 502));
     const { state, cookie } = await handshake();
-    const res = await ctx.app.request(`/auth/google/callback?code=abc&state=${state}`, {
+    const res = await ctx.app.request(`/auth/callback?code=abc&state=${state}`, {
       headers: { cookie },
     });
     expect(res.status).toBe(502);

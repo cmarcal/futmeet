@@ -20,8 +20,8 @@ LOG_LEVEL=info
 SENTRY_DSN=
 # true only where the platform sets the client IP header (Cloudflare does; a bare Node process does not).
 TRUST_PROXY=false
-# Optional Google sign-in (flag auth-google). Leave all three empty to keep it off; set all three or none.
+# Optional sign-in with Google (flag auth). Leave all three empty to keep it off; set all three or none.
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
-# Must match an authorized redirect URI of the Google OAuth client, e.g. http://localhost:5173/api/v1/auth/google/callback
+# Must match an authorized redirect URI of the Google OAuth client, e.g. http://localhost:5173/api/v1/auth/callback
 GOOGLE_REDIRECT_URI=

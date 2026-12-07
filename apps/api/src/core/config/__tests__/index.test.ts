@@ -125,7 +125,7 @@ describe('buildConfig Google client', () => {
   const google = {
     GOOGLE_CLIENT_ID: ' id ',
     GOOGLE_CLIENT_SECRET: 'secret',
-    GOOGLE_REDIRECT_URI: 'https://x.test/api/v1/auth/google/callback',
+    GOOGLE_REDIRECT_URI: 'https://x.test/api/v1/auth/callback',
   };
 
   it('is undefined when none of the three is set, or all are blank', () => {
@@ -144,7 +144,7 @@ describe('buildConfig Google client', () => {
     expect(buildConfig({ ...env, ...google }).google).toEqual({
       clientId: 'id',
       clientSecret: 'secret',
-      redirectUri: 'https://x.test/api/v1/auth/google/callback',
+      redirectUri: 'https://x.test/api/v1/auth/callback',
     });
   });
 

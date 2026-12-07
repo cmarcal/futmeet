@@ -3,8 +3,9 @@ import type { AuthSession, SessionRow } from '@modules/auth/entity/index.js';
 import { AuthQuery } from '@modules/auth/query/index.js';
 
 export interface NewSession {
-  googleSub: string;
-  /** Used only when this Google account has no user yet. */
+  provider: string;
+  subject: string;
+  /** Used only when this person has no user yet. */
   userId: string;
   tokenHash: string;
   expiresAt: string;
@@ -21,10 +22,11 @@ export class AuthRepository {
   /** One batch: find-or-create the user, open the session and drop expired sessions (lazy cleanup). */
   async createSession(session: NewSession): Promise<void> {
     await this.db.batch([
-      this.q.insertUserIfMissing(session.userId, session.googleSub),
-      this.q.insertSessionForSub(
+      this.q.insertUserIfMissing(session.userId, session.provider, session.subject),
+      this.q.insertSessionForSubject(
         session.tokenHash,
-        session.googleSub,
+        session.provider,
+        session.subject,
         session.expiresAt,
         session.now
       ),

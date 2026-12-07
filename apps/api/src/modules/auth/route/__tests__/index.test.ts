@@ -20,8 +20,8 @@ const build = () => {
 
 describe('auth routes', () => {
   it.each([
-    ['GET', '/auth/google/start', 'start'],
-    ['GET', '/auth/google/callback?code=c&state=s', 'callback'],
+    ['GET', '/auth/start', 'start'],
+    ['GET', '/auth/callback?code=c&state=s', 'callback'],
     ['GET', '/auth/me', 'me'],
     ['POST', '/auth/logout', 'logout'],
   ] as const)('%s %s reaches the controller behind the flag check', async (method, path, name) => {
@@ -34,7 +34,7 @@ describe('auth routes', () => {
 
   it('answers 400 on an oversized state', async () => {
     const { app, controller } = build();
-    const res = await app.request(`/auth/google/callback?state=${'a'.repeat(300)}`);
+    const res = await app.request(`/auth/callback?state=${'a'.repeat(300)}`);
     expect(res.status).toBe(400);
     expect(controller.callback).not.toHaveBeenCalled();
   });
@@ -42,7 +42,7 @@ describe('auth routes', () => {
   it.each([
     ['POST', '/auth/me'],
     ['GET', '/auth/logout'],
-    ['POST', '/auth/google/start'],
+    ['POST', '/auth/start'],
   ])('%s %s is not served', async (method, path) => {
     const { app } = build();
     const res = await app.request(path, { method });

@@ -10,16 +10,16 @@ const callbackQuery = z.object({
   error: z.string().max(200).optional(),
 });
 
-/** Optional Google sign-in (ADR 20261207-041). Every route answers 404 while the `auth-google` flag is off. */
+/** Optional sign-in with an identity provider (ADR 20261207-041). Every route answers 404 while the `auth` flag is off. */
 export const authRoutes = (controller: AuthController): Hono<AppEnv> => {
   const app = new Hono<AppEnv>();
 
   app.use('*', controller.requireEnabled);
 
-  // GET /api/v1/auth/google/start: redirects to Google
-  app.get('/google/start', (c) => controller.start(c));
-  // GET /api/v1/auth/google/callback: Google sends the browser back here
-  app.get('/google/callback', validate('query', callbackQuery), (c) => controller.callback(c));
+  // GET /api/v1/auth/start: redirects to the identity provider
+  app.get('/start', (c) => controller.start(c));
+  // GET /api/v1/auth/callback: the provider sends the browser back here
+  app.get('/callback', validate('query', callbackQuery), (c) => controller.callback(c));
   // GET /api/v1/auth/me: { user: { id, name } } or { user: null }
   app.get('/me', (c) => controller.me(c));
   // POST /api/v1/auth/logout

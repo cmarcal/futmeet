@@ -51,7 +51,7 @@ export class AuthController {
     const { secure, sessionSecret } = this.options;
     const query = c.req.query() as CallbackQuery;
     c.header('set-cookie', clearCookie(OAUTH_COOKIE, secure));
-    // The user said no on Google's screen: back to the app, nothing to report.
+    // The user said no on the provider's screen: back to the app, nothing to report.
     if (query.error) return c.redirect('/', 302);
 
     const handshake = await verifyOauthCookie(

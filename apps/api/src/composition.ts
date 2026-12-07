@@ -11,7 +11,7 @@ import { FlagController } from '@modules/flags/controller/index.js';
 import { AuthRepository } from '@modules/auth/repository/index.js';
 import { AuthService } from '@modules/auth/service/index.js';
 import { AuthController } from '@modules/auth/controller/index.js';
-import { createGoogleClient } from '@core/auth/index.js';
+import { createGoogleProvider } from '@core/auth/google.js';
 import type { AppConfig } from '@core/config/index.js';
 import { isSecureCookieEnv } from '@core/security/session.js';
 
@@ -33,7 +33,7 @@ export const composeControllers = (
   const authService = new AuthService(
     new AuthRepository(db),
     flagService,
-    config.google ? createGoogleClient(config.google) : undefined
+    config.google ? createGoogleProvider(config.google) : undefined
   );
 
   return {

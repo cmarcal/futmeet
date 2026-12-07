@@ -1,11 +1,11 @@
 import { safeEqual } from '@core/security/session.js';
 import { randomToken } from '@core/security/authCookie.js';
 import type { FlagService } from '@modules/flags/service/index.js';
-import type { GoogleClient } from '@core/auth/index.js';
+import type { AuthProvider } from '@core/auth/index.js';
 import type { AuthRepository } from '@modules/auth/repository/index.js';
 import { AuthNotAvailable, InvalidLoginState } from '@modules/auth/error/index.js';
 
-export const AUTH_FLAG = 'auth-google';
+export const AUTH_FLAG = 'auth';
 /** Sessions last 30 days from the last refresh (ADR 20261207-041). */
 export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 /** The expiry moves forward at most once a day, so a request does not write every time. */
@@ -31,23 +31,23 @@ export class AuthService {
   constructor(
     private readonly repo: AuthRepository,
     private readonly flags: FlagService,
-    private readonly google: GoogleClient | undefined,
+    private readonly provider: AuthProvider | undefined,
     private readonly now: () => number = Date.now
   ) {}
 
-  /** Off unless the flag is on and the Google client is configured. */
-  async requireEnabled(): Promise<GoogleClient> {
-    if (!this.google) throw new AuthNotAvailable();
+  /** Off unless the flag is on and an identity provider is configured. */
+  async requireEnabled(): Promise<AuthProvider> {
+    if (!this.provider) throw new AuthNotAvailable();
     const flags = await this.flags.getFlags();
     if (flags[AUTH_FLAG] !== true) throw new AuthNotAvailable();
-    return this.google;
+    return this.provider;
   }
 
   async startLogin(): Promise<LoginStart> {
-    const google = await this.requireEnabled();
+    const provider = await this.requireEnabled();
     const state = randomToken();
     const verifier = randomToken();
-    return { url: google.createAuthorizationUrl(state, verifier), state, verifier };
+    return { url: provider.createAuthorizationUrl(state, verifier), state, verifier };
   }
 
   async completeLogin(
@@ -56,13 +56,14 @@ export class AuthService {
     expectedState: string,
     verifier: string
   ): Promise<LoginResult> {
-    const google = await this.requireEnabled();
+    const provider = await this.requireEnabled();
     if (!(await safeEqual(state, expectedState))) throw new InvalidLoginState();
-    const profile = await google.fetchProfile(code, verifier);
+    const profile = await provider.fetchProfile(code, verifier);
     const token = randomToken();
     const now = this.now();
     await this.repo.createSession({
-      googleSub: profile.sub,
+      provider: provider.id,
+      subject: profile.subject,
       userId: crypto.randomUUID(),
       tokenHash: await sha256Hex(token),
       expiresAt: new Date(now + SESSION_TTL_SECONDS * 1000).toISOString(),
