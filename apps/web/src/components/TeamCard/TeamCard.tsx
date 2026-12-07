@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Star } from 'lucide-react';
 import type { Player, Team } from '../../types';
-import { NO_ROLE_LABEL, OUTFIELD_ROLES, ROLE_META, countByRole } from '../../utils/roles';
+import { OUTFIELD_ROLES, ROLE_META, countByRole } from '../../utils/roles';
 import styles from './TeamCard.module.css';
 
 export interface TeamCardProps {
@@ -11,7 +11,7 @@ export interface TeamCardProps {
 }
 
 const RoleTag = ({ role }: { role: Player['role'] }) => {
-  if (!role) return <span className="sr-only">{NO_ROLE_LABEL}</span>;
+  if (!role) return null;
   const { Icon, short, label } = ROLE_META[role];
   return (
     <span className={styles.roleTag} role="img" aria-label={label}>
