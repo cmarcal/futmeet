@@ -4,12 +4,16 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
+import * as authApi from '../../api/auth';
+import * as flagsApi from '../../api/flags';
 import * as gamesApi from '../../api/games';
 import * as roomsApi from '../../api/rooms';
 import { getApiErrorMessage } from '../../utils/apiErrors';
 import HomePage from './HomePage';
 import css from './HomePage.module.css?raw';
 
+vi.mock('../../api/auth');
+vi.mock('../../api/flags');
 vi.mock('../../api/games');
 vi.mock('../../api/rooms');
 
@@ -297,5 +301,76 @@ describe('HomePage', () => {
     expect(pitch.querySelectorAll('circle')).toHaveLength(2);
     expect(pitch.querySelector('path[data-part="penalty-box"]')).not.toBeNull();
     expect(pitch.querySelector('path[data-part="halfway-line"]')).not.toBeNull();
+  });
+  describe('account controls (flag auth)', () => {
+    const enable = (user: { id: string; name: string } | null) => {
+      vi.mocked(flagsApi.fetchFlags).mockResolvedValue({ auth: true });
+      vi.mocked(authApi.fetchMe).mockResolvedValue(user);
+      vi.mocked(authApi.signInUrl).mockReturnValue('/api/v1/auth/start');
+    };
+
+    it('shows no sign-in control while the flag is off', async () => {
+      vi.mocked(flagsApi.fetchFlags).mockResolvedValue({ auth: false });
+      renderHomePage();
+      await waitFor(() => expect(flagsApi.fetchFlags).toHaveBeenCalled());
+
+      expect(screen.queryByRole('link', { name: 'Entrar com Google' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+      expect(authApi.fetchMe).not.toHaveBeenCalled();
+    });
+
+    it('shows no sign-in control when /me fails', async () => {
+      vi.mocked(flagsApi.fetchFlags).mockResolvedValue({ auth: true });
+      vi.mocked(authApi.fetchMe).mockRejectedValue(new Error('down'));
+      renderHomePage();
+      await waitFor(() => expect(authApi.fetchMe).toHaveBeenCalled());
+
+      expect(screen.queryByRole('link', { name: 'Entrar com Google' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+    });
+
+    it('offers sign-in in the header and in the footer when anonymous', async () => {
+      enable(null);
+      renderHomePage();
+
+      const links = await screen.findAllByRole('link', { name: 'Entrar com Google' });
+      expect(links).toHaveLength(2);
+      links.forEach((link) => expect(link).toHaveAttribute('href', '/api/v1/auth/start'));
+      expect(within(screen.getByRole('contentinfo')).getByRole('link')).toBe(links[1]);
+    });
+
+    it('puts the header control beside the wordmark and the footer after "Como funciona"', async () => {
+      enable(null);
+      renderHomePage();
+
+      const [headerLink, footerLink] = await screen.findAllByRole('link', {
+        name: 'Entrar com Google',
+      });
+      const how = screen.getByRole('heading', { name: 'Como funciona' });
+      expect(screen.getByText('FutMeet').compareDocumentPosition(headerLink)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+      );
+      expect(how.compareDocumentPosition(footerLink)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('shows the account only in the header when signed in, and signs out from its menu', async () => {
+      enable({ id: 'u1', name: 'Ana Souza' });
+      vi.mocked(authApi.logout).mockResolvedValue(undefined);
+      renderHomePage();
+
+      const trigger = await screen.findByRole('button', { name: 'Conta de Ana Souza' });
+      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Conectado como/)).not.toBeInTheDocument();
+
+      vi.mocked(authApi.fetchMe).mockResolvedValue(null);
+      const user = userEvent.setup();
+      await user.click(trigger);
+      await user.click(screen.getByRole('menuitem', { name: 'Sair' }));
+
+      expect(authApi.logout).toHaveBeenCalledTimes(1);
+      await waitFor(() =>
+        expect(screen.getAllByRole('link', { name: 'Entrar com Google' })).toHaveLength(2)
+      );
+    });
   });
 });

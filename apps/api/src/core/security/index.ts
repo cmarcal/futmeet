@@ -5,6 +5,7 @@ import type { AppConfig } from '@core/config/index.js';
 import type { AppContext, AppEnv } from '@core/http/index.js';
 import {
   SESSION_PATH,
+  isFlagsPath,
   isHealthPath,
   isReadyPath,
   isSessionPath,
@@ -75,6 +76,7 @@ export const registerSecurity = (
   app.use('*', async (c, next) => {
     const { path } = c.req;
     if (isHealthPath(path) || isReadyPath(path) || isSessionPath(path)) return next();
+    if (c.req.method === 'GET' && isFlagsPath(path)) return next();
     if ((await hasValidSession(c, config)) || (await hasValidApiKey(c, config))) return next();
     return c.json({ code: 'UNAUTHORIZED', message: 'Invalid or missing session or API key' }, 401);
   });

@@ -1,5 +1,8 @@
 const BASE_PATH = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')}/api/v1`;
 
+/** Absolute-or-relative URL of an API path, for links the browser follows itself. */
+export const apiUrl = (path: string): string => `${BASE_PATH}${path}`;
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -39,7 +42,7 @@ const readError = async (response: Response): Promise<ApiError> => {
 
 const send = async (path: string, init: RequestInit): Promise<Response> => {
   try {
-    return await fetch(`${BASE_PATH}${path}`, { ...init, credentials: 'include' });
+    return await fetch(apiUrl(path), { ...init, credentials: 'include' });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Network request failed');
   }
@@ -69,9 +72,13 @@ const refreshSession = (stale: Promise<void>): Promise<void> => {
   return ensureSession();
 };
 
+/**
+ * `anonymous` skips the session: only for public reads such as /flags, so merely opening a page
+ * does not spend one of the few session creations an address gets each minute.
+ */
 export const request = async <T>(
   path: string,
-  init: { method?: string; body?: unknown } = {}
+  init: { method?: string; body?: unknown; anonymous?: boolean } = {}
 ): Promise<T> => {
   const hasBody = init.body !== undefined;
   const requestInit: RequestInit = {
@@ -80,12 +87,17 @@ export const request = async <T>(
     body: hasBody ? JSON.stringify(init.body) : undefined,
   };
 
-  const session = ensureSession();
-  await session;
-  let response = await send(path, requestInit);
-  if (response.status === 401) {
-    await refreshSession(session);
+  let response: Response;
+  if (init.anonymous) {
     response = await send(path, requestInit);
+  } else {
+    const session = ensureSession();
+    await session;
+    response = await send(path, requestInit);
+    if (response.status === 401) {
+      await refreshSession(session);
+      response = await send(path, requestInit);
+    }
   }
 
   if (!response.ok) throw await readError(response);

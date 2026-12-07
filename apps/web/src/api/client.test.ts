@@ -12,10 +12,11 @@ describe('api client', () => {
   const fetchMock = vi.fn();
   let request: typeof import('./client').request;
   let ApiError: typeof import('./client').ApiError;
+  let apiUrl: typeof import('./client').apiUrl;
 
   const load = async () => {
     vi.resetModules();
-    ({ request, ApiError } = await import('./client'));
+    ({ request, ApiError, apiUrl } = await import('./client'));
   };
 
   /** Answers POST /session with 204 and every other call with `handler`. */
@@ -162,6 +163,34 @@ describe('api client', () => {
         'https://api.example.com/api/v1/session',
         'https://api.example.com/api/v1/x',
       ]);
+    });
+  });
+
+  describe('anonymous requests', () => {
+    it('sends no session call and no 401 refresh', async () => {
+      route(() => jsonResponse({ auth: true }));
+      await expect(request('/flags', { anonymous: true })).resolves.toEqual({ auth: true });
+      expect(callsTo('/session')).toHaveLength(0);
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/v1/flags']);
+    });
+
+    it('does not create a session when the answer is 401', async () => {
+      route(() => jsonResponse({ code: 'UNAUTHORIZED', message: 'no' }, 401));
+      await expect(request('/flags', { anonymous: true })).rejects.toMatchObject({ status: 401 });
+      expect(callsTo('/session')).toHaveLength(0);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('apiUrl', () => {
+    it('builds a relative URL when VITE_API_URL is unset', () => {
+      expect(apiUrl('/auth/start')).toBe('/api/v1/auth/start');
+    });
+
+    it('prefixes VITE_API_URL and trims trailing slashes', async () => {
+      vi.stubEnv('VITE_API_URL', 'https://api.example.com//');
+      await load();
+      expect(apiUrl('/auth/start')).toBe('https://api.example.com/api/v1/auth/start');
     });
   });
 

@@ -2,6 +2,8 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Link2, Loader2, Play, Shuffle, Star, Trophy, UserPlus } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Alert } from '../../components/Alert';
+import { AccountFooter } from '../../components/AccountFooter';
+import { AccountMenu } from '../../components/AccountMenu';
 import { useCreateGame } from '../../hooks/api/gameHooks';
 import { useCreateRoom } from '../../hooks/api/roomHooks';
 import { clearOtherErrors, firstMutationError } from '../../hooks/api/mutationErrors';
@@ -106,11 +108,14 @@ const HomePage = () => {
       <div className={styles.container}>
         <header className={styles.hero}>
           <PitchPattern />
-          <div className={styles.brand}>
-            <span className={styles.mark} aria-hidden="true">
-              <Trophy size={20} />
-            </span>
-            <span className={styles.wordmark}>FutMeet</span>
+          <div className={styles.topbar}>
+            <div className={styles.brand}>
+              <span className={styles.mark} aria-hidden="true">
+                <Trophy size={20} />
+              </span>
+              <span className={styles.wordmark}>FutMeet</span>
+            </div>
+            <AccountMenu />
           </div>
           <h1 className={styles.headline}>
             Organize suas <span className={styles.headlineAccent}>peladas</span>
@@ -161,6 +166,8 @@ const HomePage = () => {
             ))}
           </ol>
         </section>
+
+        <AccountFooter />
       </div>
     </Layout>
   );
