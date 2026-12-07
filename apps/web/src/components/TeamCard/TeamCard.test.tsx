@@ -177,8 +177,7 @@ describe('TeamCard positions', () => {
   it('should leave a player with no position without a visible tag', () => {
     render(<TeamCard team={teamWith(['defender', undefined])} />);
     const rows = screen.getAllByRole('listitem').filter((li) => li.textContent?.includes('Player'));
-    const none = within(rows[1]).getByText('Sem posição');
-    expect(none.className).toContain('sr-only');
+    expect(within(rows[1]).queryByText('Sem posição')).not.toBeInTheDocument();
     expect(within(rows[1]).queryByRole('img')).not.toBeInTheDocument();
   });
 
