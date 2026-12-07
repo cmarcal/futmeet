@@ -13,6 +13,7 @@ Today a room is a stateless, link-based list. It has no owner, player names are 
 ## Decision Drivers
 
 * Anonymous rooms, the room link and the draw must behave exactly as today (ADRs 038 and 039).
+* A room stays alone: it never knows whether it has an owner, a league or a series. Anything that needs that knowledge lives outside the room.
 * A player needs a stable id across weeks, or an average per player cannot exist.
 * History and grades must be writable only by the owner, while guests keep editing the room list.
 * The module dependency must be one-way: the new code may use rooms, the room module must not learn about the new code (`api-hono-module`: cross-module imports go through `@modules/...`, no cycles).
@@ -23,7 +24,7 @@ Today a room is a stateless, link-based list. It has no owner, player names are 
 
 ## Considered Options
 
-* **A. Evolve the room in place.** Add a nullable `owner_user_id` and `series_id` to `rooms`. A room with no owner runs exactly today's code; an owner only adds powers, guests lose none.
+* **A. Evolve the room in place.** Add `owner_user_id` and `series_id` to `rooms`, so the room itself is owned and recurring.
 * **B. A separate league aggregate that opens ordinary rooms.** The league owns the roster and history and creates a normal room for each round.
 * **C. A group table that rooms reference.** Add a nullable `rooms.group_id`. Its improved variant puts the foreign key on the group side, in a link table `league_rounds (league_id, room_id)`, which is option B.
 * **D. A parallel league flow with its own list and draw UI.**
@@ -38,6 +39,7 @@ Chosen option: **B, a separate league aggregate that opens ordinary rooms**, bec
 * **Stable identity lives in the roster.** `league_players` has uuid ids. `league_round_players` links each roster player to the `room_players` row created for that round, so later stats attach to the roster id and never to a name.
 * **Owner-only.** Every league route needs a valid `fm_auth` session (ADR 041). The owner is `leagues.owner_user_id`. A league that is not yours answers 404, not 403, so its existence is not revealed. The `Origin` check from ADR 041 applies to writes. Co-owners are wanted but switched off in the MVP: the "may this user manage the league" check is one repository query, so a later `league_admins` table adds co-owners without changing the tables below.
 * **Feature flag `league`**, off by default, for this first slice. Every league route answers 404 while it is off. Later phases get their own flags (for example `league-history`, `league-grades`, `league-balanced-draw`, `league-vote`) and their own ADRs when they decide something.
+* **All rooms stay public.** A league round creates an ordinary public room, exactly like today, and the room module gets no new column. Private rooms are deferred to their own ADR. The direction sketched for it keeps the room alone: a neutral `visibility` attribute on the room, enforced through a key that the league derives and the room checks through a small port, so the room never learns who created it.
 * **Name: "Liga"**, a UI string only. Code, routes and tables say `league`.
 * **A result is one number per player per round**, a grade from 0 to 10 with one decimal (stored as an integer in tenths, 0 to 100). There is no team score in the MVP. The "best player of the week" is the highest value of that round and a player's rating is the average of their values, both computed on read. A player with no row for a round did not play or was not graded, and counts as nothing, never as zero.
 * **Nobody votes in the app.** Friends agree on the values among themselves, outside the site, and the owner types the final number for each player. Personal vote links are not planned; they can come later if the group asks for them.
@@ -191,13 +193,10 @@ The arrow from the league to the room exists; there is no arrow back.
 
 ### A. Evolve the room in place
 
-Improved so that owners only add powers: the new columns are nullable, a room without an owner takes today's code path, and a guest keeps every right from ADR 038.
-
-* Good, because the two rules no longer fight: ownership adds actions (record values, copy next week) and removes none.
-* Good, because `ALTER TABLE ... ADD COLUMN` with a nullable column is cheap and every existing row stays valid.
-* Bad, because the room module still has to know about users and series, so the coupling to the new feature remains.
-* Bad, because every room test needs an owned and an unowned case, and the feature cannot be removed without another migration on `rooms`.
-* Bad, because the roster and the history still need tables of their own, so the room does not stand alone: this variant ends up needing option C.
+* Good, because it needs the fewest tables.
+* Bad, because the room would know about users and series, which breaks the rule that a room stays alone. Making the columns nullable keeps old rooms valid but does not change that.
+* Bad, because it changes a hot table and the anonymous flow with it, and a feature flag cannot isolate a column.
+* Bad, because the roster and the history still need tables of their own, so the room does not stand alone and this option ends up needing option C.
 
 ### B. A separate league aggregate that opens ordinary rooms
 
@@ -224,6 +223,7 @@ Improved by moving the foreign key: instead of `rooms.group_id`, the group side 
 * Co-owners are wanted, but off in the MVP.
 * A result is one value per player per round, typed by the owner; voting happens outside the app.
 * History is kept for at least one year, with no automatic purge.
+* All rooms stay public; private rooms are for later.
 
 ## Open Questions
 
@@ -233,6 +233,7 @@ Not decided here, each for its own issue or ADR:
 * The export format for the owner (CSV or JSON) and when to build it.
 * How co-owners are invited, when they are switched on.
 * Whether a team score should be recorded, for a team table, in a later phase.
+* How private rooms work, deferred until there is a concrete problem to prevent (what to hide, from whom).
 
 ## References
 
