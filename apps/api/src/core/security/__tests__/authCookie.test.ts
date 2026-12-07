@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   AUTH_COOKIE,
-  buildCookie,
   clearCookie,
   createAuthCookieValue,
   createOauthCookieValue,
@@ -91,15 +90,6 @@ describe('cookie headers', () => {
   it('reads one cookie from a header', () => {
     expect(readCookie('a=1; fm_auth=xyz', AUTH_COOKIE)).toBe('xyz');
     expect(readCookie(undefined, AUTH_COOKIE)).toBeUndefined();
-  });
-
-  it('builds an HttpOnly, SameSite=Lax cookie, Secure when asked', () => {
-    expect(buildCookie('fm_auth', 'v', 60, true)).toBe(
-      'fm_auth=v; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=60'
-    );
-    expect(buildCookie('fm_auth', 'v', 60, false)).toBe(
-      'fm_auth=v; HttpOnly; SameSite=Lax; Path=/; Max-Age=60'
-    );
   });
 
   it('clears a cookie with Max-Age=0', () => {

@@ -6,8 +6,11 @@ import type { AuthRepository } from '@modules/auth/repository/index.js';
 import { AuthNotAvailable, InvalidLoginState } from '@modules/auth/error/index.js';
 
 export const AUTH_FLAG = 'auth';
-/** Sessions last 30 days from the last refresh (ADR 20261207-041). */
-export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+/**
+ * Sessions last 30 days from the last refresh (ADR 20261207-041). Fixed on purpose: the
+ * `SESSION_TTL_SECONDS` setting only sets the lifetime of the anonymous `fm_session` cookie.
+ */
+export const AUTH_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 /** The expiry moves forward at most once a day, so a request does not write every time. */
 const REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -43,20 +46,20 @@ export class AuthService {
     return this.provider;
   }
 
-  async startLogin(): Promise<LoginStart> {
-    const provider = await this.requireEnabled();
+  /** The caller has already passed `requireEnabled`, so the flag is read once per request. */
+  startLogin(provider: AuthProvider): LoginStart {
     const state = randomToken();
     const verifier = randomToken();
     return { url: provider.createAuthorizationUrl(state, verifier), state, verifier };
   }
 
   async completeLogin(
+    provider: AuthProvider,
     code: string,
     state: string,
     expectedState: string,
     verifier: string
   ): Promise<LoginResult> {
-    const provider = await this.requireEnabled();
     if (!(await safeEqual(state, expectedState))) throw new InvalidLoginState();
     const profile = await provider.fetchProfile(code, verifier);
     const token = randomToken();
@@ -66,7 +69,7 @@ export class AuthService {
       subject: profile.subject,
       userId: crypto.randomUUID(),
       tokenHash: await sha256Hex(token),
-      expiresAt: new Date(now + SESSION_TTL_SECONDS * 1000).toISOString(),
+      expiresAt: new Date(now + AUTH_SESSION_TTL_SECONDS * 1000).toISOString(),
       now: new Date(now).toISOString(),
     });
     return { token, name: profile.name };
@@ -83,7 +86,7 @@ export class AuthService {
     }
     await this.repo.refreshSession(
       tokenHash,
-      new Date(now + SESSION_TTL_SECONDS * 1000).toISOString(),
+      new Date(now + AUTH_SESSION_TTL_SECONDS * 1000).toISOString(),
       new Date(now).toISOString()
     );
     return { userId: session.userId, refreshed: true };

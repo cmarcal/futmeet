@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AUTH_FLAG, AuthService, SESSION_TTL_SECONDS } from '../index.js';
+import { AUTH_FLAG, AuthService, AUTH_SESSION_TTL_SECONDS } from '../index.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-12-07T12:00:00.000Z');
@@ -55,17 +55,22 @@ describe('requireEnabled', () => {
 
 describe('startLogin', () => {
   it('returns the provider URL with a fresh state and verifier', async () => {
-    const result = await ctx.service.startLogin();
+    const result = ctx.service.startLogin(ctx.provider);
     expect(result.state).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(result.verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(result.state).not.toBe(result.verifier);
     expect(ctx.provider.createAuthorizationUrl).toHaveBeenCalledWith(result.state, result.verifier);
   });
+
+  it('does not read the flag again: the route check already did', () => {
+    ctx.service.startLogin(ctx.provider);
+    expect(ctx.flags.getFlags).not.toHaveBeenCalled();
+  });
 });
 
 describe('completeLogin', () => {
   it('opens a session that stores only the provider, the subject and a token hash', async () => {
-    const result = await ctx.service.completeLogin('code', 's', 's', 'verifier');
+    const result = await ctx.service.completeLogin(ctx.provider, 'code', 's', 's', 'verifier');
     expect(result.name).toBe('Ana');
     expect(result.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(ctx.provider.fetchProfile).toHaveBeenCalledWith('code', 'verifier');
@@ -77,28 +82,30 @@ describe('completeLogin', () => {
     expect(saved.tokenHash).not.toContain(result.token);
     expect(saved.userId).toMatch(/^[0-9a-f-]{36}$/);
     expect(saved.now).toBe('2026-12-07T12:00:00.000Z');
-    expect(Date.parse(saved.expiresAt) - NOW).toBe(SESSION_TTL_SECONDS * 1000);
+    expect(Date.parse(saved.expiresAt) - NOW).toBe(AUTH_SESSION_TTL_SECONDS * 1000);
     expect(JSON.stringify(saved)).not.toContain('Ana');
   });
 
   it('rejects a state that differs from the cookie, before calling the provider', async () => {
-    await expect(ctx.service.completeLogin('code', 'a', 'b', 'v')).rejects.toMatchObject({
+    await expect(
+      ctx.service.completeLogin(ctx.provider, 'code', 'a', 'b', 'v')
+    ).rejects.toMatchObject({
       code: 'INVALID_LOGIN_STATE',
     });
     expect(ctx.provider.fetchProfile).not.toHaveBeenCalled();
     expect(ctx.repo.createSession).not.toHaveBeenCalled();
   });
 
-  it('is a 404 when the flag is off', async () => {
-    const { service } = build({ flag: false });
-    await expect(service.completeLogin('c', 's', 's', 'v')).rejects.toMatchObject({
-      statusCode: 404,
-    });
+  it('does not read the flag again: the route check already did', async () => {
+    await ctx.service.completeLogin(ctx.provider, 'c', 's', 's', 'v');
+    expect(ctx.flags.getFlags).not.toHaveBeenCalled();
   });
 
   it('does not open a session when the provider fails', async () => {
     ctx.provider.fetchProfile.mockRejectedValue(new Error('boom'));
-    await expect(ctx.service.completeLogin('c', 's', 's', 'v')).rejects.toThrow('boom');
+    await expect(ctx.service.completeLogin(ctx.provider, 'c', 's', 's', 'v')).rejects.toThrow(
+      'boom'
+    );
     expect(ctx.repo.createSession).not.toHaveBeenCalled();
   });
 });
@@ -131,7 +138,7 @@ describe('getSession', () => {
     expect(await ctx.service.getSession('token')).toEqual({ userId: 'user-1', refreshed: true });
     const call = ctx.repo.refreshSession.mock.calls[0] as unknown as [string, string, string];
     expect(call[0]).toMatch(/^[0-9a-f]{64}$/);
-    expect(Date.parse(call[1]) - NOW).toBe(SESSION_TTL_SECONDS * 1000);
+    expect(Date.parse(call[1]) - NOW).toBe(AUTH_SESSION_TTL_SECONDS * 1000);
     expect(call[2]).toBe('2026-12-07T12:00:00.000Z');
   });
 });

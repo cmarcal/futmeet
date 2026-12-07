@@ -105,5 +105,14 @@ export const parseCookies = (header: string | undefined): Record<string, string>
 export const isSecureCookieEnv = (nodeEnv: string): boolean =>
   nodeEnv !== 'development' && nodeEnv !== 'test';
 
+/** The one place that defines the attributes of every cookie this API sets. */
+export const buildCookie = (
+  name: string,
+  value: string,
+  maxAgeSeconds: number,
+  secure: boolean
+): string =>
+  `${name}=${value}; HttpOnly; ${secure ? 'Secure; ' : ''}SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}`;
+
 export const buildSetCookie = (value: string, ttlSeconds: number, secure: boolean): string =>
-  `${SESSION_COOKIE}=${value}; HttpOnly; ${secure ? 'Secure; ' : ''}SameSite=Lax; Path=/; Max-Age=${ttlSeconds}`;
+  buildCookie(SESSION_COOKIE, value, ttlSeconds, secure);

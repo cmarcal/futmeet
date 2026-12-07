@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import type { AuthProvider } from '@core/auth/index.js';
 
 /** Node adapter (`@hono/node-server`) passes the raw request as `c.env.incoming`; Workers pass bindings. */
 export interface AppBindings {
@@ -7,7 +8,8 @@ export interface AppBindings {
 
 export interface AppEnv {
   Bindings: AppBindings;
-  Variables: { requestId: string };
+  /** `authProvider` is set by the auth routes' flag check, so handlers behind it never read the flag again. */
+  Variables: { requestId: string; authProvider?: AuthProvider };
 }
 
 export type AppContext = Context<AppEnv>;

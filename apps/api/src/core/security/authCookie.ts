@@ -1,4 +1,11 @@
-import { fromBase64Url, parseCookies, safeEqual, sign, toBase64Url } from './session.js';
+import {
+  buildCookie,
+  fromBase64Url,
+  parseCookies,
+  safeEqual,
+  sign,
+  toBase64Url,
+} from './session.js';
 
 /** Login session: `<token>.<name>.<hmac>`; the token is backed by a `sessions` row, the name is only for display. */
 export const AUTH_COOKIE = 'fm_auth';
@@ -61,14 +68,6 @@ export const verifyOauthCookie = async (
 
 export const readCookie = (header: string | undefined, name: string): string | undefined =>
   parseCookies(header)[name];
-
-export const buildCookie = (
-  name: string,
-  value: string,
-  maxAgeSeconds: number,
-  secure: boolean
-): string =>
-  `${name}=${value}; HttpOnly; ${secure ? 'Secure; ' : ''}SameSite=Lax; Path=/; Max-Age=${maxAgeSeconds}`;
 
 export const clearCookie = (name: string, secure: boolean): string =>
   buildCookie(name, '', 0, secure);

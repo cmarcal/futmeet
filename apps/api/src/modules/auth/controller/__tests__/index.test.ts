@@ -59,6 +59,24 @@ describe('flag off', () => {
   });
 });
 
+describe('one flag read per request', () => {
+  it('reads the flags once for start and once for callback', async () => {
+    await ctx.app.request('/auth/start');
+    expect(ctx.flags.getFlags).toHaveBeenCalledTimes(1);
+    ctx.flags.getFlags.mockClear();
+    await ctx.app.request('/auth/callback?error=access_denied');
+    expect(ctx.flags.getFlags).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers 404 when a handler runs without the flag check having set the provider', async () => {
+    const controller = new AuthController({} as never, { sessionSecret: SECRET, secure: true });
+    const app = new Hono<AppEnv>();
+    app.onError(createErrorHandler({ warn: vi.fn(), error: vi.fn() } as never));
+    app.get('/start', (c) => controller.start(c));
+    expect((await app.request('/start')).status).toBe(404);
+  });
+});
+
 describe('GET /start', () => {
   it('redirects to the provider and sets the signed handshake cookie', async () => {
     const res = await ctx.app.request('/auth/start');

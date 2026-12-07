@@ -1,9 +1,7 @@
-import type { Context } from 'hono';
 import {
   AUTH_COOKIE,
   OAUTH_COOKIE,
   OAUTH_COOKIE_SECONDS,
-  buildCookie,
   clearCookie,
   createAuthCookieValue,
   createOauthCookieValue,
@@ -11,8 +9,11 @@ import {
   verifyAuthCookie,
   verifyOauthCookie,
 } from '@core/security/authCookie.js';
-import { InvalidLoginState } from '@modules/auth/error/index.js';
-import { SESSION_TTL_SECONDS, type AuthService } from '@modules/auth/service/index.js';
+import { buildCookie } from '@core/security/session.js';
+import type { AppContext } from '@core/http/index.js';
+import type { AuthProvider } from '@core/auth/index.js';
+import { AuthNotAvailable, InvalidLoginState } from '@modules/auth/error/index.js';
+import { AUTH_SESSION_TTL_SECONDS, type AuthService } from '@modules/auth/service/index.js';
 
 export interface AuthCookieOptions {
   sessionSecret: string;
@@ -31,14 +32,20 @@ export class AuthController {
     private readonly options: AuthCookieOptions
   ) {}
 
-  /** Route middleware: every auth route is a 404 while the flag is off. */
-  requireEnabled = async (_c: Context, next: () => Promise<void>): Promise<void> => {
-    await this.service.requireEnabled();
+  /** Route middleware: every auth route is a 404 while the flag is off. The only flag read of the request. */
+  requireEnabled = async (c: AppContext, next: () => Promise<void>): Promise<void> => {
+    c.set('authProvider', await this.service.requireEnabled());
     await next();
   };
 
-  start = async (c: Context): Promise<Response> => {
-    const { url, state, verifier } = await this.service.startLogin();
+  private providerOf = (c: AppContext): AuthProvider => {
+    const provider = c.get('authProvider');
+    if (!provider) throw new AuthNotAvailable();
+    return provider;
+  };
+
+  start = async (c: AppContext): Promise<Response> => {
+    const { url, state, verifier } = this.service.startLogin(this.providerOf(c));
     const value = await createOauthCookieValue(state, verifier, this.options.sessionSecret);
     c.header(
       'set-cookie',
@@ -47,7 +54,7 @@ export class AuthController {
     return c.redirect(url.toString(), 302);
   };
 
-  callback = async (c: Context): Promise<Response> => {
+  callback = async (c: AppContext): Promise<Response> => {
     const { secure, sessionSecret } = this.options;
     const query = c.req.query() as CallbackQuery;
     c.header('set-cookie', clearCookie(OAUTH_COOKIE, secure));
@@ -61,19 +68,20 @@ export class AuthController {
     if (!handshake || !query.code || !query.state) throw new InvalidLoginState();
 
     const { token, name } = await this.service.completeLogin(
+      this.providerOf(c),
       query.code,
       query.state,
       handshake.state,
       handshake.verifier
     );
     const value = await createAuthCookieValue(token, name, sessionSecret);
-    c.header('set-cookie', buildCookie(AUTH_COOKIE, value, SESSION_TTL_SECONDS, secure), {
+    c.header('set-cookie', buildCookie(AUTH_COOKIE, value, AUTH_SESSION_TTL_SECONDS, secure), {
       append: true,
     });
     return c.redirect('/', 302);
   };
 
-  me = async (c: Context): Promise<Response> => {
+  me = async (c: AppContext): Promise<Response> => {
     const { secure, sessionSecret } = this.options;
     const raw = readCookie(c.req.header('cookie'), AUTH_COOKIE);
     const cookie = await verifyAuthCookie(raw, sessionSecret);
@@ -84,12 +92,15 @@ export class AuthController {
       return c.json({ user: null });
     }
     if (session.refreshed) {
-      c.header('set-cookie', buildCookie(AUTH_COOKIE, raw as string, SESSION_TTL_SECONDS, secure));
+      c.header(
+        'set-cookie',
+        buildCookie(AUTH_COOKIE, raw as string, AUTH_SESSION_TTL_SECONDS, secure)
+      );
     }
     return c.json({ user: { id: session.userId, name: cookie.name } });
   };
 
-  logout = async (c: Context): Promise<Response> => {
+  logout = async (c: AppContext): Promise<Response> => {
     const { secure, sessionSecret } = this.options;
     const cookie = await verifyAuthCookie(
       readCookie(c.req.header('cookie'), AUTH_COOKIE),
