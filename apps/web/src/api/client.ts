@@ -1,5 +1,8 @@
 const BASE_PATH = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')}/api/v1`;
 
+/** Absolute-or-relative URL of an API path, for links the browser follows itself. */
+export const apiUrl = (path: string): string => `${BASE_PATH}${path}`;
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -39,7 +42,7 @@ const readError = async (response: Response): Promise<ApiError> => {
 
 const send = async (path: string, init: RequestInit): Promise<Response> => {
   try {
-    return await fetch(`${BASE_PATH}${path}`, { ...init, credentials: 'include' });
+    return await fetch(apiUrl(path), { ...init, credentials: 'include' });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Network request failed');
   }
