@@ -13,6 +13,7 @@ Honesty note: no Cloudflare account, domain or Worker secret existed when this w
 | D1 migrations: apply, check, rollback | [Database migrations](database-migrations.md) |
 | D1 export, Time Travel restore, restore drill | [Database backup and restore](database-backup-restore.md) |
 | Secret names, rotation, leak response | [Secrets](secrets.md) |
+| Optional Google sign-in: Google Cloud OAuth client, secrets, local test | [Google sign-in setup](google-oauth.md) |
 | Smoke test, uptime alert, request IDs, logs | [Observability](observability.md) |
 | Free-plan limits, polling cost, what to do at the daily limit | [Capacity](capacity.md) |
 

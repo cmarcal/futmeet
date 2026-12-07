@@ -11,6 +11,7 @@ Production secrets live in two places. Worker secrets (`SESSION_SECRET`, `API_KE
 | `SESSION_SECRET` | Signs the `fm_session` cookie (at least 32 random characters) | Worker secret, per environment |
 | `API_KEY` | Key for non-browser callers (`x-api-key`) | Worker secret, per environment |
 | `SENTRY_DSN` | Where the Worker sends error reports (the `futmeet-api` Sentry project). Optional: unset turns Sentry off | Worker secret, per environment |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Optional Google sign-in (flag `auth`); all three or none. Setup: [Google sign-in setup](google-oauth.md) | Worker secret, per environment |
 | `CLOUDFLARE_API_TOKEN` | Lets `deploy.yml` apply migrations and deploy | GitHub environment secret |
 | `CLOUDFLARE_ACCOUNT_ID` | Account the workflow deploys to | GitHub environment secret |
 
