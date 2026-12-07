@@ -24,14 +24,15 @@ Today a room is a stateless, link-based list. It has no owner, player names are 
 
 ## Considered Options
 
-* **A. Evolve the room in place.** Add `owner_user_id` and `series_id` to `rooms`, so the room itself is owned and recurring.
+* **A. Keep the room as it is and add a neutral "copy this room" action.** Any room, owned by nobody, can be copied into a new one for next week. No owner, no series, no login.
 * **B. A separate league aggregate that opens ordinary rooms.** The league owns the roster and history and creates a normal room for each round.
-* **C. A group table that rooms reference.** Add a nullable `rooms.group_id`. Its improved variant puts the foreign key on the group side, in a link table `league_rounds (league_id, room_id)`, which is option B.
-* **D. A parallel league flow with its own list and draw UI.**
+* **C. A parallel league flow with its own list and draw UI.**
+
+Ruled out by the drivers, not evaluated further: any design that puts an owner, a series or a group on the room itself (`rooms.owner_user_id`, `rooms.series_id`, `rooms.group_id`). A room stays alone, so what needs to know about owners and groups lives outside it.
 
 ## Decision Outcome
 
-Chosen option: **B, a separate league aggregate that opens ordinary rooms**, because it is the only option where anonymous rooms stay untouched and the dependency points one way (league to room), while the roster still gives every player a stable id.
+Chosen option: **B, a separate league aggregate that opens ordinary rooms**, because it is the only option that gives every player a stable id and owner-only history while the room stays alone and the dependency points one way (league to room).
 
 * **New module `apps/api/src/modules/league`** (Route, Controller, Service, Repository, Query) with its own tables. The UI word is "Liga"; code uses `league`.
 * **The room module does not change.** The league module declares a small `RoomPort` (`createRoomWithPlayers`) that `composition.ts` implements with the existing `RoomService`. `modules/room` never imports `modules/league`; a test keeps it that way.
@@ -191,12 +192,12 @@ The arrow from the league to the room exists; there is no arrow back.
 
 ## Pros and Cons of the Options
 
-### A. Evolve the room in place
+### A. Keep the room as it is and add a copy action
 
-* Good, because it needs the fewest tables.
-* Bad, because the room would know about users and series, which breaks the rule that a room stays alone. Making the columns nullable keeps old rooms valid but does not change that.
-* Bad, because it changes a hot table and the anonymous flow with it, and a feature flag cannot isolate a column.
-* Bad, because the roster and the history still need tables of their own, so the room does not stand alone and this option ends up needing option C.
+* Good, because it needs no new tables and no login, and the room stays alone.
+* Good, because every host benefits, anonymous or not, and it can ship later whatever happens to the league.
+* Bad, because a copy is an unrelated room: there is no stable player identity, so no history, no averages and no rating for the draw.
+* Bad, because nobody owns anything, so nothing can be protected from the people holding the link.
 
 ### B. A separate league aggregate that opens ordinary rooms
 
@@ -204,15 +205,7 @@ The arrow from the league to the room exists; there is no arrow back.
 * Good, because guests reuse the room, the RSVP list, sharing and the draw.
 * Bad, because there are two concepts and a roster copy per round.
 
-### C. A group table that rooms reference
-
-Improved by moving the foreign key: instead of `rooms.group_id`, the group side holds `league_rounds (league_id, room_id)`. That variant is option B.
-
-* Good, because "the rooms of a group" is a plain join.
-* Bad as first written (`rooms.group_id`), because the room module depends on groups, which inverts the dependency, and every anonymous room carries a nullable column and a migration on `rooms`.
-* Fixed by the variant, because the room table and module are untouched and the arrow points from the league to the room.
-
-### D. A parallel league flow with its own list and draw UI
+### C. A parallel league flow with its own list and draw UI
 
 * Good, because it has total freedom of design.
 * Bad, because it duplicates the waiting room, the RSVP behaviour, sharing and the draw, so two UIs drift apart.
