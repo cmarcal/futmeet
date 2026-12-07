@@ -6,10 +6,10 @@ import { AccountFooter } from './AccountFooter';
 
 vi.mock('../../hooks/useAccount');
 
-const setAccount = (user: { id: string; name: string } | null) =>
+const setAccount = () =>
   vi.mocked(accountHook.useAccount).mockReturnValue({
     visible: true,
-    user,
+    user: null,
     signInHref: '/api/v1/auth/start',
     signOut: vi.fn(),
     isSigningOut: false,
@@ -17,13 +17,7 @@ const setAccount = (user: { id: string; name: string } | null) =>
 
 describe('AccountFooter accessibility', () => {
   it('should have no violations when anonymous', async () => {
-    setAccount(null);
-    const { container } = render(<AccountFooter />);
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  it('should have no violations when signed in', async () => {
-    setAccount({ id: 'u1', name: 'Ana Souza' });
+    setAccount();
     const { container } = render(<AccountFooter />);
     expect(await axe(container)).toHaveNoViolations();
   });

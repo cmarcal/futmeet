@@ -353,17 +353,19 @@ describe('HomePage', () => {
       expect(how.compareDocumentPosition(footerLink)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
-    it('shows the name in both places when signed in and signs out from the footer', async () => {
+    it('shows the account only in the header when signed in, and signs out from its menu', async () => {
       enable({ id: 'u1', name: 'Ana Souza' });
       vi.mocked(authApi.logout).mockResolvedValue(undefined);
       renderHomePage();
 
-      expect(await screen.findByRole('button', { name: 'Conta de Ana Souza' })).toBeInTheDocument();
-      const footer = screen.getByRole('contentinfo');
-      expect(footer).toHaveTextContent('Conectado como Ana Souza');
+      const trigger = await screen.findByRole('button', { name: 'Conta de Ana Souza' });
+      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Conectado como/)).not.toBeInTheDocument();
 
       vi.mocked(authApi.fetchMe).mockResolvedValue(null);
-      await userEvent.setup().click(within(footer).getByRole('button', { name: 'Sair' }));
+      const user = userEvent.setup();
+      await user.click(trigger);
+      await user.click(screen.getByRole('menuitem', { name: 'Sair' }));
 
       expect(authApi.logout).toHaveBeenCalledTimes(1);
       await waitFor(() =>

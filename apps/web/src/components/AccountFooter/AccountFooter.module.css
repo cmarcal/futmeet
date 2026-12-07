@@ -14,17 +14,12 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--size-touch);
-  padding: 0;
-  font-family: inherit;
   font-size: var(--font-size-body-sm);
   color: var(--color-home-text-muted);
   text-decoration: underline;
   text-underline-offset: 3px;
-  background: none;
-  border: 0;
-  cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:hover {
     color: var(--color-home-text);
   }
 
@@ -32,24 +27,9 @@
     outline: 2px solid var(--color-home-text);
     outline-offset: 3px;
   }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
 }
 
 .note {
   font-size: var(--font-size-caption);
-  color: var(--color-home-text-muted);
-}
-
-.status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-sm);
-  font-size: var(--font-size-body-sm);
   color: var(--color-home-text-muted);
 }

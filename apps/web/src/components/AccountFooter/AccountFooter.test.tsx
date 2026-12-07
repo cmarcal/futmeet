@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import * as accountHook from '../../hooks/useAccount';
 import type { Account } from '../../hooks/useAccount';
 import { AccountFooter } from './AccountFooter';
@@ -8,14 +7,12 @@ import css from './AccountFooter.module.css?raw';
 
 vi.mock('../../hooks/useAccount');
 
-const signOut = vi.fn();
-
 const setAccount = (overrides: Partial<Account> = {}) =>
   vi.mocked(accountHook.useAccount).mockReturnValue({
     visible: true,
     user: null,
     signInHref: '/api/v1/auth/start',
-    signOut,
+    signOut: vi.fn(),
     isSigningOut: false,
     ...overrides,
   });
@@ -41,19 +38,10 @@ describe('AccountFooter', () => {
     );
   });
 
-  it('says who is connected and signs out when signed in', async () => {
+  it('draws nothing once signed in, because the header shows the account', () => {
     setAccount({ user: { id: 'u1', name: 'Ana Souza' } });
-    render(<AccountFooter />);
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('Conectado como Ana Souza');
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sair' }));
-    expect(signOut).toHaveBeenCalledTimes(1);
-  });
-
-  it('disables "Sair" while signing out', () => {
-    setAccount({ user: { id: 'u1', name: 'Ana Souza' }, isSigningOut: true });
-    render(<AccountFooter />);
-    expect(screen.getByRole('button', { name: 'Sair' })).toBeDisabled();
+    const { container } = render(<AccountFooter />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('is styled with the home palette and the touch size', () => {
