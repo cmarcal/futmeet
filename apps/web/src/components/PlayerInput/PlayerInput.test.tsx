@@ -225,4 +225,29 @@ describe('PlayerInput', () => {
       expect(css).toMatch(/[.]form [{][^}]*flex-direction: column/);
     });
   });
+
+  describe('hideRole', () => {
+    it('shows the Posição row by default', () => {
+      render(<PlayerInput onSubmit={vi.fn()} />);
+      expect(screen.getByText('Posição')).toBeInTheDocument();
+    });
+
+    it('hides the Posição row and submits the name only', async () => {
+      const handleSubmit = vi.fn();
+      const user = userEvent.setup();
+      render(<PlayerInput onSubmit={handleSubmit} hideRole />);
+      expect(screen.queryByText('Posição')).not.toBeInTheDocument();
+      expect(screen.queryAllByRole('radio')).toHaveLength(0);
+      await user.type(screen.getByLabelText('Nome do jogador'), 'Ana{Enter}');
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledWith('Ana'));
+      expect(handleSubmit.mock.calls[0]).toHaveLength(1);
+    });
+  });
+
+  it('shows a custom message for an empty name', async () => {
+    const user = userEvent.setup();
+    render(<PlayerInput onSubmit={vi.fn()} requiredMessage="Digite o nome do jogador." />);
+    await user.click(screen.getByRole('button', { name: 'Adicionar jogador' }));
+    expect(await screen.findByText('Digite o nome do jogador.')).toBeInTheDocument();
+  });
 });

@@ -6,6 +6,7 @@ import App from './App';
 vi.mock('./pages/Home/HomePage', () => ({ default: () => <div>Home page</div> }));
 vi.mock('./pages/Game/GamePage', () => ({ default: () => <div>Game page</div> }));
 vi.mock('./pages/Results/ResultsPage', () => ({ default: () => <div>Results page</div> }));
+vi.mock('./pages/Leagues/LeaguesPage', () => ({ default: () => <div>Leagues page</div> }));
 vi.mock('./pages/WaitingRoom/WaitingRoomPage', () => ({
   default: () => <div>Waiting room page</div>,
 }));
@@ -36,6 +37,11 @@ describe('App routes', () => {
   it('renders the waiting room page at /waiting-room/:roomId', async () => {
     renderAt('/waiting-room/abc');
     expect(await screen.findByText('Waiting room page')).toBeInTheDocument();
+  });
+
+  it('renders the leagues page at /leagues', async () => {
+    renderAt('/leagues');
+    expect(await screen.findByText('Leagues page')).toBeInTheDocument();
   });
 
   it('shows the not found page for an unknown path', async () => {

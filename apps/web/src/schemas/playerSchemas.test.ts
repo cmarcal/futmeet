@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { addPlayerSchema } from './playerSchemas';
+import { addPlayerSchema, createAddPlayerSchema } from './playerSchemas';
 
 describe('addPlayerSchema', () => {
   it('accepts valid name', () => {
@@ -35,5 +35,10 @@ describe('addPlayerSchema', () => {
   it('rejects name containing > (XSS defense-in-depth)', () => {
     const result = addPlayerSchema.safeParse({ name: 'Bad>tag' });
     expect(result.success).toBe(false);
+  });
+
+  it('uses a custom message for an empty name from createAddPlayerSchema', () => {
+    const result = createAddPlayerSchema('Digite o nome do jogador.').safeParse({ name: '  ' });
+    expect(!result.success && result.error.issues[0]?.message).toBe('Digite o nome do jogador.');
   });
 });
