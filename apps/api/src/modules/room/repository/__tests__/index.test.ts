@@ -489,3 +489,79 @@ describe('roles', () => {
     });
   });
 });
+
+describe('createWithPlayers', () => {
+  const details = {
+    time: '20:00',
+    placeName: 'Quadra',
+    mapUrl: null,
+    costPerPlayerCents: 1000,
+    maxPlayers: 12,
+  };
+
+  it('creates a public room with its details, players in order and their roles', async () => {
+    const created = await repo.createWithPlayers({
+      players: [
+        { name: 'Ana', role: 'goalkeeper' },
+        { name: 'Bia', role: null },
+        { name: 'Caio', role: 'attacker' },
+      ],
+      details,
+    });
+    expect(created.roomId).toHaveLength(21);
+    expect(created.playerIds).toHaveLength(3);
+    expect(new Set(created.playerIds).size).toBe(3);
+
+    const room = await repo.findById(created.roomId);
+    expect(room!.players.map((p) => [p.id, p.name, p.role])).toEqual([
+      [created.playerIds[0], 'Ana', 'goalkeeper'],
+      [created.playerIds[1], 'Bia', undefined],
+      [created.playerIds[2], 'Caio', 'attacker'],
+    ]);
+    expect(room!.details).toEqual({
+      date: null,
+      time: '20:00',
+      placeName: 'Quadra',
+      mapUrl: null,
+      costPerPlayerCents: 1000,
+      maxPlayers: 12,
+    });
+    const row = await d1.db
+      .prepare('SELECT visibility FROM rooms WHERE id = ?')
+      .bind(created.roomId)
+      .first();
+    expect(row).toEqual({ visibility: 'public' });
+  });
+
+  it('creates an empty room', async () => {
+    const created = await repo.createWithPlayers({ players: [], details });
+    expect(created.playerIds).toEqual([]);
+    expect((await repo.findById(created.roomId))!.players).toEqual([]);
+  });
+
+  it('runs one batch, and a failing player leaves no room behind', async () => {
+    const batches: number[] = [];
+    const spy: Db = {
+      prepare: (sql) => d1.db.prepare(sql),
+      batch: (statements) => {
+        batches.push(statements.length);
+        return d1.db.batch(statements);
+      },
+    };
+    await new RoomRepository(spy).createWithPlayers({
+      players: [{ name: 'Ana', role: null }],
+      details,
+    });
+    expect(batches).toEqual([2]);
+
+    const before = await d1.db.prepare('SELECT COUNT(*) AS n FROM rooms').first<{ n: number }>();
+    await expect(
+      repo.createWithPlayers({
+        players: [{ name: 'x'.repeat(5000), role: 'wizard' as never }],
+        details,
+      })
+    ).rejects.toThrow();
+    const after = await d1.db.prepare('SELECT COUNT(*) AS n FROM rooms').first<{ n: number }>();
+    expect(after!.n).toBe(before!.n);
+  });
+});

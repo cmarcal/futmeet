@@ -6,7 +6,11 @@ import { Input } from '../Input';
 import { Button } from '../Button';
 import { RoleSelector } from '../RoleSelector';
 import type { PlayerRole } from '../../types';
-import { addPlayerSchema, type AddPlayerInput } from '../../schemas/playerSchemas';
+import {
+  addPlayerSchema,
+  createAddPlayerSchema,
+  type AddPlayerInput,
+} from '../../schemas/playerSchemas';
 import styles from './PlayerInput.module.css';
 
 export interface PlayerInputProps {
@@ -15,6 +19,10 @@ export interface PlayerInputProps {
   placeholder?: string;
   /** Visible text on the submit button. The accessible name stays "Adicionar jogador". */
   submitLabel?: string;
+  /** Hides the Posição row; onSubmit then receives the name only. */
+  hideRole?: boolean;
+  /** Text shown for an empty name. */
+  requiredMessage?: string;
 }
 
 export const PlayerInput = ({
@@ -22,6 +30,8 @@ export const PlayerInput = ({
   disabled = false,
   placeholder = 'Digite o nome do jogador',
   submitLabel,
+  hideRole = false,
+  requiredMessage,
 }: PlayerInputProps) => {
   const {
     register,
@@ -29,7 +39,9 @@ export const PlayerInput = ({
     formState: { errors },
     reset,
   } = useForm<AddPlayerInput>({
-    resolver: zodResolver(addPlayerSchema),
+    resolver: zodResolver(
+      requiredMessage ? createAddPlayerSchema(requiredMessage) : addPlayerSchema
+    ),
     defaultValues: {
       name: '',
     },
@@ -41,7 +53,8 @@ export const PlayerInput = ({
   const { ref: registerRef, ...nameField } = register('name');
 
   const handleFormSubmit = (data: AddPlayerInput) => {
-    if (role) onSubmit(data.name, role);
+    if (hideRole) onSubmit(data.name);
+    else if (role) onSubmit(data.name, role);
     else onSubmit(data.name);
     reset();
     setRole(null);
@@ -94,19 +107,21 @@ export const PlayerInput = ({
           )}
         </Button>
       </div>
-      <div className={styles.roleRow}>
-        <span id={roleLabelId} className={styles.roleLabel}>
-          <span className={styles.roleTitle}>Posição</span>
-          <span className={styles.roleHint}>opcional</span>
-        </span>
-        <RoleSelector
-          variant="compact"
-          value={role}
-          onChange={setRole}
-          labelledBy={roleLabelId}
-          disabled={disabled}
-        />
-      </div>
+      {!hideRole && (
+        <div className={styles.roleRow}>
+          <span id={roleLabelId} className={styles.roleLabel}>
+            <span className={styles.roleTitle}>Posição</span>
+            <span className={styles.roleHint}>opcional</span>
+          </span>
+          <RoleSelector
+            variant="compact"
+            value={role}
+            onChange={setRole}
+            labelledBy={roleLabelId}
+            disabled={disabled}
+          />
+        </div>
+      )}
     </form>
   );
 };

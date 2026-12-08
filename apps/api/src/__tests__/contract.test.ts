@@ -70,6 +70,7 @@ const build = (): Hono<AppEnv> =>
     flagController: new FlagController(new FlagService(flagRepo as never)),
     authController: {} as never,
     leagueController: {} as never,
+    leagueRoundController: {} as never,
     readiness: { check: vi.fn().mockResolvedValue(undefined) },
     rateLimits: {},
   });

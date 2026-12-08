@@ -447,3 +447,18 @@ describe('RoomService.setRole', () => {
     );
   });
 });
+
+describe('RoomService.createRoomWithPlayers', () => {
+  it('passes the request to roomRepo.createWithPlayers and returns its result', async () => {
+    const created = { roomId: 'room123', playerIds: ['p1'] };
+    const createWithPlayers = vi.fn().mockResolvedValue(created);
+    const seeded = new RoomService({ createWithPlayers } as any, mockGameRepo as any);
+    const input = {
+      players: [{ name: 'Ana', role: null }],
+      details: { ...noDetails, date: undefined } as never,
+    };
+
+    await expect(seeded.createRoomWithPlayers(input)).resolves.toBe(created);
+    expect(createWithPlayers).toHaveBeenCalledWith(input);
+  });
+});

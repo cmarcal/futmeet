@@ -15,6 +15,7 @@ import { flagRoutes } from '@modules/flags/route/index.js';
 import { authRoutes } from '@modules/auth/route/index.js';
 import { leagueRoutes } from '@modules/league/route/index.js';
 import type { LeagueController } from '@modules/league/controller/index.js';
+import type { LeagueRoundController } from '@modules/league/controller/rounds.js';
 import type { AuthController } from '@modules/auth/controller/index.js';
 import type { GameController } from '@modules/game/controller/index.js';
 import type { FlagController } from '@modules/flags/controller/index.js';
@@ -29,6 +30,7 @@ export interface AppDeps {
   flagController: FlagController;
   authController: AuthController;
   leagueController: LeagueController;
+  leagueRoundController: LeagueRoundController;
   /** Resolves when the database answers; backs GET /ready. */
   readiness: ReadinessCheck;
   /** Workers Rate Limiting bindings (or the Node in-memory fake). A missing one fails open with a warning, except in production and preview where it is a config error. */
@@ -62,7 +64,10 @@ export const createApp = (deps: AppDeps): Hono<AppEnv> => {
   app.route('/api/v1/games', gameRoutes(deps.gameController));
   app.route('/api/v1/flags', flagRoutes(deps.flagController));
   app.route('/api/v1/auth', authRoutes(deps.authController));
-  app.route('/api/v1/leagues', leagueRoutes(deps.leagueController, limiters.create));
+  app.route(
+    '/api/v1/leagues',
+    leagueRoutes(deps.leagueController, limiters.create, deps.leagueRoundController)
+  );
 
   return app;
 };

@@ -29,6 +29,7 @@ const build = () => {
     flagController: flagController as never,
     authController: {} as never,
     leagueController: leagueController as never,
+    leagueRoundController: {} as never,
     readiness,
     rateLimits: {},
   });
@@ -101,6 +102,7 @@ describe('createApp', () => {
       flagController: {} as never,
       authController: {} as never,
       leagueController: {} as never,
+      leagueRoundController: {} as never,
       readiness: { check: vi.fn() },
       rateLimits: {},
       reportError,
@@ -162,6 +164,7 @@ describe('createApp', () => {
       flagController: {} as never,
       authController: {} as never,
       leagueController: {} as never,
+      leagueRoundController: {} as never,
       readiness: { check },
       rateLimits: { ready: createMemoryRateLimit(2) },
     });

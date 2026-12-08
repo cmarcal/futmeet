@@ -12,6 +12,8 @@ import type { AppEnv } from '@core/http/index.js';
 import { validate } from '@core/validation/index.js';
 import { NO_LEAGUE_DETAILS } from '@modules/league/entity/index.js';
 import type { LeagueController } from '@modules/league/controller/index.js';
+import type { LeagueRoundController } from '@modules/league/controller/rounds.js';
+import { registerRoundRoutes } from '@modules/league/route/rounds.js';
 
 export const MAX_LEAGUE_PLAYERS = 30;
 
@@ -92,7 +94,8 @@ export const updateLeaguePlayerBodySchema = z
 /** Owner-only leagues (ADR 20261207-042). Every route answers 404 while the `league` flag is off and 401 without a signed-in user. */
 export const leagueRoutes = (
   controller: LeagueController,
-  createLimit: MiddlewareHandler<AppEnv>
+  createLimit: MiddlewareHandler<AppEnv>,
+  rounds?: LeagueRoundController
 ): Hono<AppEnv> => {
   const app = new Hono<AppEnv>();
 
@@ -130,6 +133,8 @@ export const leagueRoutes = (
   app.delete('/:leagueId/players/:playerId', validate('param', leaguePlayerParams), (c) =>
     controller.removePlayer(c)
   );
+
+  if (rounds) registerRoundRoutes(app, rounds, createLimit);
 
   return app;
 };
