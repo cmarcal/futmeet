@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   addPlayerBodySchema,
+  costPerPlayerCentsSchema,
+  mapUrlSchema,
+  maxPlayersSchema,
+  placeNameSchema,
+  timeSchema,
   gameParamsSchema,
   gamePlayerParamsSchema,
   idSchema,
@@ -245,5 +250,34 @@ describe('player roles', () => {
     expect(ok(setRoleBodySchema, { role: undefined })).toBe(false);
     expect(ok(setRoleBodySchema, { role: 'keeper' })).toBe(false);
     expect(ok(setRoleBodySchema, { role: '' })).toBe(false);
+  });
+});
+
+describe('match detail field schemas', () => {
+  it('accept the values the room details accept', () => {
+    expect(ok(placeNameSchema, 'Quadra')).toBe(true);
+    expect(ok(mapUrlSchema, 'https://maps.example.com/q')).toBe(true);
+    expect(ok(mapUrlSchema, 'Rua A, 12: fundos')).toBe(true);
+    expect(ok(timeSchema, '19:30')).toBe(true);
+    expect(ok(costPerPlayerCentsSchema, 0)).toBe(true);
+    expect(ok(maxPlayersSchema, 2)).toBe(true);
+    expect(ok(maxPlayersSchema, 100)).toBe(true);
+  });
+
+  it('reject the values the room details reject', () => {
+    expect(ok(placeNameSchema, '')).toBe(false);
+    expect(ok(placeNameSchema, 'p'.repeat(101))).toBe(false);
+    expect(ok(mapUrlSchema, 'http://maps.example.com')).toBe(false);
+    expect(ok(mapUrlSchema, 'javascript:alert(1)')).toBe(false);
+    expect(ok(timeSchema, '24:00')).toBe(false);
+    expect(ok(costPerPlayerCentsSchema, -1)).toBe(false);
+    expect(ok(costPerPlayerCentsSchema, 1.5)).toBe(false);
+    expect(ok(maxPlayersSchema, 1)).toBe(false);
+    expect(ok(maxPlayersSchema, 101)).toBe(false);
+  });
+
+  it('are not nullable until a schema asks for it', () => {
+    expect(ok(placeNameSchema, null)).toBe(false);
+    expect(ok(placeNameSchema.nullable(), null)).toBe(true);
   });
 });

@@ -81,15 +81,18 @@ export class AuthController {
     return c.redirect('/', 302);
   };
 
-  me = async (c: AppContext): Promise<Response> => {
+  /**
+   * The signed-in user of this request, or null. A stale or forged cookie is cleared and an
+   * anonymous visitor is the normal case, not an error. A session that slid forward gets its cookie again.
+   */
+  resolveSession = async (c: AppContext): Promise<{ userId: string; name: string } | null> => {
     const { secure, sessionSecret } = this.options;
     const raw = readCookie(c.req.header('cookie'), AUTH_COOKIE);
     const cookie = await verifyAuthCookie(raw, sessionSecret);
     const session = cookie ? await this.service.getSession(cookie.token) : null;
     if (!cookie || !session) {
-      // A stale or forged cookie is cleared; an anonymous visitor is the normal case, not an error.
       if (raw !== undefined) c.header('set-cookie', clearCookie(AUTH_COOKIE, secure));
-      return c.json({ user: null });
+      return null;
     }
     if (session.refreshed) {
       c.header(
@@ -97,7 +100,12 @@ export class AuthController {
         buildCookie(AUTH_COOKIE, raw as string, AUTH_SESSION_TTL_SECONDS, secure)
       );
     }
-    return c.json({ user: { id: session.userId, name: cookie.name } });
+    return { userId: session.userId, name: cookie.name };
+  };
+
+  me = async (c: AppContext): Promise<Response> => {
+    const session = await this.resolveSession(c);
+    return c.json({ user: session ? { id: session.userId, name: session.name } : null });
   };
 
   logout = async (c: AppContext): Promise<Response> => {

@@ -1,0 +1,66 @@
+import { Hono, type MiddlewareHandler } from 'hono';
+import { z } from 'zod';
+import {
+  costPerPlayerCentsSchema,
+  mapUrlSchema,
+  maxPlayersSchema,
+  placeNameSchema,
+  timeSchema,
+} from '@futmeet/shared/schemas';
+import type { AppEnv } from '@core/http/index.js';
+import { validate } from '@core/validation/index.js';
+import { NO_LEAGUE_DETAILS } from '@modules/league/entity/index.js';
+import type { LeagueController } from '@modules/league/controller/index.js';
+
+export const MAX_LEAGUE_PLAYERS = 30;
+
+/** Blank lines go, the rest is trimmed; the limits apply to what is left. Duplicates are the database's call (409). */
+const playersSchema = z
+  .array(z.string().max(200))
+  .transform((names) => names.map((name) => name.trim()).filter((name) => name !== ''))
+  .pipe(z.array(z.string().min(1).max(50)).max(MAX_LEAGUE_PLAYERS));
+
+/** Each field is optional and null means none; a missing field is stored as null. Same rules as the room details. */
+const detailsSchema = z
+  .object({
+    placeName: placeNameSchema.nullable().optional(),
+    mapUrl: mapUrlSchema.nullable().optional(),
+    playTime: timeSchema.nullable().optional(),
+    costPerPlayerCents: costPerPlayerCentsSchema.nullable().optional(),
+    maxPlayers: maxPlayersSchema.nullable().optional(),
+  })
+  .transform((d) => ({
+    placeName: d.placeName ?? null,
+    mapUrl: d.mapUrl ?? null,
+    playTime: d.playTime ?? null,
+    costPerPlayerCents: d.costPerPlayerCents ?? null,
+    maxPlayers: d.maxPlayers ?? null,
+  }));
+
+export const createLeagueBodySchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  players: playersSchema.default([]),
+  details: detailsSchema.default(NO_LEAGUE_DETAILS),
+});
+
+const leagueParams = z.object({ leagueId: z.string().regex(/^[A-Za-z0-9]{21}$/) });
+
+/** Owner-only leagues (ADR 20261207-042). Every route answers 404 while the `league` flag is off and 401 without a signed-in user. */
+export const leagueRoutes = (
+  controller: LeagueController,
+  createLimit: MiddlewareHandler<AppEnv>
+): Hono<AppEnv> => {
+  const app = new Hono<AppEnv>();
+
+  app.use('*', controller.requireEnabled);
+  app.use('*', controller.requireUser);
+
+  // POST /api/v1/leagues: { league } with the regular players, 201
+  app.post('/', createLimit, validate('json', createLeagueBodySchema), (c) => controller.create(c));
+  // GET /api/v1/leagues: { leagues } of the caller, newest first
+  app.get('/', (c) => controller.list(c));
+  // GET /api/v1/leagues/:leagueId: { league }, 404 when it is not the caller's
+  app.get('/:leagueId', validate('param', leagueParams), (c) => controller.get(c));
+
+  return app;
+};

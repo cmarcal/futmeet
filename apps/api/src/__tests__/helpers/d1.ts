@@ -15,6 +15,17 @@ export const createTestD1 = (): Promise<TestD1> =>
 
 /** Empties every table, children first, so one D1 can serve a whole test file. */
 export const resetD1 = async (db: Db): Promise<void> => {
-  const tables = ['team_players', 'teams', 'game_players', 'games', 'room_players', 'rooms'];
+  const tables = [
+    'league_round_players',
+    'league_rounds',
+    'league_players',
+    'leagues',
+    'team_players',
+    'teams',
+    'game_players',
+    'games',
+    'room_players',
+    'rooms',
+  ];
   await db.batch(tables.map((table) => db.prepare(`DELETE FROM ${table}`)));
 };

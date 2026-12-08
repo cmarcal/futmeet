@@ -87,6 +87,20 @@ const URL_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:\S/i;
 const isLinkOrPlainText = (value: string): boolean =>
   !URL_SCHEME_PATTERN.test(value) || isHttpsUrl(value);
 
+/** Field rules of the match details, shared by rooms and leagues. Add `.nullable()` where null clears the field. */
+export const timeSchema = z.string().regex(TIME_PATTERN, { message: 'Invalid time' });
+export const placeNameSchema = z.string().min(1).max(PLACE_NAME_MAX_LENGTH);
+// Address or map link: free text, except that anything that looks like a link must be https.
+export const mapUrlSchema = z
+  .string()
+  .min(1)
+  .max(MAP_URL_MAX_LENGTH)
+  .refine(isLinkOrPlainText, { message: 'A link must be https' });
+// Price per player in BRL cents. Informational only; the site never handles money.
+export const costPerPlayerCentsSchema = z.number().int().min(0);
+// Vagas: how many players fit in the game. Players past it wait in arrival order.
+export const maxPlayersSchema = z.number().int().min(2).max(100);
+
 /**
  * Body of PUT /rooms/:roomId/details. It replaces the whole set: every key is required and null
  * clears the field. An empty string is not a value; the web form sends null for an empty input.
@@ -94,19 +108,11 @@ const isLinkOrPlainText = (value: string): boolean =>
  */
 export const roomDetailsBodySchema = z.object({
   date: z.string().refine(isCalendarDate, { message: 'Invalid date' }).nullable(),
-  time: z.string().regex(TIME_PATTERN, { message: 'Invalid time' }).nullable(),
-  placeName: z.string().min(1).max(PLACE_NAME_MAX_LENGTH).nullable(),
-  // Address or map link: free text, except that anything that looks like a link must be https.
-  mapUrl: z
-    .string()
-    .min(1)
-    .max(MAP_URL_MAX_LENGTH)
-    .refine(isLinkOrPlainText, { message: 'A link must be https' })
-    .nullable(),
-  // Price per player in BRL cents. Informational only; the site never handles money.
-  costPerPlayerCents: z.number().int().min(0).nullable(),
-  // Vagas: how many players fit in the game. Players past it wait in arrival order.
-  maxPlayers: z.number().int().min(2).max(100).nullable(),
+  time: timeSchema.nullable(),
+  placeName: placeNameSchema.nullable(),
+  mapUrl: mapUrlSchema.nullable(),
+  costPerPlayerCents: costPerPlayerCentsSchema.nullable(),
+  maxPlayers: maxPlayersSchema.nullable(),
 });
 
 export type RoomDetailsBody = z.infer<typeof roomDetailsBodySchema>;
