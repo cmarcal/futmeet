@@ -16,6 +16,7 @@ export const createTestD1 = (): Promise<TestD1> =>
 /** Empties every table, children first, so one D1 can serve a whole test file. */
 export const resetD1 = async (db: Db): Promise<void> => {
   const tables = [
+    'league_round_scores',
     'league_round_players',
     'league_rounds',
     'league_players',

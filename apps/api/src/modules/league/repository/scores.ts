@@ -1,0 +1,106 @@
+import type { Db } from '@core/framework/d1/index.js';
+import type {
+  HistoryRound,
+  LeagueHistory,
+  LeagueRound,
+  LeagueRoundRow,
+  LeagueScore,
+  LeagueScoreInput,
+  LeagueScoreRow,
+  PlayerAverageRow,
+} from '@modules/league/entity/index.js';
+import { LeagueRoundQuery, rowToRound } from '@modules/league/query/rounds.js';
+import { LeagueScoreQuery } from '@modules/league/query/scores.js';
+
+export type ScoreWriteResult =
+  | { ok: true; data: HistoryRound }
+  | { ok: false; reason: 'league_not_found' | 'round_not_found' | 'player_not_eligible' };
+
+/** The highest grade of the round and every player who has it; null when nobody was graded. */
+export const bestOfWeek = (scores: LeagueScore[]): HistoryRound['bestOfWeek'] => {
+  if (scores.length === 0) return null;
+  const valueTenths = Math.max(...scores.map((s) => s.valueTenths));
+  return {
+    playerIds: scores.filter((s) => s.valueTenths === valueTenths).map((s) => s.playerId),
+    valueTenths,
+  };
+};
+
+const toHistoryRound = (round: LeagueRound, rows: LeagueScoreRow[]): HistoryRound => {
+  const scores = rows
+    .filter((row) => row.round_id === round.id)
+    .map((row) => ({ playerId: row.player_id, valueTenths: row.value_tenths }));
+  return { ...round, scores, bestOfWeek: bestOfWeek(scores) };
+};
+
+/** D1 has no interactive transaction: a grade write is one `db.batch`, atomic. See ADR 20261129-021. */
+export class LeagueScoreRepository {
+  private readonly q: LeagueScoreQuery;
+  private readonly rounds: LeagueRoundQuery;
+
+  constructor(
+    private readonly db: Db,
+    private readonly now: () => Date = () => new Date()
+  ) {
+    this.q = new LeagueScoreQuery(db);
+    this.rounds = new LeagueRoundQuery(db);
+  }
+
+  /**
+   * One batch: the upserts, the deletes, then the reads. Both writes carry the eligibility check, so one
+   * ineligible player writes nothing. When the check fails, the reads tell the league apart from the round.
+   */
+  async write(
+    ownerUserId: string,
+    leagueId: string,
+    roundId: string,
+    scores: LeagueScoreInput[]
+  ): Promise<ScoreWriteResult> {
+    const [, , eligible, round, graded] = await this.db.batch<LeagueRoundRow | LeagueScoreRow>([
+      this.q.upsertScores(roundId, leagueId, ownerUserId, scores, this.now().toISOString()),
+      this.q.deleteScores(roundId, leagueId, ownerUserId, scores),
+      this.q.selectEligible(roundId, leagueId, ownerUserId, scores),
+      this.q.selectRound(roundId, leagueId, ownerUserId),
+      this.q.selectRoundScores(roundId),
+    ]);
+    const roundRow = round!.results[0] as LeagueRoundRow | undefined;
+    if (!roundRow) return { ok: false, reason: await this.missing(ownerUserId, leagueId) };
+    if (eligible!.results.length === 0) return { ok: false, reason: 'player_not_eligible' };
+    return {
+      ok: true,
+      data: toHistoryRound(rowToRound(roundRow), graded!.results as LeagueScoreRow[]),
+    };
+  }
+
+  /** Rounds newest first with their grades, and the averages; null when the league is not the owner's. One batch. */
+  async history(ownerUserId: string, leagueId: string): Promise<LeagueHistory | null> {
+    const [owned, rounds, scores, averages] = await this.db.batch<
+      LeagueRoundRow | LeagueScoreRow | PlayerAverageRow
+    >([
+      this.rounds.selectOwnerMatch(leagueId, ownerUserId),
+      this.rounds.selectRounds(leagueId, ownerUserId),
+      this.q.selectLeagueScores(leagueId, ownerUserId),
+      this.q.selectAverages(leagueId, ownerUserId),
+    ]);
+    if (owned!.results.length === 0) return null;
+    const scoreRows = scores!.results as LeagueScoreRow[];
+    return {
+      rounds: (rounds!.results as LeagueRoundRow[]).map((row) =>
+        toHistoryRound(rowToRound(row), scoreRows)
+      ),
+      averages: (averages!.results as PlayerAverageRow[]).map((row) => ({
+        playerId: row.player_id,
+        averageTenths: row.average_tenths,
+        rounds: row.rounds,
+      })),
+    };
+  }
+
+  private async missing(
+    ownerUserId: string,
+    leagueId: string
+  ): Promise<'league_not_found' | 'round_not_found'> {
+    const owned = await this.rounds.selectOwnerMatch(leagueId, ownerUserId).first();
+    return owned ? 'round_not_found' : 'league_not_found';
+  }
+}
