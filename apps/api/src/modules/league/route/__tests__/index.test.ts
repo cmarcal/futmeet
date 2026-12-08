@@ -61,7 +61,25 @@ describe('createLeagueBodySchema', () => {
   it('trims the name and the players and drops blank lines', () => {
     expect(
       createLeagueBodySchema.parse({ name: ' Racha ', players: [' Ana', '\t', 'Bia ', ''] })
-    ).toEqual({ name: 'Racha', players: ['Ana', 'Bia'] });
+    ).toMatchObject({ name: 'Racha', players: ['Ana', 'Bia'] });
+  });
+
+  it('defaults every detail to null and keeps the ones given, accepting a plain address', () => {
+    const none = {
+      placeName: null,
+      mapUrl: null,
+      playTime: null,
+      costPerPlayerCents: null,
+      maxPlayers: null,
+    };
+    expect(createLeagueBodySchema.parse({ name: 'R' }).details).toEqual(none);
+    expect(createLeagueBodySchema.parse({ name: 'R', details: {} }).details).toEqual(none);
+    expect(
+      createLeagueBodySchema.parse({
+        name: 'R',
+        details: { mapUrl: 'Rua A, 12: fundos', costPerPlayerCents: 0, maxPlayers: 2 },
+      }).details
+    ).toEqual({ ...none, mapUrl: 'Rua A, 12: fundos', costPerPlayerCents: 0, maxPlayers: 2 });
   });
 
   it('keeps duplicate names for the database to reject', () => {

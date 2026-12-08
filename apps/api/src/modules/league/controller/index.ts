@@ -1,4 +1,5 @@
 import type { AppContext } from '@core/http/index.js';
+import type { LeagueDetails } from '@modules/league/entity/index.js';
 import { LeagueSignInRequired } from '@modules/league/error/index.js';
 import type { LeagueService } from '@modules/league/service/index.js';
 
@@ -14,6 +15,7 @@ interface ValidatedRequest {
 export interface CreateLeagueBody {
   name: string;
   players: string[];
+  details: LeagueDetails;
 }
 
 export class LeagueController {
@@ -44,8 +46,8 @@ export class LeagueController {
 
   create = async (c: AppContext): Promise<Response> => {
     // The route's validator trims the strings and drops blank lines; the parsed body is read, not the raw one.
-    const { name, players } = (c.req as unknown as ValidatedRequest).valid('json');
-    const league = await this.service.create(this.userIdOf(c), name, players);
+    const { name, players, details } = (c.req as unknown as ValidatedRequest).valid('json');
+    const league = await this.service.create(this.userIdOf(c), name, players, details);
     return c.json({ league }, 201);
   };
 

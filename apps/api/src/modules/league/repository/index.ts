@@ -1,7 +1,9 @@
 import type { Db } from '@core/framework/d1/index.js';
 import { generateGameId, generatePlayerId } from '@futmeet/shared/utils';
-import type {
-  LeagueDetail,
+import {
+  NO_LEAGUE_DETAILS,
+  type LeagueDetail,
+  type LeagueDetails,
   LeaguePlayerRow,
   LeagueRow,
   LeagueSummary,
@@ -35,7 +37,8 @@ export class LeagueRepository {
   async create(
     ownerUserId: string,
     name: string,
-    playerNames: string[]
+    playerNames: string[],
+    details: LeagueDetails = NO_LEAGUE_DETAILS
   ): Promise<WriteResult<LeagueDetail>> {
     const id = generateGameId();
     const created = this.now().toISOString();
@@ -47,14 +50,14 @@ export class LeagueRepository {
     }));
     try {
       await this.db.batch([
-        this.q.insertLeague(id, ownerUserId, name, created),
+        this.q.insertLeague(id, ownerUserId, name, details, created),
         ...players.map((p) => this.q.insertPlayer(p.id, id, p.name, p.position, created)),
       ]);
     } catch (err) {
       if (isPlayerNameViolation(err)) return { ok: false, reason: 'player_name_taken' };
       throw err;
     }
-    return { ok: true, data: { id, name, createdAt: created, players } };
+    return { ok: true, data: { id, name, createdAt: created, details, players } };
   }
 
   async listByOwner(ownerUserId: string): Promise<LeagueSummary[]> {

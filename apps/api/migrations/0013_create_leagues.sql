@@ -5,6 +5,13 @@ CREATE TABLE leagues (
   id            TEXT NOT NULL PRIMARY KEY CHECK (length(id) BETWEEN 1 AND 21),
   owner_user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   name          TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 60),
+  -- Optional match details, the same rules as on rooms (migrations 0006 and 0009). There is no date: it
+  -- belongs to the room of each round.
+  place_name    TEXT CHECK (place_name IS NULL OR length(place_name) BETWEEN 1 AND 100),
+  map_url       TEXT CHECK (map_url IS NULL OR length(map_url) BETWEEN 1 AND 500),
+  play_time     TEXT CHECK (play_time IS NULL OR play_time GLOB '[0-2][0-9]:[0-5][0-9]'),
+  cost_per_player_cents INTEGER CHECK (cost_per_player_cents IS NULL OR cost_per_player_cents >= 0),
+  max_players   INTEGER CHECK (max_players IS NULL OR max_players BETWEEN 2 AND 100),
   created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 

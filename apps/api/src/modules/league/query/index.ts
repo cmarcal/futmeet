@@ -1,6 +1,7 @@
 import type { D1PreparedStatement, Db } from '@core/framework/d1/index.js';
 import type {
   LeagueDetail,
+  LeagueDetails,
   LeaguePlayer,
   LeaguePlayerRow,
   LeagueRow,
@@ -19,12 +20,20 @@ export const rowToDetail = (row: LeagueRow, players: LeaguePlayerRow[]): LeagueD
   id: row.id,
   name: row.name,
   createdAt: row.created_at,
+  details: {
+    placeName: row.place_name,
+    mapUrl: row.map_url,
+    playTime: row.play_time,
+    costPerPlayerCents: row.cost_per_player_cents,
+    maxPlayers: row.max_players,
+  },
   players: players.map(rowToPlayer),
 });
 
 export const rowToSummary = (row: LeagueSummaryRow): LeagueSummary => ({
   id: row.id,
   name: row.name,
+  placeName: row.place_name,
   createdAt: row.created_at,
   playerCount: row.player_count,
 });
@@ -33,10 +42,30 @@ export const rowToSummary = (row: LeagueSummaryRow): LeagueSummary => ({
 export class LeagueQuery {
   constructor(private readonly db: Db) {}
 
-  insertLeague(id: string, ownerUserId: string, name: string, now: string): D1PreparedStatement {
+  insertLeague(
+    id: string,
+    ownerUserId: string,
+    name: string,
+    details: LeagueDetails,
+    now: string
+  ): D1PreparedStatement {
     return this.db
-      .prepare('INSERT INTO leagues (id, owner_user_id, name, created_at) VALUES (?, ?, ?, ?)')
-      .bind(id, ownerUserId, name, now);
+      .prepare(
+        `INSERT INTO leagues
+           (id, owner_user_id, name, place_name, map_url, play_time, cost_per_player_cents, max_players, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        id,
+        ownerUserId,
+        name,
+        details.placeName,
+        details.mapUrl,
+        details.playTime,
+        details.costPerPlayerCents,
+        details.maxPlayers,
+        now
+      );
   }
 
   insertPlayer(
@@ -57,7 +86,7 @@ export class LeagueQuery {
   selectSummariesByOwner(ownerUserId: string): D1PreparedStatement {
     return this.db
       .prepare(
-        `SELECT l.id, l.name, l.created_at,
+        `SELECT l.id, l.name, l.place_name, l.created_at,
                 (SELECT COUNT(*) FROM league_players p WHERE p.league_id = l.id) AS player_count
          FROM leagues l
          WHERE l.owner_user_id = ?
@@ -69,7 +98,8 @@ export class LeagueQuery {
   selectOwnedLeague(leagueId: string, ownerUserId: string): D1PreparedStatement {
     return this.db
       .prepare(
-        'SELECT id, owner_user_id, name, created_at FROM leagues WHERE id = ? AND owner_user_id = ?'
+        `SELECT id, owner_user_id, name, place_name, map_url, play_time, cost_per_player_cents, max_players, created_at
+         FROM leagues WHERE id = ? AND owner_user_id = ?`
       )
       .bind(leagueId, ownerUserId);
   }

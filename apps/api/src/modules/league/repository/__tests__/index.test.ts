@@ -44,6 +44,34 @@ describe('LeagueRepository.create', () => {
     expect(await repo.findOwned(result.data.id, ANA)).toEqual(result.data);
   });
 
+  it('stores the details with the league and returns them', async () => {
+    const details = {
+      placeName: 'Quadra',
+      mapUrl: 'https://maps.example.com/q',
+      playTime: '19:30',
+      costPerPlayerCents: 2500,
+      maxPlayers: 14,
+    };
+    const result = await repo.create(ANA, 'Racha', ['Ana'], details);
+    if (!result.ok) throw new Error('setup');
+    expect(result.data.details).toEqual(details);
+    expect((await repo.findOwned(result.data.id, ANA))?.details).toEqual(details);
+    expect((await repo.listByOwner(ANA))[0]?.placeName).toBe('Quadra');
+  });
+
+  it('stores no details when none are given', async () => {
+    const result = await repo.create(ANA, 'Racha', []);
+    if (!result.ok) throw new Error('setup');
+    expect(result.data.details).toEqual({
+      placeName: null,
+      mapUrl: null,
+      playTime: null,
+      costPerPlayerCents: null,
+      maxPlayers: null,
+    });
+    expect((await repo.findOwned(result.data.id, ANA))?.details.maxPlayers).toBeNull();
+  });
+
   it('creates a league without players', async () => {
     const result = await repo.create(ANA, 'Vazia', []);
     expect(result.ok && result.data.players).toEqual([]);
@@ -93,6 +121,7 @@ describe('LeagueRepository.listByOwner', () => {
     expect(list[0]).toEqual({
       id: expect.any(String),
       name: 'Segunda',
+      placeName: null,
       createdAt: new Date(NOW.getTime() + 1000).toISOString(),
       playerCount: 0,
     });

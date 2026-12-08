@@ -1,5 +1,5 @@
 import type { FlagService } from '@modules/flags/service/index.js';
-import type { LeagueDetail, LeagueSummary } from '@modules/league/entity/index.js';
+import type { LeagueDetail, LeagueDetails, LeagueSummary } from '@modules/league/entity/index.js';
 import {
   LeagueNotAvailable,
   LeagueNotFound,
@@ -21,8 +21,13 @@ export class LeagueService {
     if (flags[LEAGUE_FLAG] !== true) throw new LeagueNotAvailable();
   }
 
-  async create(ownerUserId: string, name: string, players: string[]): Promise<LeagueDetail> {
-    const result = await this.repo.create(ownerUserId, name, players);
+  async create(
+    ownerUserId: string,
+    name: string,
+    players: string[],
+    details: LeagueDetails
+  ): Promise<LeagueDetail> {
+    const result = await this.repo.create(ownerUserId, name, players, details);
     if (!result.ok) throw new LeaguePlayerNameTaken();
     return result.data;
   }

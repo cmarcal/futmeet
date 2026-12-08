@@ -1,7 +1,15 @@
 import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
+import {
+  costPerPlayerCentsSchema,
+  mapUrlSchema,
+  maxPlayersSchema,
+  placeNameSchema,
+  timeSchema,
+} from '@futmeet/shared/schemas';
 import type { AppEnv } from '@core/http/index.js';
 import { validate } from '@core/validation/index.js';
+import { NO_LEAGUE_DETAILS } from '@modules/league/entity/index.js';
 import type { LeagueController } from '@modules/league/controller/index.js';
 
 export const MAX_LEAGUE_PLAYERS = 30;
@@ -12,9 +20,27 @@ const playersSchema = z
   .transform((names) => names.map((name) => name.trim()).filter((name) => name !== ''))
   .pipe(z.array(z.string().min(1).max(50)).max(MAX_LEAGUE_PLAYERS));
 
+/** Each field is optional and null means none; a missing field is stored as null. Same rules as the room details. */
+const detailsSchema = z
+  .object({
+    placeName: placeNameSchema.nullable().optional(),
+    mapUrl: mapUrlSchema.nullable().optional(),
+    playTime: timeSchema.nullable().optional(),
+    costPerPlayerCents: costPerPlayerCentsSchema.nullable().optional(),
+    maxPlayers: maxPlayersSchema.nullable().optional(),
+  })
+  .transform((d) => ({
+    placeName: d.placeName ?? null,
+    mapUrl: d.mapUrl ?? null,
+    playTime: d.playTime ?? null,
+    costPerPlayerCents: d.costPerPlayerCents ?? null,
+    maxPlayers: d.maxPlayers ?? null,
+  }));
+
 export const createLeagueBodySchema = z.object({
   name: z.string().trim().min(1).max(60),
   players: playersSchema.default([]),
+  details: detailsSchema.default(NO_LEAGUE_DETAILS),
 });
 
 const leagueParams = z.object({ leagueId: z.string().regex(/^[A-Za-z0-9]{21}$/) });

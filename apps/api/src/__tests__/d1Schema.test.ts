@@ -557,6 +557,47 @@ describe('D1 migrations', () => {
       expect(() => addPlayer(1, 'Ana', -1)).toThrow(/CHECK constraint failed/);
     });
 
+    it('leaves the details NULL by default and accepts a full set', () => {
+      seedLeague();
+      expect(
+        db
+          .prepare(
+            'SELECT place_name, map_url, play_time, cost_per_player_cents, max_players FROM leagues'
+          )
+          .get()
+      ).toEqual({
+        place_name: null,
+        map_url: null,
+        play_time: null,
+        cost_per_player_cents: null,
+        max_players: null,
+      });
+      db.exec(`UPDATE leagues SET place_name = 'Quadra', map_url = 'https://maps.example.com',
+        play_time = '19:30', cost_per_player_cents = 0, max_players = 14`);
+      expect(db.prepare('SELECT max_players FROM leagues').get()).toEqual({ max_players: 14 });
+    });
+
+    it.each([
+      ["place_name = ''"],
+      [`place_name = '${'a'.repeat(101)}'`],
+      ["map_url = ''"],
+      [`map_url = '${'a'.repeat(501)}'`],
+      ["play_time = '7pm'"],
+      ["play_time = '3:30'"],
+      ['cost_per_player_cents = -1'],
+      ['max_players = 1'],
+      ['max_players = 101'],
+    ])('rejects league details %s', (assignment) => {
+      seedLeague();
+      expect(() => db.exec(`UPDATE leagues SET ${assignment}`)).toThrow(/CHECK constraint failed/);
+    });
+
+    it.each([2, 100])('accepts max_players = %i', (limit) => {
+      seedLeague();
+      db.exec(`UPDATE leagues SET max_players = ${limit}`);
+      expect(db.prepare('SELECT max_players FROM leagues').get()).toEqual({ max_players: limit });
+    });
+
     it('rejects the same name ignoring case inside a league but allows it in another league', () => {
       seedLeague();
       db.exec(

@@ -1,12 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LEAGUE_FLAG, LeagueService } from '../index.js';
 
-const detail = { id: 'l', name: 'Racha', createdAt: 'now', players: [] };
+const noDetails = {
+  placeName: null,
+  mapUrl: null,
+  playTime: null,
+  costPerPlayerCents: null,
+  maxPlayers: null,
+};
+const detail = { id: 'l', name: 'Racha', createdAt: 'now', details: noDetails, players: [] };
 
 const build = (flag = true) => {
   const repo = {
     create: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
-    listByOwner: vi.fn(async () => [{ id: 'l', name: 'Racha', createdAt: 'now', playerCount: 0 }]),
+    listByOwner: vi.fn(async () => [
+      { id: 'l', name: 'Racha', placeName: null, createdAt: 'now', playerCount: 0 },
+    ]),
     findOwned: vi.fn(async (): Promise<unknown> => detail),
   };
   const flags = {
@@ -34,14 +43,14 @@ describe('requireEnabled', () => {
 describe('create', () => {
   it('returns the league the repository wrote', async () => {
     const { service, repo } = build();
-    await expect(service.create('u', 'Racha', ['Ana'])).resolves.toBe(detail);
-    expect(repo.create).toHaveBeenCalledWith('u', 'Racha', ['Ana']);
+    await expect(service.create('u', 'Racha', ['Ana'], noDetails)).resolves.toBe(detail);
+    expect(repo.create).toHaveBeenCalledWith('u', 'Racha', ['Ana'], noDetails);
   });
 
   it('is a 409 when a player name is taken', async () => {
     const { service, repo } = build();
     repo.create.mockResolvedValue({ ok: false, reason: 'player_name_taken' });
-    await expect(service.create('u', 'Racha', ['Ana', 'ana'])).rejects.toMatchObject({
+    await expect(service.create('u', 'Racha', ['Ana', 'ana'], noDetails)).rejects.toMatchObject({
       statusCode: 409,
       code: 'LEAGUE_PLAYER_NAME_TAKEN',
     });
