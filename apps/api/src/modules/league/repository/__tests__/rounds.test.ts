@@ -3,6 +3,7 @@ import { createTestD1, resetD1, type TestD1 } from '../../../../__tests__/helper
 import type { Db } from '@core/framework/d1/index.js';
 import { LeagueRepository } from '../index.js';
 import { LeagueRoundRepository } from '../rounds.js';
+import { LeagueScoreRepository } from '../scores.js';
 
 let d1: TestD1;
 let leagues: LeagueRepository;
@@ -101,6 +102,75 @@ describe('findRoster', () => {
     const league = await makeLeague(['Ana']);
     expect(await repo.findRoster(league.id, BIA, [])).toBeNull();
     expect(await repo.findRoster('x'.repeat(21), ANA, [])).toBeNull();
+  });
+});
+
+describe('findRoster with averages', () => {
+  const graded = async (grades: number[][]) => {
+    const league = await makeLeague(['Ana', 'Bia', 'Caio']);
+    const ids = league.players.map((p) => p.id);
+    await setKind(ids[2]!, 'rotating');
+    const scores = new LeagueScoreRepository(d1.db, () => NOW);
+    for (const [n, round] of grades.entries()) {
+      const links = ids.map((id, i) => ({
+        leaguePlayerId: id,
+        roomPlayerId: ('r' + n + 'p' + i).padEnd(36, '0'),
+      }));
+      await makeRoom(
+        'room-' + n,
+        links.map((l) => l.roomPlayerId)
+      );
+      const rec = await repo.record(league.id, 'room-' + n, links);
+      if (!rec.ok) throw new Error('record');
+      await scores.write(
+        ANA,
+        league.id,
+        rec.data.id,
+        round.slice(0, 2).map((value, i) => ({ playerId: ids[i]!, valueTenths: value }))
+      );
+    }
+    return { league, ids, scores };
+  };
+
+  it('returns the averages of the regular players, the same as the history route', async () => {
+    const { league, ids, scores } = await graded([
+      [85, 70, 90],
+      [80, 71, 60],
+    ]);
+    const roster = await repo.findRoster(league.id, ANA, [], true);
+    expect(roster!.averages).toEqual(
+      new Map([
+        [ids[0], 83],
+        [ids[1], 71],
+      ])
+    );
+    const history = await scores.history(ANA, league.id);
+    expect(new Map(history!.averages.map((a) => [a.playerId, a.averageTenths]))).toEqual(
+      roster!.averages
+    );
+  });
+
+  it('adds one statement to the batch only when asked', async () => {
+    const sizes: number[] = [];
+    const spy: Db = {
+      prepare: (sql) => d1.db.prepare(sql),
+      batch: (statements) => {
+        sizes.push(statements.length);
+        return d1.db.batch(statements);
+      },
+    };
+    const league = await makeLeague(['Ana']);
+    const counting = new LeagueRoundRepository(spy, () => NOW);
+    const off = await counting.findRoster(league.id, ANA, []);
+    await counting.findRoster(league.id, ANA, [], true);
+    expect(sizes).toEqual([2, 3]);
+    expect(off!.averages.size).toBe(0);
+  });
+
+  it('is empty for a league without grades and null for a league that is not the owner', async () => {
+    const league = await makeLeague(['Ana']);
+    expect((await repo.findRoster(league.id, ANA, [], true))!.averages.size).toBe(0);
+    expect(await repo.findRoster(league.id, BIA, [], true)).toBeNull();
   });
 });
 

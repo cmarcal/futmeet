@@ -4,11 +4,13 @@ import type {
   LeagueRound,
   LeagueRoundRow,
   LeagueRow,
+  PlayerAverageRow,
   RosterPlayerRow,
   RoundRoster,
 } from '@modules/league/entity/index.js';
 import { LeagueQuery } from '@modules/league/query/index.js';
 import { LeagueRoundQuery, rowToRound } from '@modules/league/query/rounds.js';
+import { LeagueScoreQuery } from '@modules/league/query/scores.js';
 
 interface RoundLink {
   leaguePlayerId: string;
@@ -28,6 +30,7 @@ const isRoundNumberViolation = (err: unknown): boolean => {
 export class LeagueRoundRepository {
   private readonly q: LeagueRoundQuery;
   private readonly leagues: LeagueQuery;
+  private readonly scores: LeagueScoreQuery;
 
   constructor(
     private readonly db: Db,
@@ -35,17 +38,26 @@ export class LeagueRoundRepository {
   ) {
     this.q = new LeagueRoundQuery(db);
     this.leagues = new LeagueQuery(db);
+    this.scores = new LeagueScoreQuery(db);
   }
 
-  /** The league details and the players a round copies, or null when the league is not the owner's. */
+  /**
+   * The league details and the players a round copies, or null when the league is not the owner's. With
+   * `withAverages` the averages of the regular players come from the same batch, using the SQL of the
+   * history route; without it the batch is what it always was.
+   */
   async findRoster(
     leagueId: string,
     ownerUserId: string,
-    rotatingIds: string[]
+    rotatingIds: string[],
+    withAverages = false
   ): Promise<RoundRoster | null> {
-    const [league, players] = await this.db.batch<LeagueRow | RosterPlayerRow>([
+    const [league, players, averages] = await this.db.batch<
+      LeagueRow | RosterPlayerRow | PlayerAverageRow
+    >([
       this.leagues.selectOwnedLeague(leagueId, ownerUserId),
       this.q.selectRoster(leagueId, ownerUserId, rotatingIds),
+      ...(withAverages ? [this.scores.selectAverages(leagueId, ownerUserId)] : []),
     ]);
     const row = league!.results[0] as LeagueRow | undefined;
     if (!row) return null;
@@ -58,6 +70,12 @@ export class LeagueRoundRepository {
         maxPlayers: row.max_players,
       },
       players: players!.results as RosterPlayerRow[],
+      averages: new Map(
+        ((averages?.results ?? []) as PlayerAverageRow[]).map((r) => [
+          r.player_id,
+          r.average_tenths,
+        ])
+      ),
     };
   }
 

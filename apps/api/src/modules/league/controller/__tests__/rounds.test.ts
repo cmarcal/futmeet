@@ -30,6 +30,7 @@ const build = () => {
     findRoster: vi.fn(async (): Promise<unknown> => ({
       details,
       players: [{ id: 'p1', name: 'Ana', kind: 'regular', role: null }],
+      averages: new Map(),
     })),
     record: vi.fn(async (): Promise<unknown> => ({ ok: true, data: round(1) })),
     listOwned: vi.fn(async (): Promise<unknown> => [round(2), round(1)]),
@@ -44,7 +45,9 @@ const build = () => {
     resolveSession: vi.fn(async (): Promise<{ userId: string } | null> => ({ userId: OWNER })),
   };
   const controller = new LeagueController(new LeagueService({} as never, flags as never), sessions);
-  const rounds = new LeagueRoundController(new LeagueRoundService(repo as never, rooms as never));
+  const rounds = new LeagueRoundController(
+    new LeagueRoundService(repo as never, rooms as never, flags as never)
+  );
   const createLimit = vi.fn(async (_c: unknown, next: () => Promise<void>) => next());
   const app = new Hono<AppEnv>();
   app.onError(createErrorHandler({ warn: vi.fn(), error: vi.fn() } as never));
@@ -93,6 +96,37 @@ describe('anonymous with the flag on', () => {
   });
 });
 
+describe('POST /leagues/:leagueId/rounds with the balanced draw', () => {
+  it('asks for the averages, gives them to the room and answers without any rating', async () => {
+    ctx.flags.getFlags.mockResolvedValue({ [LEAGUE_FLAG]: true, 'league-balanced-draw': true });
+    ctx.repo.findRoster.mockResolvedValue({
+      details,
+      players: [
+        { id: 'p1', name: 'Ana', kind: 'regular', role: null },
+        { id: 'p2', name: 'Bia', kind: 'regular', role: null },
+      ],
+      averages: new Map([
+        ['p1', 85],
+        ['p2', 70],
+      ]),
+    });
+    ctx.rooms.createRoomWithPlayers.mockResolvedValue({ roomId: 'room1', playerIds: ['a', 'b'] });
+    const res = await post(ctx.app, { rotatingPlayerIds: [] });
+    expect(res.status).toBe(201);
+    expect(ctx.repo.findRoster).toHaveBeenCalledWith(ID, OWNER, [], true);
+    expect(ctx.rooms.createRoomWithPlayers).toHaveBeenCalledWith(
+      expect.objectContaining({
+        players: [
+          { name: 'Ana', role: null, ratingTenths: 85 },
+          { name: 'Bia', role: null, ratingTenths: 70 },
+        ],
+      })
+    );
+    const text = JSON.stringify(await res.json());
+    expect(text).not.toMatch(/rating|average|85|70/i);
+  });
+});
+
 describe('POST /leagues/:leagueId/rounds', () => {
   it('opens the room and answers 201 with the round, behind the create rate limit', async () => {
     ctx.repo.findRoster.mockResolvedValue({
@@ -101,18 +135,19 @@ describe('POST /leagues/:leagueId/rounds', () => {
         { id: 'p1', name: 'Ana', kind: 'regular', role: null },
         { id: ROTATING, name: 'Caio', kind: 'rotating', role: null },
       ],
+      averages: new Map(),
     });
     ctx.rooms.createRoomWithPlayers.mockResolvedValue({ roomId: 'room1', playerIds: ['a', 'b'] });
     const res = await post(ctx.app, { rotatingPlayerIds: [ROTATING] });
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ round: round(1) });
     expect(ctx.createLimit).toHaveBeenCalledOnce();
-    expect(ctx.repo.findRoster).toHaveBeenCalledWith(ID, OWNER, [ROTATING]);
+    expect(ctx.repo.findRoster).toHaveBeenCalledWith(ID, OWNER, [ROTATING], false);
   });
 
   it('defaults to no rotating players', async () => {
     expect((await post(ctx.app, {})).status).toBe(201);
-    expect(ctx.repo.findRoster).toHaveBeenCalledWith(ID, OWNER, []);
+    expect(ctx.repo.findRoster).toHaveBeenCalledWith(ID, OWNER, [], false);
   });
 
   it('is a 404 for a league that is not the caller', async () => {
@@ -130,7 +165,7 @@ describe('POST /leagues/:leagueId/rounds', () => {
   });
 
   it('is a 400 LEAGUE_EMPTY_ROUND for a league without players', async () => {
-    ctx.repo.findRoster.mockResolvedValue({ details, players: [] });
+    ctx.repo.findRoster.mockResolvedValue({ details, players: [], averages: new Map() });
     const res = await post(ctx.app, {});
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ code: 'LEAGUE_EMPTY_ROUND' });
