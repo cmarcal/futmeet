@@ -13,7 +13,9 @@ import { validate } from '@core/validation/index.js';
 import { NO_LEAGUE_DETAILS } from '@modules/league/entity/index.js';
 import type { LeagueController } from '@modules/league/controller/index.js';
 import type { LeagueRoundController } from '@modules/league/controller/rounds.js';
+import type { LeagueScoreController } from '@modules/league/controller/scores.js';
 import { registerRoundRoutes } from '@modules/league/route/rounds.js';
+import { registerScoreGate, registerScoreRoutes } from '@modules/league/route/scores.js';
 
 export const MAX_LEAGUE_PLAYERS = 30;
 
@@ -95,11 +97,13 @@ export const updateLeaguePlayerBodySchema = z
 export const leagueRoutes = (
   controller: LeagueController,
   createLimit: MiddlewareHandler<AppEnv>,
-  rounds?: LeagueRoundController
+  rounds?: LeagueRoundController,
+  scores?: LeagueScoreController
 ): Hono<AppEnv> => {
   const app = new Hono<AppEnv>();
 
   app.use('*', controller.requireEnabled);
+  if (scores) registerScoreGate(app, scores);
   app.use('*', controller.requireUser);
 
   // POST /api/v1/leagues: { league } with the regular players, 201
@@ -135,6 +139,7 @@ export const leagueRoutes = (
   );
 
   if (rounds) registerRoundRoutes(app, rounds, createLimit);
+  if (scores) registerScoreRoutes(app, scores);
 
   return app;
 };
