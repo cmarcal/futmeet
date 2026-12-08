@@ -49,6 +49,15 @@ describe('RoomController.createRoom', () => {
   });
 });
 
+describe('RoomController.createRoom visibility', () => {
+  it('ignores a visibility value in the body and passes nothing to the service', async () => {
+    mockService.createRoom.mockResolvedValue({ id: 'room-abc', players: [] });
+    const res = await app.request('/rooms', json({ visibility: 'private' }));
+    expect(res.status).toBe(201);
+    expect(mockService.createRoom).toHaveBeenCalledWith();
+  });
+});
+
 describe('RoomController.getRoom', () => {
   it('calls service.getRoom with the roomId param and replies 200 with the room', async () => {
     const room = { id: 'room-abc', players: [] };

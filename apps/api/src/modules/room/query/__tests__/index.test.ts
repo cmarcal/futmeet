@@ -107,6 +107,14 @@ describe('statements', () => {
     expect(await q.selectRoomExists('nope').first()).toBeNull();
   });
 
+  it('insertRoom stores the room as public', async () => {
+    const row = await d1.db
+      .prepare('SELECT visibility FROM rooms WHERE id = ?')
+      .bind('room1')
+      .first();
+    expect(row).toEqual({ visibility: 'public' });
+  });
+
   it('insertPlayerAtEnd appends and returns the new row, or nothing for a missing room', async () => {
     const first = await q.insertPlayerAtEnd(PLAYER, 'room1', 'Ana', null, null).first();
     expect(first).toMatchObject({
