@@ -64,7 +64,7 @@ export type FeatureFlags = Record<string, boolean>;
  * The flags the app knows. To add one, list its name here and set it with `npm run flag:set`
  * (see the README). Names are lowercase with hyphens, and public: never put a secret in one.
  */
-export const FLAG_NAMES: readonly string[] = ['auth', 'league'];
+export const FLAG_NAMES: readonly string[] = ['auth', 'league', 'league-scores'];
 
 export type LeaguePlayerKind = 'regular' | 'rotating';
 
@@ -108,4 +108,35 @@ export interface LeagueRound {
   number: number;
   roomId: string;
   createdAt: string; // ISO 8601 UTC
+}
+
+/** One grade a round gave a regular player. valueTenths is an integer from 0 to 100 (7.5 is 75). */
+export interface LeagueScore {
+  playerId: string;
+  valueTenths: number;
+}
+
+/** The best grade of a round and every player who got it. */
+export interface LeagueBestOfWeek {
+  playerIds: string[];
+  valueTenths: number;
+}
+
+/** One round of GET /api/v1/leagues/:id/history, with its grades. */
+export interface LeagueHistoryRound extends LeagueRound {
+  scores: LeagueScore[];
+  bestOfWeek: LeagueBestOfWeek | null;
+}
+
+/** A regular player's average over the rounds that graded them. */
+export interface LeaguePlayerAverage {
+  playerId: string;
+  averageTenths: number;
+  rounds: number;
+}
+
+/** GET /api/v1/leagues/:id/history: rounds newest first, averages best first. */
+export interface LeagueHistory {
+  rounds: LeagueHistoryRound[];
+  averages: LeaguePlayerAverage[];
 }
