@@ -7,6 +7,7 @@ import { PageNotFound } from './components/PageNotFound';
 const HomePage = lazy(() => import('./pages/Home/HomePage'));
 const GamePage = lazy(() => import('./pages/Game/GamePage'));
 const ResultsPage = lazy(() => import('./pages/Results/ResultsPage'));
+const LeaguesPage = lazy(() => import('./pages/Leagues/LeaguesPage'));
 const WaitingRoomPage = lazy(() => import('./pages/WaitingRoom/WaitingRoomPage'));
 
 const App = () => {
@@ -18,6 +19,7 @@ const App = () => {
           <Route path="/game/:gameId" element={<GamePage />} />
           <Route path="/results/:gameId" element={<ResultsPage />} />
           <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
+          <Route path="/leagues" element={<LeaguesPage />} />
           <Route path="*" element={<PageNotFound />} />
         </Routes>
       </Suspense>
