@@ -49,7 +49,7 @@ export const centsToReais = (cents: number): string => {
   return rest === 0 ? String(whole) : `${whole},${String(rest).padStart(2, '0')}`;
 };
 
-const emptyToNull = (text: string): string | null => {
+export const emptyToNull = (text: string): string | null => {
   const trimmed = text.trim();
   return trimmed === '' ? null : trimmed;
 };
@@ -57,7 +57,7 @@ const emptyToNull = (text: string): string | null => {
 const MAX_PLAYERS_PATTERN = /^\d{1,3}$/;
 
 /** "12" to 12. NaN when the text is not a whole number, so the schema reports it. */
-const textToMaxPlayers = (text: string): number | null => {
+export const textToMaxPlayers = (text: string): number | null => {
   const trimmed = emptyToNull(text);
   if (trimmed === null) return null;
   return MAX_PLAYERS_PATTERN.test(trimmed) ? Number(trimmed) : Number.NaN;

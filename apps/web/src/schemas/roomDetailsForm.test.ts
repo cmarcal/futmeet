@@ -3,10 +3,12 @@ import {
   EMPTY_DETAILS_BODY,
   EMPTY_DETAILS_FORM,
   centsToReais,
+  emptyToNull,
   detailsToForm,
   formToBody,
   reaisToCents,
   roomDetailsResolver,
+  textToMaxPlayers,
   type RoomDetailsFormValues,
 } from './roomDetailsForm';
 
@@ -144,5 +146,18 @@ describe('roomDetailsResolver', () => {
   it('reports several fields at once', async () => {
     const { errors } = await resolve(form({ date: 'x', time: 'y' }));
     expect(Object.keys(errors).sort()).toEqual(['date', 'time']);
+  });
+});
+
+describe('emptyToNull and textToMaxPlayers', () => {
+  it('turns blank text into null and trims the rest', () => {
+    expect(emptyToNull('   ')).toBeNull();
+    expect(emptyToNull(' Arena ')).toBe('Arena');
+  });
+
+  it('reads vagas as a whole number, null when empty and NaN otherwise', () => {
+    expect(textToMaxPlayers('')).toBeNull();
+    expect(textToMaxPlayers(' 12 ')).toBe(12);
+    expect(textToMaxPlayers('1x')).toBeNaN();
   });
 });
