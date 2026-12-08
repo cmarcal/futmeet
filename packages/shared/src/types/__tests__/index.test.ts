@@ -14,9 +14,8 @@ describe('FLAG_NAMES', () => {
     for (const name of FLAG_NAMES) expect(name).toMatch(/^[a-z][a-z0-9-]{0,49}$/);
   });
 
-  it('lists the auth and league flags, league last', () => {
-    expect(FLAG_NAMES).toContain('auth');
-    expect(FLAG_NAMES[FLAG_NAMES.length - 1]).toBe('league');
+  it('lists the flags the app knows', () => {
+    expect(FLAG_NAMES).toEqual(['auth', 'league']);
   });
 
   it('has no duplicates', () => {

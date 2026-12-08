@@ -25,7 +25,9 @@ export class RoomQuery {
   }
 
   insertRoom(id: string): D1PreparedStatement {
-    return this.db.prepare('INSERT INTO rooms (id) VALUES (?) RETURNING id, created_at').bind(id);
+    return this.db
+      .prepare("INSERT INTO rooms (id, visibility) VALUES (?, 'public') RETURNING id, created_at")
+      .bind(id);
   }
 
   selectRoom(roomId: string): D1PreparedStatement {

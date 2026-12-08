@@ -8,8 +8,8 @@ export interface AppBindings {
 
 export interface AppEnv {
   Bindings: AppBindings;
-  /** `authProvider` is set by the auth routes' flag check, so handlers behind it never read the flag again. */
-  Variables: { requestId: string; authProvider?: AuthProvider };
+  /** `authProvider` is set by the auth routes' flag check, so handlers behind it never read the flag again. `userId` is set by the league routes' sign-in check. */
+  Variables: { requestId: string; authProvider?: AuthProvider; userId?: string };
 }
 
 export type AppContext = Context<AppEnv>;

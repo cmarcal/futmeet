@@ -11,6 +11,9 @@ import { FlagController } from '@modules/flags/controller/index.js';
 import { AuthRepository } from '@modules/auth/repository/index.js';
 import { AuthService } from '@modules/auth/service/index.js';
 import { AuthController } from '@modules/auth/controller/index.js';
+import { LeagueRepository } from '@modules/league/repository/index.js';
+import { LeagueService } from '@modules/league/service/index.js';
+import { LeagueController } from '@modules/league/controller/index.js';
 import { createGoogleProvider } from '@core/auth/google.js';
 import type { AppConfig } from '@core/config/index.js';
 import { isSecureCookieEnv } from '@core/security/session.js';
@@ -24,6 +27,7 @@ export const composeControllers = (
   gameController: GameController;
   flagController: FlagController;
   authController: AuthController;
+  leagueController: LeagueController;
 } => {
   const roomRepository = new RoomRepository(db);
   const gameRepository = new GameRepository(db);
@@ -36,13 +40,19 @@ export const composeControllers = (
     config.google ? createGoogleProvider(config.google) : undefined
   );
 
+  const authController = new AuthController(authService, {
+    sessionSecret: config.sessionSecret,
+    secure: isSecureCookieEnv(config.environment),
+  });
+
   return {
     roomController: new RoomController(roomService),
     gameController: new GameController(gameService),
     flagController: new FlagController(flagService),
-    authController: new AuthController(authService, {
-      sessionSecret: config.sessionSecret,
-      secure: isSecureCookieEnv(config.environment),
-    }),
+    authController,
+    leagueController: new LeagueController(
+      new LeagueService(new LeagueRepository(db), flagService),
+      authController
+    ),
   };
 };
