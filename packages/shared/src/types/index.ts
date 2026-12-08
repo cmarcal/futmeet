@@ -75,12 +75,22 @@ export interface LeaguePlayer {
   position: number;
 }
 
+/** Optional match details a league hands to every room it opens. Null when not set. */
+export interface LeagueDetails {
+  placeName: string | null;
+  mapUrl: string | null;
+  playTime: string | null; // HH:MM, the local time
+  costPerPlayerCents: number | null; // BRL cents, informational only
+  maxPlayers: number | null;
+}
+
 /** One row of GET /api/v1/leagues. */
 export interface LeagueSummary {
   id: string;
   name: string;
   createdAt: string; // ISO 8601 UTC
   playerCount: number;
+  placeName: string | null;
 }
 
 export interface LeagueDetail {
@@ -88,4 +98,5 @@ export interface LeagueDetail {
   name: string;
   createdAt: string; // ISO 8601 UTC
   players: LeaguePlayer[];
+  details: LeagueDetails;
 }

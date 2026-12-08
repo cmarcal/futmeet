@@ -31,13 +31,22 @@ describe('league types', () => {
       name: 'Quinta',
       createdAt: '2026-12-01T10:00:00Z',
       playerCount: 1,
+      placeName: null,
     };
     const detail: LeagueDetail = {
       id: summary.id,
       name: summary.name,
       createdAt: summary.createdAt,
       players: [{ id: 'p1', name: 'Ana', kind: 'regular', position: 0 }],
+      details: {
+        placeName: 'Arena Sul',
+        mapUrl: null,
+        playTime: '20:30',
+        costPerPlayerCents: 1200,
+        maxPlayers: null,
+      },
     };
     expect(detail.players).toHaveLength(summary.playerCount);
+    expect(detail.details.placeName).toBe('Arena Sul');
   });
 });
