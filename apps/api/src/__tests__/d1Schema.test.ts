@@ -60,10 +60,11 @@ describe('D1 migrations', () => {
       '0009_add_room_max_players.sql',
       '0010_create_feature_flags.sql',
       '0011_create_users_and_sessions.sql',
+      '0013_create_leagues.sql',
     ]);
   });
 
-  it('create all nine tables and the named indexes on an empty database', () => {
+  it('create all thirteen tables and the named indexes on an empty database', () => {
     const names = (type: string): string[] =>
       (
         db
@@ -74,6 +75,10 @@ describe('D1 migrations', () => {
       'feature_flags',
       'game_players',
       'games',
+      'league_players',
+      'league_round_players',
+      'league_rounds',
+      'leagues',
       'room_players',
       'rooms',
       'sessions',
@@ -90,6 +95,10 @@ describe('D1 migrations', () => {
         'idx_teams_game_id',
         'idx_sessions_user_id',
         'idx_sessions_expires_at',
+        'idx_leagues_owner_user_id',
+        'idx_league_players_position',
+        'idx_league_rounds_number',
+        'idx_league_rounds_room_id',
       ])
     );
   });
@@ -485,6 +494,167 @@ describe('D1 migrations', () => {
       );
       db.exec(`DELETE FROM users WHERE id = '${UUID(1)}'`);
       expect(count(db, 'sessions')).toBe(0);
+    });
+  });
+
+  describe('leagues', () => {
+    const OWNER = UUID(100);
+    const seedLeague = (): void => {
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${OWNER}', 'idp', 'sub-1')`);
+      db.exec(
+        `INSERT INTO leagues (id, owner_user_id, name) VALUES ('league1', '${OWNER}', 'Racha')`
+      );
+    };
+    const addPlayer = (n: number, name: string, position: number, kind?: string): void =>
+      db.exec(
+        `INSERT INTO league_players (id, league_id, name, position${kind ? ', kind' : ''})
+         VALUES ('${UUID(n)}', 'league1', '${name}', ${position}${kind ? `, '${kind}'` : ''})`
+      );
+
+    it('stores a created_at timestamp and defaults the player kind to regular', () => {
+      seedLeague();
+      addPlayer(1, 'Ana', 0);
+      expect(db.prepare('SELECT created_at FROM leagues').get()).toEqual({
+        created_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
+      });
+      expect(db.prepare('SELECT kind FROM league_players').get()).toEqual({ kind: 'regular' });
+    });
+
+    it('accepts regular and rotating and rejects any other kind', () => {
+      seedLeague();
+      addPlayer(1, 'Ana', 0, 'regular');
+      addPlayer(2, 'Bia', 1, 'rotating');
+      expect(() => addPlayer(3, 'Caio', 2, 'guest')).toThrow(/CHECK constraint failed/);
+    });
+
+    it('limits league names to 1..60 and player names to 1..50 characters', () => {
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${OWNER}', 'idp', 'sub-1')`);
+      const league = (name: string): void =>
+        db.exec(
+          `INSERT INTO leagues (id, owner_user_id, name) VALUES ('l${name.length}', '${OWNER}', '${name}')`
+        );
+      expect(() => league('')).toThrow(/CHECK constraint failed/);
+      expect(() => league('n'.repeat(61))).toThrow(/CHECK constraint failed/);
+      league('n'.repeat(60));
+      db.exec(
+        "INSERT INTO leagues (id, owner_user_id, name) VALUES ('league1', '${OWNER}', 'Racha')".replace(
+          '${OWNER}',
+          OWNER
+        )
+      );
+      expect(() => addPlayer(1, '', 0)).toThrow(/CHECK constraint failed/);
+      expect(() => addPlayer(2, 'n'.repeat(51), 1)).toThrow(/CHECK constraint failed/);
+      addPlayer(3, 'n'.repeat(50), 2);
+    });
+
+    it('rejects a player id that is not a uuid length and a negative position', () => {
+      seedLeague();
+      expect(() =>
+        db.exec(
+          "INSERT INTO league_players (id, league_id, name, position) VALUES ('x', 'league1', 'A', 0)"
+        )
+      ).toThrow(/CHECK constraint failed/);
+      expect(() => addPlayer(1, 'Ana', -1)).toThrow(/CHECK constraint failed/);
+    });
+
+    it('rejects the same name ignoring case inside a league but allows it in another league', () => {
+      seedLeague();
+      db.exec(
+        `INSERT INTO leagues (id, owner_user_id, name) VALUES ('league2', '${OWNER}', 'Outra')`
+      );
+      addPlayer(1, 'Ana', 0);
+      expect(() => addPlayer(2, 'ana', 1)).toThrow(/UNIQUE constraint failed/);
+      db.exec(
+        `INSERT INTO league_players (id, league_id, name, position) VALUES ('${UUID(3)}', 'league2', 'ana', 0)`
+      );
+      expect(count(db, 'league_players')).toBe(2);
+    });
+
+    it('rejects a duplicate position inside a league', () => {
+      seedLeague();
+      addPlayer(1, 'Ana', 0);
+      expect(() => addPlayer(2, 'Bia', 0)).toThrow(/UNIQUE constraint failed/);
+    });
+
+    it('needs an existing owner', () => {
+      expect(() =>
+        db.exec(
+          `INSERT INTO leagues (id, owner_user_id, name) VALUES ('league1', '${UUID(9)}', 'Racha')`
+        )
+      ).toThrow(/FOREIGN KEY constraint failed/);
+    });
+
+    it('cascades from a user to the leagues, the roster and the rounds', () => {
+      seedLeague();
+      addPlayer(1, 'Ana', 0);
+      db.exec("INSERT INTO rooms (id) VALUES ('room1')");
+      db.exec(
+        `INSERT INTO room_players (id, room_id, name, position) VALUES ('${UUID(2)}', 'room1', 'Ana', 0)`
+      );
+      db.exec(
+        "INSERT INTO league_rounds (id, league_id, room_id, round_number) VALUES ('round1', 'league1', 'room1', 1)"
+      );
+      db.exec(
+        `INSERT INTO league_round_players (round_id, league_player_id, room_player_id) VALUES ('round1', '${UUID(1)}', '${UUID(2)}')`
+      );
+      db.exec(`DELETE FROM users WHERE id = '${OWNER}'`);
+      expect(count(db, 'leagues')).toBe(0);
+      expect(count(db, 'league_players')).toBe(0);
+      expect(count(db, 'league_rounds')).toBe(0);
+      expect(count(db, 'league_round_players')).toBe(0);
+      expect(count(db, 'rooms')).toBe(1);
+      expect(count(db, 'room_players')).toBe(1);
+    });
+
+    it('keeps one round number and one room per round, and one row per player in a round', () => {
+      seedLeague();
+      addPlayer(1, 'Ana', 0);
+      db.exec("INSERT INTO rooms (id) VALUES ('room1'), ('room2')");
+      db.exec(
+        "INSERT INTO league_rounds (id, league_id, room_id, round_number) VALUES ('round1', 'league1', 'room1', 1)"
+      );
+      expect(() =>
+        db.exec(
+          "INSERT INTO league_rounds (id, league_id, room_id, round_number) VALUES ('round2', 'league1', 'room2', 1)"
+        )
+      ).toThrow(/UNIQUE constraint failed/);
+      expect(() =>
+        db.exec(
+          "INSERT INTO league_rounds (id, league_id, room_id, round_number) VALUES ('round2', 'league1', 'room1', 2)"
+        )
+      ).toThrow(/UNIQUE constraint failed/);
+      expect(() =>
+        db.exec(
+          "INSERT INTO league_rounds (id, league_id, room_id, round_number) VALUES ('round2', 'league1', 'room2', 0)"
+        )
+      ).toThrow(/CHECK constraint failed/);
+      db.exec(
+        `INSERT INTO league_round_players (round_id, league_player_id) VALUES ('round1', '${UUID(1)}')`
+      );
+      expect(() =>
+        db.exec(
+          `INSERT INTO league_round_players (round_id, league_player_id) VALUES ('round1', '${UUID(1)}')`
+        )
+      ).toThrow(/UNIQUE constraint failed/);
+    });
+
+    it('sets the linked room player to NULL when a guest removes the row', () => {
+      seedLeague();
+      addPlayer(1, 'Ana', 0);
+      db.exec("INSERT INTO rooms (id) VALUES ('room1')");
+      db.exec(
+        `INSERT INTO room_players (id, room_id, name, position) VALUES ('${UUID(2)}', 'room1', 'Ana', 0)`
+      );
+      db.exec(
+        "INSERT INTO league_rounds (id, league_id, room_id, round_number) VALUES ('round1', 'league1', 'room1', 1)"
+      );
+      db.exec(
+        `INSERT INTO league_round_players (round_id, league_player_id, room_player_id) VALUES ('round1', '${UUID(1)}', '${UUID(2)}')`
+      );
+      db.exec(`DELETE FROM room_players WHERE id = '${UUID(2)}'`);
+      expect(db.prepare('SELECT room_player_id FROM league_round_players').get()).toEqual({
+        room_player_id: null,
+      });
     });
   });
 
