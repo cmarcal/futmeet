@@ -26,7 +26,7 @@ export interface RoomRow extends DetailsColumns {
 /** A room created together with its players and details in one batch. The date stays empty. */
 export interface NewRoom {
   /** In list order; the first one gets position 0. */
-  players: { name: string; role: PlayerRole | null }[];
+  players: { name: string; role: PlayerRole | null; ratingTenths?: number | null }[];
   details: Omit<RoomDetails, 'date'>;
 }
 

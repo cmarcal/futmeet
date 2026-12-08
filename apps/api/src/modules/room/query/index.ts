@@ -53,14 +53,15 @@ export class RoomQuery {
     roomId: string,
     name: string,
     role: PlayerRole | null,
-    position: number
+    position: number,
+    ratingTenths: number | null = null
   ): D1PreparedStatement {
     return this.db
       .prepare(
-        `INSERT INTO room_players (id, room_id, name, notes, role, priority, position)
-         VALUES (?, ?, ?, NULL, ?, 0, ?)`
+        `INSERT INTO room_players (id, room_id, name, notes, role, priority, position, rating_tenths)
+         VALUES (?, ?, ?, NULL, ?, 0, ?, ?)`
       )
-      .bind(id, roomId, name, role, position);
+      .bind(id, roomId, name, role, position, ratingTenths);
   }
 
   selectRoom(roomId: string): D1PreparedStatement {

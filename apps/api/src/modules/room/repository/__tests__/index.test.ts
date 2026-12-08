@@ -533,6 +533,42 @@ describe('createWithPlayers', () => {
     expect(row).toEqual({ visibility: 'public' });
   });
 
+  it('stores the ratings and NULL for players without one, and never returns them', async () => {
+    const created = await repo.createWithPlayers({
+      players: [
+        { name: 'Ana', role: null, ratingTenths: 85 },
+        { name: 'Bia', role: null, ratingTenths: null },
+        { name: 'Caio', role: null },
+      ],
+      details,
+    });
+    const rows = await d1.db
+      .prepare('SELECT rating_tenths FROM room_players WHERE room_id = ? ORDER BY position')
+      .bind(created.roomId)
+      .all();
+    expect(rows.results).toEqual([
+      { rating_tenths: 85 },
+      { rating_tenths: null },
+      { rating_tenths: null },
+    ]);
+    const room = await repo.findById(created.roomId);
+    expect(JSON.stringify(room)).not.toMatch(/rating/i);
+  });
+
+  it('adds a guest to a rated room without a rating', async () => {
+    const created = await repo.createWithPlayers({
+      players: [{ name: 'Ana', role: null, ratingTenths: 85 }],
+      details,
+    });
+    const added = await repo.addPlayer(created.roomId, 'Guest');
+    expect(JSON.stringify(added)).not.toMatch(/rating/i);
+    const row = await d1.db
+      .prepare('SELECT rating_tenths FROM room_players WHERE name = ?')
+      .bind('Guest')
+      .first();
+    expect(row).toEqual({ rating_tenths: null });
+  });
+
   it('creates an empty room', async () => {
     const created = await repo.createWithPlayers({ players: [], details });
     expect(created.playerIds).toEqual([]);

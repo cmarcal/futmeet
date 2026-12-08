@@ -271,4 +271,13 @@ describe('insertRoomWithDetails and insertPlayerAt', () => {
       .first();
     expect(row).toEqual({ name: 'Ana', role: 'goalkeeper', priority: 0, notes: null, position: 3 });
   });
+
+  it('writes the rating when given and NULL when not', async () => {
+    await q.insertPlayerAt(PLAYER, 'room1', 'Ana', null, 0, 85).run();
+    await q.insertPlayerAt('550e8400-e29b-41d4-a716-446655440001', 'room1', 'Bia', null, 1).run();
+    const rows = await d1.db
+      .prepare('SELECT rating_tenths FROM room_players ORDER BY position')
+      .all();
+    expect(rows.results).toEqual([{ rating_tenths: 85 }, { rating_tenths: null }]);
+  });
 });
