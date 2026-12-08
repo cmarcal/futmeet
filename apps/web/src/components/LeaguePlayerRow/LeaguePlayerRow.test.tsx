@@ -26,9 +26,9 @@ describe('LeaguePlayerRow', () => {
     setup();
     expect(screen.getByText('Ana')).toBeInTheDocument();
     expect(screen.getByText('Fixo')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Posição de Ana: Defesa. Alterar' })).toHaveTextContent(
-      'DEFDefesa'
-    );
+    expect(
+      screen.getByRole('button', { name: 'Posição de Ana: Defesa. Alterar' })
+    ).toHaveTextContent('DEFDefesa');
   });
 
   it('shows a dashed "Sem posição" chip when there is no role', () => {
