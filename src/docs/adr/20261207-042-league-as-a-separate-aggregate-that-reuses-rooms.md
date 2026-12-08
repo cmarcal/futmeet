@@ -1,6 +1,6 @@
 # The league is a separate aggregate that opens ordinary rooms
 
-* Status: proposed
+* Status: accepted
 * Date: 2026-12-07
 * Branch/PR: docs/adr-league (issue #197)
 
