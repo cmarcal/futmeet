@@ -1,6 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as client from './client';
-import { createLeague, fetchLeagues } from './leagues';
+import {
+  addLeaguePlayer,
+  createLeague,
+  createRound,
+  fetchLeague,
+  fetchLeagueRounds,
+  fetchLeagues,
+  removeLeaguePlayer,
+  updateLeague,
+  updateLeaguePlayer,
+} from './leagues';
 
 describe('leagues api', () => {
   const requestMock = vi.spyOn(client, 'request');
@@ -34,5 +44,65 @@ describe('leagues api', () => {
       status: 409,
       code: 'LEAGUE_PLAYER_NAME_TAKEN',
     });
+  });
+
+  it('fetchLeague unwraps the league from GET /leagues/:id', async () => {
+    const league = { id: 'l1', name: 'Quinta' };
+    requestMock.mockResolvedValue({ league });
+    await expect(fetchLeague('l1')).resolves.toEqual(league);
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1');
+  });
+
+  it('updateLeague patches the details and returns the league', async () => {
+    const league = { id: 'l1' };
+    requestMock.mockResolvedValue({ league });
+    await expect(updateLeague('l1', { details: { placeName: null } })).resolves.toEqual(league);
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1', {
+      method: 'PATCH',
+      body: { details: { placeName: null } },
+    });
+  });
+
+  it('addLeaguePlayer posts the player', async () => {
+    const league = { id: 'l1' };
+    requestMock.mockResolvedValue({ league });
+    await expect(addLeaguePlayer('l1', { name: 'Ana', kind: 'rotating' })).resolves.toEqual(league);
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/players', {
+      method: 'POST',
+      body: { name: 'Ana', kind: 'rotating' },
+    });
+  });
+
+  it('updateLeaguePlayer patches one player', async () => {
+    const league = { id: 'l1' };
+    requestMock.mockResolvedValue({ league });
+    await expect(updateLeaguePlayer('l1', 'p1', { role: null })).resolves.toEqual(league);
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/players/p1', {
+      method: 'PATCH',
+      body: { role: null },
+    });
+  });
+
+  it('removeLeaguePlayer sends DELETE and returns nothing', async () => {
+    requestMock.mockResolvedValue(undefined);
+    await expect(removeLeaguePlayer('l1', 'p1')).resolves.toBeUndefined();
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/players/p1', { method: 'DELETE' });
+  });
+
+  it('createRound posts the chosen rotating players and returns the round', async () => {
+    const round = { id: 'r1', number: 1, roomId: 'room', createdAt: '2026-12-08T20:00:00Z' };
+    requestMock.mockResolvedValue({ round });
+    await expect(createRound('l1', { rotatingPlayerIds: ['p2'] })).resolves.toEqual(round);
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/rounds', {
+      method: 'POST',
+      body: { rotatingPlayerIds: ['p2'] },
+    });
+  });
+
+  it('fetchLeagueRounds returns the rounds list', async () => {
+    const rounds = [{ id: 'r1', number: 1, roomId: 'room', createdAt: '2026-12-08T20:00:00Z' }];
+    requestMock.mockResolvedValue({ rounds });
+    await expect(fetchLeagueRounds('l1')).resolves.toEqual(rounds);
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/rounds');
   });
 });
