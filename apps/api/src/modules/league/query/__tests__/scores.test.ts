@@ -55,6 +55,21 @@ describe('LeagueScoreQuery', () => {
     q.selectRound('r', 'l', 'o');
     q.selectRoundScores('r');
     q.selectLeagueScores('l', 'o');
-    expect(calls.map((c) => c.binds)).toEqual([['r', 'l', 'o'], ['r'], ['l', 'o']]);
+    q.selectRoundPlayers('r');
+    q.selectLeagueRoundPlayers('l', 'o');
+    expect(calls.map((c) => c.binds)).toEqual([
+      ['r', 'l', 'o'],
+      ['r'],
+      ['l', 'o'],
+      ['r'],
+      ['l', 'o'],
+    ]);
+  });
+
+  it('scopes the participants read to the owner and orders it by roster position', () => {
+    const { q, calls } = build();
+    q.selectLeagueRoundPlayers('l', 'o');
+    expect(calls[0]!.sql).toContain('l.owner_user_id = ?');
+    expect(calls[0]!.sql).toContain('ORDER BY p.position, p.id');
   });
 });

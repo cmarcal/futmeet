@@ -57,6 +57,7 @@ const makeRound = async (
     )
     .bind(id, leagueId, roomId, number, `2026-12-0${number}T10:00:00.000Z`)
     .run();
+  if (playerIds.length === 0) return id;
   await d1.db.batch(
     playerIds.map((p) =>
       d1.db
@@ -92,6 +93,7 @@ describe('write', () => {
         number: 1,
         roomId: 'room1',
         createdAt: '2026-12-01T10:00:00.000Z',
+        playerIds: [a, b, c],
         scores: [
           { playerId: a, valueTenths: 70 },
           { playerId: b, valueTenths: 85 },
@@ -213,7 +215,7 @@ describe('write', () => {
     const league = await makeLeague(['Ana']);
     const other = await makeLeague(['Zed']);
     const a = league.players[0]!.id;
-    const otherRound = await makeRound(other.id, 'room2', 1, [other.players[0]!.id]);
+    const otherRound = await makeRound(other.id, 'room2', 2, [other.players[0]!.id]);
     const scores = [{ playerId: a, valueTenths: 80 }];
     expect(await repo.write(ANA, league.id, otherRound, scores)).toEqual({
       ok: false,
@@ -286,6 +288,38 @@ describe('history', () => {
       ],
       bestOfWeek: { playerIds: [a, c], valueTenths: 90 },
     });
+  });
+
+  it('lists who played each round, regular and rotating, in roster order, and [] for an empty round', async () => {
+    const league = await makeLeague(['Ana', 'Bia', 'Caio']);
+    const [a, b, c] = league.players.map((p) => p.id) as [string, string, string];
+    await d1.db.prepare("UPDATE league_players SET kind = 'rotating' WHERE id = ?").bind(c).run();
+    const r1 = await makeRound(league.id, 'room1', 1, [c, a]);
+    const r2 = await makeRound(league.id, 'room2', 2, [b]);
+    const r3 = await makeRound(league.id, 'room3', 3, []);
+    const history = await repo.history(ANA, league.id);
+    const byId = Object.fromEntries(history!.rounds.map((r) => [r.id, r.playerIds]));
+    expect(byId).toEqual({ [r1]: [a, c], [r2]: [b], [r3]: [] });
+    expect(Object.keys(history!.rounds[0]!).sort()).toEqual([
+      'bestOfWeek',
+      'createdAt',
+      'id',
+      'number',
+      'playerIds',
+      'roomId',
+      'scores',
+    ]);
+  });
+
+  it('does not mix the participants of another league into the history', async () => {
+    const league = await makeLeague(['Ana']);
+    const other = await makeLeague(['Zed'], BIA);
+    const r1 = await makeRound(league.id, 'room1', 1, [league.players[0]!.id]);
+    await makeRound(other.id, 'room2', 2, [other.players[0]!.id]);
+    const history = await repo.history(ANA, league.id);
+    expect(history!.rounds.map((r) => [r.id, r.playerIds])).toEqual([
+      [r1, [league.players[0]!.id]],
+    ]);
   });
 
   it('averages only graded rounds, rounds half up, orders by average then name, and skips rotating players', async () => {

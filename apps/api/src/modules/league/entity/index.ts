@@ -153,6 +153,8 @@ export interface LeagueBestOfWeek {
 
 /** A round with its grades; `scores` follows the roster order and `bestOfWeek` is null without grades. */
 export interface HistoryRound extends LeagueRound {
+  /** League players (regular and rotating) who played the round, in roster order. */
+  playerIds: string[];
   scores: LeagueScore[];
   bestOfWeek: LeagueBestOfWeek | null;
 }
@@ -173,6 +175,11 @@ export interface LeagueScoreRow {
   round_id: string;
   player_id: string;
   value_tenths: number;
+}
+
+export interface LeagueRoundPlayerRow {
+  round_id: string;
+  player_id: string;
 }
 
 export interface PlayerAverageRow {

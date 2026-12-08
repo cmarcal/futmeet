@@ -129,6 +129,8 @@ export interface LeagueBestOfWeek {
 
 /** One round of GET /api/v1/leagues/:id/history, with its grades. */
 export interface LeagueHistoryRound extends LeagueRound {
+  /** League players (regular and rotating) who played the round, in roster order. */
+  playerIds: string[];
   scores: LeagueScore[];
   bestOfWeek: LeagueBestOfWeek | null;
 }

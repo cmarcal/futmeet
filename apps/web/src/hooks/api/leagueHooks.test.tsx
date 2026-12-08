@@ -256,11 +256,12 @@ describe('rounds', () => {
 describe('league scores hooks', () => {
   const scored = {
     ...round,
+    playerIds: ['p1'],
     scores: [{ playerId: 'p1', valueTenths: 90 }],
     bestOfWeek: { playerIds: ['p1'], valueTenths: 90 },
   };
   const history = {
-    rounds: [{ ...round, scores: [], bestOfWeek: null }],
+    rounds: [{ ...round, playerIds: ['p1'], scores: [], bestOfWeek: null }],
     averages: [],
   };
 
