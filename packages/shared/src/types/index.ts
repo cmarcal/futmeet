@@ -64,4 +64,28 @@ export type FeatureFlags = Record<string, boolean>;
  * The flags the app knows. To add one, list its name here and set it with `npm run flag:set`
  * (see the README). Names are lowercase with hyphens, and public: never put a secret in one.
  */
-export const FLAG_NAMES: readonly string[] = ['auth'];
+export const FLAG_NAMES: readonly string[] = ['auth', 'league'];
+
+export type LeaguePlayerKind = 'regular' | 'rotating';
+
+export interface LeaguePlayer {
+  id: string;
+  name: string;
+  kind: LeaguePlayerKind;
+  position: number;
+}
+
+/** One row of GET /api/v1/leagues. */
+export interface LeagueSummary {
+  id: string;
+  name: string;
+  createdAt: string; // ISO 8601 UTC
+  playerCount: number;
+}
+
+export interface LeagueDetail {
+  id: string;
+  name: string;
+  createdAt: string; // ISO 8601 UTC
+  players: LeaguePlayer[];
+}
