@@ -1,5 +1,6 @@
 import type { Player, Team } from '../types/index.js';
 import { PLAYER_ROLES } from '../types/index.js';
+import { splitByRating } from './balancedSplit.js';
 import { generatePlayerId } from './playerId.js';
 import { getTeamSizes } from './teamSizes.js';
 
@@ -38,12 +39,19 @@ const FIRST_MATCH_TEAMS = 2;
  * the returned teams. `allPlayers` must be in list order.
  *
  * Every call gives a new split inside each group unless `random` is fixed.
+ *
+ * `ratings` maps a player id to a rating in tenths (0 to 100). With at least two rated outfield players
+ * the draw is balanced: the priority players are placed as above, then the other players of each group
+ * of two teams are split by `splitByRating` (close team averages, roles as the tie-break) in place of
+ * step 4. A player without an entry counts as the mean of the rated players. Without `ratings`, or with
+ * fewer than two rated outfield players, the result is the same as before for the same `random`.
  */
 export const sortTeams = (
   allPlayers: Player[],
   teamCount: number,
   playersPerTeam?: number,
-  random: () => number = secureRandom
+  random: () => number = secureRandom,
+  ratings?: ReadonlyMap<string, number>
 ): Team[] => {
   if (teamCount < 2) {
     return [];
@@ -56,15 +64,18 @@ export const sortTeams = (
     return teams;
   }
 
+  const ratingOf = createRatingLookup(players, ratings);
   const open = getTeamSizes(players.length, teamCount, playersPerTeam);
   const roleCounts = teams.map(() => new Map<string, number>());
   const priorityCounts = teams.map(() => 0);
+  const ratingSums = teams.map(() => 0);
   const place = (teamIndex: number, player: Player): void => {
     teams[teamIndex].players.push(player);
     open[teamIndex] -= 1;
     const key = player.role ?? NO_ROLE;
     roleCounts[teamIndex].set(key, (roleCounts[teamIndex].get(key) ?? 0) + 1);
     if (player.priority) priorityCounts[teamIndex] += 1;
+    ratingSums[teamIndex] += ratingOf?.(player) ?? 0;
   };
 
   /**
@@ -112,6 +123,30 @@ export const sortTeams = (
       for (const player of stars) place(firstOpenTeam(open, first), player);
     }
 
+    if (ratingOf) {
+      const [firstTeam, secondTeam] = splitByRating({
+        players: others,
+        open: [open[first], open[first + 1]],
+        placed: [
+          {
+            ratingSum: ratingSums[first],
+            count: teams[first].players.length,
+            roleCounts: roleCounts[first],
+          },
+          {
+            ratingSum: ratingSums[first + 1],
+            count: teams[first + 1].players.length,
+            roleCounts: roleCounts[first + 1],
+          },
+        ],
+        ratingOf,
+        random,
+      });
+      for (const player of firstTeam) place(first, player);
+      for (const player of secondTeam) place(first + 1, player);
+      continue;
+    }
+
     for (const player of byRole(shuffle(others, random))) {
       if (player.role) {
         place(leastFilled(player, group, noTieBreak), player);
@@ -122,6 +157,23 @@ export const sortTeams = (
   }
 
   return teams;
+};
+
+const MIN_RATED_PLAYERS = 2;
+
+/**
+ * The rating of a player in tenths, or undefined when the draw is not balanced (no map, or fewer than
+ * MIN_RATED_PLAYERS rated outfield players). A player with no entry gets the mean of the rated ones.
+ */
+const createRatingLookup = (
+  players: Player[],
+  ratings?: ReadonlyMap<string, number>
+): ((player: Player) => number) | undefined => {
+  if (!ratings) return undefined;
+  const rated = players.flatMap((p) => (ratings.has(p.id) ? [ratings.get(p.id)!] : []));
+  if (rated.length < MIN_RATED_PLAYERS) return undefined;
+  const mean = rated.reduce((sum, r) => sum + r, 0) / rated.length;
+  return (player) => ratings.get(player.id) ?? mean;
 };
 
 const NO_ROLE = 'none';
