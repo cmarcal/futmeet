@@ -12,6 +12,7 @@ const round = {
   number: 2,
   roomId: 'room2',
   createdAt: '2026-12-08T10:00:00.000Z',
+  playerIds: [scores[0]!.playerId],
   scores,
   bestOfWeek: { playerIds: [scores[0]!.playerId], valueTenths: 75 },
 };

@@ -3,6 +3,7 @@ import type {
   HistoryRound,
   LeagueHistory,
   LeagueRound,
+  LeagueRoundPlayerRow,
   LeagueRoundRow,
   LeagueScore,
   LeagueScoreInput,
@@ -26,11 +27,18 @@ export const bestOfWeek = (scores: LeagueScore[]): HistoryRound['bestOfWeek'] =>
   };
 };
 
-const toHistoryRound = (round: LeagueRound, rows: LeagueScoreRow[]): HistoryRound => {
+const toHistoryRound = (
+  round: LeagueRound,
+  rows: LeagueScoreRow[],
+  playerRows: LeagueRoundPlayerRow[]
+): HistoryRound => {
   const scores = rows
     .filter((row) => row.round_id === round.id)
     .map((row) => ({ playerId: row.player_id, valueTenths: row.value_tenths }));
-  return { ...round, scores, bestOfWeek: bestOfWeek(scores) };
+  const playerIds = playerRows
+    .filter((row) => row.round_id === round.id)
+    .map((row) => row.player_id);
+  return { ...round, playerIds, scores, bestOfWeek: bestOfWeek(scores) };
 };
 
 /** D1 has no interactive transaction: a grade write is one `db.batch`, atomic. See ADR 20261129-021. */
@@ -56,37 +64,46 @@ export class LeagueScoreRepository {
     roundId: string,
     scores: LeagueScoreInput[]
   ): Promise<ScoreWriteResult> {
-    const [, , eligible, round, graded] = await this.db.batch<LeagueRoundRow | LeagueScoreRow>([
+    const [, , eligible, round, graded, players] = await this.db.batch<
+      LeagueRoundRow | LeagueScoreRow | LeagueRoundPlayerRow
+    >([
       this.q.upsertScores(roundId, leagueId, ownerUserId, scores, this.now().toISOString()),
       this.q.deleteScores(roundId, leagueId, ownerUserId, scores),
       this.q.selectEligible(roundId, leagueId, ownerUserId, scores),
       this.q.selectRound(roundId, leagueId, ownerUserId),
       this.q.selectRoundScores(roundId),
+      this.q.selectRoundPlayers(roundId),
     ]);
     const roundRow = round!.results[0] as LeagueRoundRow | undefined;
     if (!roundRow) return { ok: false, reason: await this.missing(ownerUserId, leagueId) };
     if (eligible!.results.length === 0) return { ok: false, reason: 'player_not_eligible' };
     return {
       ok: true,
-      data: toHistoryRound(rowToRound(roundRow), graded!.results as LeagueScoreRow[]),
+      data: toHistoryRound(
+        rowToRound(roundRow),
+        graded!.results as LeagueScoreRow[],
+        players!.results as LeagueRoundPlayerRow[]
+      ),
     };
   }
 
   /** Rounds newest first with their grades, and the averages; null when the league is not the owner's. One batch. */
   async history(ownerUserId: string, leagueId: string): Promise<LeagueHistory | null> {
-    const [owned, rounds, scores, averages] = await this.db.batch<
-      LeagueRoundRow | LeagueScoreRow | PlayerAverageRow
+    const [owned, rounds, scores, players, averages] = await this.db.batch<
+      LeagueRoundRow | LeagueScoreRow | LeagueRoundPlayerRow | PlayerAverageRow
     >([
       this.rounds.selectOwnerMatch(leagueId, ownerUserId),
       this.rounds.selectRounds(leagueId, ownerUserId),
       this.q.selectLeagueScores(leagueId, ownerUserId),
+      this.q.selectLeagueRoundPlayers(leagueId, ownerUserId),
       this.q.selectAverages(leagueId, ownerUserId),
     ]);
     if (owned!.results.length === 0) return null;
     const scoreRows = scores!.results as LeagueScoreRow[];
+    const playerRows = players!.results as LeagueRoundPlayerRow[];
     return {
       rounds: (rounds!.results as LeagueRoundRow[]).map((row) =>
-        toHistoryRound(rowToRound(row), scoreRows)
+        toHistoryRound(rowToRound(row), scoreRows, playerRows)
       ),
       averages: (averages!.results as PlayerAverageRow[]).map((row) => ({
         playerId: row.player_id,

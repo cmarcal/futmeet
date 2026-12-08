@@ -6,6 +6,7 @@ const round = {
   number: 1,
   roomId: 'room',
   createdAt: 'now',
+  playerIds: ['p1'],
   scores: [],
   bestOfWeek: null,
 };

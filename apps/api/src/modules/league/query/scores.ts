@@ -109,6 +109,33 @@ export class LeagueScoreQuery {
       .bind(roundId);
   }
 
+  selectRoundPlayers(roundId: string): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `SELECT rp.round_id, rp.league_player_id AS player_id
+         FROM league_round_players rp
+         JOIN league_players p ON p.id = rp.league_player_id
+         WHERE rp.round_id = ?
+         ORDER BY p.position, p.id`
+      )
+      .bind(roundId);
+  }
+
+  /** Who played each round of the owner's league, in roster order. */
+  selectLeagueRoundPlayers(leagueId: string, ownerUserId: string): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `SELECT rp.round_id, rp.league_player_id AS player_id
+         FROM league_round_players rp
+         JOIN league_rounds r ON r.id = rp.round_id
+         JOIN leagues l ON l.id = r.league_id
+         JOIN league_players p ON p.id = rp.league_player_id
+         WHERE r.league_id = ? AND l.owner_user_id = ?
+         ORDER BY p.position, p.id`
+      )
+      .bind(leagueId, ownerUserId);
+  }
+
   /** Every grade of the owner's league, in roster order. */
   selectLeagueScores(leagueId: string, ownerUserId: string): D1PreparedStatement {
     return this.db
