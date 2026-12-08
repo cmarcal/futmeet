@@ -63,10 +63,11 @@ describe('D1 migrations', () => {
       '0012_add_room_visibility.sql',
       '0013_create_leagues.sql',
       '0014_add_league_player_role.sql',
+      '0015_create_league_round_scores.sql',
     ]);
   });
 
-  it('create all thirteen tables and the named indexes on an empty database', () => {
+  it('create all fourteen tables and the named indexes on an empty database', () => {
     const names = (type: string): string[] =>
       (
         db
@@ -79,6 +80,7 @@ describe('D1 migrations', () => {
       'games',
       'league_players',
       'league_round_players',
+      'league_round_scores',
       'league_rounds',
       'leagues',
       'room_players',
@@ -101,6 +103,7 @@ describe('D1 migrations', () => {
         'idx_league_players_position',
         'idx_league_rounds_number',
         'idx_league_rounds_room_id',
+        'idx_league_round_scores_player',
       ])
     );
   });
@@ -735,6 +738,63 @@ describe('D1 migrations', () => {
       expect(db.prepare('SELECT room_player_id FROM league_round_players').get()).toEqual({
         room_player_id: null,
       });
+    });
+  });
+
+  describe('league round scores', () => {
+    const seedScores = (): void => {
+      db.exec(`INSERT INTO users (id, provider, subject) VALUES ('${UUID(9)}', 'idp', 'a')`);
+      db.exec(
+        `INSERT INTO leagues (id, owner_user_id, name) VALUES ('league1', '${UUID(9)}', 'Racha')`
+      );
+      db.exec(
+        `INSERT INTO league_players (id, league_id, name, position) VALUES ('${UUID(1)}', 'league1', 'Ana', 0)`
+      );
+      db.exec("INSERT INTO rooms (id) VALUES ('room1')");
+      db.exec(
+        "INSERT INTO league_rounds (id, league_id, room_id, round_number) VALUES ('round1', 'league1', 'room1', 1)"
+      );
+    };
+    const addScore = (value: number): void =>
+      db.exec(
+        `INSERT INTO league_round_scores (round_id, league_player_id, value_tenths, updated_at) VALUES ('round1', '${UUID(1)}', ${value}, 'now')`
+      );
+
+    it('accepts 0 to 100 tenths and rejects values outside', () => {
+      seedScores();
+      addScore(0);
+      db.exec('DELETE FROM league_round_scores');
+      addScore(100);
+      db.exec('DELETE FROM league_round_scores');
+      expect(() => addScore(101)).toThrow(/CHECK constraint failed/);
+      expect(() => addScore(-1)).toThrow(/CHECK constraint failed/);
+    });
+
+    it('keeps one row per player in a round', () => {
+      seedScores();
+      addScore(70);
+      expect(() => addScore(80)).toThrow(/UNIQUE constraint failed/);
+    });
+
+    it('goes with its round, its player or its league', () => {
+      seedScores();
+      addScore(70);
+      db.exec("DELETE FROM league_rounds WHERE id = 'round1'");
+      expect(count(db, 'league_round_scores')).toBe(0);
+
+      db.exec(
+        "INSERT INTO league_rounds (id, league_id, room_id, round_number) VALUES ('round1', 'league1', 'room1', 1)"
+      );
+      addScore(70);
+      db.exec(`DELETE FROM league_players WHERE id = '${UUID(1)}'`);
+      expect(count(db, 'league_round_scores')).toBe(0);
+
+      db.exec(
+        `INSERT INTO league_players (id, league_id, name, position) VALUES ('${UUID(1)}', 'league1', 'Ana', 0)`
+      );
+      addScore(70);
+      db.exec("DELETE FROM leagues WHERE id = 'league1'");
+      expect(count(db, 'league_round_scores')).toBe(0);
     });
   });
 

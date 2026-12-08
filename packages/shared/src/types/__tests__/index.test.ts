@@ -15,7 +15,7 @@ describe('FLAG_NAMES', () => {
   });
 
   it('lists the flags the app knows', () => {
-    expect(FLAG_NAMES).toEqual(['auth', 'league']);
+    expect(FLAG_NAMES).toEqual(['auth', 'league', 'league-scores']);
   });
 
   it('has no duplicates', () => {
