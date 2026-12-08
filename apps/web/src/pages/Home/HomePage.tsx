@@ -97,7 +97,7 @@ const ActionCard = ({
     {pending ? (
       <Loader2 className={styles.spinner} size={20} aria-hidden="true" />
     ) : (
-      <ChevronRight className={styles.chevron} size={20} aria-hidden="true" />
+      <ChevronRight className={styles.chevron} size={18} aria-hidden="true" />
     )}
   </button>
 );
@@ -162,7 +162,7 @@ const HomePage = () => {
             id="home-start"
             label="Iniciar Partida"
             description="Monte os times agora, direto no celular."
-            icon={<Play size={24} fill="currentColor" />}
+            icon={<Play size={20} fill="currentColor" />}
             variant="primary"
             onClick={handleStartGame}
             disabled={isPending}
@@ -172,7 +172,7 @@ const HomePage = () => {
             id="home-room"
             label="Sala de Espera"
             description="Crie uma sala e compartilhe o link com o grupo."
-            icon={<Link2 size={24} />}
+            icon={<Link2 size={20} />}
             variant="secondary"
             onClick={handleOpenWaitingRoom}
             disabled={isPending}
@@ -183,7 +183,7 @@ const HomePage = () => {
               id="home-league"
               label="Iniciar Liga"
               description="Guarde os jogadores fixos e o histórico do grupo."
-              icon={<Users size={24} />}
+              icon={<Users size={20} />}
               variant="secondary"
               className={styles.actionWide}
               onClick={handleOpenLeague}

@@ -282,6 +282,15 @@ describe('HomePage', () => {
     );
   });
 
+  it('keeps the action cards slim: 8px gap, 44px icon tile, 1rem title', () => {
+    expect(css).toMatch(/[.]actions [{][^}]*gap: var[(]--spacing-sm[)]/);
+    expect(css).toMatch(
+      /[.]actionIcon [{][^}]*width: var[(]--size-touch[)][^}]*height: var[(]--size-touch[)]/
+    );
+    expect(css).toMatch(/[.]actionTitle [{][^}]*font-size: var[(]--font-size-body[)]/);
+    expect(css).toMatch(/min-height: var[(]--size-touch-lg[)]/);
+  });
+
   it('tints the secondary icon tile green', () => {
     expect(css).toMatch(
       /[.]actionSecondary [.]actionIcon [{][^}]*var[(]--color-home-accent-tint[)]/
