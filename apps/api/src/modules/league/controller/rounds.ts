@@ -6,7 +6,7 @@ interface ValidatedRequest {
   valid(target: 'json'): CreateRoundBody;
 }
 
-export interface CreateRoundBody {
+interface CreateRoundBody {
   rotatingPlayerIds: string[];
 }
 

@@ -10,7 +10,7 @@ export const createRoundBodySchema = z.object({
   rotatingPlayerIds: z.array(z.uuid()).max(MAX_ROTATING_PER_ROUND).default([]),
 });
 
-export const roundLeagueParams = z.object({ leagueId: z.string().regex(/^[A-Za-z0-9]{21}$/) });
+const roundLeagueParams = z.object({ leagueId: z.string().regex(/^[A-Za-z0-9]{21}$/) });
 
 /** Adds the round routes to the league app, after its flag and sign-in middleware. */
 export const registerRoundRoutes = (
