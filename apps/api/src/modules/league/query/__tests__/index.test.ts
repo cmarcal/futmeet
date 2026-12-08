@@ -99,12 +99,19 @@ describe('row mappers', () => {
     league_id: 'l',
     name: 'Ana',
     kind: 'rotating',
+    role: 'goalkeeper',
     position: 3,
     created_at: NOW,
   } as const;
 
   it('maps a player row without the league id and timestamp', () => {
-    expect(rowToPlayer(player)).toEqual({ id: 'p', name: 'Ana', kind: 'rotating', position: 3 });
+    expect(rowToPlayer(player)).toEqual({
+      id: 'p',
+      name: 'Ana',
+      kind: 'rotating',
+      role: 'goalkeeper',
+      position: 3,
+    });
   });
 
   it('maps a league row and its players', () => {
@@ -134,7 +141,7 @@ describe('row mappers', () => {
         costPerPlayerCents: 2000,
         maxPlayers: 14,
       },
-      players: [{ id: 'p', name: 'Ana', kind: 'rotating', position: 3 }],
+      players: [{ id: 'p', name: 'Ana', kind: 'rotating', role: 'goalkeeper', position: 3 }],
     });
   });
 
@@ -154,5 +161,55 @@ describe('row mappers', () => {
       createdAt: NOW,
       playerCount: 4,
     });
+  });
+});
+
+describe('LeagueQuery writes', () => {
+  beforeEach(async () => {
+    await q.insertLeague(LEAGUE, UUID(1), 'Racha', NO_DETAILS, NOW).run();
+    await q.insertPlayer(UUID(10), LEAGUE, 'Ana', 0, NOW).run();
+  });
+
+  it('insertPlayerAtEnd returns the new row at the next position, and none for another owner', async () => {
+    const row = await q
+      .insertPlayerAtEnd(UUID(11), LEAGUE, UUID(1), 'Bia', 'rotating', 'defender', NOW)
+      .first();
+    expect(row).toMatchObject({ name: 'Bia', kind: 'rotating', role: 'defender', position: 1 });
+    expect(
+      await q.insertPlayerAtEnd(UUID(12), LEAGUE, UUID(2), 'Caio', 'regular', null, NOW).first()
+    ).toBeNull();
+  });
+
+  it('updateLeague sets only the keys given and returns no row for another owner', async () => {
+    const row = await q.updateLeague(LEAGUE, UUID(1), { details: { maxPlayers: 12 } }).first();
+    expect(row).toMatchObject({ name: 'Racha', max_players: 12, place_name: null });
+    expect(await q.updateLeague(LEAGUE, UUID(2), { name: 'X' }).first()).toBeNull();
+  });
+
+  it('updatePlayerFields returns the row, and none for another owner or an out of range position', async () => {
+    expect(
+      await q.updatePlayerFields(LEAGUE, UUID(1), UUID(10), { role: 'attacker' }).first()
+    ).toMatchObject({ role: 'attacker', position: 0 });
+    expect(
+      await q.updatePlayerFields(LEAGUE, UUID(2), UUID(10), { role: 'defender' }).first()
+    ).toBeNull();
+    expect(
+      await q
+        .updatePlayerFields(LEAGUE, UUID(1), UUID(10), { role: 'defender', position: 1 })
+        .first()
+    ).toBeNull();
+  });
+
+  it('selectOwnedPlayerExists finds the player only for its owner and league', async () => {
+    expect(await q.selectOwnedPlayerExists(LEAGUE, UUID(1), UUID(10)).first()).toEqual({
+      found: 1,
+    });
+    expect(await q.selectOwnedPlayerExists(LEAGUE, UUID(2), UUID(10)).first()).toBeNull();
+    expect(await q.selectOwnedPlayerExists(OTHER, UUID(1), UUID(10)).first()).toBeNull();
+  });
+
+  it('moveStatements and removeStatements build the batches the repository runs', () => {
+    expect(q.moveStatements(LEAGUE, UUID(1), UUID(10), 0)).toHaveLength(3);
+    expect(q.removeStatements(LEAGUE, UUID(1), UUID(10))).toHaveLength(3);
   });
 });

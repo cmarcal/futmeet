@@ -30,3 +30,22 @@ export class LeaguePlayerNameTaken extends AppError {
     );
   }
 }
+
+export class LeaguePlayerNotFound extends AppError {
+  constructor(playerId: string) {
+    super('LEAGUE_PLAYER_NOT_FOUND', `Player '${playerId}' not found in league`, 404);
+  }
+}
+
+/** The league already holds the most players it can (MAX_LEAGUE_ROSTER). */
+export class LeagueFull extends AppError {
+  constructor() {
+    super('LEAGUE_FULL', 'A league holds at most 60 players', 409);
+  }
+}
+
+export class LeaguePlayerPositionInvalid extends AppError {
+  constructor() {
+    super('INVALID_LEAGUE_PLAYER_POSITION', 'position must be an existing player position', 400);
+  }
+}

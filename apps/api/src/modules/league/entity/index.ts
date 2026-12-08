@@ -1,3 +1,5 @@
+import type { PlayerRole } from '@futmeet/shared/types';
+
 export type LeaguePlayerKind = 'regular' | 'rotating';
 
 /** Rows as D1 returns them. */
@@ -18,6 +20,7 @@ export interface LeaguePlayerRow {
   league_id: string;
   name: string;
   kind: LeaguePlayerKind;
+  role: PlayerRole | null;
   position: number;
   created_at: string;
 }
@@ -34,6 +37,7 @@ export interface LeaguePlayer {
   id: string;
   name: string;
   kind: LeaguePlayerKind;
+  role: PlayerRole | null;
   position: number;
 }
 
@@ -69,4 +73,21 @@ export interface LeagueDetail {
   details: LeagueDetails;
   /** Ordered by position. */
   players: LeaguePlayer[];
+}
+
+/** A league holds at most this many players, counting rotating ones. */
+export const MAX_LEAGUE_ROSTER = 60;
+
+/** Fields of a league player a PATCH may change; an absent key stays as it is, role null clears it. */
+export interface LeaguePlayerPatch {
+  name?: string;
+  kind?: LeaguePlayerKind;
+  role?: PlayerRole | null;
+  position?: number;
+}
+
+/** Fields of a league a PATCH may change; an absent key stays as it is, a details key set to null clears it. */
+export interface LeaguePatch {
+  name?: string;
+  details?: Partial<LeagueDetails>;
 }
