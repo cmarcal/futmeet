@@ -16,6 +16,8 @@ const build = () => {
   const roomController = { createRoom: handler(), getRoom: handler() };
   const gameController = { createGame: handler(), getGame: handler() };
   const flagController = { getFlags: handler() };
+  const pass = async (_c: Context, next: () => Promise<void>) => next();
+  const leagueController = { requireEnabled: pass, requireUser: pass, list: handler() };
   const checkReady = vi.fn().mockResolvedValue(undefined);
   const readiness = { check: checkReady };
   const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -26,10 +28,19 @@ const build = () => {
     gameController: gameController as never,
     flagController: flagController as never,
     authController: {} as never,
+    leagueController: leagueController as never,
     readiness,
     rateLimits: {},
   });
-  return { app, roomController, gameController, flagController, checkReady, logger };
+  return {
+    app,
+    roomController,
+    gameController,
+    flagController,
+    leagueController,
+    checkReady,
+    logger,
+  };
 };
 
 const auth = { 'x-api-key': 'k' };
@@ -54,6 +65,13 @@ describe('createApp', () => {
     const res = await app.request(`/api/v1/games/${'g'.repeat(21)}`, { headers: auth });
     expect(res.status).toBe(200);
     expect(gameController.getGame).toHaveBeenCalledOnce();
+  });
+
+  it('mounts the league routes under /api/v1/leagues', async () => {
+    const { app, leagueController } = build();
+    const res = await app.request('/api/v1/leagues', { headers: auth });
+    expect(res.status).toBe(200);
+    expect(leagueController.list).toHaveBeenCalledOnce();
   });
 
   it('mounts the flags route under /api/v1/flags, read only', async () => {
@@ -82,6 +100,7 @@ describe('createApp', () => {
       gameController: {} as never,
       flagController: {} as never,
       authController: {} as never,
+      leagueController: {} as never,
       readiness: { check: vi.fn() },
       rateLimits: {},
       reportError,
@@ -142,6 +161,7 @@ describe('createApp', () => {
       gameController: {} as never,
       flagController: {} as never,
       authController: {} as never,
+      leagueController: {} as never,
       readiness: { check },
       rateLimits: { ready: createMemoryRateLimit(2) },
     });

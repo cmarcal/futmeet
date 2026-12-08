@@ -69,6 +69,7 @@ const build = (): Hono<AppEnv> =>
     gameController: new GameController(new GameService(gameRepo as never)),
     flagController: new FlagController(new FlagService(flagRepo as never)),
     authController: {} as never,
+    leagueController: {} as never,
     readiness: { check: vi.fn().mockResolvedValue(undefined) },
     rateLimits: {},
   });
