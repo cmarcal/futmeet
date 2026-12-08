@@ -60,6 +60,7 @@ describe('D1 migrations', () => {
       '0009_add_room_max_players.sql',
       '0010_create_feature_flags.sql',
       '0011_create_users_and_sessions.sql',
+      '0012_add_room_visibility.sql',
     ]);
   });
 
@@ -99,6 +100,25 @@ describe('D1 migrations', () => {
     const row = db.prepare('SELECT created_at FROM rooms').get() as { created_at: string };
     expect(row.created_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     expect(Math.abs(Date.parse(row.created_at) - Date.now())).toBeLessThan(60_000);
+  });
+
+  it('rooms.visibility defaults to public, accepts private and rejects other values', () => {
+    db.exec("INSERT INTO rooms (id) VALUES ('room1')");
+    expect(db.prepare('SELECT visibility FROM rooms').get()).toEqual({ visibility: 'public' });
+    db.exec("UPDATE rooms SET visibility = 'private'");
+    expect(db.prepare('SELECT visibility FROM rooms').get()).toEqual({ visibility: 'private' });
+    expect(() => db.exec("UPDATE rooms SET visibility = 'secret'")).toThrow(/CHECK/);
+    expect(() => db.exec('UPDATE rooms SET visibility = NULL')).toThrow(/NOT NULL/);
+  });
+
+  it('gives rooms that exist before 0012 the public visibility', () => {
+    const old = new Database(':memory:');
+    migrationFiles()
+      .filter((file) => file < '0012')
+      .forEach((file) => old.exec(read(`migrations/${file}`)));
+    old.exec("INSERT INTO rooms (id) VALUES ('old1')");
+    old.exec(read('migrations/0012_add_room_visibility.sql'));
+    expect(old.prepare('SELECT visibility FROM rooms').get()).toEqual({ visibility: 'public' });
   });
 
   it('default priority to 0 and notes to NULL', () => {
