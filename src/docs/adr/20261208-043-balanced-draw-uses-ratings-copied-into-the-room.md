@@ -1,6 +1,6 @@
 # The balanced draw uses ratings copied into the room's players
 
-* Status: proposed
+* Status: accepted
 * Date: 2026-12-08
 * Branch/PR: docs/adr-balanced-draw (issue #262)
 
@@ -136,10 +136,10 @@ One migration adds both columns. Nothing else changes: the league tables of ADR 
 
 * The draw is opt-in and the default draw does not change (issue #262, ADR 042).
 * Rotating players have no rating and count as neutral (ADR 042).
+* The balanced mode keeps ADR 039's groups: the list order still decides the pair of teams a player belongs to and the balance works inside the pair. It does not ignore the list order.
 
 ## Open Questions
 
-* Does the balanced mode keep ADR 039's groups (the list order decides the pair of teams, the balance works inside the pair, as proposed here), or does it ignore the list order and balance across all teams?
 * The tolerance of the balanced split, in points of team average, and how many random splits to try. They are tuned in the implementation with tests, and the ADR records the final numbers.
 * Do the players see their own rating? This ADR says no: the owner sees averages on the league page and nobody else sees a rating.
 * Should the owner be able to switch an existing round back to the default draw? Proposed: no, create a new round.
