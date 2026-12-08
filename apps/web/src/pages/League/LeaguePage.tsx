@@ -1,0 +1,489 @@
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { ArrowLeft, CirclePlay, House, Plus } from 'lucide-react';
+import type { LeaguePlayer, LeaguePlayerKind, PlayerRole } from '@futmeet/shared/types';
+import { Layout } from '../../components/Layout';
+import { Button } from '../../components/Button';
+import { Input } from '../../components/Input';
+import { Alert } from '../../components/Alert';
+import { PageNotFound } from '../../components/PageNotFound';
+import { PageSkeleton } from '../../components/PageState';
+import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetailsSummary';
+import { LeaguePlayerRow } from '../../components/LeaguePlayerRow';
+import { LeagueRoundSheet } from '../../components/LeagueRoundSheet';
+import { useFlagState } from '../../hooks/useFlag';
+import { useMeQuery } from '../../hooks/api/authHooks';
+import {
+  useAddLeaguePlayer,
+  useCreateRound,
+  useLeague,
+  useLeagueRounds,
+  useRemoveLeaguePlayer,
+  useUpdateLeague,
+  useUpdateLeaguePlayer,
+} from '../../hooks/api/leagueHooks';
+import {
+  CLEARED_LEAGUE_DETAILS,
+  formToLeagueDetailsPatch,
+  leagueDetailsResolver,
+  leagueDetailsToForm,
+  type LeagueFormValues,
+} from '../../schemas/leagueSchemas';
+import { createAddPlayerSchema, type AddPlayerInput } from '../../schemas/playerSchemas';
+import { ApiError } from '../../api/client';
+import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
+// The page chrome and form classes come from the leagues page, so both share one CSS chunk.
+import shell from '../Leagues/LeaguesPage.module.css';
+import styles from './LeaguePage.module.css';
+
+const DUPLICATE_MESSAGE = 'Já existe um jogador com esse nome. Use "Lucas S." para diferenciar.';
+const FULL_MESSAGE = 'A liga já tem o máximo de jogadores.';
+const EMPTY_ROUND_MESSAGE = 'Ninguém entraria na sala. Marque um rotativo ou adicione fixos.';
+const NAME_REQUIRED_MESSAGE = 'Digite o nome do jogador.';
+
+const addPlayerSchema = createAddPlayerSchema(NAME_REQUIRED_MESSAGE);
+
+const getPlayerErrorMessage = (error: Error): string => {
+  if (error instanceof ApiError && error.code === 'LEAGUE_PLAYER_NAME_TAKEN') {
+    return DUPLICATE_MESSAGE;
+  }
+  if (error instanceof ApiError && error.code === 'LEAGUE_FULL') return FULL_MESSAGE;
+  return getApiErrorMessage(error);
+};
+
+const getRoundErrorMessage = (error: Error): string => {
+  if (error instanceof ApiError && error.code === 'LEAGUE_EMPTY_ROUND') return EMPTY_ROUND_MESSAGE;
+  return getApiErrorMessage(error);
+};
+
+const formatRoundDate = (createdAt: string | Date): string =>
+  new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(
+    new Date(createdAt)
+  );
+
+interface DetailsEditorProps {
+  initial: LeagueFormValues;
+  isPending: boolean;
+  error: Error | null;
+  onSave: (values: LeagueFormValues) => void;
+  onClear: () => void;
+}
+
+const DetailsEditor = ({ initial, isPending, error, onSave, onClear }: DetailsEditorProps) => {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LeagueFormValues>({ resolver: leagueDetailsResolver, defaultValues: initial });
+
+  return (
+    <form
+      id="league-details-form"
+      className={shell.form}
+      onSubmit={handleSubmit(onSave)}
+      noValidate
+      aria-label="Detalhes da liga"
+    >
+      {error && <Alert variant="error">{getApiErrorMessage(error)}</Alert>}
+      <div className={shell.row}>
+        <div className={shell.field}>
+          <label htmlFor="league-time" className={shell.label}>
+            Horário
+          </label>
+          <Input
+            id="league-time"
+            type="time"
+            autoComplete="off"
+            error={!!errors.playTime}
+            errorMessage={errors.playTime?.message}
+            {...register('playTime')}
+          />
+        </div>
+        <div className={shell.field}>
+          <label htmlFor="league-cost" className={shell.label}>
+            Valor por jogador (R$)
+          </label>
+          <Input
+            id="league-cost"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="25,00"
+            error={!!errors.costAmount}
+            errorMessage={errors.costAmount?.message}
+            {...register('costAmount')}
+          />
+        </div>
+      </div>
+      <div className={shell.field}>
+        <label htmlFor="league-place" className={shell.label}>
+          Local
+        </label>
+        <Input
+          id="league-place"
+          autoComplete="off"
+          placeholder="Arena Sul"
+          error={!!errors.placeName}
+          errorMessage={errors.placeName?.message}
+          {...register('placeName')}
+        />
+      </div>
+      <div className={shell.field}>
+        <label htmlFor="league-map" className={shell.label}>
+          Link do mapa
+        </label>
+        <Input
+          id="league-map"
+          autoComplete="off"
+          placeholder="https://maps.app.goo.gl/..."
+          error={!!errors.mapUrl}
+          errorMessage={errors.mapUrl?.message}
+          {...register('mapUrl')}
+        />
+      </div>
+      <div className={shell.field}>
+        <label htmlFor="league-max" className={shell.label}>
+          Máximo de jogadores
+        </label>
+        <Input
+          id="league-max"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="14"
+          error={!!errors.maxPlayersText}
+          errorMessage={errors.maxPlayersText?.message}
+          {...register('maxPlayersText')}
+        />
+      </div>
+      <Button type="submit" disabled={isPending} aria-label="Salvar detalhes">
+        {isPending ? 'Salvando...' : 'Salvar detalhes'}
+      </Button>
+      <Button
+        variant="secondary"
+        onClick={onClear}
+        disabled={isPending}
+        aria-label="Limpar detalhes"
+      >
+        Limpar detalhes
+      </Button>
+    </form>
+  );
+};
+
+const LeagueContent = ({ leagueId }: { leagueId: string }) => {
+  const navigate = useNavigate();
+  const league = useLeague(leagueId);
+  const rounds = useLeagueRounds(leagueId);
+  const updateLeague = useUpdateLeague(leagueId);
+  const addPlayer = useAddLeaguePlayer(leagueId);
+  const updatePlayer = useUpdateLeaguePlayer(leagueId);
+  const removePlayer = useRemoveLeaguePlayer(leagueId);
+  const createRound = useCreateRound(leagueId);
+  const [editing, setEditing] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [pickerId, setPickerId] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AddPlayerInput>({
+    resolver: zodResolver(addPlayerSchema),
+    defaultValues: { name: '' },
+  });
+
+  const handleHome = () => navigate('/');
+
+  const handleRetry = () => {
+    void league.refetch();
+  };
+
+  const handleToggleEditing = () => {
+    updateLeague.reset();
+    setEditing((open) => !open);
+  };
+
+  const handleSaveDetails = (values: LeagueFormValues) => {
+    updateLeague.mutate(
+      { details: formToLeagueDetailsPatch(values) },
+      { onSuccess: () => setEditing(false) }
+    );
+  };
+
+  const handleClearDetails = () => {
+    updateLeague.mutate(
+      { details: CLEARED_LEAGUE_DETAILS },
+      { onSuccess: () => setEditing(false) }
+    );
+  };
+
+  const addAs = (kind: LeaguePlayerKind) =>
+    handleSubmit(({ name }) => {
+      setListError(null);
+      addPlayer.mutate(
+        { name, kind },
+        {
+          onSuccess: () => reset(),
+          onError: (error) => setListError(getPlayerErrorMessage(error)),
+        }
+      );
+    });
+
+  const handleFormSubmit = addAs('regular');
+  const handleAddRotating = addAs('rotating');
+
+  const handleSetRole = (playerId: string, role: PlayerRole | null) => {
+    setListError(null);
+    updatePlayer.mutate(
+      { playerId, role },
+      { onError: (error) => setListError(getPlayerErrorMessage(error)) }
+    );
+  };
+
+  const handleToggleKind = (player: LeaguePlayer) => {
+    setListError(null);
+    updatePlayer.mutate(
+      { playerId: player.id, kind: player.kind === 'regular' ? 'rotating' : 'regular' },
+      { onError: (error) => setListError(getPlayerErrorMessage(error)) }
+    );
+  };
+
+  const handleRemove = (playerId: string) => {
+    setListError(null);
+    removePlayer.mutate(playerId, {
+      onError: (error) => setListError(getPlayerErrorMessage(error)),
+    });
+  };
+
+  const handlePickerOpenChange = (playerId: string, open: boolean) =>
+    setPickerId(open ? playerId : null);
+
+  const handleOpenSheet = () => {
+    createRound.reset();
+    setSheetOpen(true);
+  };
+
+  const handleCloseSheet = () => setSheetOpen(false);
+
+  const handleCreateRound = (rotatingPlayerIds: string[]) => {
+    createRound.mutate(
+      { rotatingPlayerIds },
+      { onSuccess: (round) => navigate(`/waiting-room/${round.roomId}`) }
+    );
+  };
+
+  if (league.isPending) return <PageSkeleton />;
+  if (league.error && isNotFoundError(league.error)) return <PageNotFound />;
+
+  const renderPlayers = (kind: LeaguePlayerKind, empty: string) => {
+    const players = (league.data?.players ?? []).filter((player) => player.kind === kind);
+    if (players.length === 0) return <p className={shell.empty}>{empty}</p>;
+    return (
+      <ul className={shell.list}>
+        {players.map((player) => (
+          <LeaguePlayerRow
+            key={player.id}
+            player={player}
+            pickerOpen={pickerId === player.id}
+            onPickerOpenChange={handlePickerOpenChange}
+            onSetRole={handleSetRole}
+            onToggleKind={handleToggleKind}
+            onRemove={handleRemove}
+          />
+        ))}
+      </ul>
+    );
+  };
+
+  const renderRounds = () => {
+    if (rounds.error) return <p className={shell.empty}>Não foi possível carregar as rodadas.</p>;
+    if (!rounds.data || rounds.data.length === 0) {
+      return <p className={shell.empty}>Nenhuma rodada ainda.</p>;
+    }
+    return (
+      <ul className={shell.list}>
+        {rounds.data.map((round) => (
+          <li key={round.id} className={styles.round}>
+            <span className={styles.roundNumber}>{round.number}</span>
+            <span>Rodada de {formatRoundDate(round.createdAt)}</span>
+            <Link
+              to={`/waiting-room/${round.roomId}`}
+              className={styles.roundLink}
+              aria-label={`Abrir sala da rodada ${round.number}`}
+              tabIndex={0}
+            >
+              abrir sala
+            </Link>
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const renderBody = () => {
+    if (league.error || !league.data) {
+      return (
+        <Alert variant="error">
+          <p className={shell.errorText}>{getApiErrorMessage(league.error)}</p>
+          <Button variant="secondary" size="compact" onClick={handleRetry}>
+            Tentar novamente
+          </Button>
+        </Alert>
+      );
+    }
+    const { details, players } = league.data;
+    const roomDetails = {
+      date: null,
+      time: details.playTime,
+      placeName: details.placeName,
+      mapUrl: details.mapUrl,
+      costPerPlayerCents: details.costPerPlayerCents,
+      maxPlayers: details.maxPlayers,
+    };
+    return (
+      <>
+        <section className={styles.summary} aria-label="Resumo da liga">
+          {hasRoomDetails(roomDetails) ? (
+            <RoomDetailsSummary details={roomDetails} embedded />
+          ) : (
+            <p className={shell.hint}>Sem detalhes ainda.</p>
+          )}
+          <Button
+            variant="secondary"
+            size="compact"
+            onClick={handleToggleEditing}
+            aria-expanded={editing}
+            aria-controls="league-details-form"
+            aria-label="Editar detalhes"
+          >
+            Editar detalhes
+          </Button>
+        </section>
+        {editing && (
+          <DetailsEditor
+            initial={leagueDetailsToForm(details)}
+            isPending={updateLeague.isPending}
+            error={updateLeague.error}
+            onSave={handleSaveDetails}
+            onClear={handleClearDetails}
+          />
+        )}
+        <Button
+          className={styles.newRound}
+          onClick={handleOpenSheet}
+          aria-label="Nova rodada"
+          disabled={players.length === 0}
+        >
+          <CirclePlay size={18} aria-hidden="true" />
+          Nova rodada
+        </Button>
+        <h2 className={styles.section}>Fixos</h2>
+        {renderPlayers('regular', 'Nenhum fixo ainda.')}
+        <h2 className={styles.section}>Rotativos</h2>
+        {renderPlayers('rotating', 'Nenhum rotativo ainda.')}
+        <form
+          className={styles.add}
+          onSubmit={handleFormSubmit}
+          noValidate
+          aria-label="Novo jogador"
+        >
+          <Input
+            aria-label="Nome do jogador"
+            placeholder="Digite o nome do jogador"
+            autoComplete="off"
+            error={!!errors.name}
+            errorMessage={errors.name?.message}
+            {...register('name')}
+          />
+          <div className={styles.addButtons}>
+            <Button type="submit" disabled={addPlayer.isPending} aria-label="Adicionar como fixo">
+              <Plus size={18} aria-hidden="true" />
+              Fixo
+            </Button>
+            <Button
+              className={styles.rotating}
+              onClick={handleAddRotating}
+              disabled={addPlayer.isPending}
+              aria-label="Adicionar como rotativo"
+            >
+              <Plus size={18} aria-hidden="true" />
+              Rotativo
+            </Button>
+          </div>
+        </form>
+        {listError && (
+          <p className={shell.error} role="alert">
+            {listError}
+          </p>
+        )}
+        <h2 className={styles.section}>Rodadas</h2>
+        {renderRounds()}
+        <LeagueRoundSheet
+          open={sheetOpen}
+          rotatingPlayers={players.filter((player) => player.kind === 'rotating')}
+          isPending={createRound.isPending}
+          errorMessage={createRound.error ? getRoundErrorMessage(createRound.error) : null}
+          onConfirm={handleCreateRound}
+          onClose={handleCloseSheet}
+        />
+      </>
+    );
+  };
+
+  return (
+    <div className={shell.page} data-surface="pitch">
+      <Layout width="narrow" className={shell.layout}>
+        <div className={shell.container}>
+          <nav className={shell.topBar} aria-label="Navegação">
+            <Link
+              to="/leagues"
+              className={shell.backLink}
+              aria-label="Voltar para Minhas ligas"
+              tabIndex={0}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Minhas ligas</span>
+            </Link>
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={handleHome}
+              className={shell.homeButton}
+              aria-label="Página inicial"
+            >
+              <House size={16} aria-hidden="true" />
+            </Button>
+          </nav>
+          <header className={shell.header}>
+            <h1 className={shell.title}>{league.data?.name ?? 'Liga'}</h1>
+            <p className={shell.subtitle}>
+              Só quem é fixo recebe nota. Quem joga de vez em quando fica como rotativo.
+            </p>
+          </header>
+          {renderBody()}
+        </div>
+      </Layout>
+    </div>
+  );
+};
+
+/**
+ * Open only with flag `league` on and a signed-in user, like the leagues list. Anyone else gets
+ * the same not-found page as an unknown path, and no league request is made.
+ */
+const LeaguePage = () => {
+  const { leagueId } = useParams<{ leagueId: string }>();
+  const league = useFlagState('league');
+  const auth = useFlagState('auth');
+  const me = useMeQuery(auth.enabled);
+
+  if (league.isLoading || auth.isLoading || (auth.enabled && me.isPending)) {
+    return <PageSkeleton />;
+  }
+  if (!league.enabled || !me.data || !leagueId) return <PageNotFound />;
+  return <LeagueContent leagueId={leagueId} />;
+};
+
+export default LeaguePage;

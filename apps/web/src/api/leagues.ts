@@ -1,4 +1,11 @@
-import type { LeagueDetail, LeagueSummary } from '@futmeet/shared/types';
+import type {
+  LeagueDetail,
+  LeagueDetails,
+  LeaguePlayerKind,
+  LeagueRound,
+  LeagueSummary,
+  PlayerRole,
+} from '@futmeet/shared/types';
 import { request } from './client';
 
 export interface CreateLeagueBody {
@@ -18,4 +25,86 @@ export const createLeague = async (body: CreateLeagueBody): Promise<LeagueDetail
     body,
   });
   return league;
+};
+
+export interface UpdateLeagueBody {
+  name?: string;
+  /** A field set to null clears it. */
+  details?: Partial<LeagueDetails>;
+}
+
+export interface AddLeaguePlayerBody {
+  name: string;
+  kind?: LeaguePlayerKind;
+  role?: PlayerRole | null;
+}
+
+export interface UpdateLeaguePlayerBody {
+  name?: string;
+  kind?: LeaguePlayerKind;
+  role?: PlayerRole | null;
+  position?: number;
+}
+
+export interface CreateRoundBody {
+  rotatingPlayerIds?: string[];
+}
+
+export const fetchLeague = async (leagueId: string): Promise<LeagueDetail> => {
+  const { league } = await request<{ league: LeagueDetail }>(`/leagues/${leagueId}`);
+  return league;
+};
+
+export const updateLeague = async (
+  leagueId: string,
+  body: UpdateLeagueBody
+): Promise<LeagueDetail> => {
+  const { league } = await request<{ league: LeagueDetail }>(`/leagues/${leagueId}`, {
+    method: 'PATCH',
+    body,
+  });
+  return league;
+};
+
+export const addLeaguePlayer = async (
+  leagueId: string,
+  body: AddLeaguePlayerBody
+): Promise<LeagueDetail> => {
+  const { league } = await request<{ league: LeagueDetail }>(`/leagues/${leagueId}/players`, {
+    method: 'POST',
+    body,
+  });
+  return league;
+};
+
+export const updateLeaguePlayer = async (
+  leagueId: string,
+  playerId: string,
+  body: UpdateLeaguePlayerBody
+): Promise<LeagueDetail> => {
+  const { league } = await request<{ league: LeagueDetail }>(
+    `/leagues/${leagueId}/players/${playerId}`,
+    { method: 'PATCH', body }
+  );
+  return league;
+};
+
+export const removeLeaguePlayer = async (leagueId: string, playerId: string): Promise<void> => {
+  await request<void>(`/leagues/${leagueId}/players/${playerId}`, { method: 'DELETE' });
+};
+
+export const createRound = async (
+  leagueId: string,
+  body: CreateRoundBody
+): Promise<LeagueRound> => {
+  const { round } = await request<{ round: LeagueRound }>(`/leagues/${leagueId}/rounds`, {
+    method: 'POST',
+    body,
+  });
+  return round;
+};
+
+export const fetchLeagueRounds = async (leagueId: string): Promise<LeagueRound[]> => {
+  const { rounds } = await request<{ rounds: LeagueRound[] }>(`/leagues/${leagueId}/rounds`);
+  return rounds;
 };

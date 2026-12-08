@@ -3,7 +3,11 @@ import {
   EMPTY_LEAGUE_FORM,
   checkNewLeaguePlayer,
   createLeagueSchema,
+  CLEARED_LEAGUE_DETAILS,
   formToLeagueDetails,
+  formToLeagueDetailsPatch,
+  leagueDetailsResolver,
+  leagueDetailsToForm,
   leagueFormResolver,
   type LeagueFormValues,
 } from './leagueSchemas';
@@ -124,6 +128,62 @@ describe('leagueFormResolver', () => {
       'playTime',
     ]);
     expect(result.errors.playTime?.message).toMatch(/HH:mm/);
+    expect(result.errors.costAmount?.message).toMatch(/Valor inválido/);
+  });
+});
+
+describe('leagueDetailsToForm', () => {
+  it('writes the details the way a person types them', () => {
+    expect(
+      leagueDetailsToForm({
+        playTime: '20:00',
+        costPerPlayerCents: 2550,
+        placeName: 'Arena Sul',
+        mapUrl: 'https://maps.example/a',
+        maxPlayers: 14,
+      })
+    ).toEqual({
+      name: '',
+      playTime: '20:00',
+      costAmount: '25,50',
+      placeName: 'Arena Sul',
+      mapUrl: 'https://maps.example/a',
+      maxPlayersText: '14',
+    });
+  });
+
+  it('leaves unset details empty', () => {
+    expect(leagueDetailsToForm(CLEARED_LEAGUE_DETAILS)).toEqual(EMPTY_LEAGUE_FORM);
+  });
+});
+
+describe('formToLeagueDetailsPatch', () => {
+  it('converts reais to cents and sends null for empty inputs', () => {
+    expect(
+      formToLeagueDetailsPatch({ ...EMPTY_LEAGUE_FORM, placeName: ' Arena ', costAmount: '12,5' })
+    ).toEqual({
+      playTime: null,
+      placeName: 'Arena',
+      mapUrl: null,
+      costPerPlayerCents: 1250,
+      maxPlayers: null,
+    });
+  });
+});
+
+describe('leagueDetailsResolver', () => {
+  const run = (overrides: Partial<LeagueFormValues>) =>
+    leagueDetailsResolver({ ...EMPTY_LEAGUE_FORM, ...overrides }, undefined, {
+      fields: {},
+      shouldUseNativeValidation: false,
+    });
+
+  it('accepts empty details and does not ask for a name', async () => {
+    expect((await run({})).errors).toEqual({});
+  });
+
+  it('reports a bad value', async () => {
+    const result = await run({ costAmount: 'abc' });
     expect(result.errors.costAmount?.message).toMatch(/Valor inválido/);
   });
 });

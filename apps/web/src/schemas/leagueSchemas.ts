@@ -6,7 +6,7 @@ import {
   roomDetailsBodySchema,
 } from '@futmeet/shared/schemas';
 import type { LeagueDetails } from '@futmeet/shared/types';
-import { emptyToNull, reaisToCents, textToMaxPlayers } from './roomDetailsForm';
+import { centsToReais, emptyToNull, reaisToCents, textToMaxPlayers } from './roomDetailsForm';
 
 export const LEAGUE_NAME_MAX = 60;
 export const LEAGUE_PLAYERS_MAX = 30;
@@ -109,22 +109,56 @@ export const formToLeagueDetails = (
   return Object.keys(details).length > 0 ? details : undefined;
 };
 
+/** Prefills the details form from a league's details. */
+export const leagueDetailsToForm = (details: LeagueDetails): LeagueFormValues => ({
+  ...EMPTY_LEAGUE_FORM,
+  playTime: details.playTime ?? '',
+  costAmount: details.costPerPlayerCents === null ? '' : centsToReais(details.costPerPlayerCents),
+  placeName: details.placeName ?? '',
+  mapUrl: details.mapUrl ?? '',
+  maxPlayersText: details.maxPlayers === null ? '' : String(details.maxPlayers),
+});
+
+/** Every details field for a PATCH: an emptied input is sent as null, which clears it. */
+export const formToLeagueDetailsPatch = (values: LeagueFormValues): LeagueDetails => {
+  const { time, placeName, mapUrl, costPerPlayerCents, maxPlayers } = valuesToDetails(values);
+  return { playTime: time, placeName, mapUrl, costPerPlayerCents, maxPlayers };
+};
+
+export const CLEARED_LEAGUE_DETAILS: LeagueDetails = {
+  playTime: null,
+  placeName: null,
+  mapUrl: null,
+  costPerPlayerCents: null,
+  maxPlayers: null,
+};
+
+const detailsErrors = (values: LeagueFormValues): FieldErrors<LeagueFormValues> => {
+  const errors: FieldErrors<LeagueFormValues> = {};
+  const details = leagueDetailsBodySchema.safeParse(valuesToDetails(values));
+  if (details.success) return errors;
+  for (const issue of details.error.issues) {
+    const key = issue.path[0] as string;
+    const field = FIELD_BY_BODY_KEY[key] ?? (key as DetailsField);
+    errors[field] ??= { type: 'validation', message: DETAILS_MESSAGES[field] };
+  }
+  return errors;
+};
+
+/** Checks only the optional details, for a league that already has a name. */
+export const leagueDetailsResolver: Resolver<LeagueFormValues> = (values) => {
+  const errors = detailsErrors(values);
+  if (Object.keys(errors).length > 0) return { values: {}, errors };
+  return { values, errors: {} };
+};
+
 /** Checks the name and the optional details together; messages are in Portuguese. */
 export const leagueFormResolver: Resolver<LeagueFormValues> = (values) => {
-  const errors: FieldErrors<LeagueFormValues> = {};
+  const errors = detailsErrors(values);
 
   const name = createLeagueSchema.safeParse({ name: values.name });
   if (!name.success) {
     errors.name = { type: 'validation', message: name.error.issues[0]?.message };
-  }
-
-  const details = leagueDetailsBodySchema.safeParse(valuesToDetails(values));
-  if (!details.success) {
-    for (const issue of details.error.issues) {
-      const key = issue.path[0] as string;
-      const field = FIELD_BY_BODY_KEY[key] ?? (key as DetailsField);
-      errors[field] ??= { type: 'validation', message: DETAILS_MESSAGES[field] };
-    }
   }
 
   if (Object.keys(errors).length > 0) return { values: {}, errors };

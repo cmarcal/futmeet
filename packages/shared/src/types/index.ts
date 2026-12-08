@@ -72,6 +72,7 @@ export interface LeaguePlayer {
   id: string;
   name: string;
   kind: LeaguePlayerKind;
+  role: PlayerRole | null;
   position: number;
 }
 
@@ -99,4 +100,12 @@ export interface LeagueDetail {
   createdAt: string; // ISO 8601 UTC
   players: LeaguePlayer[];
   details: LeagueDetails;
+}
+
+/** One round of a league: the waiting room it opened. */
+export interface LeagueRound {
+  id: string;
+  number: number;
+  roomId: string;
+  createdAt: string; // ISO 8601 UTC
 }

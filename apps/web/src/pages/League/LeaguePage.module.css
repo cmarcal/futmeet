@@ -1,0 +1,81 @@
+/* Details card: the summary list and the toggle share one surface. */
+.summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-smd) var(--spacing-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.newRound,
+.rotating {
+  gap: var(--spacing-sm);
+  color: var(--color-on-priority);
+  background-color: var(--color-priority);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-priority);
+    filter: brightness(1.08);
+  }
+}
+
+.newRound {
+  width: 100%;
+}
+
+.section {
+  margin: 0;
+  padding: 0 var(--spacing-sm);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.addButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-sm);
+}
+
+.round {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-smd);
+  padding: var(--spacing-smd);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.roundNumber {
+  min-width: var(--size-control-compact);
+  padding: var(--spacing-xs) 0;
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  color: var(--color-on-primary);
+  background-color: var(--color-primary);
+  border-radius: var(--radius-md);
+}
+
+.roundLink {
+  margin-left: auto;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
