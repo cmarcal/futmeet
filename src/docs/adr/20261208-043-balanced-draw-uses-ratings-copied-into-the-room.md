@@ -19,6 +19,7 @@ The draw runs on the server, in the game module: `POST /api/v1/games/:gameId/sor
 * The sort stays a pure function with an injectable random source (ADR 039), testable without a database.
 * A re-draw must give a different result, so the balancing cannot be deterministic.
 * Players who have no rating (rotating players, players added by guests) must not skew the teams.
+* The people playing are not told about ratings: the draw is balanced quietly, with no switch to decide and no line to explain.
 * The free plan of D1 (ADR 024): no extra read on the common path.
 
 ## Considered Options
@@ -31,16 +32,16 @@ The draw runs on the server, in the game module: `POST /api/v1/games/:gameId/sor
 
 Chosen option: **A, a rating copied into the room's players at "Nova rodada"**, because it is the only option where the draw keeps working through the same link and the same button, the room and the game learn nothing about leagues, and the sort stays one pure function. B cannot find the player (the ids differ), and C turns the draw into an owner-only action.
 
-* **Opt-in per round.** "Nova rodada" gets a switch, "Sorteio equilibrado pelas médias", shown only while flag `league-balanced-draw` is on and at least two regular players of the league have an average. Off is today's round. The flag gates the switch and nothing else: a room created with ratings keeps drawing balanced if the flag is turned off later, because the room does not know about flags.
+* **Transparent, opt-in by flag.** There is no switch and no per-round choice. While flag `league-balanced-draw` is on, "Nova rodada" copies the ratings automatically whenever at least two regular players of the league have an average; otherwise the round is today's round. The flag is the opt-in: it is off by default and the owner of the deployment turns it on once. The flag gates only the creation of the round: a room created with ratings keeps drawing balanced if the flag is turned off later, because the room does not know about flags.
 * **What is copied.** The league module computes each regular player's average (ADR 042, computed on read) and passes `ratingTenths` through the existing `RoomPort` when it creates the round's room. A rotating player, and a regular player with no grade yet, gets no rating. The room stores it as `room_players.rating_tenths` (`INTEGER`, `CHECK (rating_tenths BETWEEN 0 AND 100)`, nullable). `createFromRoom` copies it to `game_players.rating_tenths`. The columns are as neutral as `role`: a number about a player, with no source. Players that a guest adds later have no rating.
-* **A snapshot, on purpose.** The rating is the average at the moment the round is created. Grades typed afterwards do not change a draw that was already set up. This is what the owner sees when choosing the switch, and it keeps the draw reproducible.
+* **A snapshot, on purpose.** The rating is the average at the moment the round is created. Grades typed afterwards do not change a draw that was already set up. It keeps the draw reproducible: the same room always draws from the same ratings.
 * **Never exposed.** No room or game response, and no shared `Player`, carries the rating. The repositories read it for the sort only, and a test proves the responses do not contain it. The shared `sortTeams` receives the ratings as a separate argument, a map from player id to tenths.
 * **The shape of the balanced sort.** When at least two players of the draw have a rating, the sort changes only how a group is split. Everything ADR 039 decides stays: goalkeepers are outside the teams, the team sizes come from `getTeamSizes`, priority players come first in the order, and the list order still decides which pair of teams a player belongs to. Inside a group the split is chosen by rating instead of by role:
   * A player with no rating counts as the mean of the rated players of that draw, so the unrated ones are neutral. If fewer than two players are rated, the draw is the default one.
   * The sort tries many random splits of the group (the random source is injected) and keeps those whose team sums differ by no more than the best one found plus a small tolerance, then picks one of them at random. A re-draw therefore changes the teams, and fixing the random source gives the same result.
   * Role balance becomes the tie-break between equally good splits, so it still holds when the ratings do not decide.
   * With 2 teams the whole list is one group and the balance covers every player. With more teams each pair is balanced inside itself, like the role balance of ADR 039.
-* **The page says so.** The game page shows a short line under "Sortear Times" when the game has ratings ("Sorteio equilibrado pelas médias da liga"), like the line ADR 039 added about the order. It does not show the ratings.
+* **Nothing is shown.** No screen, line or response tells the players that the draw uses ratings, and the game has no "balanced" field. The line ADR 039 added about the order stays as it is. The averages stay on the league page, which only the owner opens.
 
 ### Sequence
 
@@ -55,9 +56,9 @@ sequenceDiagram
     participant Sort as sortTeams (shared)
     participant D1
 
-    Owner->>Web: Nova rodada, switch "Sorteio equilibrado" on
-    Web->>API: POST /leagues/:id/rounds { balanced: true }
-    API->>D1: read regular players and their averages
+    Owner->>Web: Nova rodada
+    Web->>API: POST /leagues/:id/rounds
+    API->>D1: read regular players and their averages (flag league-balanced-draw on)
     API->>Room: RoomPort.createRoomWithPlayers (players with ratingTenths)
     Room->>D1: room_players with rating_tenths
     API->>D1: league_rounds and links
@@ -96,7 +97,7 @@ One migration adds both columns. Nothing else changes: the league tables of ADR 
 ### Positive Consequences
 
 * The room and the game stay alone. They store an optional number about a player and know nothing about where it came from.
-* The people playing use the same link, the same list and the same button. The owner decides once, when the round is created.
+* The people playing use the same link, the same list and the same button, and see nothing new. The owner has nothing extra to decide when creating a round.
 * The default draw and every room that is not a league round are untouched.
 * The ratings never leave the server, and the sort is still one pure function.
 * No league query at sort time, so no extra read on the common path.
@@ -105,7 +106,7 @@ One migration adds both columns. Nothing else changes: the league tables of ADR 
 
 * Two hot tables get a column, and the room module and the game module get a small change (store and copy the number, hand it to the sort). The change stays neutral, but it is not zero.
 * The rating is a snapshot: grades typed after "Nova rodada" are not used for that round.
-* A round created with ratings cannot be switched back to the default draw. The owner would create a new round.
+* The owner cannot ask for a plain random round in a league that has averages. If someone needs that, a league-level setting can be added later; it is not built now.
 * If the flag is turned off, rooms that already carry ratings keep the balanced draw.
 * The balanced split is a sampling search with a tolerance, which is harder to explain than "role by role". The tolerance needs tuning with real data.
 
@@ -134,15 +135,16 @@ One migration adds both columns. Nothing else changes: the league tables of ADR 
 
 ## Decided with the owner
 
-* The draw is opt-in and the default draw does not change (issue #262, ADR 042).
+* The default draw does not change for anyone who is not in a league with averages (ADR 042).
+* The draw is transparent: no switch and no note for the players. "Opt-in" in issue #262 means the flag `league-balanced-draw`, turned on once, and not a choice per round.
 * Rotating players have no rating and count as neutral (ADR 042).
 * The balanced mode keeps ADR 039's groups: the list order still decides the pair of teams a player belongs to and the balance works inside the pair. It does not ignore the list order.
 
 ## Open Questions
 
 * The tolerance of the balanced split, in points of team average, and how many random splits to try. They are tuned in the implementation with tests, and the ADR records the final numbers.
-* Do the players see their own rating? This ADR says no: the owner sees averages on the league page and nobody else sees a rating.
-* Should the owner be able to switch an existing round back to the default draw? Proposed: no, create a new round.
+* Whether the players should ever be told that the league's draw uses averages. This ADR says no; the owner can revisit it.
+* A league-level setting to turn the balanced draw off for one league, if an owner asks for it.
 * Whether a player a guest adds to a league room can be matched to a league player later (this ADR does not do it).
 
 ## References
