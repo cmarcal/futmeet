@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { CirclePlay } from 'lucide-react';
 import { Button } from '../Button';
+// The sheet shell is the sign-in sheet's, so both share one CSS chunk.
+import sheet from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
 import styles from './LeagueRoundSheet.module.css';
 
 export interface LeagueRoundSheetProps {
@@ -75,25 +77,25 @@ const RoundSheetContent = ({
   };
 
   return (
-    <div className={styles.root} onKeyDown={handleKeyDown} role="presentation">
-      <div className={styles.scrim} aria-hidden="true" onClick={handleClose} />
+    <div className={sheet.root} onKeyDown={handleKeyDown} role="presentation">
+      <div className={sheet.scrim} aria-hidden="true" onClick={handleClose} />
       <div
         ref={panelRef}
-        className={styles.panel}
+        className={sheet.panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="league-round-title"
         aria-describedby="league-round-description"
       >
-        <div className={styles.handle} aria-hidden="true" />
-        <h2 id="league-round-title" className={styles.title}>
+        <div className={sheet.handle} aria-hidden="true" />
+        <h2 id="league-round-title" className={sheet.title}>
           Nova rodada
         </h2>
-        <p id="league-round-description" className={styles.description}>
+        <p id="league-round-description" className={sheet.description}>
           Os fixos entram sozinhos. Marque quem do rotativo joga hoje.
         </p>
         {rotatingPlayers.length === 0 ? (
-          <p className={styles.description}>Sem rotativos: só os fixos entram.</p>
+          <p className={sheet.description}>Sem rotativos: só os fixos entram.</p>
         ) : (
           <ul className={styles.checks} aria-label="Rotativos que jogam hoje">
             {rotatingPlayers.map((player) => (
@@ -120,14 +122,14 @@ const RoundSheetContent = ({
             {errorMessage}
           </p>
         )}
-        <div className={styles.actions}>
+        <div className={sheet.actions}>
           <Button
             variant="primary"
             size="medium"
             onClick={handleConfirm}
             disabled={isPending}
             aria-label="Abrir sala da rodada"
-            className={styles.button}
+            className={sheet.button}
           >
             <CirclePlay size={18} aria-hidden="true" />
             {isPending ? 'Abrindo...' : 'Abrir sala da rodada'}
@@ -139,7 +141,7 @@ const RoundSheetContent = ({
             onClick={handleClose}
             disabled={isPending}
             aria-label="Cancelar"
-            className={styles.button}
+            className={sheet.button}
           >
             Cancelar
           </Button>

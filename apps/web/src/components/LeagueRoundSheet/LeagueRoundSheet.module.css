@@ -1,35 +1,3 @@
-.root {
-  composes: root from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
-}
-
-.scrim {
-  composes: scrim from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
-}
-
-.panel {
-  composes: panel from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
-}
-
-.handle {
-  composes: handle from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
-}
-
-.title {
-  composes: title from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
-}
-
-.description {
-  composes: description from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
-}
-
-.actions {
-  composes: actions from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
-}
-
-.button {
-  composes: button from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
-}
-
 .checks {
   width: 100%;
   margin: 0;

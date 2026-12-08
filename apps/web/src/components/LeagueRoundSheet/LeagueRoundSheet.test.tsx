@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LeagueRoundSheet, type LeagueRoundSheetProps } from './LeagueRoundSheet';
+import css from './LeagueRoundSheet.module.css?raw';
 
 const rotating = [
   { id: 'p7', name: 'Fabio' },
@@ -128,5 +129,11 @@ describe('LeagueRoundSheet', () => {
     );
     expect(opener).toHaveFocus();
     opener.remove();
+  });
+
+  it('adds only its own classes and uses tokens only', () => {
+    expect(css).not.toContain('composes:');
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(css).not.toMatch(/font-size:\s*\d/);
   });
 });
