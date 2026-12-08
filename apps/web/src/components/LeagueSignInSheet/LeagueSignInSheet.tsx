@@ -13,6 +13,7 @@ export interface LeagueSignInSheetProps {
 
 const POINTS = [
   'Fixos e rotativos, só com nomes. Sem convites.',
+  'Histórico das rodadas e, em breve, notas e médias dos jogadores.',
   'Quem só joga continua entrando pelo link, sem conta.',
 ];
 
