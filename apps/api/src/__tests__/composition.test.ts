@@ -4,6 +4,7 @@ import { GameController } from '@modules/game/controller/index.js';
 import { FlagController } from '@modules/flags/controller/index.js';
 import { AuthController } from '@modules/auth/controller/index.js';
 import { LeagueController } from '@modules/league/controller/index.js';
+import { LeagueRoundController } from '@modules/league/controller/rounds.js';
 import type { AppConfig } from '@core/config/index.js';
 import { composeControllers } from '../composition.js';
 
@@ -16,13 +17,20 @@ describe('composeControllers', () => {
 
   it('wires room, game, flag, auth and league controllers from one database', () => {
     const db = { prepare: () => undefined, batch: () => undefined } as never;
-    const { roomController, gameController, flagController, authController, leagueController } =
-      composeControllers(db, config);
+    const {
+      roomController,
+      gameController,
+      flagController,
+      authController,
+      leagueController,
+      leagueRoundController,
+    } = composeControllers(db, config);
     expect(authController).toBeInstanceOf(AuthController);
     expect(roomController).toBeInstanceOf(RoomController);
     expect(gameController).toBeInstanceOf(GameController);
     expect(flagController).toBeInstanceOf(FlagController);
     expect(leagueController).toBeInstanceOf(LeagueController);
+    expect(leagueRoundController).toBeInstanceOf(LeagueRoundController);
   });
 
   it('builds the auth controller when the Google client is configured', () => {

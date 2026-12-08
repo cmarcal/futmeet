@@ -14,6 +14,10 @@ import { AuthController } from '@modules/auth/controller/index.js';
 import { LeagueRepository } from '@modules/league/repository/index.js';
 import { LeagueService } from '@modules/league/service/index.js';
 import { LeagueController } from '@modules/league/controller/index.js';
+import { LeagueRoundRepository } from '@modules/league/repository/rounds.js';
+import { LeagueRoundService } from '@modules/league/service/rounds.js';
+import { LeagueRoundController } from '@modules/league/controller/rounds.js';
+import type { RoomPort } from '@modules/league/entity/index.js';
 import { createGoogleProvider } from '@core/auth/google.js';
 import type { AppConfig } from '@core/config/index.js';
 import { isSecureCookieEnv } from '@core/security/session.js';
@@ -28,6 +32,7 @@ export const composeControllers = (
   flagController: FlagController;
   authController: AuthController;
   leagueController: LeagueController;
+  leagueRoundController: LeagueRoundController;
 } => {
   const roomRepository = new RoomRepository(db);
   const gameRepository = new GameRepository(db);
@@ -39,6 +44,21 @@ export const composeControllers = (
     flagService,
     config.google ? createGoogleProvider(config.google) : undefined
   );
+
+  // The league asks the room service for a round's room. The room never sees the league.
+  const roomPort: RoomPort = {
+    createRoomWithPlayers: ({ players, details }) =>
+      roomService.createRoomWithPlayers({
+        players,
+        details: {
+          time: details.playTime,
+          placeName: details.placeName,
+          mapUrl: details.mapUrl,
+          costPerPlayerCents: details.costPerPlayerCents,
+          maxPlayers: details.maxPlayers,
+        },
+      }),
+  };
 
   const authController = new AuthController(authService, {
     sessionSecret: config.sessionSecret,
@@ -53,6 +73,9 @@ export const composeControllers = (
     leagueController: new LeagueController(
       new LeagueService(new LeagueRepository(db), flagService),
       authController
+    ),
+    leagueRoundController: new LeagueRoundController(
+      new LeagueRoundService(new LeagueRoundRepository(db), roomPort)
     ),
   };
 };
