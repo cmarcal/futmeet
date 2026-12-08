@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { LeagueScoreQuery } from '../scores.js';
+
+const build = () => {
+  const calls: { sql: string; binds: unknown[] }[] = [];
+  const db = {
+    prepare: (sql: string) => ({
+      bind: (...binds: unknown[]) => {
+        calls.push({ sql, binds });
+        return {};
+      },
+    }),
+  };
+  return { q: new LeagueScoreQuery(db as never), calls };
+};
+
+const scores = [
+  { playerId: 'a', valueTenths: 70 },
+  { playerId: 'b', valueTenths: null },
+];
+const json = JSON.stringify([
+  { p: 'a', v: 70 },
+  { p: 'b', v: null },
+]);
+
+describe('LeagueScoreQuery', () => {
+  it('binds the list as one JSON value, so the parameter count does not grow with it', () => {
+    const { q, calls } = build();
+    q.upsertScores('r', 'l', 'o', scores, 'now');
+    q.deleteScores('r', 'l', 'o', scores);
+    q.selectEligible('r', 'l', 'o', scores);
+    expect(calls[0]!.binds).toEqual(['r', 'now', json, 'r', 'l', 'o', json, 2]);
+    expect(calls[1]!.binds).toEqual(['r', json, 'r', 'l', 'o', json, 2]);
+    expect(calls[2]!.binds).toEqual(['r', 'l', 'o', json, 2]);
+  });
+
+  it('guards the writes with the same eligibility check', () => {
+    const { q, calls } = build();
+    q.upsertScores('r', 'l', 'o', scores, 'now');
+    q.deleteScores('r', 'l', 'o', scores);
+    for (const { sql } of calls) expect(sql).toContain("p.kind = 'regular'");
+    expect(calls[0]!.sql).toContain('ON CONFLICT (round_id, league_player_id)');
+  });
+
+  it('rounds the average half up in integer tenths and orders by average then name', () => {
+    const { q, calls } = build();
+    q.selectAverages('l', 'o');
+    expect(calls[0]!.sql).toContain('(2 * SUM(s.value_tenths) + COUNT(*)) / (2 * COUNT(*))');
+    expect(calls[0]!.sql).toContain('ORDER BY average_tenths DESC, p.name COLLATE NOCASE');
+    expect(calls[0]!.binds).toEqual(['l', 'o']);
+  });
+
+  it('reads with the owner or the round id', () => {
+    const { q, calls } = build();
+    q.selectRound('r', 'l', 'o');
+    q.selectRoundScores('r');
+    q.selectLeagueScores('l', 'o');
+    expect(calls.map((c) => c.binds)).toEqual([['r', 'l', 'o'], ['r'], ['l', 'o']]);
+  });
+});

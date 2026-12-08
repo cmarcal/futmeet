@@ -131,3 +131,50 @@ export interface RoomPort {
     details: LeagueDetails;
   }): Promise<{ roomId: string; playerIds: string[] }>;
 }
+
+/** One grade: tenths of a point, an integer from 0 to 100. A player without a row has no grade. */
+export interface LeagueScore {
+  playerId: string;
+  valueTenths: number;
+}
+
+/** One entry of a score write: a null value deletes the player's grade for the round. */
+export interface LeagueScoreInput {
+  playerId: string;
+  valueTenths: number | null;
+}
+
+export interface LeagueBestOfWeek {
+  playerIds: string[];
+  valueTenths: number;
+}
+
+/** A round with its grades; `scores` follows the roster order and `bestOfWeek` is null without grades. */
+export interface HistoryRound extends LeagueRound {
+  scores: LeagueScore[];
+  bestOfWeek: LeagueBestOfWeek | null;
+}
+
+/** Mean of a regular player's grades over the rounds that have one, in tenths rounded half up. */
+export interface PlayerAverage {
+  playerId: string;
+  averageTenths: number;
+  rounds: number;
+}
+
+export interface LeagueHistory {
+  rounds: HistoryRound[];
+  averages: PlayerAverage[];
+}
+
+export interface LeagueScoreRow {
+  round_id: string;
+  player_id: string;
+  value_tenths: number;
+}
+
+export interface PlayerAverageRow {
+  player_id: string;
+  average_tenths: number;
+  rounds: number;
+}

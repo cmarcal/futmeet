@@ -74,3 +74,21 @@ export class LeagueRoundConflict extends AppError {
     super('LEAGUE_ROUND_CONFLICT', 'Another round was created at the same time, try again', 409);
   }
 }
+
+/** No such round in this league. The league itself exists and is the caller's. */
+export class LeagueRoundNotFound extends AppError {
+  constructor(roundId: string) {
+    super('LEAGUE_ROUND_NOT_FOUND', `Round '${roundId}' not found in league`, 404);
+  }
+}
+
+/** Only a regular player that is in the round can be graded. */
+export class LeagueScorePlayerNotEligible extends AppError {
+  constructor() {
+    super(
+      'LEAGUE_SCORE_PLAYER_NOT_ELIGIBLE',
+      'Every graded player must be a regular player of this round',
+      400
+    );
+  }
+}
