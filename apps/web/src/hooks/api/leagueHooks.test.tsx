@@ -10,7 +10,13 @@ vi.mock('../../api/leagues');
 const fetchLeagues = vi.mocked(leaguesApi.fetchLeagues);
 const createLeague = vi.mocked(leaguesApi.createLeague);
 
-const quinta = { id: 'l1', name: 'Quinta', createdAt: '2026-12-01T10:00:00Z', playerCount: 2 };
+const quinta = {
+  id: 'l1',
+  name: 'Quinta',
+  createdAt: '2026-12-01T10:00:00Z',
+  playerCount: 2,
+  placeName: null,
+};
 
 beforeEach(() => {
   fetchLeagues.mockReset();
@@ -47,6 +53,13 @@ describe('useCreateLeague', () => {
       name: 'Quinta',
       createdAt: quinta.createdAt,
       players: [],
+      details: {
+        placeName: null,
+        mapUrl: null,
+        playTime: null,
+        costPerPlayerCents: null,
+        maxPlayers: null,
+      },
     });
     const wrapper = createQueryWrapper();
     const list = renderHook(() => useLeagues(true), { wrapper });
