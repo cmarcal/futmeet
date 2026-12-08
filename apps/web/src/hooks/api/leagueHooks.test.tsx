@@ -282,7 +282,10 @@ describe('league scores hooks', () => {
   it('useSaveRoundScores stores the returned round and refetches the history', async () => {
     vi.mocked(leaguesApi.fetchLeagueHistory).mockReset();
     vi.mocked(leaguesApi.saveRoundScores).mockResolvedValue(scored);
-    const refreshed = { rounds: [scored], averages: [{ playerId: 'p1', averageTenths: 90, rounds: 1 }] };
+    const refreshed = {
+      rounds: [scored],
+      averages: [{ playerId: 'p1', averageTenths: 90, rounds: 1 }],
+    };
     vi.mocked(leaguesApi.fetchLeagueHistory).mockResolvedValue(refreshed);
     const client = createTestQueryClient();
     client.setQueryData(leagueHistoryKey('l1'), history);
@@ -293,9 +296,9 @@ describe('league scores hooks', () => {
     result.current.mutate({ roundId: 'r1', scores });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(leaguesApi.saveRoundScores).toHaveBeenCalledWith('l1', 'r1', scores);
-    expect(
-      (client.getQueryData(leagueHistoryKey('l1')) as typeof history).rounds[0]
-    ).toEqual(scored);
+    expect((client.getQueryData(leagueHistoryKey('l1')) as typeof history).rounds[0]).toEqual(
+      scored
+    );
   });
 
   it('useSaveRoundScores leaves a missing history alone and exposes the error', async () => {

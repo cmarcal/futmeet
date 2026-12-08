@@ -116,11 +116,13 @@ export const useSaveRoundScores = (leagueId: string) => {
     mutationFn: ({ roundId, scores }: { roundId: string; scores: ScoreChange[] }) =>
       saveRoundScores(leagueId, roundId, scores),
     onSuccess: (round) => {
-      queryClient.setQueryData<LeagueHistory>(leagueHistoryKey(leagueId), (history) =>
-        history && {
-          ...history,
-          rounds: history.rounds.map((item) => (item.id === round.id ? round : item)),
-        }
+      queryClient.setQueryData<LeagueHistory>(
+        leagueHistoryKey(leagueId),
+        (history) =>
+          history && {
+            ...history,
+            rounds: history.rounds.map((item) => (item.id === round.id ? round : item)),
+          }
       );
       return queryClient.invalidateQueries({ queryKey: leagueHistoryKey(leagueId) });
     },

@@ -2,8 +2,13 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, CirclePlay, House, Plus } from 'lucide-react';
-import type { LeaguePlayer, LeaguePlayerKind, PlayerRole } from '@futmeet/shared/types';
+import { ArrowLeft, CirclePlay, House, Pencil, Plus, Trophy } from 'lucide-react';
+import type {
+  LeagueHistoryRound,
+  LeaguePlayer,
+  LeaguePlayerKind,
+  PlayerRole,
+} from '@futmeet/shared/types';
 import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -13,14 +18,17 @@ import { PageSkeleton } from '../../components/PageState';
 import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetailsSummary';
 import { LeaguePlayerRow } from '../../components/LeaguePlayerRow';
 import { LeagueRoundSheet } from '../../components/LeagueRoundSheet';
-import { useFlagState } from '../../hooks/useFlag';
+import { LeagueScoresSheet, type ScoreRow } from '../../components/LeagueScoresSheet';
+import { useFlag, useFlagState } from '../../hooks/useFlag';
 import { useMeQuery } from '../../hooks/api/authHooks';
 import {
   useAddLeaguePlayer,
   useCreateRound,
   useLeague,
+  useLeagueHistory,
   useLeagueRounds,
   useRemoveLeaguePlayer,
+  useSaveRoundScores,
   useUpdateLeague,
   useUpdateLeaguePlayer,
 } from '../../hooks/api/leagueHooks';
@@ -33,7 +41,9 @@ import {
 } from '../../schemas/leagueSchemas';
 import { createAddPlayerSchema, type AddPlayerInput } from '../../schemas/playerSchemas';
 import { ApiError } from '../../api/client';
+import type { ScoreChange } from '../../api/leagues';
 import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
+import { formatTenths, joinNames } from '../../utils/leagueScores';
 // The page chrome and form classes come from the leagues page, so both share one CSS chunk.
 import shell from '../Leagues/LeaguesPage.module.css';
 import styles from './LeaguePage.module.css';
@@ -41,6 +51,8 @@ import styles from './LeaguePage.module.css';
 const DUPLICATE_MESSAGE = 'Já existe um jogador com esse nome. Use "Lucas S." para diferenciar.';
 const FULL_MESSAGE = 'A liga já tem o máximo de jogadores.';
 const EMPTY_ROUND_MESSAGE = 'Ninguém entraria na sala. Marque um rotativo ou adicione fixos.';
+const NOT_ELIGIBLE_MESSAGE =
+  'Alguém da lista não é fixo nesta rodada. Atualize a página e tente de novo.';
 const NAME_REQUIRED_MESSAGE = 'Digite o nome do jogador.';
 
 const addPlayerSchema = createAddPlayerSchema(NAME_REQUIRED_MESSAGE);
@@ -55,6 +67,13 @@ const getPlayerErrorMessage = (error: Error): string => {
 
 const getRoundErrorMessage = (error: Error): string => {
   if (error instanceof ApiError && error.code === 'LEAGUE_EMPTY_ROUND') return EMPTY_ROUND_MESSAGE;
+  return getApiErrorMessage(error);
+};
+
+const getScoresErrorMessage = (error: Error): string => {
+  if (error instanceof ApiError && error.code === 'LEAGUE_SCORE_PLAYER_NOT_ELIGIBLE') {
+    return NOT_ELIGIBLE_MESSAGE;
+  }
   return getApiErrorMessage(error);
 };
 
@@ -180,6 +199,10 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   const updatePlayer = useUpdateLeaguePlayer(leagueId);
   const removePlayer = useRemoveLeaguePlayer(leagueId);
   const createRound = useCreateRound(leagueId);
+  const scoresOn = useFlag('league-scores');
+  const history = useLeagueHistory(leagueId, scoresOn);
+  const saveScores = useSaveRoundScores(leagueId);
+  const [scoresRoundId, setScoresRoundId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [pickerId, setPickerId] = useState<string | null>(null);
@@ -267,6 +290,13 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
 
   const handleCloseSheet = () => setSheetOpen(false);
 
+  const handleOpenScores = (roundId: string) => {
+    saveScores.reset();
+    setScoresRoundId(roundId);
+  };
+
+  const handleCloseScores = () => setScoresRoundId(null);
+
   const handleCreateRound = (rotatingPlayerIds: string[]) => {
     createRound.mutate(
       { rotatingPlayerIds },
@@ -297,6 +327,63 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     );
   };
 
+  const nameOf = (playerId: string) =>
+    league.data?.players.find((player) => player.id === playerId)?.name;
+
+  const renderAverages = () => {
+    if (history.error) return <p className={shell.empty}>Não foi possível carregar as notas.</p>;
+    const averages = history.data?.averages ?? [];
+    if (averages.length === 0) {
+      return <p className={shell.empty}>As médias aparecem depois da primeira rodada com notas.</p>;
+    }
+    return (
+      <ul className={shell.list}>
+        {averages.map((average, index) => (
+          <li key={average.playerId} className={styles.average}>
+            <span className={index === 0 ? styles.positionTop : styles.position}>{index + 1}</span>
+            <span className={styles.averageName}>
+              {nameOf(average.playerId)}
+              <small className={styles.averageRounds}>
+                {average.rounds === 1 ? '1 rodada avaliada' : `${average.rounds} rodadas avaliadas`}
+              </small>
+            </span>
+            <span className={styles.averageValue}>{formatTenths(average.averageTenths)}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const renderScores = (round: LeagueHistoryRound) => {
+    const { bestOfWeek } = round;
+    const names = bestOfWeek?.playerIds.map(nameOf).filter((name) => name !== undefined) ?? [];
+    return (
+      <>
+        {bestOfWeek ? (
+          <p className={styles.best}>
+            <Trophy size={16} aria-hidden="true" />
+            <span>
+              Melhor da semana: {joinNames(names)}{' '}
+              <small className={styles.bestNote}>nota {formatTenths(bestOfWeek.valueTenths)}</small>
+            </span>
+          </p>
+        ) : (
+          <p className={styles.noScores}>Sem notas ainda.</p>
+        )}
+        <Button
+          variant={bestOfWeek ? 'secondary' : 'primary'}
+          size="compact"
+          className={styles.scoresButton}
+          onClick={() => handleOpenScores(round.id)}
+          aria-label={`${bestOfWeek ? 'Editar' : 'Lançar'} notas da rodada ${round.number}`}
+        >
+          {bestOfWeek && <Pencil size={14} aria-hidden="true" />}
+          {bestOfWeek ? 'Editar notas' : 'Lançar notas'}
+        </Button>
+      </>
+    );
+  };
+
   const renderRounds = () => {
     if (rounds.error) return <p className={shell.empty}>Não foi possível carregar as rodadas.</p>;
     if (!rounds.data || rounds.data.length === 0) {
@@ -304,21 +391,50 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     }
     return (
       <ul className={shell.list}>
-        {rounds.data.map((round) => (
-          <li key={round.id} className={styles.round}>
-            <span className={styles.roundNumber}>{round.number}</span>
-            <span>Rodada de {formatRoundDate(round.createdAt)}</span>
-            <Link
-              to={`/waiting-room/${round.roomId}`}
-              className={styles.roundLink}
-              aria-label={`Abrir sala da rodada ${round.number}`}
-              tabIndex={0}
-            >
-              abrir sala
-            </Link>
-          </li>
-        ))}
+        {rounds.data.map((round) => {
+          const scored = history.data?.rounds.find((item) => item.id === round.id);
+          return (
+            <li key={round.id} className={styles.round}>
+              <div className={styles.roundHead}>
+                <span className={styles.roundNumber}>{round.number}</span>
+                <span>Rodada de {formatRoundDate(round.createdAt)}</span>
+                <Link
+                  to={`/waiting-room/${round.roomId}`}
+                  className={styles.roundLink}
+                  aria-label={`Abrir sala da rodada ${round.number}`}
+                  tabIndex={0}
+                >
+                  abrir sala
+                </Link>
+              </div>
+              {scoresOn && scored && renderScores(scored)}
+            </li>
+          );
+        })}
       </ul>
+    );
+  };
+
+  const scoreRows = (round: LeagueHistoryRound): ScoreRow[] => {
+    const grades = new Map(round.scores.map((score) => [score.playerId, score.valueTenths]));
+    const players = league.data?.players ?? [];
+    return players
+      .filter((player) => player.kind === 'regular' || grades.has(player.id))
+      .map((player) => ({
+        playerId: player.id,
+        name: player.name,
+        valueTenths: grades.get(player.id) ?? null,
+        editable: player.kind === 'regular',
+      }));
+  };
+
+  const scoresRound = history.data?.rounds.find((round) => round.id === scoresRoundId);
+
+  const handleSaveScores = (changes: ScoreChange[]) => {
+    if (!scoresRoundId) return;
+    saveScores.mutate(
+      { roundId: scoresRoundId, scores: changes },
+      { onSuccess: handleCloseScores }
     );
   };
 
@@ -418,8 +534,26 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             {listError}
           </p>
         )}
+        {scoresOn && (
+          <>
+            <h2 className={styles.section}>Médias</h2>
+            {renderAverages()}
+          </>
+        )}
         <h2 className={styles.section}>Rodadas</h2>
         {renderRounds()}
+        {scoresOn && scoresRound && (
+          <LeagueScoresSheet
+            open
+            key={scoresRound.id}
+            roundNumber={scoresRound.number}
+            rows={scoreRows(scoresRound)}
+            isPending={saveScores.isPending}
+            errorMessage={saveScores.error ? getScoresErrorMessage(saveScores.error) : null}
+            onSave={handleSaveScores}
+            onClose={handleCloseScores}
+          />
+        )}
         <LeagueRoundSheet
           open={sheetOpen}
           rotatingPlayers={players.filter((player) => player.kind === 'rotating')}

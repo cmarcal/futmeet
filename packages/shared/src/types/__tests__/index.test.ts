@@ -1,11 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { FLAG_NAMES, PLAYER_ROLES } from '../index.js';
-import type {
-  LeagueDetail,
-  LeagueHistory,
-  LeagueRound,
-  LeagueSummary,
-} from '../index.js';
+import type { LeagueDetail, LeagueHistory, LeagueRound, LeagueSummary } from '../index.js';
 
 describe('PLAYER_ROLES', () => {
   it('lists the roles in balancing order', () => {
