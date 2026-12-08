@@ -2,6 +2,7 @@ import { Hono, type MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import {
   costPerPlayerCentsSchema,
+  playerRoleSchema,
   mapUrlSchema,
   maxPlayersSchema,
   placeNameSchema,
@@ -45,7 +46,50 @@ export const createLeagueBodySchema = z.object({
   details: detailsSchema.default(NO_LEAGUE_DETAILS),
 });
 
-const leagueParams = z.object({ leagueId: z.string().regex(/^[A-Za-z0-9]{21}$/) });
+const leagueIdSchema = z.string().regex(/^[A-Za-z0-9]{21}$/);
+const leagueParams = z.object({ leagueId: leagueIdSchema });
+const leaguePlayerParams = z.object({ leagueId: leagueIdSchema, playerId: z.string().uuid() });
+
+const playerNameSchema = z.string().trim().min(1).max(50);
+const playerKindSchema = z.enum(['regular', 'rotating']);
+
+/** Same field rules as the create; a key left out is not touched and null clears it. */
+const detailsPatchSchema = z.object({
+  placeName: placeNameSchema.nullable().optional(),
+  mapUrl: mapUrlSchema.nullable().optional(),
+  playTime: timeSchema.nullable().optional(),
+  costPerPlayerCents: costPerPlayerCentsSchema.nullable().optional(),
+  maxPlayers: maxPlayersSchema.nullable().optional(),
+});
+
+export const updateLeagueBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(60).optional(),
+    details: detailsPatchSchema.optional(),
+  })
+  .refine(
+    (body) =>
+      body.name !== undefined ||
+      Object.values(body.details ?? {}).some((value) => value !== undefined),
+    { message: 'needs a name or at least one detail' }
+  );
+
+export const addLeaguePlayerBodySchema = z.object({
+  name: playerNameSchema,
+  kind: playerKindSchema.default('regular'),
+  role: playerRoleSchema.nullable().default(null),
+});
+
+export const updateLeaguePlayerBodySchema = z
+  .object({
+    name: playerNameSchema.optional(),
+    kind: playerKindSchema.optional(),
+    role: playerRoleSchema.nullable().optional(),
+    position: z.number().int().min(0).optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'needs at least one field',
+  });
 
 /** Owner-only leagues (ADR 20261207-042). Every route answers 404 while the `league` flag is off and 401 without a signed-in user. */
 export const leagueRoutes = (
@@ -64,6 +108,31 @@ export const leagueRoutes = (
   app.get('/', (c) => controller.list(c));
   // GET /api/v1/leagues/:leagueId: { league }, 404 when it is not the caller's
   app.get('/:leagueId', validate('param', leagueParams), (c) => controller.get(c));
+  // PATCH /api/v1/leagues/:leagueId: { name?, details? } -> { league }
+  app.patch(
+    '/:leagueId',
+    validate('param', leagueParams),
+    validate('json', updateLeagueBodySchema),
+    (c) => controller.update(c)
+  );
+  // POST /api/v1/leagues/:leagueId/players: { name, kind?, role? } -> 201 { league }
+  app.post(
+    '/:leagueId/players',
+    validate('param', leagueParams),
+    validate('json', addLeaguePlayerBodySchema),
+    (c) => controller.addPlayer(c)
+  );
+  // PATCH /api/v1/leagues/:leagueId/players/:playerId: { name?, kind?, role?, position? } -> { league }
+  app.patch(
+    '/:leagueId/players/:playerId',
+    validate('param', leaguePlayerParams),
+    validate('json', updateLeaguePlayerBodySchema),
+    (c) => controller.updatePlayer(c)
+  );
+  // DELETE /api/v1/leagues/:leagueId/players/:playerId: 204, the others close the gap
+  app.delete('/:leagueId/players/:playerId', validate('param', leaguePlayerParams), (c) =>
+    controller.removePlayer(c)
+  );
 
   if (rounds) registerRoundRoutes(app, rounds, createLimit);
 

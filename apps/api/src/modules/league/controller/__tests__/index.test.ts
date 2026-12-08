@@ -20,7 +20,7 @@ const detail = {
   name: 'Racha',
   createdAt: '2026-12-07T12:00:00.000Z',
   details: noDetails,
-  players: [{ id: 'p1', name: 'Ana', kind: 'regular', position: 0 }],
+  players: [{ id: 'p1', name: 'Ana', kind: 'regular', role: null, position: 0 }],
 };
 
 const build = () => {
@@ -30,6 +30,10 @@ const build = () => {
       { id: ID, name: 'Racha', placeName: null, createdAt: detail.createdAt, playerCount: 1 },
     ]),
     findOwned: vi.fn(async (): Promise<unknown> => detail),
+    update: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
+    addPlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
+    updatePlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
+    removePlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: undefined })),
   };
   const flags = {
     getFlags: vi.fn(async (): Promise<Record<string, boolean>> => ({ [LEAGUE_FLAG]: true })),
@@ -206,6 +210,172 @@ describe('POST /leagues', () => {
     const players = [...Array.from({ length: 30 }, (_, i) => `P${i}`), '', '   '];
     const res = await post(ctx.app, { name: 'n'.repeat(60), players });
     expect(res.status).toBe(201);
+  });
+});
+
+const send = (method: string, path: string, body?: unknown) =>
+  ctx.app.request(path, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+const PID = '3f0e1c2a-8b4d-4e6f-9a1b-2c3d4e5f6a7b';
+
+describe.each([
+  ['PATCH', `/leagues/${ID}`, { name: 'Novo' }],
+  ['POST', `/leagues/${ID}/players`, { name: 'Bia' }],
+  ['PATCH', `/leagues/${ID}/players/${PID}`, { role: null }],
+  ['DELETE', `/leagues/${ID}/players/${PID}`, undefined],
+])('%s %s', (method, path, body) => {
+  it('is a 404 with the flag off, before any sign-in check, and writes nothing', async () => {
+    ctx.flags.getFlags.mockResolvedValue({ [LEAGUE_FLAG]: false });
+    const res = await send(method, path, body);
+    expect(res.status).toBe(404);
+    expect(ctx.sessions.resolveSession).not.toHaveBeenCalled();
+    expect(ctx.repo.update).not.toHaveBeenCalled();
+    expect(ctx.repo.addPlayer).not.toHaveBeenCalled();
+    expect(ctx.repo.updatePlayer).not.toHaveBeenCalled();
+    expect(ctx.repo.removePlayer).not.toHaveBeenCalled();
+  });
+
+  it('is a 401 when anonymous, and writes nothing', async () => {
+    ctx.sessions.resolveSession.mockResolvedValue(null);
+    const res = await send(method, path, body);
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(ctx.repo.update).not.toHaveBeenCalled();
+    expect(ctx.repo.addPlayer).not.toHaveBeenCalled();
+    expect(ctx.repo.updatePlayer).not.toHaveBeenCalled();
+    expect(ctx.repo.removePlayer).not.toHaveBeenCalled();
+  });
+
+  it('is a 404 LEAGUE_NOT_FOUND when the league is not the caller', async () => {
+    const rejected = { ok: false, reason: 'league_not_found' };
+    ctx.repo.update.mockResolvedValue(rejected);
+    ctx.repo.addPlayer.mockResolvedValue(rejected);
+    ctx.repo.updatePlayer.mockResolvedValue(rejected);
+    ctx.repo.removePlayer.mockResolvedValue(rejected);
+    const res = await send(method, path, body);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ code: 'LEAGUE_NOT_FOUND' });
+  });
+});
+
+describe('PATCH /leagues/:leagueId', () => {
+  it('passes the trimmed patch for the signed-in user and answers { league }', async () => {
+    const res = await send('PATCH', `/leagues/${ID}`, {
+      name: ' Novo ',
+      details: { placeName: null, maxPlayers: 12 },
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ league: detail });
+    expect(ctx.repo.update).toHaveBeenCalledWith(OWNER, ID, {
+      name: 'Novo',
+      details: { placeName: null, maxPlayers: 12 },
+    });
+  });
+
+  it('is a 400 for an empty body', async () => {
+    const res = await send('PATCH', `/leagues/${ID}`, {});
+    expect(res.status).toBe(400);
+    expect(ctx.repo.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /leagues/:leagueId/players', () => {
+  it('adds a regular player with no role by default and answers 201 { league }', async () => {
+    const res = await send('POST', `/leagues/${ID}/players`, { name: ' Bia ' });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ league: detail });
+    expect(ctx.repo.addPlayer).toHaveBeenCalledWith(OWNER, ID, 'Bia', 'regular', null);
+  });
+
+  it('passes the kind and the role', async () => {
+    await send('POST', `/leagues/${ID}/players`, {
+      name: 'Bia',
+      kind: 'rotating',
+      role: 'goalkeeper',
+    });
+    expect(ctx.repo.addPlayer).toHaveBeenCalledWith(OWNER, ID, 'Bia', 'rotating', 'goalkeeper');
+  });
+
+  it.each([
+    ['LEAGUE_PLAYER_NAME_TAKEN', 'player_name_taken', 409],
+    ['LEAGUE_FULL', 'league_full', 409],
+  ])('is a %s', async (code, reason, status) => {
+    ctx.repo.addPlayer.mockResolvedValue({ ok: false, reason });
+    const res = await send('POST', `/leagues/${ID}/players`, { name: 'Bia' });
+    expect(res.status).toBe(status);
+    expect(await res.json()).toMatchObject({ code });
+  });
+
+  it.each([
+    ['no name', {}],
+    ['a blank name', { name: '  ' }],
+    ['an unknown role', { name: 'Bia', role: 'striker' }],
+    ['an unknown kind', { name: 'Bia', kind: 'guest' }],
+  ])('is a 400 for %s', async (_label, body) => {
+    const res = await send('POST', `/leagues/${ID}/players`, body);
+    expect(res.status).toBe(400);
+    expect(ctx.repo.addPlayer).not.toHaveBeenCalled();
+  });
+});
+
+describe('PATCH /leagues/:leagueId/players/:playerId', () => {
+  it('passes the fields present, role null included, and answers { league }', async () => {
+    const res = await send('PATCH', `/leagues/${ID}/players/${PID}`, {
+      kind: 'rotating',
+      role: null,
+      position: 0,
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ league: detail });
+    expect(ctx.repo.updatePlayer).toHaveBeenCalledWith(OWNER, ID, PID, {
+      kind: 'rotating',
+      role: null,
+      position: 0,
+    });
+  });
+
+  it.each([
+    ['LEAGUE_PLAYER_NOT_FOUND', 'player_not_found', 404],
+    ['LEAGUE_PLAYER_NAME_TAKEN', 'player_name_taken', 409],
+    ['INVALID_LEAGUE_PLAYER_POSITION', 'invalid_position', 400],
+  ])('is a %s', async (code, reason, status) => {
+    ctx.repo.updatePlayer.mockResolvedValue({ ok: false, reason });
+    const res = await send('PATCH', `/leagues/${ID}/players/${PID}`, { position: 3 });
+    expect(res.status).toBe(status);
+    expect(await res.json()).toMatchObject({ code });
+  });
+
+  it.each([
+    ['an empty body', {}],
+    ['a negative position', { position: -1 }],
+    ['an unknown role', { role: 'striker' }],
+  ])('is a 400 for %s', async (_label, body) => {
+    const res = await send('PATCH', `/leagues/${ID}/players/${PID}`, body);
+    expect(res.status).toBe(400);
+    expect(ctx.repo.updatePlayer).not.toHaveBeenCalled();
+  });
+
+  it('is a 400 for a player id that is not a uuid', async () => {
+    expect((await send('PATCH', `/leagues/${ID}/players/abc`, { position: 0 })).status).toBe(400);
+  });
+});
+
+describe('DELETE /leagues/:leagueId/players/:playerId', () => {
+  it('answers 204 with no body', async () => {
+    const res = await send('DELETE', `/leagues/${ID}/players/${PID}`);
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe('');
+    expect(ctx.repo.removePlayer).toHaveBeenCalledWith(OWNER, ID, PID);
+  });
+
+  it('is a 404 LEAGUE_PLAYER_NOT_FOUND for a player that does not exist', async () => {
+    ctx.repo.removePlayer.mockResolvedValue({ ok: false, reason: 'player_not_found' });
+    const res = await send('DELETE', `/leagues/${ID}/players/${PID}`);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ code: 'LEAGUE_PLAYER_NOT_FOUND' });
   });
 });
 

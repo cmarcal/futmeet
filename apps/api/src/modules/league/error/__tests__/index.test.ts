@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LeagueFull,
   LeagueNotAvailable,
   LeagueNotFound,
   LeaguePlayerNameTaken,
+  LeaguePlayerNotFound,
+  LeaguePlayerPositionInvalid,
   LeagueSignInRequired,
 } from '../index.js';
 
@@ -12,6 +15,9 @@ describe('league errors', () => {
     [new LeagueSignInRequired(), 401, 'UNAUTHORIZED'],
     [new LeagueNotFound('abc'), 404, 'LEAGUE_NOT_FOUND'],
     [new LeaguePlayerNameTaken(), 409, 'LEAGUE_PLAYER_NAME_TAKEN'],
+    [new LeaguePlayerNotFound('p'), 404, 'LEAGUE_PLAYER_NOT_FOUND'],
+    [new LeagueFull(), 409, 'LEAGUE_FULL'],
+    [new LeaguePlayerPositionInvalid(), 400, 'INVALID_LEAGUE_PLAYER_POSITION'],
   ])('%o maps to status %i and code %s', (error, status, code) => {
     expect([error.statusCode, error.code]).toEqual([status, code]);
   });

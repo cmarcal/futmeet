@@ -17,6 +17,10 @@ const build = (flag = true) => {
       { id: 'l', name: 'Racha', placeName: null, createdAt: 'now', playerCount: 0 },
     ]),
     findOwned: vi.fn(async (): Promise<unknown> => detail),
+    update: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
+    addPlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
+    updatePlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
+    removePlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: undefined })),
   };
   const flags = {
     getFlags: vi.fn(async (): Promise<Record<string, boolean>> => ({ [LEAGUE_FLAG]: flag })),
@@ -79,5 +83,53 @@ describe('get', () => {
       statusCode: 404,
       code: 'LEAGUE_NOT_FOUND',
     });
+  });
+});
+
+describe('write methods', () => {
+  it('update returns the league and passes the patch on', async () => {
+    const { service, repo } = build();
+    await expect(service.update('u', 'l', { name: 'Novo' })).resolves.toBe(detail);
+    expect(repo.update).toHaveBeenCalledWith('u', 'l', { name: 'Novo' });
+  });
+
+  it('addPlayer returns the league', async () => {
+    const { service, repo } = build();
+    await expect(service.addPlayer('u', 'l', 'Ana', 'rotating', 'defender')).resolves.toBe(detail);
+    expect(repo.addPlayer).toHaveBeenCalledWith('u', 'l', 'Ana', 'rotating', 'defender');
+  });
+
+  it('updatePlayer returns the league', async () => {
+    const { service, repo } = build();
+    await expect(service.updatePlayer('u', 'l', 'p', { position: 1 })).resolves.toBe(detail);
+    expect(repo.updatePlayer).toHaveBeenCalledWith('u', 'l', 'p', { position: 1 });
+  });
+
+  it('removePlayer resolves with nothing', async () => {
+    const { service, repo } = build();
+    await expect(service.removePlayer('u', 'l', 'p')).resolves.toBeUndefined();
+    expect(repo.removePlayer).toHaveBeenCalledWith('u', 'l', 'p');
+  });
+
+  it.each([
+    ['league_not_found', 404, 'LEAGUE_NOT_FOUND'],
+    ['player_not_found', 404, 'LEAGUE_PLAYER_NOT_FOUND'],
+    ['player_name_taken', 409, 'LEAGUE_PLAYER_NAME_TAKEN'],
+    ['league_full', 409, 'LEAGUE_FULL'],
+    ['invalid_position', 400, 'INVALID_LEAGUE_PLAYER_POSITION'],
+  ])('maps the rejection %s to %i %s on every write', async (reason, status, code) => {
+    const { service, repo } = build();
+    const rejected = { ok: false, reason };
+    repo.update.mockResolvedValue(rejected);
+    repo.addPlayer.mockResolvedValue(rejected);
+    repo.updatePlayer.mockResolvedValue(rejected);
+    repo.removePlayer.mockResolvedValue(rejected);
+    const expected = { statusCode: status, code };
+    await expect(service.update('u', 'l', { name: 'N' })).rejects.toMatchObject(expected);
+    await expect(service.addPlayer('u', 'l', 'A', 'regular', null)).rejects.toMatchObject(expected);
+    await expect(service.updatePlayer('u', 'l', 'p', { role: null })).rejects.toMatchObject(
+      expected
+    );
+    await expect(service.removePlayer('u', 'l', 'p')).rejects.toMatchObject(expected);
   });
 });
