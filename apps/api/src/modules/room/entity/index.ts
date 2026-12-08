@@ -1,5 +1,7 @@
 import type { DetailsColumns } from '@core/framework/d1/details.js';
 
+import type { PlayerRole, RoomDetails } from '@futmeet/shared/types';
+
 export type { Player, Room, RoomDetails } from '@futmeet/shared/types';
 
 /** Row as D1 returns it: priority is 0 or 1, created_at is ISO 8601 text. */
@@ -19,4 +21,17 @@ export interface RoomRow extends DetailsColumns {
   created_at: string;
   /** Id of the game started from this room; absent on rows from INSERT RETURNING. */
   game_id?: string | null;
+}
+
+/** A room created together with its players and details in one batch. The date stays empty. */
+export interface NewRoom {
+  /** In list order; the first one gets position 0. */
+  players: { name: string; role: PlayerRole | null }[];
+  details: Omit<RoomDetails, 'date'>;
+}
+
+export interface CreatedRoom {
+  roomId: string;
+  /** Same order as `NewRoom.players`. */
+  playerIds: string[];
 }

@@ -2,7 +2,7 @@ import { toFlag, type D1PreparedStatement, type Db } from '@core/framework/d1/in
 import { PositionedPlayers, type PositionedScope } from '@core/framework/d1/positions.js';
 import { detailsColumns, rowToDetails } from '@core/framework/d1/details.js';
 import type { Player, PlayerRole, Room, RoomDetails } from '@futmeet/shared/types';
-import type { RoomRow, RoomPlayerRow } from '@modules/room/entity/index.js';
+import type { NewRoom, RoomRow, RoomPlayerRow } from '@modules/room/entity/index.js';
 
 const PLAYER_COLUMNS = 'id, room_id, name, priority, notes, role, position, created_at';
 
@@ -28,6 +28,39 @@ export class RoomQuery {
     return this.db
       .prepare("INSERT INTO rooms (id, visibility) VALUES (?, 'public') RETURNING id, created_at")
       .bind(id);
+  }
+
+  /** A public room with its details. The date stays NULL. Used inside the batch that also inserts its players. */
+  insertRoomWithDetails(id: string, details: NewRoom['details']): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `INSERT INTO rooms (id, visibility, play_time, place_name, map_url, cost_per_player_cents, max_players)
+         VALUES (?, 'public', ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        id,
+        details.time,
+        details.placeName,
+        details.mapUrl,
+        details.costPerPlayerCents,
+        details.maxPlayers
+      );
+  }
+
+  /** A player at a known position of a room that the same batch just created. */
+  insertPlayerAt(
+    id: string,
+    roomId: string,
+    name: string,
+    role: PlayerRole | null,
+    position: number
+  ): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `INSERT INTO room_players (id, room_id, name, notes, role, priority, position)
+         VALUES (?, ?, ?, NULL, ?, 0, ?)`
+      )
+      .bind(id, roomId, name, role, position);
   }
 
   selectRoom(roomId: string): D1PreparedStatement {

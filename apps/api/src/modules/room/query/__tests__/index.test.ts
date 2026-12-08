@@ -234,3 +234,41 @@ describe('statements', () => {
     expect(await q.selectRoomHasGame('room1').first()).toBeNull();
   });
 });
+
+describe('insertRoomWithDetails and insertPlayerAt', () => {
+  it('writes a public room with its details and no date', async () => {
+    await q
+      .insertRoomWithDetails('room2', {
+        time: '19:30',
+        placeName: 'Quadra',
+        mapUrl: 'https://maps.example.com/q',
+        costPerPlayerCents: 2500,
+        maxPlayers: 14,
+      })
+      .run();
+    const row = await d1.db
+      .prepare(
+        'SELECT visibility, play_date, play_time, place_name, map_url, cost_per_player_cents, max_players FROM rooms WHERE id = ?'
+      )
+      .bind('room2')
+      .first();
+    expect(row).toEqual({
+      visibility: 'public',
+      play_date: null,
+      play_time: '19:30',
+      place_name: 'Quadra',
+      map_url: 'https://maps.example.com/q',
+      cost_per_player_cents: 2500,
+      max_players: 14,
+    });
+  });
+
+  it('writes a player with its role at the given position', async () => {
+    await q.insertPlayerAt(PLAYER, 'room1', 'Ana', 'goalkeeper', 3).run();
+    const row = await d1.db
+      .prepare('SELECT name, role, priority, notes, position FROM room_players WHERE id = ?')
+      .bind(PLAYER)
+      .first();
+    expect(row).toEqual({ name: 'Ana', role: 'goalkeeper', priority: 0, notes: null, position: 3 });
+  });
+});

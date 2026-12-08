@@ -3,7 +3,7 @@ import { rowToDetails } from '@core/framework/d1/details.js';
 import type { Player, PlayerRole, Room, RoomDetails } from '@futmeet/shared/types';
 import { generateGameId, generatePlayerId } from '@futmeet/shared/utils';
 import { RoomQuery, rowToPlayer, rowToRoom } from '@modules/room/query/index.js';
-import type { RoomPlayerRow, RoomRow } from '@modules/room/entity/index.js';
+import type { CreatedRoom, NewRoom, RoomPlayerRow, RoomRow } from '@modules/room/entity/index.js';
 
 type WriteError = {
   ok: false;
@@ -34,6 +34,19 @@ export class RoomRepository {
   async create(): Promise<Room> {
     const row = await this.q.insertRoom(generateGameId()).first<RoomRow>();
     return rowToRoom(row!, []);
+  }
+
+  /** The room, its players in order and its details in one `db.batch`: all of it exists or none. */
+  async createWithPlayers(input: NewRoom): Promise<CreatedRoom> {
+    const roomId = generateGameId();
+    const playerIds = input.players.map(() => generatePlayerId());
+    await this.db.batch([
+      this.q.insertRoomWithDetails(roomId, input.details),
+      ...input.players.map((p, position) =>
+        this.q.insertPlayerAt(playerIds[position]!, roomId, p.name, p.role, position)
+      ),
+    ]);
+    return { roomId, playerIds };
   }
 
   async findById(roomId: string): Promise<Room | null> {

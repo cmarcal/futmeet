@@ -62,6 +62,7 @@ describe('D1 migrations', () => {
       '0011_create_users_and_sessions.sql',
       '0012_add_room_visibility.sql',
       '0013_create_leagues.sql',
+      '0014_add_league_player_role.sql',
     ]);
   });
 

@@ -30,3 +30,28 @@ export class LeaguePlayerNameTaken extends AppError {
     );
   }
 }
+
+/** A round needs at least one player: the league has no regular players and none were chosen. */
+export class LeagueEmptyRound extends AppError {
+  constructor() {
+    super('LEAGUE_EMPTY_ROUND', 'The round has no players', 400);
+  }
+}
+
+/** The ids sent for a round must be rotating players of that same league. */
+export class LeaguePlayerNotRotating extends AppError {
+  constructor() {
+    super(
+      'LEAGUE_PLAYER_NOT_ROTATING',
+      'Every chosen player must be a rotating player of this league',
+      400
+    );
+  }
+}
+
+/** Two rounds were opened at the same moment and took the same number. The caller can retry. */
+export class LeagueRoundConflict extends AppError {
+  constructor() {
+    super('LEAGUE_ROUND_CONFLICT', 'Another round was created at the same time, try again', 409);
+  }
+}
