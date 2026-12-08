@@ -14,7 +14,6 @@ export interface LeagueSignInSheetProps {
 const POINTS = [
   'Fixos e rotativos, só com nomes. Sem convites.',
   'Quem só joga continua entrando pelo link, sem conta.',
-  'Guardamos só o seu identificador do Google, nunca nome nem e-mail.',
 ];
 
 /** Bottom sheet that asks a signed-out visitor to sign in before creating a league. */

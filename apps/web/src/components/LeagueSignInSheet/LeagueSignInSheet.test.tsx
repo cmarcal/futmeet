@@ -18,7 +18,7 @@ describe('LeagueSignInSheet', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows the title, the description and the three points', () => {
+  it('shows the title, the description and the two points', () => {
     setup();
     const dialog = screen.getByRole('dialog', { name: 'Crie a liga do seu grupo' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
@@ -29,7 +29,6 @@ describe('LeagueSignInSheet', () => {
     expect(items).toEqual([
       'Fixos e rotativos, só com nomes. Sem convites.',
       'Quem só joga continua entrando pelo link, sem conta.',
-      'Guardamos só o seu identificador do Google, nunca nome nem e-mail.',
     ]);
   });
 
