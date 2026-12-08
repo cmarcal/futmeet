@@ -5,15 +5,18 @@ import * as leaguesApi from '../../api/leagues';
 import { ApiError } from '../../api/client';
 import {
   leagueKey,
+  leagueHistoryKey,
   leagueRoundsKey,
   leaguesKey,
   useAddLeaguePlayer,
   useCreateLeague,
   useCreateRound,
   useLeague,
+  useLeagueHistory,
   useLeagueRounds,
   useLeagues,
   useRemoveLeaguePlayer,
+  useSaveRoundScores,
   useUpdateLeague,
   useUpdateLeaguePlayer,
 } from './leagueHooks';
@@ -247,5 +250,70 @@ describe('rounds', () => {
     result.current.mutate({});
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toMatchObject({ code: 'LEAGUE_EMPTY_ROUND' });
+  });
+});
+
+describe('league scores hooks', () => {
+  const scored = {
+    ...round,
+    scores: [{ playerId: 'p1', valueTenths: 90 }],
+    bestOfWeek: { playerIds: ['p1'], valueTenths: 90 },
+  };
+  const history = {
+    rounds: [{ ...round, scores: [], bestOfWeek: null }],
+    averages: [],
+  };
+
+  it('useLeagueHistory loads under leagueHistoryKey and stays idle while disabled', async () => {
+    vi.mocked(leaguesApi.fetchLeagueHistory).mockReset();
+    vi.mocked(leaguesApi.fetchLeagueHistory).mockResolvedValue(history);
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => useLeagueHistory('l1'), {
+      wrapper: createQueryWrapper(client),
+    });
+    await waitFor(() => expect(result.current.data).toEqual(history));
+    expect(client.getQueryData(leagueHistoryKey('l1'))).toEqual(history);
+
+    vi.mocked(leaguesApi.fetchLeagueHistory).mockClear();
+    renderHook(() => useLeagueHistory('l2', false), { wrapper: createQueryWrapper() });
+    expect(leaguesApi.fetchLeagueHistory).not.toHaveBeenCalled();
+  });
+
+  it('useSaveRoundScores stores the returned round and refetches the history', async () => {
+    vi.mocked(leaguesApi.fetchLeagueHistory).mockReset();
+    vi.mocked(leaguesApi.saveRoundScores).mockResolvedValue(scored);
+    const refreshed = { rounds: [scored], averages: [{ playerId: 'p1', averageTenths: 90, rounds: 1 }] };
+    vi.mocked(leaguesApi.fetchLeagueHistory).mockResolvedValue(refreshed);
+    const client = createTestQueryClient();
+    client.setQueryData(leagueHistoryKey('l1'), history);
+    const { result } = renderHook(() => useSaveRoundScores('l1'), {
+      wrapper: createQueryWrapper(client),
+    });
+    const scores = [{ playerId: 'p1', valueTenths: 90 }];
+    result.current.mutate({ roundId: 'r1', scores });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(leaguesApi.saveRoundScores).toHaveBeenCalledWith('l1', 'r1', scores);
+    expect(
+      (client.getQueryData(leagueHistoryKey('l1')) as typeof history).rounds[0]
+    ).toEqual(scored);
+  });
+
+  it('useSaveRoundScores leaves a missing history alone and exposes the error', async () => {
+    vi.mocked(leaguesApi.saveRoundScores).mockReset();
+    vi.mocked(leaguesApi.saveRoundScores).mockResolvedValueOnce(scored);
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => useSaveRoundScores('l1'), {
+      wrapper: createQueryWrapper(client),
+    });
+    result.current.mutate({ roundId: 'r1', scores: [] });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(client.getQueryData(leagueHistoryKey('l1'))).toBeUndefined();
+
+    vi.mocked(leaguesApi.saveRoundScores).mockRejectedValueOnce(
+      new ApiError(400, 'LEAGUE_SCORE_PLAYER_NOT_ELIGIBLE', 'x')
+    );
+    result.current.mutate({ roundId: 'r1', scores: [] });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toMatchObject({ code: 'LEAGUE_SCORE_PLAYER_NOT_ELIGIBLE' });
   });
 });

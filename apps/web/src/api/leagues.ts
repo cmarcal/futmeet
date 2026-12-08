@@ -1,6 +1,8 @@
 import type {
   LeagueDetail,
   LeagueDetails,
+  LeagueHistory,
+  LeagueHistoryRound,
   LeaguePlayerKind,
   LeagueRound,
   LeagueSummary,
@@ -107,4 +109,25 @@ export const createRound = async (
 export const fetchLeagueRounds = async (leagueId: string): Promise<LeagueRound[]> => {
   const { rounds } = await request<{ rounds: LeagueRound[] }>(`/leagues/${leagueId}/rounds`);
   return rounds;
+};
+
+export interface ScoreChange {
+  playerId: string;
+  /** Null clears that player's grade. */
+  valueTenths: number | null;
+}
+
+export const fetchLeagueHistory = async (leagueId: string): Promise<LeagueHistory> =>
+  request<LeagueHistory>(`/leagues/${leagueId}/history`);
+
+export const saveRoundScores = async (
+  leagueId: string,
+  roundId: string,
+  scores: ScoreChange[]
+): Promise<LeagueHistoryRound> => {
+  const { round } = await request<{ round: LeagueHistoryRound }>(
+    `/leagues/${leagueId}/rounds/${roundId}/scores`,
+    { method: 'PUT', body: { scores } }
+  );
+  return round;
 };
