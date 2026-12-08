@@ -1,3 +1,5 @@
+import type { PlayerRole } from '@futmeet/shared/types';
+
 export type LeaguePlayerKind = 'regular' | 'rotating';
 
 /** Rows as D1 returns them. */
@@ -18,6 +20,7 @@ export interface LeaguePlayerRow {
   league_id: string;
   name: string;
   kind: LeaguePlayerKind;
+  role: PlayerRole | null;
   position: number;
   created_at: string;
 }
@@ -34,6 +37,7 @@ export interface LeaguePlayer {
   id: string;
   name: string;
   kind: LeaguePlayerKind;
+  role: PlayerRole | null;
   position: number;
 }
 
@@ -69,4 +73,61 @@ export interface LeagueDetail {
   details: LeagueDetails;
   /** Ordered by position. */
   players: LeaguePlayer[];
+}
+
+/** A league holds at most this many players, counting rotating ones. */
+export const MAX_LEAGUE_ROSTER = 60;
+
+/** Fields of a league player a PATCH may change; an absent key stays as it is, role null clears it. */
+export interface LeaguePlayerPatch {
+  name?: string;
+  kind?: LeaguePlayerKind;
+  role?: PlayerRole | null;
+  position?: number;
+}
+
+/** Fields of a league a PATCH may change; an absent key stays as it is, a details key set to null clears it. */
+export interface LeaguePatch {
+  name?: string;
+  details?: Partial<LeagueDetails>;
+}
+
+/** A round: the ordinary room it opened and its number in the league, counted from 1. */
+export interface LeagueRound {
+  id: string;
+  number: number;
+  roomId: string;
+  createdAt: string;
+}
+
+export interface LeagueRoundRow {
+  id: string;
+  round_number: number;
+  room_id: string;
+  created_at: string;
+}
+
+export type LeaguePlayerRole = 'goalkeeper' | 'defender' | 'midfielder' | 'attacker';
+
+/** A roster player that a new round copies into its room. */
+export interface RosterPlayerRow {
+  id: string;
+  name: string;
+  kind: LeaguePlayerKind;
+  role: LeaguePlayerRole | null;
+}
+
+/** The league details and the players a new round copies, in roster order. */
+export interface RoundRoster {
+  details: LeagueDetails;
+  players: RosterPlayerRow[];
+}
+
+/** What the league module needs from the room module. `composition.ts` implements it. */
+export interface RoomPort {
+  /** Creates a public room with these players in this order and these details. `playerIds` follows `players`. */
+  createRoomWithPlayers(input: {
+    players: { name: string; role: LeaguePlayerRole | null }[];
+    details: LeagueDetails;
+  }): Promise<{ roomId: string; playerIds: string[] }>;
 }

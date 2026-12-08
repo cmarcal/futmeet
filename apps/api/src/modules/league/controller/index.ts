@@ -1,5 +1,11 @@
 import type { AppContext } from '@core/http/index.js';
-import type { LeagueDetails } from '@modules/league/entity/index.js';
+import type {
+  LeagueDetails,
+  LeaguePatch,
+  LeaguePlayerKind,
+  LeaguePlayerPatch,
+} from '@modules/league/entity/index.js';
+import type { PlayerRole } from '@futmeet/shared/types';
 import { LeagueSignInRequired } from '@modules/league/error/index.js';
 import type { LeagueService } from '@modules/league/service/index.js';
 
@@ -8,14 +14,20 @@ export interface SessionResolver {
   resolveSession(c: AppContext): Promise<{ userId: string } | null>;
 }
 
-interface ValidatedRequest {
-  valid(target: 'json'): CreateLeagueBody;
+interface ValidatedRequest<B = CreateLeagueBody> {
+  valid(target: 'json'): B;
 }
 
 export interface CreateLeagueBody {
   name: string;
   players: string[];
   details: LeagueDetails;
+}
+
+export interface AddLeaguePlayerBody {
+  name: string;
+  kind: LeaguePlayerKind;
+  role: PlayerRole | null;
 }
 
 export class LeagueController {
@@ -44,6 +56,10 @@ export class LeagueController {
     return userId;
   };
 
+  /** The route's param validator has already checked the value, so it is present here. */
+  private paramOf = (c: AppContext, name: 'leagueId' | 'playerId'): string =>
+    c.req.param(name) as string;
+
   create = async (c: AppContext): Promise<Response> => {
     // The route's validator trims the strings and drops blank lines; the parsed body is read, not the raw one.
     const { name, players, details } = (c.req as unknown as ValidatedRequest).valid('json');
@@ -58,5 +74,45 @@ export class LeagueController {
   get = async (c: AppContext): Promise<Response> => {
     const league = await this.service.get(this.userIdOf(c), c.req.param('leagueId') ?? '');
     return c.json({ league });
+  };
+
+  update = async (c: AppContext): Promise<Response> => {
+    const patch = (c.req as unknown as ValidatedRequest<LeaguePatch>).valid('json');
+    const league = await this.service.update(this.userIdOf(c), this.paramOf(c, 'leagueId'), patch);
+    return c.json({ league });
+  };
+
+  addPlayer = async (c: AppContext): Promise<Response> => {
+    const { name, kind, role } = (c.req as unknown as ValidatedRequest<AddLeaguePlayerBody>).valid(
+      'json'
+    );
+    const league = await this.service.addPlayer(
+      this.userIdOf(c),
+      this.paramOf(c, 'leagueId'),
+      name,
+      kind,
+      role
+    );
+    return c.json({ league }, 201);
+  };
+
+  updatePlayer = async (c: AppContext): Promise<Response> => {
+    const patch = (c.req as unknown as ValidatedRequest<LeaguePlayerPatch>).valid('json');
+    const league = await this.service.updatePlayer(
+      this.userIdOf(c),
+      this.paramOf(c, 'leagueId'),
+      this.paramOf(c, 'playerId'),
+      patch
+    );
+    return c.json({ league });
+  };
+
+  removePlayer = async (c: AppContext): Promise<Response> => {
+    await this.service.removePlayer(
+      this.userIdOf(c),
+      this.paramOf(c, 'leagueId'),
+      this.paramOf(c, 'playerId')
+    );
+    return c.body(null, 204);
   };
 }

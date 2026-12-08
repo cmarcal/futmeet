@@ -62,6 +62,7 @@ describe('D1 migrations', () => {
       '0011_create_users_and_sessions.sql',
       '0012_add_room_visibility.sql',
       '0013_create_leagues.sql',
+      '0014_add_league_player_role.sql',
     ]);
   });
 
@@ -545,6 +546,24 @@ describe('D1 migrations', () => {
       addPlayer(1, 'Ana', 0, 'regular');
       addPlayer(2, 'Bia', 1, 'rotating');
       expect(() => addPlayer(3, 'Caio', 2, 'guest')).toThrow(/CHECK constraint failed/);
+    });
+
+    it('accepts the four roles and NULL on a league player and rejects any other value', () => {
+      seedLeague();
+      const setRole = (n: number, role: string | null): void =>
+        db.exec(
+          `INSERT INTO league_players (id, league_id, name, position, role)
+           VALUES ('${UUID(n)}', 'league1', 'P${n}', ${n}, ${role === null ? 'NULL' : `'${role}'`})`
+        );
+      ['goalkeeper', 'defender', 'midfielder', 'attacker', null].forEach((role, i) =>
+        setRole(i + 1, role)
+      );
+      expect(db.prepare('SELECT COUNT(*) AS n FROM league_players').get()).toEqual({ n: 5 });
+      expect(() => setRole(6, 'striker')).toThrow(/CHECK constraint failed/);
+      addPlayer(7, 'Sem', 7);
+      expect(db.prepare("SELECT role FROM league_players WHERE name = 'Sem'").get()).toEqual({
+        role: null,
+      });
     });
 
     it('limits league names to 1..60 and player names to 1..50 characters', () => {

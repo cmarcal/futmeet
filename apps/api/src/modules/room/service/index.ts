@@ -1,5 +1,6 @@
 import { splitByCapacity } from '@futmeet/shared/utils';
 import type { Room, RoomDetails, Player, PlayerRole, Game } from '@futmeet/shared/types';
+import type { CreatedRoom, NewRoom } from '@modules/room/entity/index.js';
 import type { RoomRepository, WriteResult } from '@modules/room/repository/index.js';
 import type { GameRepository } from '@modules/game/repository/index.js';
 import {
@@ -17,6 +18,11 @@ export class RoomService {
 
   async createRoom(): Promise<Room> {
     return this.roomRepo.create();
+  }
+
+  /** A public room that already holds its players and details, for callers that seed a room (a league round). */
+  createRoomWithPlayers(input: NewRoom): Promise<CreatedRoom> {
+    return this.roomRepo.createWithPlayers(input);
   }
 
   async getRoom(roomId: string): Promise<Room> {
