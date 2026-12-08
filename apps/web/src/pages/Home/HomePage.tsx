@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Alert } from '../../components/Alert';
-import { AccountFooter } from '../../components/AccountFooter';
 import { AccountMenu } from '../../components/AccountMenu';
 import { LeagueSignInSheet } from '../../components/LeagueSignInSheet';
 import { useAccount } from '../../hooks/useAccount';
@@ -171,7 +170,7 @@ const HomePage = () => {
           <ActionCard
             id="home-room"
             label="Sala de Espera"
-            description="Crie uma sala e compartilhe o link com o grupo."
+            description="Crie uma sala e compartilhe o link."
             icon={<Link2 size={20} />}
             variant="secondary"
             onClick={handleOpenWaitingRoom}
@@ -182,7 +181,7 @@ const HomePage = () => {
             <ActionCard
               id="home-league"
               label="Iniciar Liga"
-              description="Guarde os jogadores fixos e o histórico do grupo."
+              description="Pelada de toda semana, com histórico."
               icon={<Users size={20} />}
               variant="secondary"
               className={styles.actionWide}
@@ -212,8 +211,6 @@ const HomePage = () => {
             ))}
           </ol>
         </section>
-
-        <AccountFooter />
       </div>
       <LeagueSignInSheet
         open={isSheetOpen}

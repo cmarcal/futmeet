@@ -65,7 +65,7 @@ describe('HomePage', () => {
       'Monte os times agora, direto no celular.'
     );
     expect(screen.getByRole('button', { name: 'Sala de Espera' })).toHaveAccessibleDescription(
-      'Crie uma sala e compartilhe o link com o grupo.'
+      'Crie uma sala e compartilhe o link.'
     );
   });
 
@@ -324,7 +324,6 @@ describe('HomePage', () => {
       await waitFor(() => expect(flagsApi.fetchFlags).toHaveBeenCalled());
 
       expect(screen.queryByRole('link', { name: 'Entrar com Google' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
       expect(authApi.fetchMe).not.toHaveBeenCalled();
     });
 
@@ -335,31 +334,19 @@ describe('HomePage', () => {
       await waitFor(() => expect(authApi.fetchMe).toHaveBeenCalled());
 
       expect(screen.queryByRole('link', { name: 'Entrar com Google' })).not.toBeInTheDocument();
+    });
+
+    it('offers sign-in only in the header when anonymous, with no footer', async () => {
+      enable(null);
+      renderHomePage();
+
+      const link = await screen.findByRole('link', { name: 'Entrar com Google' });
+      expect(link).toHaveAttribute('href', '/api/v1/auth/start');
+      expect(screen.getAllByRole('link', { name: 'Entrar com Google' })).toHaveLength(1);
       expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
-    });
-
-    it('offers sign-in in the header and in the footer when anonymous', async () => {
-      enable(null);
-      renderHomePage();
-
-      const links = await screen.findAllByRole('link', { name: 'Entrar com Google' });
-      expect(links).toHaveLength(2);
-      links.forEach((link) => expect(link).toHaveAttribute('href', '/api/v1/auth/start'));
-      expect(within(screen.getByRole('contentinfo')).getByRole('link')).toBe(links[1]);
-    });
-
-    it('puts the header control beside the wordmark and the footer after "Como funciona"', async () => {
-      enable(null);
-      renderHomePage();
-
-      const [headerLink, footerLink] = await screen.findAllByRole('link', {
-        name: 'Entrar com Google',
-      });
-      const how = screen.getByRole('heading', { name: 'Como funciona' });
-      expect(screen.getByText('FutMeet').compareDocumentPosition(headerLink)).toBe(
+      expect(screen.getByText('FutMeet').compareDocumentPosition(link)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING
       );
-      expect(how.compareDocumentPosition(footerLink)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('shows the account only in the header when signed in, and signs out from its menu', async () => {
@@ -378,7 +365,7 @@ describe('HomePage', () => {
 
       expect(authApi.logout).toHaveBeenCalledTimes(1);
       await waitFor(() =>
-        expect(screen.getAllByRole('link', { name: 'Entrar com Google' })).toHaveLength(2)
+        expect(screen.getAllByRole('link', { name: 'Entrar com Google' })).toHaveLength(1)
       );
     });
   });
@@ -419,9 +406,7 @@ describe('HomePage', () => {
       setup({ auth: true, league: true }, ana);
       renderHomePage();
       const league = await screen.findByRole('button', { name: 'Iniciar Liga' });
-      expect(league).toHaveAccessibleDescription(
-        'Guarde os jogadores fixos e o histórico do grupo.'
-      );
+      expect(league).toHaveAccessibleDescription('Pelada de toda semana, com histórico.');
       const room = screen.getByRole('button', { name: 'Sala de Espera' });
       expect(room.compareDocumentPosition(league)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
