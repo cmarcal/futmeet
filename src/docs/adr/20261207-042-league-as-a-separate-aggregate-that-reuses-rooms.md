@@ -42,7 +42,7 @@ Chosen option: **B, a separate league aggregate that opens ordinary rooms**, bec
 * **Feature flag `league`**, off by default, for this first slice. Every league route answers 404 while it is off. Later phases get their own flags (for example `league-history`, `league-grades`, `league-balanced-draw`, `league-vote`) and their own ADRs when they decide something.
 * **All rooms stay public.** A league round creates an ordinary public room, exactly like today. The only change to the room is a neutral column `rooms.visibility` with the values `public` and `private`, default `public`, added in its own migration (`0012`). Nothing may set `private` yet: the shared schema, the routes and the scripts accept only `public`, and a test proves that no endpoint can force `private`. What a private room means and how it is enforced is deferred to its own ADR. The direction sketched for it keeps the room alone: a key that the league derives and the room checks through a small port, so the room never learns who created it.
 * **Name: "Liga"**, a UI string only. Code, routes and tables say `league`.
-* **A result is one number per player per round**, a whole number from 0 to 10 (an `INTEGER` with `CHECK (value BETWEEN 0 AND 10)`). There is no team score. A player belongs to a league only because the owner put them in the roster, a weak link that the player never confirms, and that is accepted. The "best player of the week" is the highest value of that round and a player's rating is the average of their values, both computed on read. A player with no row for a round did not play or was not graded, and counts as nothing, never as zero.
+* **A result is one number per player per round**, a number from 0 to 10 with one decimal, like 7.5 (stored as an `INTEGER` in tenths with `CHECK (value_tenths BETWEEN 0 AND 100)`, so there is no floating-point drift). Scores belong to players in the league and never to teams: there is no team score. A player belongs to a league only because the owner put them in the roster, a weak link that the player never confirms, and that is accepted. The "best player of the week" is the highest value of that round and a player's rating is the average of their values, both computed on read. A player with no row for a round did not play or was not graded, and counts as nothing, never as zero.
 * **Nobody votes in the app.** Friends agree on the values among themselves, outside the site, and the owner types the final number for each player. Personal vote links are not planned; they can come later if the group asks for them.
 * **Retention.** History is kept for at least one year, and in practice until the owner deletes it: there is no automatic purge. One year of a 14-player weekly league is about 730 score rows, far below any D1 limit. Deleting a league removes everything in it (cascade). There is no export: history is shown on the league page only.
 * **Routes of the first slice**, under `/api/v1/leagues`: `POST /`, `GET /` (mine), `GET /:id`, `POST /:id/players`, `PATCH /:id/players/:playerId`, `DELETE /:id/players/:playerId`, `POST /:id/rounds`, `GET /:id/rounds`. The two creating routes use the existing `create` rate limit, because a round creates a room.
@@ -158,7 +158,7 @@ Notes on the tables:
 * `rooms.visibility` is `TEXT NOT NULL DEFAULT 'public' CHECK (visibility IN ('public', 'private'))`. Every existing and new room is `public`, and nothing in the application can write `private` yet.
 * Indexes: `league_players (league_id, position)` (unique), `league_rounds (league_id, round_number)` (unique), `league_rounds (room_id)` (unique), `leagues (owner_user_id)`.
 
-Planned later, each with its own migration and flag, shown only to prove the model grows without touching rooms: `league_round_scores (round_id, league_player_id, value)` with a primary key on both ids and a check of 0 to 10, entered by the owner after the room's match, and `league_admins (league_id, user_id)` for co-owners.
+Planned later, each with its own migration and flag, shown only to prove the model grows without touching rooms: `league_round_scores (round_id, league_player_id, value_tenths)` with a primary key on both ids and a check of 0 to 100, entered by the owner after the room's match, and `league_admins (league_id, user_id)` for co-owners.
 
 ### Modules
 
@@ -220,9 +220,9 @@ The arrow from the league to the room exists; there is no arrow back.
 
 * The name is "Liga".
 * Co-owners are wanted, but off in the MVP.
-* A result is one whole number from 0 to 10 per player per round, typed by the owner; voting happens outside the app.
+* A result is one number from 0 to 10 with one decimal per player per round, typed by the owner; voting happens outside the app. Averages are decimals computed on read.
 * History is kept for at least one year, with no automatic purge, and there is no export: it is shown on the league page only.
-* No team score is recorded. A player is tied to a league only through the owner's roster, an unconfirmed link.
+* Scores belong to players in the league, never to teams. A player is tied to a league only through the owner's roster, an unconfirmed link.
 * All rooms stay public. The `public` and `private` values exist in the database, but nothing can set `private` yet.
 
 ## Open Questions
