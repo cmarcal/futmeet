@@ -40,11 +40,11 @@ Chosen option: **B, a separate league aggregate that opens ordinary rooms**, bec
 * **Stable identity lives in the roster.** `league_players` has uuid ids. `league_round_players` links each roster player to the `room_players` row created for that round, so later stats attach to the roster id and never to a name.
 * **Owner-only.** Every league route needs a valid `fm_auth` session (ADR 041). The owner is `leagues.owner_user_id`. A league that is not yours answers 404, not 403, so its existence is not revealed. The `Origin` check from ADR 041 applies to writes. Co-owners are wanted but switched off in the MVP: the "may this user manage the league" check is one repository query, so a later `league_admins` table adds co-owners without changing the tables below.
 * **Feature flag `league`**, off by default, for this first slice. Every league route answers 404 while it is off. Later phases get their own flags (for example `league-history`, `league-grades`, `league-balanced-draw`, `league-vote`) and their own ADRs when they decide something.
-* **All rooms stay public.** A league round creates an ordinary public room, exactly like today, and the room module gets no new column. Private rooms are deferred to their own ADR. The direction sketched for it keeps the room alone: a neutral `visibility` attribute on the room, enforced through a key that the league derives and the room checks through a small port, so the room never learns who created it.
+* **All rooms stay public.** A league round creates an ordinary public room, exactly like today. The only change to the room is a neutral column `rooms.visibility` with the values `public` and `private`, default `public`, added in its own migration (`0012`). Nothing may set `private` yet: the shared schema, the routes and the scripts accept only `public`, and a test proves that no endpoint can force `private`. What a private room means and how it is enforced is deferred to its own ADR. The direction sketched for it keeps the room alone: a key that the league derives and the room checks through a small port, so the room never learns who created it.
 * **Name: "Liga"**, a UI string only. Code, routes and tables say `league`.
-* **A result is one number per player per round**, a grade from 0 to 10 with one decimal (stored as an integer in tenths, 0 to 100). There is no team score in the MVP. The "best player of the week" is the highest value of that round and a player's rating is the average of their values, both computed on read. A player with no row for a round did not play or was not graded, and counts as nothing, never as zero.
+* **A result is one number per player per round**, a whole number from 0 to 10 (an `INTEGER` with `CHECK (value BETWEEN 0 AND 10)`). There is no team score. A player belongs to a league only because the owner put them in the roster, a weak link that the player never confirms, and that is accepted. The "best player of the week" is the highest value of that round and a player's rating is the average of their values, both computed on read. A player with no row for a round did not play or was not graded, and counts as nothing, never as zero.
 * **Nobody votes in the app.** Friends agree on the values among themselves, outside the site, and the owner types the final number for each player. Personal vote links are not planned; they can come later if the group asks for them.
-* **Retention.** History is kept for at least one year, and in practice until the owner deletes it: there is no automatic purge. One year of a 14-player weekly league is about 730 score rows, far below any D1 limit. Deleting a league removes everything in it (cascade). An export for the owner is a later issue.
+* **Retention.** History is kept for at least one year, and in practice until the owner deletes it: there is no automatic purge. One year of a 14-player weekly league is about 730 score rows, far below any D1 limit. Deleting a league removes everything in it (cascade). There is no export: history is shown on the league page only.
 * **Routes of the first slice**, under `/api/v1/leagues`: `POST /`, `GET /` (mine), `GET /:id`, `POST /:id/players`, `PATCH /:id/players/:playerId`, `DELETE /:id/players/:playerId`, `POST /:id/rounds`, `GET /:id/rounds`. The two creating routes use the existing `create` rate limit, because a round creates a room.
 * **Writes.** `POST /:id/rounds` reads the roster inside the owner check (one query that returns nothing for a non-owner), asks the room module for a room in one batch, then records the round in one batch (`league_rounds` plus `league_round_players`). The round number is `MAX + 1` inside the guarded insert, and `UNIQUE (league_id, round_number)` rejects a race. If the second batch fails there is an unreferenced room, which is the same as any room abandoned today, so no cleanup is needed.
 * **Deleting.** `leagues.owner_user_id` and every league child use `ON DELETE CASCADE`, so removing a user (when that feature exists), a league or a roster player removes their league data. Rooms are never cascaded: they stay anonymous and are not deleted by the app.
@@ -99,7 +99,7 @@ sequenceDiagram
 
 ### Database
 
-First slice. `users`, `rooms` and `room_players` already exist; only the four `league_*` tables are new (migration `0012`). The guarded constraints follow the existing tables.
+First slice. `users`, `rooms` and `room_players` already exist. Migration `0012` adds one column to `rooms`, `visibility`; migration `0013` adds the four `league_*` tables. The guarded constraints follow the existing tables.
 
 ```mermaid
 erDiagram
@@ -116,6 +116,10 @@ erDiagram
         TEXT id PK "uuid, ADR 041"
         TEXT provider
         TEXT subject
+    }
+    rooms {
+        TEXT id PK "nanoid, 21 chars"
+        TEXT visibility "public or private, default public, migration 0012"
     }
     leagues {
         TEXT id PK "nanoid, 21 chars"
@@ -151,9 +155,10 @@ Notes on the tables:
 * `league_players.active` lets a player leave next week's copy without losing past rounds. Deleting the row (the owner's way to erase a person) cascades.
 * `league_rounds` stores no date. The play date, place and cost stay on the room (ADR 20261202-035), so there is one source of truth.
 * `league_round_players.room_player_id` becomes `NULL` if a guest removes their row in the room (ADR 038). The room list is therefore not authoritative for attendance; the owner confirms who played when results are recorded (later phase).
+* `rooms.visibility` is `TEXT NOT NULL DEFAULT 'public' CHECK (visibility IN ('public', 'private'))`. Every existing and new room is `public`, and nothing in the application can write `private` yet.
 * Indexes: `league_players (league_id, position)` (unique), `league_rounds (league_id, round_number)` (unique), `league_rounds (room_id)` (unique), `leagues (owner_user_id)`.
 
-Planned later, each with its own migration and flag, shown only to prove the model grows without touching rooms: `league_round_scores (round_id, league_player_id, value_tenths)` with a primary key on both ids and a check of 0 to 100, entered by the owner after the room's match, and `league_admins (league_id, user_id)` for co-owners.
+Planned later, each with its own migration and flag, shown only to prove the model grows without touching rooms: `league_round_scores (round_id, league_player_id, value)` with a primary key on both ids and a check of 0 to 10, entered by the owner after the room's match, and `league_admins (league_id, user_id)` for co-owners.
 
 ### Modules
 
@@ -189,6 +194,7 @@ The arrow from the league to the room exists; there is no arrow back.
 * A failure between the room batch and the round batch leaves an unreferenced room. It is harmless, but it exists.
 * The room list is not authoritative for attendance, so history needs the owner to confirm who played.
 * One owner in the MVP; co-owners come later and need a small authorization change.
+* A `visibility` column exists that nothing can set to `private` yet, so it is unused until its own ADR.
 
 ## Pros and Cons of the Options
 
@@ -214,19 +220,17 @@ The arrow from the league to the room exists; there is no arrow back.
 
 * The name is "Liga".
 * Co-owners are wanted, but off in the MVP.
-* A result is one value per player per round, typed by the owner; voting happens outside the app.
-* History is kept for at least one year, with no automatic purge.
-* All rooms stay public; private rooms are for later.
+* A result is one whole number from 0 to 10 per player per round, typed by the owner; voting happens outside the app.
+* History is kept for at least one year, with no automatic purge, and there is no export: it is shown on the league page only.
+* No team score is recorded. A player is tied to a league only through the owner's roster, an unconfirmed link.
+* All rooms stay public. The `public` and `private` values exist in the database, but nothing can set `private` yet.
 
 ## Open Questions
 
 Not decided here, each for its own issue or ADR:
 
-* The scale of the value: 0 to 10 with one decimal is assumed.
-* The export format for the owner (CSV or JSON) and when to build it.
-* How co-owners are invited, when they are switched on.
-* Whether a team score should be recorded, for a team table, in a later phase.
-* How private rooms work, deferred until there is a concrete problem to prevent (what to hide, from whom).
+* How co-owners are invited and when they are switched on.
+* How private rooms work and are enforced: what to hide, from whom.
 
 ## References
 
