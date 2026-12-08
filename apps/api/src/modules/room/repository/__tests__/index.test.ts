@@ -51,6 +51,15 @@ describe('create and findById', () => {
     expect(Math.abs(room.createdAt.getTime() - Date.now())).toBeLessThan(60_000);
   });
 
+  it('stores a created room as public', async () => {
+    const room = await repo.create();
+    const row = await d1.db
+      .prepare('SELECT visibility FROM rooms WHERE id = ?')
+      .bind(room.id)
+      .first();
+    expect(row).toEqual({ visibility: 'public' });
+  });
+
   it('returns null for an unknown room', async () => {
     expect(await repo.findById('nope')).toBeNull();
   });
