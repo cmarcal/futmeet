@@ -373,4 +373,76 @@ describe('HomePage', () => {
       );
     });
   });
+
+  describe('league card (flag league)', () => {
+    const setup = (flags: Record<string, boolean>, user: { id: string; name: string } | null) => {
+      vi.mocked(flagsApi.fetchFlags).mockResolvedValue(flags);
+      vi.mocked(authApi.fetchMe).mockResolvedValue(user);
+      vi.mocked(authApi.signInUrl).mockReturnValue('/api/v1/auth/start');
+    };
+    const ana = { id: 'u1', name: 'Ana Souza' };
+    const card = () => screen.queryByRole('button', { name: 'Iniciar Liga' });
+
+    it('is hidden while the league flag is off', async () => {
+      setup({ auth: true, league: false }, ana);
+      renderHomePage();
+      await screen.findByRole('button', { name: 'Conta de Ana Souza' });
+      expect(card()).not.toBeInTheDocument();
+    });
+
+    it('is hidden for a signed-out visitor when the auth flag is off', async () => {
+      setup({ league: true }, null);
+      renderHomePage();
+      await waitFor(() => expect(flagsApi.fetchFlags).toHaveBeenCalled());
+      expect(card()).not.toBeInTheDocument();
+      expect(authApi.fetchMe).not.toHaveBeenCalled();
+    });
+
+    it('is hidden when /me fails', async () => {
+      vi.mocked(flagsApi.fetchFlags).mockResolvedValue({ auth: true, league: true });
+      vi.mocked(authApi.fetchMe).mockRejectedValue(new Error('down'));
+      renderHomePage();
+      await waitFor(() => expect(authApi.fetchMe).toHaveBeenCalled());
+      expect(card()).not.toBeInTheDocument();
+    });
+
+    it('describes the league and sits after the two other cards', async () => {
+      setup({ auth: true, league: true }, ana);
+      renderHomePage();
+      const league = await screen.findByRole('button', { name: 'Iniciar Liga' });
+      expect(league).toHaveAccessibleDescription(
+        'Guarde os jogadores fixos e o histórico do grupo.'
+      );
+      const room = screen.getByRole('button', { name: 'Sala de Espera' });
+      expect(room.compareDocumentPosition(league)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('opens the sign-in sheet for a signed-out visitor', async () => {
+      setup({ auth: true, league: true }, null);
+      const user = userEvent.setup();
+      renderHomePage();
+      await user.click(await screen.findByRole('button', { name: 'Iniciar Liga' }));
+      const dialog = screen.getByRole('dialog', { name: 'Crie a liga do seu grupo' });
+      expect(within(dialog).getByRole('link', { name: 'Entrar com Google' })).toHaveAttribute(
+        'href',
+        '/api/v1/auth/start'
+      );
+      expect(mockNavigate).not.toHaveBeenCalled();
+      await user.click(within(dialog).getByRole('button', { name: 'Agora não' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('goes to /leagues when signed in', async () => {
+      setup({ auth: true, league: true }, ana);
+      const user = userEvent.setup();
+      renderHomePage();
+      await user.click(await screen.findByRole('button', { name: 'Iniciar Liga' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/leagues');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('spans both columns from tablet width', () => {
+      expect(css).toMatch(/[.]actionWide [{][^]*@media \(--tablet\)[^]*grid-column: 1 \/ -1/);
+    });
+  });
 });

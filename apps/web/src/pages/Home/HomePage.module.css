@@ -106,6 +106,12 @@
   }
 }
 
+.actionWide {
+  @media (--tablet) {
+    grid-column: 1 / -1;
+  }
+}
+
 .actionPrimary,
 .actionSecondary {
   display: flex;

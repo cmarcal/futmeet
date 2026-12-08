@@ -1,9 +1,23 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, Link2, Loader2, Play, Shuffle, Star, Trophy, UserPlus } from 'lucide-react';
+import {
+  ChevronRight,
+  Link2,
+  Loader2,
+  Play,
+  Shuffle,
+  Star,
+  Trophy,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { Alert } from '../../components/Alert';
 import { AccountFooter } from '../../components/AccountFooter';
 import { AccountMenu } from '../../components/AccountMenu';
+import { LeagueSignInSheet } from '../../components/LeagueSignInSheet';
+import { useAccount } from '../../hooks/useAccount';
+import { useFlag } from '../../hooks/useFlag';
 import { useCreateGame } from '../../hooks/api/gameHooks';
 import { useCreateRoom } from '../../hooks/api/roomHooks';
 import { clearOtherErrors, firstMutationError } from '../../hooks/api/mutationErrors';
@@ -25,6 +39,7 @@ interface ActionCardProps {
   onClick: () => void;
   disabled: boolean;
   pending: boolean;
+  className?: string;
 }
 
 const PitchPattern = () => (
@@ -55,10 +70,13 @@ const ActionCard = ({
   onClick,
   disabled,
   pending,
+  className,
 }: ActionCardProps) => (
   <button
     type="button"
-    className={variant === 'primary' ? styles.actionPrimary : styles.actionSecondary}
+    className={[variant === 'primary' ? styles.actionPrimary : styles.actionSecondary, className]
+      .filter(Boolean)
+      .join(' ')}
     data-variant={variant}
     onClick={onClick}
     disabled={disabled}
@@ -90,6 +108,11 @@ const HomePage = () => {
   const createRoom = useCreateRoom();
   const isPending = createGame.isPending || createRoom.isPending;
   const actions = [createGame, createRoom];
+  const leagueFlag = useFlag('league');
+  const account = useAccount();
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  // A visitor needs sign-in to use a league, so the card waits for the account answer.
+  const showLeague = leagueFlag && account.visible;
   const error = firstMutationError(actions);
 
   // Only the latest attempt may show an error: starting one action clears the other's.
@@ -102,6 +125,16 @@ const HomePage = () => {
     clearOtherErrors(actions, createRoom);
     createRoom.mutate(undefined, { onSuccess: (roomId) => navigate(`/waiting-room/${roomId}`) });
   };
+
+  const handleOpenLeague = () => {
+    if (account.user) {
+      navigate('/leagues');
+      return;
+    }
+    setIsSheetOpen(true);
+  };
+
+  const handleCloseSheet = () => setIsSheetOpen(false);
 
   return (
     <Layout className={styles.page}>
@@ -145,6 +178,19 @@ const HomePage = () => {
             disabled={isPending}
             pending={createRoom.isPending}
           />
+          {showLeague && (
+            <ActionCard
+              id="home-league"
+              label="Iniciar Liga"
+              description="Guarde os jogadores fixos e o histórico do grupo."
+              icon={<Users size={24} />}
+              variant="secondary"
+              className={styles.actionWide}
+              onClick={handleOpenLeague}
+              disabled={false}
+              pending={false}
+            />
+          )}
         </div>
 
         <p className={styles.srOnly} role="status">
@@ -169,6 +215,11 @@ const HomePage = () => {
 
         <AccountFooter />
       </div>
+      <LeagueSignInSheet
+        open={isSheetOpen}
+        signInHref={account.signInHref}
+        onClose={handleCloseSheet}
+      />
     </Layout>
   );
 };
