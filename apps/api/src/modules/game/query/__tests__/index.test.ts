@@ -220,3 +220,60 @@ describe('statements', () => {
     expect(await q.updateTeamCount('nope', 4).first()).toBeNull();
   });
 });
+
+describe('ratings', () => {
+  const R1 = '00000000-0000-0000-0000-0000000000b1';
+  const player = { name: 'Ana', priority: false };
+
+  const rated = async (): Promise<void> => {
+    await d1.db.prepare("INSERT INTO rooms (id, visibility) VALUES ('room1', 'public')").run();
+    await d1.db
+      .prepare(
+        'INSERT INTO room_players (id, room_id, name, priority, position, rating_tenths) VALUES (?, ?, ?, 0, 0, 85)'
+      )
+      .bind(R1, 'room1', 'Ana')
+      .run();
+  };
+
+  const stored = async (): Promise<unknown[]> =>
+    (await d1.db.prepare('SELECT id, rating_tenths FROM game_players ORDER BY position').all())
+      .results;
+
+  it('insertPlayerIfGameExists copies the rating of the room player it is given', async () => {
+    await rated();
+    await q.insertPlayerIfGameExists(P1, 'game1', player, 0, R1).run();
+    expect(await stored()).toEqual([{ id: P1, rating_tenths: 85 }]);
+  });
+
+  it('insertPlayerIfGameExists stores NULL without a room player or for an unknown one', async () => {
+    await rated();
+    await q.insertPlayerIfGameExists(P1, 'game1', player, 0).run();
+    await q.insertPlayerIfGameExists(P2, 'game1', player, 1, 'ghost').run();
+    expect(await stored()).toEqual([
+      { id: P1, rating_tenths: null },
+      { id: P2, rating_tenths: null },
+    ]);
+  });
+
+  it('insertPlayerAtEnd stores no rating', async () => {
+    await q.insertPlayerAtEnd(P1, 'game1', 'Guest', null, null).first();
+    expect(await stored()).toEqual([{ id: P1, rating_tenths: null }]);
+  });
+
+  it('selectRatings returns only the rated players of the game', async () => {
+    await rated();
+    await q.insertPlayerIfGameExists(P1, 'game1', player, 0, R1).run();
+    await q.insertPlayerIfGameExists(P2, 'game1', player, 1).run();
+    expect((await q.selectRatings('game1').all()).results).toEqual([{ id: P1, rating_tenths: 85 }]);
+  });
+
+  it('no player or game read selects the rating column', async () => {
+    await rated();
+    await q.insertPlayerIfGameExists(P1, 'game1', player, 0, R1).run();
+    const rows = (await q.selectPlayersByGame('game1').all()).results;
+    const game = (await q.selectGame('game1').all()).results;
+    expect(JSON.stringify([rows, game])).not.toMatch(/rating/i);
+    const added = await q.insertPlayerAtEnd(P2, 'game1', 'Guest', null, null).first();
+    expect(JSON.stringify(added)).not.toMatch(/rating/i);
+  });
+});

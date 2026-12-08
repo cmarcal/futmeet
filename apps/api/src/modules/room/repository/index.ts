@@ -43,7 +43,14 @@ export class RoomRepository {
     await this.db.batch([
       this.q.insertRoomWithDetails(roomId, input.details),
       ...input.players.map((p, position) =>
-        this.q.insertPlayerAt(playerIds[position]!, roomId, p.name, p.role, position)
+        this.q.insertPlayerAt(
+          playerIds[position]!,
+          roomId,
+          p.name,
+          p.role,
+          position,
+          p.ratingTenths ?? null
+        )
       ),
     ]);
     return { roomId, playerIds };

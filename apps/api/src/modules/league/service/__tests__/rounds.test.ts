@@ -13,9 +13,13 @@ const bia = { id: 'p2', name: 'Bia', kind: 'regular', role: null };
 const caio = { id: 'p3', name: 'Caio', kind: 'rotating', role: 'attacker' };
 const round = { id: 'r1', number: 1, roomId: 'room1', createdAt: 'now' };
 
-const build = (players: unknown[] = [ana, bia]) => {
+const build = (
+  players: unknown[] = [ana, bia],
+  averages = new Map<string, number>(),
+  on = false
+) => {
   const repo = {
-    findRoster: vi.fn(async (): Promise<unknown> => ({ details, players })),
+    findRoster: vi.fn(async (): Promise<unknown> => ({ details, players, averages })),
     record: vi.fn(async (): Promise<unknown> => ({ ok: true, data: round })),
     listOwned: vi.fn(async (): Promise<unknown> => [round]),
   };
@@ -25,19 +29,25 @@ const build = (players: unknown[] = [ana, bia]) => {
       playerIds: ps.map((_, i) => `rp${i}`),
     })),
   };
-  return { service: new LeagueRoundService(repo as never, rooms as never), repo, rooms };
+  const flags = { getFlags: vi.fn(async () => ({ 'league-balanced-draw': on })) };
+  return {
+    service: new LeagueRoundService(repo as never, rooms as never, flags as never),
+    repo,
+    rooms,
+    flags,
+  };
 };
 
 describe('createRound', () => {
   it('copies the roster in order with roles and details, and records the links', async () => {
     const { service, repo, rooms } = build([ana, bia, caio]);
     await expect(service.createRound('u', 'l', ['p3'])).resolves.toBe(round);
-    expect(repo.findRoster).toHaveBeenCalledWith('l', 'u', ['p3']);
+    expect(repo.findRoster).toHaveBeenCalledWith('l', 'u', ['p3'], false);
     expect(rooms.createRoomWithPlayers).toHaveBeenCalledWith({
       players: [
-        { name: 'Ana', role: 'goalkeeper' },
-        { name: 'Bia', role: null },
-        { name: 'Caio', role: 'attacker' },
+        { name: 'Ana', role: 'goalkeeper', ratingTenths: null },
+        { name: 'Bia', role: null, ratingTenths: null },
+        { name: 'Caio', role: 'attacker', ratingTenths: null },
       ],
       details,
     });
@@ -51,10 +61,10 @@ describe('createRound', () => {
   it('asks for no rotating player unless chosen, and ignores repeated ids', async () => {
     const { service, repo } = build();
     await service.createRound('u', 'l', []);
-    expect(repo.findRoster).toHaveBeenCalledWith('l', 'u', []);
+    expect(repo.findRoster).toHaveBeenCalledWith('l', 'u', [], false);
     const second = build([ana, caio]);
     await second.service.createRound('u', 'l', ['p3', 'p3']);
-    expect(second.repo.findRoster).toHaveBeenCalledWith('l', 'u', ['p3']);
+    expect(second.repo.findRoster).toHaveBeenCalledWith('l', 'u', ['p3'], false);
   });
 
   it('is a 404 for a league that is not the owner, without opening a room', async () => {
@@ -101,6 +111,73 @@ describe('createRound', () => {
     rooms.createRoomWithPlayers.mockRejectedValue(new Error('d1 down'));
     await expect(service.createRound('u', 'l', [])).rejects.toThrow('d1 down');
     expect(repo.record).not.toHaveBeenCalled();
+  });
+});
+
+describe('createRound with the balanced draw', () => {
+  const rated = (n: number) =>
+    new Map(['p1', 'p2', 'p3'].slice(0, n).map((id, i) => [id, 80 - i * 5]));
+  const ratingsOf = (rooms: { createRoomWithPlayers: ReturnType<typeof vi.fn> }) =>
+    (
+      rooms.createRoomWithPlayers.mock.calls[0]![0] as {
+        players: { ratingTenths: number | null }[];
+      }
+    ).players.map((p) => p.ratingTenths);
+
+  it('with the flag off asks for no averages and writes no rating', async () => {
+    const { service, repo, rooms } = build([ana, bia], rated(2), false);
+    await service.createRound('u', 'l', []);
+    expect(repo.findRoster).toHaveBeenCalledWith('l', 'u', [], false);
+    expect(ratingsOf(rooms)).toEqual([null, null]);
+  });
+
+  it('reads the flag once per round', async () => {
+    const { service, flags } = build([ana, bia], rated(2), true);
+    await service.createRound('u', 'l', []);
+    expect(flags.getFlags).toHaveBeenCalledOnce();
+  });
+
+  it('with the flag on and two averages copies them to the regular players', async () => {
+    const { service, repo, rooms } = build([ana, bia], rated(2), true);
+    await service.createRound('u', 'l', []);
+    expect(repo.findRoster).toHaveBeenCalledWith('l', 'u', [], true);
+    expect(ratingsOf(rooms)).toEqual([80, 75]);
+  });
+
+  it('writes null for rotating players and players without an average', async () => {
+    const dani = { id: 'p4', name: 'Dani', kind: 'regular', role: null };
+    const averages = new Map([
+      ['p1', 80],
+      ['p2', 75],
+      ['p3', 60],
+    ]);
+    const { service, rooms } = build([ana, bia, caio, dani], averages, true);
+    await service.createRound('u', 'l', ['p3']);
+    expect(ratingsOf(rooms)).toEqual([80, 75, null, null]);
+  });
+
+  it('writes no rating when fewer than two regular players have an average', async () => {
+    const { service, rooms } = build([ana, bia], rated(1), true);
+    await service.createRound('u', 'l', []);
+    expect(ratingsOf(rooms)).toEqual([null, null]);
+  });
+
+  it('does not count the average of a rotating player', async () => {
+    const { service, rooms } = build(
+      [ana, caio],
+      new Map([
+        ['p1', 80],
+        ['p3', 70],
+      ]),
+      true
+    );
+    await service.createRound('u', 'l', ['p3']);
+    expect(ratingsOf(rooms)).toEqual([null, null]);
+  });
+
+  it('answers with the round only', async () => {
+    const { service } = build([ana, bia], rated(2), true);
+    expect(JSON.stringify(await service.createRound('u', 'l', []))).not.toMatch(/rating|80|75/i);
   });
 });
 

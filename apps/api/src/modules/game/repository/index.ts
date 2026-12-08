@@ -1,9 +1,19 @@
-import { isUniqueViolation, type Db } from '@core/framework/d1/index.js';
+import {
+  isUniqueViolation,
+  type D1PreparedStatement,
+  type D1Result,
+  type Db,
+} from '@core/framework/d1/index.js';
 import type { Player, PlayerRole, Game } from '@futmeet/shared/types';
 import { generateGameId, generatePlayerId, sortTeams } from '@futmeet/shared/utils';
 import type { DetailsColumns } from '@core/framework/d1/details.js';
 import { GameQuery, rowToGame, rowToPlayer, rowsToTeams } from '@modules/game/query/index.js';
 import type { GamePlayerRow, GameRow, TeamPlayerRow, TeamRow } from '@modules/game/entity/index.js';
+
+interface RatingRow {
+  id: string;
+  rating_tenths: number;
+}
 
 type GameQueryFactory = (db: Db) => GameQuery;
 
@@ -34,22 +44,34 @@ export class GameRepository {
   }
 
   async findById(gameId: string): Promise<Game | null> {
-    const [game, players, teams, junction] = await this.db.batch<
+    return (await this.read(gameId))?.game ?? null;
+  }
+
+  /** The game and, from the same batch, the results of the extra statements. null when the game is missing. */
+  private async read(
+    gameId: string,
+    extra: D1PreparedStatement[] = []
+  ): Promise<{ game: Game; extra: D1Result<unknown>[] } | null> {
+    const [game, players, teams, junction, ...rest] = await this.db.batch<
       GameRow | GamePlayerRow | TeamRow | TeamPlayerRow
     >([
       this.q.selectGame(gameId),
       this.q.selectPlayersByGame(gameId),
       this.q.selectTeams(gameId),
       this.q.selectTeamPlayers(gameId),
+      ...extra,
     ]);
     const row = game!.results[0] as GameRow | undefined;
     if (!row) return null;
-    return this.assemble(
-      row,
-      players!.results as GamePlayerRow[],
-      teams!.results as TeamRow[],
-      junction!.results as TeamPlayerRow[]
-    );
+    return {
+      game: this.assemble(
+        row,
+        players!.results as GamePlayerRow[],
+        teams!.results as TeamRow[],
+        junction!.results as TeamPlayerRow[]
+      ),
+      extra: rest,
+    };
   }
 
   /** The game started from a room, or null while the room has none. */
@@ -68,7 +90,7 @@ export class GameRepository {
     const results = await this.db.batch<GameRow | DetailsColumns>([
       this.q.insertGameForRoom(id, roomId),
       ...players.map((player, i) =>
-        this.q.insertPlayerIfGameExists(generatePlayerId(), id, player, i)
+        this.q.insertPlayerIfGameExists(generatePlayerId(), id, player, i, player.id)
       ),
       this.q.selectRoomDetails(roomId),
     ]);
@@ -158,10 +180,20 @@ export class GameRepository {
    * between makes the team_players insert fail its foreign key and the batch rolls back.
    */
   async sort(gameId: string, playersPerTeam?: number): Promise<Game | null> {
-    const game = await this.findById(gameId);
-    if (!game) return null;
+    const read = await this.read(gameId, [this.q.selectRatings(gameId)]);
+    if (!read) return null;
+    const { game } = read;
+    const ratings = new Map(
+      (read.extra[0]!.results as RatingRow[]).map((r) => [r.id, r.rating_tenths])
+    );
 
-    const sortedTeams = sortTeams(game.players, game.teamCount, playersPerTeam);
+    const sortedTeams = sortTeams(
+      game.players,
+      game.teamCount,
+      playersPerTeam,
+      undefined,
+      ratings.size > 0 ? ratings : undefined
+    );
     const statements = [this.q.deleteTeamsByGame(gameId)];
     sortedTeams.forEach((team, i) => {
       const teamId = generatePlayerId();

@@ -64,6 +64,7 @@ describe('D1 migrations', () => {
       '0013_create_leagues.sql',
       '0014_add_league_player_role.sql',
       '0015_create_league_round_scores.sql',
+      '0016_add_player_rating.sql',
     ]);
   });
 
@@ -114,6 +115,41 @@ describe('D1 migrations', () => {
     expect(row.created_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     expect(Math.abs(Date.parse(row.created_at) - Date.now())).toBeLessThan(60_000);
   });
+
+  it('keeps rows that exist before 0016 unrated', () => {
+    const old = new Database(':memory:');
+    migrationFiles()
+      .filter((file) => file < '0016')
+      .forEach((file) => old.exec(read(`migrations/${file}`)));
+    old.exec(`
+      INSERT INTO rooms (id) VALUES ('room1');
+      INSERT INTO room_players (id, room_id, name, position) VALUES ('${UUID(1)}', 'room1', 'Ana', 0);
+      INSERT INTO games (id, room_id) VALUES ('game1', 'room1');
+      INSERT INTO game_players (id, game_id, name, position) VALUES ('${UUID(2)}', 'game1', 'Bia', 0);
+    `);
+    old.exec(read('migrations/0016_add_player_rating.sql'));
+    expect(old.prepare('SELECT rating_tenths FROM room_players').get()).toEqual({
+      rating_tenths: null,
+    });
+    expect(old.prepare('SELECT rating_tenths FROM game_players').get()).toEqual({
+      rating_tenths: null,
+    });
+  });
+
+  it.each(['room_players', 'game_players'])(
+    '%s.rating_tenths accepts NULL and 0 to 100 and rejects values outside the range',
+    (table) => {
+      seedGraph(db);
+      const set = (value: string): void => db.exec(`UPDATE ${table} SET rating_tenths = ${value}`);
+      for (const ok of ['NULL', '0', '55', '100']) expect(() => set(ok)).not.toThrow();
+      for (const bad of ['-1', '101']) expect(() => set(bad)).toThrow(/CHECK/);
+      // A fractional value inside the range is stored as is: the column affinity does not reject it.
+      set('7.5');
+      expect(db.prepare(`SELECT rating_tenths FROM ${table}`).get()).toEqual({
+        rating_tenths: 7.5,
+      });
+    }
+  );
 
   it('rooms.visibility defaults to public, accepts private and rejects other values', () => {
     db.exec("INSERT INTO rooms (id) VALUES ('room1')");

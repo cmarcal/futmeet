@@ -79,7 +79,7 @@ export const composeControllers = (
       authController
     ),
     leagueRoundController: new LeagueRoundController(
-      new LeagueRoundService(new LeagueRoundRepository(db), roomPort)
+      new LeagueRoundService(new LeagueRoundRepository(db), roomPort, flagService)
     ),
     leagueScoreController: new LeagueScoreController(
       new LeagueScoreService(new LeagueScoreRepository(db), flagService)

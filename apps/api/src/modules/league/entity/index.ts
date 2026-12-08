@@ -121,13 +121,15 @@ export interface RosterPlayerRow {
 export interface RoundRoster {
   details: LeagueDetails;
   players: RosterPlayerRow[];
+  /** Average in tenths per regular player that has one. Empty unless the caller asked for the averages. */
+  averages: Map<string, number>;
 }
 
 /** What the league module needs from the room module. `composition.ts` implements it. */
 export interface RoomPort {
   /** Creates a public room with these players in this order and these details. `playerIds` follows `players`. */
   createRoomWithPlayers(input: {
-    players: { name: string; role: LeaguePlayerRole | null }[];
+    players: { name: string; role: LeaguePlayerRole | null; ratingTenths: number | null }[];
     details: LeagueDetails;
   }): Promise<{ roomId: string; playerIds: string[] }>;
 }
