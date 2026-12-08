@@ -67,6 +67,15 @@ export class GameQuery {
       .bind(gameId);
   }
 
+  /** The ratings of a game's rated players. Used only by the sort; no response carries them. */
+  selectRatings(gameId: string): D1PreparedStatement {
+    return this.db
+      .prepare(
+        'SELECT id, rating_tenths FROM game_players WHERE game_id = ? AND rating_tenths IS NOT NULL'
+      )
+      .bind(gameId);
+  }
+
   selectTeams(gameId: string): D1PreparedStatement {
     return this.db
       .prepare('SELECT id, game_id, name, position FROM teams WHERE game_id = ? ORDER BY position')
@@ -82,17 +91,22 @@ export class GameQuery {
       .bind(gameId);
   }
 
-  /** Copies a room player into the new game, but only if that game row exists (the room guard passed). */
+  /**
+   * Copies a room player into the new game, but only if that game row exists (the room guard passed).
+   * The rating comes from the room player `roomPlayerId` in SQL, so it never passes through the `Player` type.
+   */
   insertPlayerIfGameExists(
     id: string,
     gameId: string,
     player: Pick<Player, 'name' | 'priority' | 'notes' | 'role'>,
-    position: number
+    position: number,
+    roomPlayerId: string | null = null
   ): D1PreparedStatement {
     return this.db
       .prepare(
-        `INSERT INTO game_players (id, game_id, name, priority, notes, role, position)
-         SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM games WHERE id = ?)`
+        `INSERT INTO game_players (id, game_id, name, priority, notes, role, position, rating_tenths)
+         SELECT ?, ?, ?, ?, ?, ?, ?, (SELECT rating_tenths FROM room_players WHERE id = ?)
+         WHERE EXISTS (SELECT 1 FROM games WHERE id = ?)`
       )
       .bind(
         id,
@@ -102,6 +116,7 @@ export class GameQuery {
         player.notes ?? null,
         player.role ?? null,
         position,
+        roomPlayerId,
         gameId
       );
   }
