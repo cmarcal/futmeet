@@ -1,0 +1,27 @@
+/** Grades are kept as integer tenths: 7.5 is 75. The UI shows them with a comma, like "7,5". */
+export const MAX_SCORE_TENTHS = 100;
+
+const SCORE_TEXT = /^(\d{1,2})(?:[.,](\d))?$/;
+
+/** 75 -> "7,5", 90 -> "9,0". */
+export const formatTenths = (tenths: number): string =>
+  `${Math.floor(tenths / 10)},${Math.abs(tenths % 10)}`;
+
+export type ParsedScore = { ok: true; tenths: number | null } | { ok: false };
+
+/** Reads what the owner typed. Blank means no grade (tenths null); anything else must be 0 to 10 with at most one decimal. */
+export const parseScore = (text: string): ParsedScore => {
+  const trimmed = text.trim();
+  if (trimmed === '') return { ok: true, tenths: null };
+  const match = SCORE_TEXT.exec(trimmed);
+  if (!match) return { ok: false };
+  const tenths = Number(match[1]) * 10 + Number(match[2] ?? 0);
+  if (tenths > MAX_SCORE_TENTHS) return { ok: false };
+  return { ok: true, tenths };
+};
+
+/** "Ana", "Ana e Bruno", "Ana, Bruno e Carla". */
+export const joinNames = (names: readonly string[]): string => {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+};

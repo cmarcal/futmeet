@@ -1,17 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { LeagueDetail } from '@futmeet/shared/types';
+import type { LeagueDetail, LeagueHistory } from '@futmeet/shared/types';
 import {
   addLeaguePlayer,
   createLeague,
   createRound,
   fetchLeague,
+  fetchLeagueHistory,
   fetchLeagueRounds,
   fetchLeagues,
   removeLeaguePlayer,
+  saveRoundScores,
   updateLeague,
   updateLeaguePlayer,
   type AddLeaguePlayerBody,
   type CreateRoundBody,
+  type ScoreChange,
   type UpdateLeagueBody,
   type UpdateLeaguePlayerBody,
 } from '../../api/leagues';
@@ -19,6 +22,7 @@ import {
 export const leaguesKey = ['leagues'] as const;
 export const leagueKey = (leagueId: string) => ['leagues', leagueId] as const;
 export const leagueRoundsKey = (leagueId: string) => ['leagues', leagueId, 'rounds'] as const;
+export const leagueHistoryKey = (leagueId: string) => ['leagues', leagueId, 'history'] as const;
 
 export const useLeagues = (enabled: boolean) =>
   useQuery({ queryKey: leaguesKey, queryFn: fetchLeagues, enabled, retry: false });
@@ -94,5 +98,33 @@ export const useCreateRound = (leagueId: string) => {
   return useMutation({
     mutationFn: (body: CreateRoundBody) => createRound(leagueId, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: leagueRoundsKey(leagueId) }),
+  });
+};
+
+export const useLeagueHistory = (leagueId: string, enabled = true) =>
+  useQuery({
+    queryKey: leagueHistoryKey(leagueId),
+    queryFn: () => fetchLeagueHistory(leagueId),
+    enabled,
+    retry: false,
+  });
+
+/** Puts the saved round into the cached history, then refetches it for the averages. */
+export const useSaveRoundScores = (leagueId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ roundId, scores }: { roundId: string; scores: ScoreChange[] }) =>
+      saveRoundScores(leagueId, roundId, scores),
+    onSuccess: (round) => {
+      queryClient.setQueryData<LeagueHistory>(
+        leagueHistoryKey(leagueId),
+        (history) =>
+          history && {
+            ...history,
+            rounds: history.rounds.map((item) => (item.id === round.id ? round : item)),
+          }
+      );
+      return queryClient.invalidateQueries({ queryKey: leagueHistoryKey(leagueId) });
+    },
   });
 };

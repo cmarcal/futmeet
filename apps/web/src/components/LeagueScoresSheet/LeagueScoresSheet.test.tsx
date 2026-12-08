@@ -1,0 +1,181 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { LeagueScoresSheet, type LeagueScoresSheetProps } from './LeagueScoresSheet';
+import css from './LeagueScoresSheet.module.css?raw';
+
+const rows = [
+  { playerId: 'p1', name: 'Lucas S.', valueTenths: 80, editable: true },
+  { playerId: 'p2', name: 'Ana', valueTenths: null, editable: true },
+  { playerId: 'p3', name: 'Bruno', valueTenths: 85, editable: true },
+  { playerId: 'p4', name: 'Fabio', valueTenths: 60, editable: false },
+];
+
+const setup = (props: Partial<LeagueScoresSheetProps> = {}) => {
+  const onSave = vi.fn();
+  const onClose = vi.fn();
+  const view = render(
+    <LeagueScoresSheet
+      open
+      roundNumber={3}
+      rows={rows}
+      isPending={false}
+      errorMessage={null}
+      onSave={onSave}
+      onClose={onClose}
+      {...props}
+    />
+  );
+  return { onSave, onClose, ...view };
+};
+
+const field = (name: string) => screen.getByRole('textbox', { name: `Nota de ${name}` });
+
+describe('LeagueScoresSheet', () => {
+  it('renders nothing when closed', () => {
+    setup({ open: false });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows the title, the text and a prefilled input per editable player', () => {
+    setup();
+    const dialog = screen.getByRole('dialog', { name: 'Notas da rodada 3' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog).toHaveAccessibleDescription(
+      'Uma nota de 0 a 10 para cada fixo que jogou. Pode usar uma casa decimal, como 7,5. Deixe em branco quem não for avaliado.'
+    );
+    expect(field('Lucas S.')).toHaveValue('8,0');
+    expect(field('Ana')).toHaveValue('');
+    expect(field('Ana')).toHaveAttribute('placeholder', 'sem nota');
+    expect(field('Ana')).toHaveAttribute('inputmode', 'decimal');
+    expect(field('Bruno')).toHaveValue('8,5');
+  });
+
+  it('shows a player who is no longer regular as read-only text', () => {
+    setup();
+    expect(screen.getByText('Fabio')).toBeInTheDocument();
+    expect(screen.getByText('6,0')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Nota de Fabio' })).not.toBeInTheDocument();
+  });
+
+  it('sends only the changed grades', async () => {
+    const user = userEvent.setup();
+    const { onSave } = setup();
+    await user.type(field('Ana'), '7.5');
+    await user.clear(field('Lucas S.'));
+    await user.type(field('Lucas S.'), '9');
+    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
+    expect(onSave).toHaveBeenCalledWith([
+      { playerId: 'p1', valueTenths: 90 },
+      { playerId: 'p2', valueTenths: 75 },
+    ]);
+  });
+
+  it('sends null for a cleared grade', async () => {
+    const user = userEvent.setup();
+    const { onSave } = setup();
+    await user.clear(field('Bruno'));
+    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
+    expect(onSave).toHaveBeenCalledWith([{ playerId: 'p3', valueTenths: null }]);
+  });
+
+  it('does not count a different spelling of the same grade as a change', async () => {
+    const user = userEvent.setup();
+    const { onSave, onClose } = setup();
+    await user.clear(field('Lucas S.'));
+    await user.type(field('Lucas S.'), '8');
+    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks the request and names every invalid player', async () => {
+    const user = userEvent.setup();
+    const { onSave } = setup();
+    await user.type(field('Ana'), '11');
+    await user.clear(field('Bruno'));
+    await user.type(field('Bruno'), '7,55');
+    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Use um número de 0 a 10, com no máximo uma casa decimal. Confira Ana e Bruno.'
+    );
+    expect(field('Ana')).toHaveAttribute('aria-invalid', 'true');
+    expect(field('Bruno')).toHaveAttribute('aria-invalid', 'true');
+    expect(field('Lucas S.')).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it('clears the mark on an input once it is edited', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(field('Ana'), 'x');
+    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
+    expect(field('Ana')).toHaveAttribute('aria-invalid', 'true');
+    await user.clear(field('Ana'));
+    expect(field('Ana')).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows a server error inside the sheet as an alert', () => {
+    setup({ errorMessage: 'Algo deu errado.' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Algo deu errado.');
+  });
+
+  it('shows a pending state and blocks every action', async () => {
+    const user = userEvent.setup();
+    const { onSave, onClose } = setup({ isPending: true });
+    const save = screen.getByRole('button', { name: 'Salvar notas' });
+    expect(save).toBeDisabled();
+    expect(save).toHaveTextContent('Salvando...');
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+    expect(field('Ana')).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes with Cancelar, Escape and the scrim', async () => {
+    const user = userEvent.setup();
+    const { onClose, container } = setup();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await user.keyboard('{Escape}');
+    await user.click(container.querySelector('[aria-hidden="true"]') as HTMLElement);
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it('focuses the first input and keeps Tab inside the sheet', async () => {
+    const user = userEvent.setup();
+    setup();
+    expect(field('Lucas S.')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    await user.tab();
+    expect(field('Lucas S.')).toHaveFocus();
+  });
+
+  it('returns focus to the opener when it closes', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    const { rerender } = setup();
+    rerender(
+      <LeagueScoresSheet
+        open={false}
+        roundNumber={3}
+        rows={rows}
+        isPending={false}
+        errorMessage={null}
+        onSave={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    expect(opener).toHaveFocus();
+    opener.remove();
+  });
+
+  it('adds only its own classes and uses tokens only', () => {
+    expect(css).not.toContain('composes:');
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(css).not.toMatch(/font-size:\s*\d/);
+  });
+});

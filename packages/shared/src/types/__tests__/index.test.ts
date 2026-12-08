@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { FLAG_NAMES, PLAYER_ROLES } from '../index.js';
-import type { LeagueDetail, LeagueRound, LeagueSummary } from '../index.js';
+import type { LeagueDetail, LeagueHistory, LeagueRound, LeagueSummary } from '../index.js';
 
 describe('PLAYER_ROLES', () => {
   it('lists the roles in balancing order', () => {
@@ -71,5 +71,25 @@ describe('league round type', () => {
       position: 1,
     };
     expect(player.role).toBeNull();
+  });
+});
+
+describe('league history type', () => {
+  it('carries rounds with their grades and the averages', () => {
+    const history: LeagueHistory = {
+      rounds: [
+        {
+          id: 'r1',
+          number: 1,
+          roomId: 'abcdefghijklmnopqrstu',
+          createdAt: '2026-12-08T20:00:00Z',
+          scores: [{ playerId: 'p1', valueTenths: 90 }],
+          bestOfWeek: { playerIds: ['p1'], valueTenths: 90 },
+        },
+      ],
+      averages: [{ playerId: 'p1', averageTenths: 90, rounds: 1 }],
+    };
+    expect(history.rounds[0]?.bestOfWeek?.valueTenths).toBe(90);
+    expect(history.averages[0]?.rounds).toBe(1);
   });
 });

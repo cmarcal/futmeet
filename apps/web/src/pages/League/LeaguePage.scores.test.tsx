@@ -1,0 +1,297 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { axe } from 'jest-axe';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import type { LeagueDetail, LeagueHistory } from '@futmeet/shared/types';
+import { createQueryWrapper } from '../../test/queryWrapper';
+import { ApiError } from '../../api/client';
+import * as authApi from '../../api/auth';
+import * as flagsApi from '../../api/flags';
+import * as leaguesApi from '../../api/leagues';
+import LeaguePage from './LeaguePage';
+
+vi.mock('../../api/auth');
+vi.mock('../../api/flags');
+vi.mock('../../api/leagues');
+
+const api = vi.mocked(leaguesApi);
+
+const league: LeagueDetail = {
+  id: 'l1',
+  name: 'Pelada de quinta',
+  createdAt: '2026-12-01T10:00:00Z',
+  details: {
+    placeName: null,
+    mapUrl: null,
+    playTime: null,
+    costPerPlayerCents: null,
+    maxPlayers: null,
+  },
+  players: [
+    { id: 'p1', name: 'Lucas S.', kind: 'regular', role: null, position: 0 },
+    { id: 'p2', name: 'Ana', kind: 'regular', role: null, position: 1 },
+    { id: 'p3', name: 'Bruno', kind: 'regular', role: null, position: 2 },
+    { id: 'p4', name: 'Fabio', kind: 'rotating', role: null, position: 3 },
+  ],
+};
+
+const rounds = [
+  { id: 'r2', number: 2, roomId: 'roomtwo', createdAt: '2026-12-08T20:00:00Z' },
+  { id: 'r1', number: 1, roomId: 'roomone', createdAt: '2026-12-01T20:00:00Z' },
+];
+
+const history: LeagueHistory = {
+  rounds: [
+    { ...rounds[0]!, scores: [], bestOfWeek: null },
+    {
+      ...rounds[1]!,
+      scores: [
+        { playerId: 'p1', valueTenths: 90 },
+        { playerId: 'p2', valueTenths: 90 },
+        { playerId: 'p3', valueTenths: 70 },
+        { playerId: 'p4', valueTenths: 60 },
+      ],
+      bestOfWeek: { playerIds: ['p1', 'p2'], valueTenths: 90 },
+    },
+  ],
+  averages: [
+    { playerId: 'p2', averageTenths: 90, rounds: 2 },
+    { playerId: 'p1', averageTenths: 85, rounds: 1 },
+    { playerId: 'p3', averageTenths: 70, rounds: 1 },
+  ],
+};
+
+const renderPage = async (
+  flags: Record<string, boolean> = { auth: true, league: true, 'league-scores': true }
+) => {
+  vi.mocked(flagsApi.fetchFlags).mockResolvedValue(flags);
+  vi.mocked(authApi.fetchMe).mockResolvedValue({ id: 'u1', name: 'Ana Souza' });
+  const Wrapper = createQueryWrapper();
+  const view = render(
+    <Wrapper>
+      <MemoryRouter initialEntries={['/leagues/l1']}>
+        <Routes>
+          <Route path="/leagues/:leagueId" element={<LeaguePage />} />
+        </Routes>
+      </MemoryRouter>
+    </Wrapper>
+  );
+  await screen.findByRole('heading', { level: 1, name: 'Pelada de quinta' });
+  await screen.findAllByText(/Rodada de/);
+  return view;
+};
+
+const roundCard = (number: number) =>
+  screen.getByRole('link', { name: `Abrir sala da rodada ${number}` }).closest('li') as HTMLElement;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  api.fetchLeague.mockResolvedValue(league);
+  api.fetchLeagueRounds.mockResolvedValue(rounds);
+  api.fetchLeagueHistory.mockResolvedValue(history);
+});
+
+describe('LeaguePage scores with the flag off', () => {
+  it.each([
+    ['league-scores is off', { auth: true, league: true, 'league-scores': false }],
+    ['league-scores is missing', { auth: true, league: true }],
+  ])('makes no history request and shows no scores UI when %s', async (_label, flags) => {
+    await renderPage(flags);
+    expect(api.fetchLeagueHistory).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: 'Médias' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Lançar notas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sem notas ainda.')).not.toBeInTheDocument();
+    expect(screen.getAllByText(/^Rodada de/)).toHaveLength(2);
+  });
+});
+
+describe('LeaguePage scores with the flag on', () => {
+  it('ranks the averages with the first row first and counts the rounds', async () => {
+    await renderPage();
+    const heading = await screen.findByRole('heading', { name: 'Médias' });
+    const list = heading.nextElementSibling as HTMLElement;
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      '1Ana2 rodadas avaliadas9,0',
+      '2Lucas S.1 rodada avaliada8,5',
+      '3Bruno1 rodada avaliada7,0',
+    ]);
+  });
+
+  it('says when there are no averages yet', async () => {
+    api.fetchLeagueHistory.mockResolvedValue({ rounds: history.rounds, averages: [] });
+    await renderPage();
+    expect(
+      await screen.findByText('As médias aparecem depois da primeira rodada com notas.')
+    ).toBeVisible();
+  });
+
+  it('says so when the history cannot load, and keeps the rounds', async () => {
+    api.fetchLeagueHistory.mockRejectedValue(new ApiError(500, 'X', 'down'));
+    await renderPage();
+    expect(await screen.findByText('Não foi possível carregar as notas.')).toBeVisible();
+    expect(screen.getAllByText(/^Rodada de/)).toHaveLength(2);
+    expect(screen.queryByText('Lançar notas')).not.toBeInTheDocument();
+  });
+
+  it('shows the best of the week, listing every player of a tie', async () => {
+    await renderPage();
+    await screen.findByText('Lançar notas');
+    expect(roundCard(1)).toHaveTextContent('Melhor da semana: Lucas S. e Ana nota 9,0');
+  });
+
+  it('shows one winner without the "e"', async () => {
+    api.fetchLeagueHistory.mockResolvedValue({
+      ...history,
+      rounds: [
+        history.rounds[0]!,
+        {
+          ...history.rounds[1]!,
+          bestOfWeek: { playerIds: ['p3'], valueTenths: 75 },
+        },
+      ],
+    });
+    await renderPage();
+    await screen.findByText('Lançar notas');
+    expect(roundCard(1)).toHaveTextContent('Melhor da semana: Bruno nota 7,5');
+  });
+
+  it('offers Lançar notas for a round without grades and Editar notas with grades', async () => {
+    await renderPage();
+    const open = await screen.findByRole('button', { name: 'Lançar notas da rodada 2' });
+    expect(roundCard(2)).toHaveTextContent('Sem notas ainda.');
+    expect(open).toHaveTextContent('Lançar notas');
+    expect(screen.getByRole('button', { name: 'Editar notas da rodada 1' })).toHaveTextContent(
+      'Editar notas'
+    );
+  });
+});
+
+describe('LeaguePage scores sheet', () => {
+  const openRound = async (
+    user: ReturnType<typeof userEvent.setup>,
+    number: number,
+    label: string
+  ) => {
+    await user.click(
+      await screen.findByRole('button', { name: `${label} notas da rodada ${number}` })
+    );
+    return screen.findByRole('dialog', { name: `Notas da rodada ${number}` });
+  };
+
+  it('lists the regular players, prefilled, plus a rotating one who has a grade', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const dialog = await openRound(user, 1, 'Editar');
+    expect(within(dialog).getByRole('textbox', { name: 'Nota de Lucas S.' })).toHaveValue('9,0');
+    expect(within(dialog).getByRole('textbox', { name: 'Nota de Bruno' })).toHaveValue('7,0');
+    expect(
+      within(dialog).queryByRole('textbox', { name: 'Nota de Fabio' })
+    ).not.toBeInTheDocument();
+    expect(within(dialog).getByText('6,0')).toBeInTheDocument();
+  });
+
+  it('does not list a rotating player who has no grade', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const dialog = await openRound(user, 2, 'Lançar');
+    expect(within(dialog).queryByText('Fabio')).not.toBeInTheDocument();
+    expect(within(dialog).getAllByRole('textbox')).toHaveLength(3);
+  });
+
+  it('saves only what changed and closes on success', async () => {
+    const user = userEvent.setup();
+    api.saveRoundScores.mockResolvedValue({
+      ...history.rounds[0]!,
+      scores: [{ playerId: 'p1', valueTenths: 75 }],
+      bestOfWeek: { playerIds: ['p1'], valueTenths: 75 },
+    });
+    await renderPage();
+    const dialog = await openRound(user, 2, 'Lançar');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Lucas S.' }), '7,5');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
+    await waitFor(() =>
+      expect(api.saveRoundScores).toHaveBeenCalledWith('l1', 'r2', [
+        { playerId: 'p1', valueTenths: 75 },
+      ])
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('blocks invalid input before any request', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const dialog = await openRound(user, 2, 'Lançar');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '11');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Confira Ana.');
+    expect(api.saveRoundScores).not.toHaveBeenCalled();
+  });
+
+  it('shows a server error inside the sheet and keeps it open', async () => {
+    const user = userEvent.setup();
+    api.saveRoundScores.mockRejectedValue(new ApiError(500, 'X', 'down'));
+    await renderPage();
+    const dialog = await openRound(user, 2, 'Lançar');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '8');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
+    expect(await within(dialog).findByRole('alert')).toBeVisible();
+    expect(screen.getByRole('dialog')).toBeVisible();
+  });
+
+  it('explains a player that is not eligible', async () => {
+    const user = userEvent.setup();
+    api.saveRoundScores.mockRejectedValue(
+      new ApiError(400, 'LEAGUE_SCORE_PLAYER_NOT_ELIGIBLE', 'x')
+    );
+    await renderPage();
+    const dialog = await openRound(user, 2, 'Lançar');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '8');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('não é fixo nesta rodada');
+  });
+
+  it('shows the pending state while saving', async () => {
+    const user = userEvent.setup();
+    api.saveRoundScores.mockReturnValue(new Promise(() => {}));
+    await renderPage();
+    const dialog = await openRound(user, 2, 'Lançar');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '8');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
+    expect(await within(dialog).findByRole('button', { name: 'Salvar notas' })).toHaveTextContent(
+      'Salvando...'
+    );
+  });
+
+  it('closes with Cancelar and forgets the last error on reopening', async () => {
+    const user = userEvent.setup();
+    api.saveRoundScores.mockRejectedValue(new ApiError(500, 'X', 'down'));
+    await renderPage();
+    let dialog = await openRound(user, 2, 'Lançar');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '8');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
+    await within(dialog).findByRole('alert');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    dialog = await openRound(user, 2, 'Lançar');
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('LeaguePage scores accessibility', () => {
+  it('has no violations with the averages and the rounds', async () => {
+    const { container } = await renderPage();
+    await screen.findByText('Lançar notas');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('has no violations with the sheet open and an invalid field', async () => {
+    const user = userEvent.setup();
+    const { baseElement } = await renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Lançar notas da rodada 2' }));
+    await user.type(screen.getByRole('textbox', { name: 'Nota de Ana' }), '12');
+    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
+    expect(await axe(baseElement)).toHaveNoViolations();
+  });
+});

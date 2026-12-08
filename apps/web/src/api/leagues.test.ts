@@ -5,9 +5,11 @@ import {
   createLeague,
   createRound,
   fetchLeague,
+  fetchLeagueHistory,
   fetchLeagueRounds,
   fetchLeagues,
   removeLeaguePlayer,
+  saveRoundScores,
   updateLeague,
   updateLeaguePlayer,
 } from './leagues';
@@ -104,5 +106,41 @@ describe('leagues api', () => {
     requestMock.mockResolvedValue({ rounds });
     await expect(fetchLeagueRounds('l1')).resolves.toEqual(rounds);
     expect(requestMock).toHaveBeenCalledWith('/leagues/l1/rounds');
+  });
+});
+
+describe('league scores api', () => {
+  const requestMock = vi.spyOn(client, 'request');
+
+  beforeEach(() => {
+    requestMock.mockReset();
+  });
+
+  it('fetchLeagueHistory returns the body of GET /leagues/:id/history', async () => {
+    const history = { rounds: [], averages: [] };
+    requestMock.mockResolvedValue(history);
+    await expect(fetchLeagueHistory('l1')).resolves.toEqual(history);
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/history');
+  });
+
+  it('saveRoundScores puts the changes and returns the round', async () => {
+    const round = {
+      id: 'r1',
+      number: 1,
+      roomId: 'room',
+      createdAt: '2026-12-08T20:00:00Z',
+      scores: [{ playerId: 'p1', valueTenths: 75 }],
+      bestOfWeek: { playerIds: ['p1'], valueTenths: 75 },
+    };
+    requestMock.mockResolvedValue({ round });
+    const scores = [
+      { playerId: 'p1', valueTenths: 75 },
+      { playerId: 'p2', valueTenths: null },
+    ];
+    await expect(saveRoundScores('l1', 'r1', scores)).resolves.toEqual(round);
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/rounds/r1/scores', {
+      method: 'PUT',
+      body: { scores },
+    });
   });
 });
