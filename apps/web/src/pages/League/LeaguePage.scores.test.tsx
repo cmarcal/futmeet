@@ -43,9 +43,10 @@ const rounds = [
 
 const history: LeagueHistory = {
   rounds: [
-    { ...rounds[0]!, scores: [], bestOfWeek: null },
+    { ...rounds[0]!, playerIds: ['p1', 'p2', 'p3', 'p4'], scores: [], bestOfWeek: null },
     {
       ...rounds[1]!,
+      playerIds: ['p1', 'p2', 'p3', 'p4'],
       scores: [
         { playerId: 'p1', valueTenths: 90 },
         { playerId: 'p2', valueTenths: 90 },

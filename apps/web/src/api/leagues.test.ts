@@ -129,6 +129,7 @@ describe('league scores api', () => {
       number: 1,
       roomId: 'room',
       createdAt: '2026-12-08T20:00:00Z',
+      playerIds: ['p1', 'p2'],
       scores: [{ playerId: 'p1', valueTenths: 75 }],
       bestOfWeek: { playerIds: ['p1'], valueTenths: 75 },
     };

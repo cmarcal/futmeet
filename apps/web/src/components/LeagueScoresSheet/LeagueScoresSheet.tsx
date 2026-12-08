@@ -21,6 +21,8 @@ export interface LeagueScoresSheetProps {
   open: boolean;
   roundNumber: number;
   rows: readonly ScoreRow[];
+  /** Rotating players who played the round and have no grade; named in a note under the fields. */
+  rotatingNames?: readonly string[];
   isPending: boolean;
   /** Shown inside the sheet when saving failed. */
   errorMessage: string | null;
@@ -37,6 +39,7 @@ const initialText = (row: ScoreRow): string =>
 const ScoresSheetContent = ({
   roundNumber,
   rows,
+  rotatingNames = [],
   isPending,
   errorMessage,
   onSave,
@@ -162,6 +165,13 @@ const ScoresSheetContent = ({
             </li>
           ))}
         </ul>
+        {rotatingNames.length > 0 && (
+          <p className={sheet.description}>
+            {joinNames(rotatingNames)}{' '}
+            {rotatingNames.length === 1 ? 'jogou como rotativo' : 'jogaram como rotativos'}, sem
+            nota.
+          </p>
+        )}
         {invalidNames.length > 0 && (
           <p className={styles.error} role="alert">
             Use um número de 0 a 10, com no máximo uma casa decimal. Confira{' '}

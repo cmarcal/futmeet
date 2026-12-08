@@ -415,10 +415,16 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     );
   };
 
+  /** A round without `playerIds` (created before the field existed) falls back to every current regular. */
+  const playedRound = (round: LeagueHistoryRound, players: LeaguePlayer[]): LeaguePlayer[] => {
+    if (round.playerIds.length === 0) return players;
+    const played = new Set(round.playerIds);
+    return players.filter((player) => played.has(player.id));
+  };
+
   const scoreRows = (round: LeagueHistoryRound): ScoreRow[] => {
     const grades = new Map(round.scores.map((score) => [score.playerId, score.valueTenths]));
-    const players = league.data?.players ?? [];
-    return players
+    return playedRound(round, league.data?.players ?? [])
       .filter((player) => player.kind === 'regular' || grades.has(player.id))
       .map((player) => ({
         playerId: player.id,
@@ -426,6 +432,14 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
         valueTenths: grades.get(player.id) ?? null,
         editable: player.kind === 'regular',
       }));
+  };
+
+  const rotatingNames = (round: LeagueHistoryRound): string[] => {
+    if (round.playerIds.length === 0) return [];
+    const graded = new Set(round.scores.map((score) => score.playerId));
+    return playedRound(round, league.data?.players ?? [])
+      .filter((player) => player.kind === 'rotating' && !graded.has(player.id))
+      .map((player) => player.name);
   };
 
   const scoresRound = history.data?.rounds.find((round) => round.id === scoresRoundId);
@@ -548,6 +562,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             key={scoresRound.id}
             roundNumber={scoresRound.number}
             rows={scoreRows(scoresRound)}
+            rotatingNames={rotatingNames(scoresRound)}
             isPending={saveScores.isPending}
             errorMessage={saveScores.error ? getScoresErrorMessage(saveScores.error) : null}
             onSave={handleSaveScores}

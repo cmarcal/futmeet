@@ -32,6 +32,20 @@ const setup = (props: Partial<LeagueScoresSheetProps> = {}) => {
 const field = (name: string) => screen.getByRole('textbox', { name: `Nota de ${name}` });
 
 describe('LeagueScoresSheet', () => {
+  it.each([
+    [['Fabio'], 'Fabio jogou como rotativo, sem nota.'],
+    [['Fabio', 'Gil'], 'Fabio e Gil jogaram como rotativos, sem nota.'],
+    [['Fabio', 'Gil', 'Hugo'], 'Fabio, Gil e Hugo jogaram como rotativos, sem nota.'],
+  ])('notes the rotating players %j', (rotatingNames, text) => {
+    setup({ rotatingNames });
+    expect(screen.getByText(text)).toBeVisible();
+  });
+
+  it('shows no note without rotating players', () => {
+    setup();
+    expect(screen.queryByText(/rotativo/)).not.toBeInTheDocument();
+  });
+
   it('renders nothing when closed', () => {
     setup({ open: false });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
