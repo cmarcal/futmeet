@@ -17,6 +17,9 @@ import { LeagueController } from '@modules/league/controller/index.js';
 import { LeagueRoundRepository } from '@modules/league/repository/rounds.js';
 import { LeagueRoundService } from '@modules/league/service/rounds.js';
 import { LeagueRoundController } from '@modules/league/controller/rounds.js';
+import { LeagueScoreRepository } from '@modules/league/repository/scores.js';
+import { LeagueScoreService } from '@modules/league/service/scores.js';
+import { LeagueScoreController } from '@modules/league/controller/scores.js';
 import type { RoomPort } from '@modules/league/entity/index.js';
 import { createGoogleProvider } from '@core/auth/google.js';
 import type { AppConfig } from '@core/config/index.js';
@@ -33,6 +36,7 @@ export const composeControllers = (
   authController: AuthController;
   leagueController: LeagueController;
   leagueRoundController: LeagueRoundController;
+  leagueScoreController: LeagueScoreController;
 } => {
   const roomRepository = new RoomRepository(db);
   const gameRepository = new GameRepository(db);
@@ -76,6 +80,9 @@ export const composeControllers = (
     ),
     leagueRoundController: new LeagueRoundController(
       new LeagueRoundService(new LeagueRoundRepository(db), roomPort)
+    ),
+    leagueScoreController: new LeagueScoreController(
+      new LeagueScoreService(new LeagueScoreRepository(db), flagService)
     ),
   };
 };
