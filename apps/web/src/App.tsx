@@ -9,6 +9,7 @@ const GamePage = lazy(() => import('./pages/Game/GamePage'));
 const ResultsPage = lazy(() => import('./pages/Results/ResultsPage'));
 const LeaguesPage = lazy(() => import('./pages/Leagues/LeaguesPage'));
 const LeaguePage = lazy(() => import('./pages/League/LeaguePage'));
+const LeagueAveragesPage = lazy(() => import('./pages/LeagueAverages/LeagueAveragesPage'));
 const WaitingRoomPage = lazy(() => import('./pages/WaitingRoom/WaitingRoomPage'));
 
 const App = () => {
@@ -22,6 +23,7 @@ const App = () => {
           <Route path="/waiting-room/:roomId" element={<WaitingRoomPage />} />
           <Route path="/leagues" element={<LeaguesPage />} />
           <Route path="/leagues/:leagueId" element={<LeaguePage />} />
+          <Route path="/leagues/:leagueId/averages" element={<LeagueAveragesPage />} />
           <Route path="*" element={<PageNotFound />} />
         </Routes>
       </Suspense>

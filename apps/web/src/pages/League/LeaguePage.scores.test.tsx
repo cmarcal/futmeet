@@ -86,7 +86,7 @@ const renderPage = async (
 // A graded round has no room link, so the card is found by its notes button.
 const roundCard = (number: number) =>
   screen
-    .getByRole('button', { name: new RegExp(`^(Lançar|Editar) notas da rodada ${number}$`) })
+    .getByRole('button', { name: new RegExp(`^(Lançar|Editar|Ver) notas da rodada ${number}$`) })
     .closest('li') as HTMLElement;
 
 beforeEach(() => {
@@ -141,7 +141,9 @@ describe('LeaguePage scores with the flag off', () => {
   ])('makes no history request and shows no scores UI when %s', async (_label, flags) => {
     await renderPage(flags);
     expect(api.fetchLeagueHistory).not.toHaveBeenCalled();
-    expect(screen.queryByRole('heading', { name: 'Médias' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Médias dos jogadores' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Lançar notas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ver notas')).not.toBeInTheDocument();
     expect(screen.queryByText('Lançar notas')).not.toBeInTheDocument();
     expect(screen.queryByText('Sem notas ainda.')).not.toBeInTheDocument();
     expect(screen.getAllByText(/^Rodada de/)).toHaveLength(2);
@@ -149,30 +151,28 @@ describe('LeaguePage scores with the flag off', () => {
 });
 
 describe('LeaguePage scores with the flag on', () => {
-  it('ranks the averages with the first row first and counts the rounds', async () => {
+  it('shows a row to the averages page with the leader, and no list on the page', async () => {
     await renderPage();
-    const heading = await screen.findByRole('heading', { name: 'Médias' });
-    const list = heading.nextElementSibling as HTMLElement;
-    const items = within(list).getAllByRole('listitem');
-    expect(items.map((item) => item.textContent)).toEqual([
-      '1Ana2 rodadas avaliadas9,0',
-      '2Lucas S.1 rodada avaliada8,5',
-      '3Bruno1 rodada avaliada7,0',
-    ]);
+    const row = await screen.findByRole('link', { name: 'Médias dos jogadores' });
+    expect(row).toHaveAttribute('href', '/leagues/l1/averages');
+    expect(row).toHaveTextContent('Líder: Ana · 9,0');
+    expect(screen.queryByRole('heading', { name: 'Médias' })).not.toBeInTheDocument();
+    expect(screen.queryByText('2 rodadas avaliadas')).not.toBeInTheDocument();
   });
 
-  it('says when there are no averages yet', async () => {
+  it('says there are no grades yet when there are no averages', async () => {
     api.fetchLeagueHistory.mockResolvedValue({ rounds: history.rounds, averages: [] });
     await renderPage();
-    expect(
-      await screen.findByText('As médias aparecem depois da primeira rodada com notas.')
-    ).toBeVisible();
+    const row = await screen.findByRole('link', { name: 'Médias dos jogadores' });
+    expect(row).toHaveTextContent('Sem notas ainda');
   });
 
-  it('says so when the history cannot load, and keeps the rounds', async () => {
+  it('keeps the averages row and the rounds when the history cannot load', async () => {
     api.fetchLeagueHistory.mockRejectedValue(new ApiError(500, 'X', 'down'));
     await renderPage();
-    expect(await screen.findByText('Não foi possível carregar as notas.')).toBeVisible();
+    expect(await screen.findByRole('link', { name: 'Médias dos jogadores' })).toHaveTextContent(
+      'Sem notas ainda'
+    );
     expect(screen.getAllByText(/^Rodada de/)).toHaveLength(2);
     expect(screen.queryByText('Lançar notas')).not.toBeInTheDocument();
   });
@@ -199,14 +199,52 @@ describe('LeaguePage scores with the flag on', () => {
     expect(roundCard(1)).toHaveTextContent('Melhor da semana: Bruno nota 7,5');
   });
 
-  it('offers Lançar notas for a round without grades and Editar notas with grades', async () => {
+  it('offers Lançar notas on the newest round and only Ver notas on an older graded one', async () => {
     await renderPage();
     const open = await screen.findByRole('button', { name: 'Lançar notas da rodada 2' });
     expect(roundCard(2)).toHaveTextContent('Sem notas ainda.');
     expect(open).toHaveTextContent('Lançar notas');
-    expect(screen.getByRole('button', { name: 'Editar notas da rodada 1' })).toHaveTextContent(
-      'Editar notas'
+    expect(screen.getByRole('button', { name: 'Ver notas da rodada 1' })).toHaveTextContent(
+      'Ver notas'
     );
+    expect(
+      screen.queryByRole('button', { name: 'Editar notas da rodada 1' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Lançar notas da rodada 1' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('offers Editar notas on the newest round once it has grades, and Ver notas on the older one', async () => {
+    api.fetchLeagueHistory.mockResolvedValue({
+      ...history,
+      rounds: history.rounds.map((round) =>
+        round.id === 'r2'
+          ? {
+              ...round,
+              scores: [{ playerId: 'p1', valueTenths: 80 }],
+              bestOfWeek: { playerIds: ['p1'], valueTenths: 80 },
+            }
+          : round
+      ),
+    });
+    await renderPage();
+    expect(await screen.findByRole('button', { name: 'Editar notas da rodada 2' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ver notas da rodada 1' })).toBeVisible();
+  });
+
+  it('says "Sem notas." and offers no button for an older round without grades', async () => {
+    api.fetchLeagueHistory.mockResolvedValue({
+      ...history,
+      rounds: history.rounds.map((round) =>
+        round.id === 'r1' ? { ...round, scores: [], bestOfWeek: null } : round
+      ),
+    });
+    await renderPage();
+    await screen.findByRole('button', { name: 'Lançar notas da rodada 2' });
+    const older = screen.getByText('Rodada de 01/12').closest('li') as HTMLElement;
+    expect(older).toHaveTextContent('Sem notas.');
+    expect(within(older).queryByRole('button')).not.toBeInTheDocument();
   });
 });
 
@@ -222,10 +260,22 @@ describe('LeaguePage scores sheet', () => {
     return screen.findByRole('dialog', { name: `Notas da rodada ${number}` });
   };
 
+  it('opens an older round read-only, with every grade disabled and only Fechar', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const dialog = await openRound(user, 1, 'Ver');
+    expect(within(dialog).getByText('Rodada encerrada · só leitura')).toBeVisible();
+    for (const box of within(dialog).getAllByRole('textbox')) expect(box).toBeDisabled();
+    expect(within(dialog).queryByRole('button', { name: 'Salvar notas' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.saveRoundScores).not.toHaveBeenCalled();
+  });
+
   it('lists the regular players, prefilled, plus a rotating one who has a grade', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const dialog = await openRound(user, 1, 'Editar');
+    const dialog = await openRound(user, 1, 'Ver');
     expect(within(dialog).getByRole('textbox', { name: 'Nota de Lucas S.' })).toHaveValue('9,0');
     expect(within(dialog).getByRole('textbox', { name: 'Nota de Bruno' })).toHaveValue('7,0');
     expect(
@@ -322,7 +372,7 @@ describe('LeaguePage scores sheet', () => {
 });
 
 describe('LeaguePage scores accessibility', () => {
-  it('has no violations with the averages and the rounds', async () => {
+  it('has no violations with the averages row and the rounds', async () => {
     const { container } = await renderPage();
     await screen.findByText('Lançar notas');
     expect(await axe(container)).toHaveNoViolations();

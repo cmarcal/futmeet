@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Button } from '../Button';
 import { Input } from '../Input';
+import { Badge } from '../Badge';
 import type { ScoreChange } from '../../api/leagues';
 import { formatTenths, isScoreInProgress, joinNames, parseScore } from '../../utils/leagueScores';
 // The sheet shell is the sign-in sheet's, so both share one CSS chunk.
@@ -23,6 +24,8 @@ export interface LeagueScoresSheetProps {
   rows: readonly ScoreRow[];
   /** Rotating players who played the round and have no grade; named in a note under the fields. */
   rotatingNames?: readonly string[];
+  /** An older round: the grades are shown, never edited, and the only action is to close. */
+  readOnly?: boolean;
   isPending: boolean;
   /** Shown inside the sheet when saving failed. */
   errorMessage: string | null;
@@ -40,6 +43,7 @@ const ScoresSheetContent = ({
   roundNumber,
   rows,
   rotatingNames = [],
+  readOnly = false,
   isPending,
   errorMessage,
   onSave,
@@ -68,7 +72,7 @@ const ScoresSheetContent = ({
   // Checked as the owner types, from the typed text alone: nothing waits for the request.
   const textOf = (row: ScoreRow): string => texts[row.playerId] ?? '';
   const editableRows = rows.filter((row) => row.editable);
-  const blocked = editableRows.some((row) => !parseScore(textOf(row)).ok);
+  const blocked = !readOnly && editableRows.some((row) => !parseScore(textOf(row)).ok);
   const invalidIds = new Set(
     editableRows
       .filter((row) => !parseScore(textOf(row)).ok && !isScoreInProgress(textOf(row)))
@@ -130,9 +134,15 @@ const ScoresSheetContent = ({
         <h2 id="league-scores-title" className={sheet.title}>
           Notas da rodada {roundNumber}
         </h2>
+        {readOnly && (
+          <Badge variant="priority" className={styles.tag}>
+            Rodada encerrada · só leitura
+          </Badge>
+        )}
         <p id="league-scores-description" className={sheet.description}>
-          Uma nota de 0 a 10 para cada fixo que jogou. Pode usar uma casa decimal, como 7,5. Deixe
-          em branco quem não for avaliado.
+          {readOnly
+            ? 'As notas desta rodada já foram fechadas e não podem mais ser alteradas.'
+            : 'Uma nota de 0 a 10 para cada fixo que jogou. Pode usar uma casa decimal, como 7,5. Deixe em branco quem não for avaliado.'}
         </p>
         <ul className={styles.rows} aria-label="Notas dos jogadores">
           {rows.map((row) => (
@@ -148,7 +158,7 @@ const ScoresSheetContent = ({
                     aria-label={`Nota de ${row.name}`}
                     value={texts[row.playerId] ?? ''}
                     error={invalidIds.has(row.playerId)}
-                    disabled={isPending}
+                    disabled={isPending || readOnly}
                     onChange={(event) => handleChange(row.playerId, event.target.value)}
                   />
                 </div>
@@ -179,25 +189,27 @@ const ScoresSheetContent = ({
           </p>
         )}
         <div className={sheet.actions}>
-          <Button
-            variant="primary"
-            size="medium"
-            onClick={handleSave}
-            disabled={isPending || blocked}
-            aria-label="Salvar notas"
-            className={sheet.button}
-          >
-            {isPending ? 'Salvando...' : 'Salvar notas'}
-          </Button>
+          {!readOnly && (
+            <Button
+              variant="primary"
+              size="medium"
+              onClick={handleSave}
+              disabled={isPending || blocked}
+              aria-label="Salvar notas"
+              className={sheet.button}
+            >
+              {isPending ? 'Salvando...' : 'Salvar notas'}
+            </Button>
+          )}
           <Button
             variant="secondary"
             size="medium"
             onClick={handleClose}
             disabled={isPending}
-            aria-label="Cancelar"
+            aria-label={readOnly ? 'Fechar' : 'Cancelar'}
             className={sheet.button}
           >
-            Cancelar
+            {readOnly ? 'Fechar' : 'Cancelar'}
           </Button>
         </div>
       </div>

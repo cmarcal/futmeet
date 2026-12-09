@@ -8,6 +8,9 @@ vi.mock('./pages/Game/GamePage', () => ({ default: () => <div>Game page</div> })
 vi.mock('./pages/Results/ResultsPage', () => ({ default: () => <div>Results page</div> }));
 vi.mock('./pages/Leagues/LeaguesPage', () => ({ default: () => <div>Leagues page</div> }));
 vi.mock('./pages/League/LeaguePage', () => ({ default: () => <div>League page</div> }));
+vi.mock('./pages/LeagueAverages/LeagueAveragesPage', () => ({
+  default: () => <div>League averages page</div>,
+}));
 vi.mock('./pages/WaitingRoom/WaitingRoomPage', () => ({
   default: () => <div>Waiting room page</div>,
 }));
@@ -48,6 +51,11 @@ describe('App routes', () => {
   it('renders the league page at /leagues/:leagueId', async () => {
     renderAt('/leagues/abc');
     expect(await screen.findByText('League page')).toBeInTheDocument();
+  });
+
+  it('renders the averages page at /leagues/:leagueId/averages', async () => {
+    renderAt('/leagues/abc/averages');
+    expect(await screen.findByText('League averages page')).toBeInTheDocument();
   });
 
   it('shows the not found page for an unknown path', async () => {

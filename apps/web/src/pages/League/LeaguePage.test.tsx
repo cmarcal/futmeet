@@ -88,6 +88,12 @@ beforeEach(() => {
 
 const ready = () => screen.findByRole('heading', { level: 1, name: 'Pelada de quinta' });
 
+// The players panel is closed on load: opens it the way the owner does.
+const readyWithPlayers = async () => {
+  await ready();
+  await userEvent.click(screen.getByRole('button', { name: /^Jogadores/ }));
+};
+
 describe('LeaguePage gating', () => {
   it.each([
     ['the flag is off', { auth: true, league: false }, { id: 'u1', name: 'Ana' }],
@@ -168,7 +174,7 @@ describe('LeaguePage content', () => {
 
   it('splits the players into Fixos and Rotativos', async () => {
     renderPage();
-    await ready();
+    await readyWithPlayers();
     const listAfter = (name: string) =>
       within(screen.getByRole('heading', { name }).nextElementSibling as HTMLElement);
     expect(listAfter('Fixos').getAllByRole('listitem')).toHaveLength(2);
@@ -181,7 +187,7 @@ describe('LeaguePage content', () => {
     api.fetchLeague.mockResolvedValue(league({ players: [] }));
     api.fetchLeagueRounds.mockResolvedValue([]);
     renderPage();
-    await ready();
+    await readyWithPlayers();
     expect(screen.getByText('Nenhum fixo ainda.')).toBeVisible();
     expect(screen.getByText('Nenhum rotativo ainda.')).toBeVisible();
     expect(screen.getByText('Nenhuma rodada ainda.')).toBeVisible();
@@ -269,12 +275,62 @@ describe('LeaguePage details form', () => {
   });
 });
 
+describe('LeaguePage players accordion', () => {
+  const toggle = () => screen.getByRole('button', { name: /^Jogadores/ });
+
+  it('starts closed, with the counts in the header', async () => {
+    renderPage();
+    await ready();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle()).toHaveTextContent('2 fixos · 2 rotativos');
+    expect(screen.queryByRole('textbox', { name: 'Nome do jogador' })).not.toBeInTheDocument();
+    expect(screen.getByText('Lucas S.')).not.toBeVisible();
+  });
+
+  it('opens and closes with the keyboard, and the button controls the panel', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await ready();
+    toggle().focus();
+    await user.keyboard('{Enter}');
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    const panel = document.getElementById(toggle().getAttribute('aria-controls') as string)!;
+    expect(panel).toBeVisible();
+    expect(within(panel).getByText('Lucas S.')).toBeVisible();
+    await user.keyboard(' ');
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(panel).not.toBeVisible();
+  });
+
+  it.each([
+    [[{ kind: 'regular' }], '1 fixo'],
+    [[{ kind: 'rotating' }], '1 rotativo'],
+    [[{ kind: 'regular' }, { kind: 'regular' }, { kind: 'rotating' }], '2 fixos · 1 rotativo'],
+    [[], 'Nenhum jogador ainda'],
+  ])('handles singular, plural and zero in the counts', async (kinds, text) => {
+    api.fetchLeague.mockResolvedValue(
+      league({
+        players: kinds.map((item, index) => ({
+          id: `x${index}`,
+          name: `J${index}`,
+          kind: item.kind as 'regular' | 'rotating',
+          role: null,
+          position: index,
+        })),
+      })
+    );
+    renderPage();
+    await ready();
+    expect(toggle()).toHaveTextContent(text);
+  });
+});
+
 describe('LeaguePage players', () => {
   it('adds a fixo with Enter and clears the input', async () => {
     const user = userEvent.setup();
     api.addLeaguePlayer.mockResolvedValue(league());
     renderPage();
-    await ready();
+    await readyWithPlayers();
     const input = screen.getByRole('textbox', { name: 'Nome do jogador' });
     await user.type(input, '  Bia {Enter}');
     await waitFor(() =>
@@ -287,7 +343,7 @@ describe('LeaguePage players', () => {
     const user = userEvent.setup();
     api.addLeaguePlayer.mockResolvedValue(league());
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.type(screen.getByRole('textbox', { name: 'Nome do jogador' }), 'Caio');
     await user.click(screen.getByRole('button', { name: 'Adicionar como rotativo' }));
     await waitFor(() =>
@@ -299,7 +355,7 @@ describe('LeaguePage players', () => {
     const user = userEvent.setup();
     api.addLeaguePlayer.mockResolvedValue(league());
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.type(screen.getByRole('textbox', { name: 'Nome do jogador' }), 'Caio');
     await user.click(screen.getByRole('button', { name: 'Adicionar como fixo' }));
     await waitFor(() =>
@@ -310,7 +366,7 @@ describe('LeaguePage players', () => {
   it('asks for a name when the input is empty', async () => {
     const user = userEvent.setup();
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Adicionar como rotativo' }));
     expect(await screen.findByText('Digite o nome do jogador.')).toBeVisible();
     expect(api.addLeaguePlayer).not.toHaveBeenCalled();
@@ -327,7 +383,7 @@ describe('LeaguePage players', () => {
     const user = userEvent.setup();
     api.addLeaguePlayer.mockRejectedValue(error);
     renderPage();
-    await ready();
+    await readyWithPlayers();
     const input = screen.getByRole('textbox', { name: 'Nome do jogador' });
     await user.type(input, 'ana{Enter}');
     expect(await screen.findByText(message)).toHaveAttribute('role', 'alert');
@@ -338,7 +394,7 @@ describe('LeaguePage players', () => {
     const user = userEvent.setup();
     api.updateLeaguePlayer.mockResolvedValue(league());
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Definir posição de Ana' }));
     await user.click(screen.getByRole('radio', { name: 'Meio' }));
     await waitFor(() =>
@@ -351,7 +407,7 @@ describe('LeaguePage players', () => {
     const user = userEvent.setup();
     api.updateLeaguePlayer.mockResolvedValue(league());
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Posição de Lucas S.: Goleiro. Alterar' }));
     await user.click(screen.getByRole('radio', { name: 'Nenhuma' }));
     await waitFor(() =>
@@ -362,7 +418,7 @@ describe('LeaguePage players', () => {
   it('keeps one picker open at a time', async () => {
     const user = userEvent.setup();
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Definir posição de Ana' }));
     await user.click(screen.getByRole('button', { name: 'Definir posição de Gui' }));
     expect(screen.getAllByRole('radiogroup')).toHaveLength(1);
@@ -372,7 +428,7 @@ describe('LeaguePage players', () => {
     const user = userEvent.setup();
     api.updateLeaguePlayer.mockResolvedValue(league());
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Tornar Ana rotativo' }));
     await waitFor(() =>
       expect(api.updateLeaguePlayer).toHaveBeenCalledWith('l1', 'p2', { kind: 'rotating' })
@@ -390,7 +446,7 @@ describe('LeaguePage players', () => {
       .mockResolvedValueOnce(league())
       .mockResolvedValueOnce(league({ players: league().players.slice(1) }));
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Remover Lucas S.' }));
     await waitFor(() => expect(api.removeLeaguePlayer).toHaveBeenCalledWith('l1', 'p1'));
     await waitFor(() => expect(screen.queryByText('Lucas S.')).not.toBeInTheDocument());
@@ -400,7 +456,7 @@ describe('LeaguePage players', () => {
     const user = userEvent.setup();
     api.removeLeaguePlayer.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'x'));
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Remover Ana' }));
     expect(await screen.findByRole('alert')).toBeVisible();
   });
@@ -410,7 +466,7 @@ describe('LeaguePage new round', () => {
   it('opens the sheet with the rotating players only', async () => {
     const user = userEvent.setup();
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Nova rodada' }));
     const dialog = screen.getByRole('dialog', { name: 'Nova rodada' });
     expect(
@@ -424,7 +480,7 @@ describe('LeaguePage new round', () => {
     const user = userEvent.setup();
     api.createRound.mockResolvedValue(rounds[0]!);
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Nova rodada' }));
     await user.click(screen.getByRole('checkbox', { name: 'Gui' }));
     await user.click(screen.getByRole('button', { name: 'Abrir sala da rodada' }));
@@ -436,7 +492,7 @@ describe('LeaguePage new round', () => {
     const user = userEvent.setup();
     api.createRound.mockReturnValue(new Promise(() => {}));
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Nova rodada' }));
     await user.click(screen.getByRole('button', { name: 'Abrir sala da rodada' }));
     expect(await screen.findByRole('button', { name: 'Abrir sala da rodada' })).toBeDisabled();
@@ -447,7 +503,7 @@ describe('LeaguePage new round', () => {
     const user = userEvent.setup();
     api.createRound.mockRejectedValue(new ApiError(400, 'LEAGUE_EMPTY_ROUND', 'x'));
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Nova rodada' }));
     await user.click(screen.getByRole('button', { name: 'Abrir sala da rodada' }));
     const dialog = screen.getByRole('dialog');
@@ -461,7 +517,7 @@ describe('LeaguePage new round', () => {
     const user = userEvent.setup();
     api.createRound.mockRejectedValue(new ApiError(0, 'NETWORK_ERROR', 'x'));
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Nova rodada' }));
     await user.click(screen.getByRole('button', { name: 'Abrir sala da rodada' }));
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeVisible();
@@ -471,7 +527,7 @@ describe('LeaguePage new round', () => {
     const user = userEvent.setup();
     api.createRound.mockRejectedValue(new ApiError(400, 'LEAGUE_EMPTY_ROUND', 'x'));
     renderPage();
-    await ready();
+    await readyWithPlayers();
     await user.click(screen.getByRole('button', { name: 'Nova rodada' }));
     await user.click(screen.getByRole('button', { name: 'Abrir sala da rodada' }));
     await screen.findByRole('alert');

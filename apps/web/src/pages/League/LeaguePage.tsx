@@ -1,20 +1,28 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, CirclePlay, House, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  CirclePlay,
+  Eye,
+  Pencil,
+  Plus,
+  Trash2,
+  Trophy,
+} from 'lucide-react';
 import type {
   LeagueHistoryRound,
   LeaguePlayer,
   LeaguePlayerKind,
   PlayerRole,
 } from '@futmeet/shared/types';
-import { Layout } from '../../components/Layout';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Alert } from '../../components/Alert';
 import { PageNotFound } from '../../components/PageNotFound';
-import { Skeleton } from '../../components/Skeleton';
+import { BodySkeleton, LeagueFrame } from '../../components/LeagueFrame';
 import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetailsSummary';
 import { LeaguePlayerRow } from '../../components/LeaguePlayerRow';
 import { LeagueDeleteSheet } from '../../components/LeagueDeleteSheet';
@@ -78,6 +86,14 @@ const getScoresErrorMessage = (error: Error): string => {
   }
   return getApiErrorMessage(error);
 };
+
+const playersSummary = (regulars: number, rotating: number): string =>
+  [
+    regulars > 0 ? `${regulars} ${regulars === 1 ? 'fixo' : 'fixos'}` : null,
+    rotating > 0 ? `${rotating} ${rotating === 1 ? 'rotativo' : 'rotativos'}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ') || 'Nenhum jogador ainda';
 
 const formatRoundDate = (createdAt: string | Date): string =>
   new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(
@@ -192,61 +208,8 @@ const DetailsEditor = ({ initial, isPending, error, onSave, onClear }: DetailsEd
   );
 };
 
-/** The page structure (pitch surface, navigation, title block), so it stays put while the data loads. */
-const LeagueFrame = ({ title, children }: { title: string | null; children: ReactNode }) => {
-  const navigate = useNavigate();
-  const handleHome = () => navigate('/');
-
-  return (
-    <div className={shell.page} data-surface="pitch">
-      <Layout width="narrow" className={shell.layout}>
-        <div className={shell.container}>
-          <nav className={shell.topBar} aria-label="Navegação">
-            <Link
-              to="/leagues"
-              className={shell.backLink}
-              aria-label="Voltar para Minhas ligas"
-              tabIndex={0}
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>Minhas ligas</span>
-            </Link>
-            <Button
-              variant="secondary"
-              size="compact"
-              onClick={handleHome}
-              className={shell.homeButton}
-              aria-label="Página inicial"
-            >
-              <House size={16} aria-hidden="true" />
-            </Button>
-          </nav>
-          <header className={shell.header}>
-            {title === null ? (
-              <Skeleton variant="card" />
-            ) : (
-              <h1 className={shell.title}>{title}</h1>
-            )}
-            <p className={shell.subtitle}>
-              Só quem é fixo recebe nota. Quem joga de vez em quando fica como rotativo.
-            </p>
-          </header>
-          {children}
-        </div>
-      </Layout>
-    </div>
-  );
-};
-
-/** Card-shaped placeholders for the sections that wait for the league. */
-const BodySkeleton = () => (
-  <div className={shell.list} role="status" aria-busy="true">
-    <span className={shell.srOnly}>Carregando</span>
-    {[0, 1, 2].map((row) => (
-      <Skeleton key={row} variant="card" />
-    ))}
-  </div>
-);
+const PLAYERS_PANEL_ID = 'league-players-panel';
+const SUBTITLE = 'Só quem é fixo recebe nota. Quem joga de vez em quando fica como rotativo.';
 
 const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   const navigate = useNavigate();
@@ -262,6 +225,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   const history = useLeagueHistory(leagueId, scoresOn);
   const saveScores = useSaveRoundScores(leagueId);
   const [scoresRoundId, setScoresRoundId] = useState<string | null>(null);
+  const [playersOpen, setPlayersOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -280,6 +244,8 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   const handleRetry = () => {
     void league.refetch();
   };
+
+  const handleTogglePlayers = () => setPlayersOpen((open) => !open);
 
   const handleToggleEditing = () => {
     updateLeague.reset();
@@ -378,7 +344,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
 
   if (league.isPending) {
     return (
-      <LeagueFrame title={null}>
+      <LeagueFrame title={null} subtitle={SUBTITLE}>
         <BodySkeleton />
       </LeagueFrame>
     );
@@ -405,35 +371,36 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     );
   };
 
+  const latestNumber = Math.max(0, ...(rounds.data ?? []).map((item) => item.number));
+
   const nameOf = (playerId: string) =>
     league.data?.players.find((player) => player.id === playerId)?.name;
 
-  const renderAverages = () => {
-    if (history.error) return <p className={shell.empty}>Não foi possível carregar as notas.</p>;
-    const averages = history.data?.averages ?? [];
-    if (averages.length === 0) {
-      return <p className={shell.empty}>As médias aparecem depois da primeira rodada com notas.</p>;
-    }
+  const renderAveragesRow = () => {
+    const leader = history.data?.averages[0];
     return (
-      <ul className={shell.list}>
-        {averages.map((average, index) => (
-          <li key={average.playerId} className={styles.average}>
-            <span className={index === 0 ? styles.positionTop : styles.position}>{index + 1}</span>
-            <span className={styles.averageName}>
-              {nameOf(average.playerId)}
-              <small className={styles.averageRounds}>
-                {average.rounds === 1 ? '1 rodada avaliada' : `${average.rounds} rodadas avaliadas`}
-              </small>
-            </span>
-            <span className={styles.averageValue}>{formatTenths(average.averageTenths)}</span>
-          </li>
-        ))}
-      </ul>
+      <Link
+        to={`/leagues/${leagueId}/averages`}
+        className={shell.card}
+        aria-label="Médias dos jogadores"
+        tabIndex={0}
+      >
+        <span className={shell.cardText}>
+          <span className={shell.cardName}>Médias dos jogadores</span>
+          <span className={shell.cardMeta}>
+            {leader
+              ? `Líder: ${nameOf(leader.playerId)} · ${formatTenths(leader.averageTenths)}`
+              : 'Sem notas ainda'}
+          </span>
+        </span>
+        <ChevronRight size={20} className={shell.chevron} aria-hidden="true" />
+      </Link>
     );
   };
 
-  const renderScores = (round: LeagueHistoryRound) => {
+  const renderScores = (round: LeagueHistoryRound, isLatest: boolean) => {
     const { bestOfWeek } = round;
+    const hasGrades = round.scores.length > 0;
     const names = bestOfWeek?.playerIds.map(nameOf).filter((name) => name !== undefined) ?? [];
     return (
       <>
@@ -446,18 +413,32 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             </span>
           </p>
         ) : (
-          <p className={styles.noScores}>Sem notas ainda.</p>
+          <p className={styles.noScores}>{isLatest ? 'Sem notas ainda.' : 'Sem notas.'}</p>
         )}
-        <Button
-          variant={bestOfWeek ? 'secondary' : 'primary'}
-          size="compact"
-          className={styles.scoresButton}
-          onClick={() => handleOpenScores(round.id)}
-          aria-label={`${bestOfWeek ? 'Editar' : 'Lançar'} notas da rodada ${round.number}`}
-        >
-          {bestOfWeek && <Pencil size={14} aria-hidden="true" />}
-          {bestOfWeek ? 'Editar notas' : 'Lançar notas'}
-        </Button>
+        {!isLatest && hasGrades && (
+          <Button
+            variant="secondary"
+            size="compact"
+            className={styles.scoresButton}
+            onClick={() => handleOpenScores(round.id)}
+            aria-label={`Ver notas da rodada ${round.number}`}
+          >
+            <Eye size={14} aria-hidden="true" />
+            Ver notas
+          </Button>
+        )}
+        {isLatest && (
+          <Button
+            variant={bestOfWeek ? 'secondary' : 'primary'}
+            size="compact"
+            className={styles.scoresButton}
+            onClick={() => handleOpenScores(round.id)}
+            aria-label={`${bestOfWeek ? 'Editar' : 'Lançar'} notas da rodada ${round.number}`}
+          >
+            {bestOfWeek && <Pencil size={14} aria-hidden="true" />}
+            {bestOfWeek ? 'Editar notas' : 'Lançar notas'}
+          </Button>
+        )}
       </>
     );
   };
@@ -467,7 +448,6 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     if (!rounds.data || rounds.data.length === 0) {
       return <p className={shell.empty}>Nenhuma rodada ainda.</p>;
     }
-    const latestNumber = Math.max(...rounds.data.map((item) => item.number));
     return (
       <ul className={shell.list}>
         {rounds.data.map((round) => {
@@ -491,7 +471,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
                   </Link>
                 )}
               </div>
-              {scoresOn && scored && renderScores(scored)}
+              {scoresOn && scored && renderScores(scored, round.number === latestNumber)}
             </li>
           );
         })}
@@ -548,6 +528,8 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
       );
     }
     const { details, players } = league.data;
+    const regularCount = players.filter((player) => player.kind === 'regular').length;
+    const rotatingCount = players.length - regularCount;
     const roomDetails = {
       date: null,
       time: details.playTime,
@@ -593,51 +575,61 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
           <CirclePlay size={18} aria-hidden="true" />
           Nova rodada
         </Button>
-        <h2 className={styles.section}>Fixos</h2>
-        {renderPlayers('regular', 'Nenhum fixo ainda.')}
-        <h2 className={styles.section}>Rotativos</h2>
-        {renderPlayers('rotating', 'Nenhum rotativo ainda.')}
-        <form
-          className={styles.add}
-          onSubmit={handleFormSubmit}
-          noValidate
-          aria-label="Novo jogador"
+        <Button
+          variant="secondary"
+          size="compact"
+          onClick={handleTogglePlayers}
+          className={shell.detailsToggle}
+          aria-expanded={playersOpen}
+          aria-controls={PLAYERS_PANEL_ID}
+          aria-label={`Jogadores, ${playersSummary(regularCount, rotatingCount)}`}
         >
-          <Input
-            aria-label="Nome do jogador"
-            placeholder="Digite o nome do jogador"
-            autoComplete="off"
-            error={!!errors.name}
-            errorMessage={errors.name?.message}
-            {...register('name')}
-          />
-          <div className={styles.addButtons}>
-            <Button type="submit" disabled={addPlayer.isPending} aria-label="Adicionar como fixo">
-              <Plus size={18} aria-hidden="true" />
-              Fixo
-            </Button>
-            <Button
-              className={styles.rotating}
-              onClick={handleAddRotating}
-              disabled={addPlayer.isPending}
-              aria-label="Adicionar como rotativo"
-            >
-              <Plus size={18} aria-hidden="true" />
-              Rotativo
-            </Button>
-          </div>
-        </form>
-        {listError && (
-          <p className={shell.error} role="alert">
-            {listError}
-          </p>
-        )}
-        {scoresOn && (
-          <>
-            <h2 className={styles.section}>Médias</h2>
-            {renderAverages()}
-          </>
-        )}
+          <span>Jogadores</span>
+          <span className={shell.optional}>{playersSummary(regularCount, rotatingCount)}</span>
+          <ChevronDown size={16} className={shell.toggleIcon} aria-hidden="true" />
+        </Button>
+        <div id={PLAYERS_PANEL_ID} className={styles.panel} hidden={!playersOpen}>
+          <h2 className={styles.section}>Fixos</h2>
+          {renderPlayers('regular', 'Nenhum fixo ainda.')}
+          <h2 className={styles.section}>Rotativos</h2>
+          {renderPlayers('rotating', 'Nenhum rotativo ainda.')}
+          <form
+            className={styles.add}
+            onSubmit={handleFormSubmit}
+            noValidate
+            aria-label="Novo jogador"
+          >
+            <Input
+              aria-label="Nome do jogador"
+              placeholder="Digite o nome do jogador"
+              autoComplete="off"
+              error={!!errors.name}
+              errorMessage={errors.name?.message}
+              {...register('name')}
+            />
+            <div className={styles.addButtons}>
+              <Button type="submit" disabled={addPlayer.isPending} aria-label="Adicionar como fixo">
+                <Plus size={18} aria-hidden="true" />
+                Fixo
+              </Button>
+              <Button
+                className={styles.rotating}
+                onClick={handleAddRotating}
+                disabled={addPlayer.isPending}
+                aria-label="Adicionar como rotativo"
+              >
+                <Plus size={18} aria-hidden="true" />
+                Rotativo
+              </Button>
+            </div>
+          </form>
+          {listError && (
+            <p className={shell.error} role="alert">
+              {listError}
+            </p>
+          )}
+        </div>
+        {scoresOn && renderAveragesRow()}
         <h2 className={styles.section}>Rodadas</h2>
         {renderRounds()}
         {/* The API only returns the leagues of the signed-in owner, so a loaded league is the user's own. */}
@@ -659,6 +651,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             open
             key={scoresRound.id}
             roundNumber={scoresRound.number}
+            readOnly={scoresRound.number !== latestNumber}
             rows={scoreRows(scoresRound)}
             rotatingNames={rotatingNames(scoresRound)}
             isPending={saveScores.isPending}
@@ -689,7 +682,11 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     );
   };
 
-  return <LeagueFrame title={league.data?.name ?? 'Liga'}>{renderBody()}</LeagueFrame>;
+  return (
+    <LeagueFrame title={league.data?.name ?? 'Liga'} subtitle={SUBTITLE}>
+      {renderBody()}
+    </LeagueFrame>
+  );
 };
 
 /**
@@ -704,7 +701,7 @@ const LeaguePage = () => {
 
   if (league.isLoading || auth.isLoading || (auth.enabled && me.isPending)) {
     return (
-      <LeagueFrame title={null}>
+      <LeagueFrame title={null} subtitle={SUBTITLE}>
         <BodySkeleton />
       </LeagueFrame>
     );

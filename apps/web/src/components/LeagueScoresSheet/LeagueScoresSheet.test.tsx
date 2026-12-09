@@ -227,3 +227,38 @@ describe('LeagueScoresSheet', () => {
     expect(css).not.toMatch(/font-size:\s*\d/);
   });
 });
+
+describe('LeagueScoresSheet read-only', () => {
+  it('shows the grades in disabled fields, with the closed-round tag and a single Fechar button', async () => {
+    const user = userEvent.setup();
+    const { onClose, onSave } = setup({ readOnly: true });
+    expect(screen.getByRole('dialog', { name: 'Notas da rodada 3' })).toBeVisible();
+    expect(screen.getByText('Rodada encerrada · só leitura')).toBeVisible();
+    expect(field('Lucas S.')).toBeDisabled();
+    expect(field('Lucas S.')).toHaveValue('8,0');
+    expect(field('Ana')).toBeDisabled();
+    expect(screen.getByText('6,0')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Salvar notas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps the focus on Fechar, traps Tab and closes with Escape', async () => {
+    const user = userEvent.setup();
+    const { onClose } = setup({ readOnly: true });
+    const close = screen.getByRole('button', { name: 'Fechar' });
+    expect(close).toHaveFocus();
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows neither the tag nor Fechar when editable', () => {
+    setup();
+    expect(screen.queryByText('Rodada encerrada · só leitura')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Fechar' })).not.toBeInTheDocument();
+  });
+});

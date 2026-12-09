@@ -56,9 +56,21 @@ describe('LeaguePage accessibility', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('has no violations with the players accordion open', async () => {
+    const user = userEvent.setup();
+    const { container } = await renderPage();
+    await user.click(screen.getByRole('button', { name: /^Jogadores/ }));
+    expect(screen.getByRole('button', { name: /^Jogadores/ })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it('has no violations with the details form and a position picker open', async () => {
     const user = userEvent.setup();
     const { container } = await renderPage();
+    await user.click(screen.getByRole('button', { name: /^Jogadores/ }));
     await user.click(screen.getByRole('button', { name: 'Editar detalhes' }));
     await user.click(screen.getByRole('button', { name: 'Definir posição de Fabio' }));
     expect(await axe(container)).toHaveNoViolations();
