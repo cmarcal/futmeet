@@ -6,6 +6,13 @@ export const SPLIT_SAMPLES = 200;
 /** A split counts as good enough when its rating gap is at most the best gap plus this, in tenths. */
 export const TOLERANCE_TENTHS = 5;
 
+/**
+ * Among the good splits, one counts as equal on roles to the best when its role difference is at
+ * most the best plus this. One player moved to the other team changes the difference by 2, so this
+ * lets a re-draw vary while a split that stacks a whole role on one team stays out.
+ */
+export const ROLE_TOLERANCE = 2;
+
 const NO_ROLE = 'none';
 const EPSILON = 1e-9;
 
@@ -57,8 +64,8 @@ interface Candidate {
 /**
  * Splits `players` between two teams so that the averages of the two teams' ratings are close.
  * It draws SPLIT_SAMPLES random splits, keeps those whose gap is within TOLERANCE_TENTHS of the best
- * one, prefers the one with the fewest role differences between the teams, and picks at random among
- * the ties. Everything random comes from `random`.
+ * one, then keeps those whose role difference between the teams is within ROLE_TOLERANCE of the
+ * fewest, and picks one of those at random. Everything random comes from `random`.
  */
 export const splitByRating = ({
   players,
@@ -100,7 +107,7 @@ export const splitByRating = ({
   const bestGap = Math.min(...candidates.map((c) => c.gap));
   const good = candidates.filter((c) => c.gap <= bestGap + TOLERANCE_TENTHS + EPSILON);
   const bestImbalance = Math.min(...good.map((c) => c.imbalance));
-  const ties = good.filter((c) => c.imbalance === bestImbalance);
-  const pick = ties[Math.floor(random() * ties.length)]!;
+  const near = good.filter((c) => c.imbalance <= bestImbalance + ROLE_TOLERANCE);
+  const pick = near[Math.floor(random() * near.length)]!;
   return [pick.first, pick.second];
 };
