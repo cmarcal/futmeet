@@ -33,6 +33,7 @@ const build = () => {
     update: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
     addPlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
     updatePlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
+    delete: vi.fn(async (): Promise<unknown> => ({ ok: true, data: undefined })),
     removePlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: undefined })),
   };
   const flags = {
@@ -360,6 +361,22 @@ describe('PATCH /leagues/:leagueId/players/:playerId', () => {
 
   it('is a 400 for a player id that is not a uuid', async () => {
     expect((await send('PATCH', `/leagues/${ID}/players/abc`, { position: 0 })).status).toBe(400);
+  });
+});
+
+describe('DELETE /leagues/:leagueId', () => {
+  it('answers 204 with no body', async () => {
+    const res = await send('DELETE', `/leagues/${ID}`);
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe('');
+    expect(ctx.repo.delete).toHaveBeenCalledWith(OWNER, ID);
+  });
+
+  it('is a 404 LEAGUE_NOT_FOUND for a missing or foreign league, and the second delete', async () => {
+    ctx.repo.delete.mockResolvedValue({ ok: false, reason: 'league_not_found' });
+    const res = await send('DELETE', `/leagues/${ID}`);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ code: 'LEAGUE_NOT_FOUND' });
   });
 });
 

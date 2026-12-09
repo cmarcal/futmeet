@@ -203,6 +203,13 @@ export class LeagueQuery {
       .bind(...binds, leagueId, ownerUserId);
   }
 
+  /** Deletes the owner's league; the players, rounds and grades go with it by cascade. Returns the id, or no row. */
+  deleteLeague(leagueId: string, ownerUserId: string): D1PreparedStatement {
+    return this.db
+      .prepare('DELETE FROM leagues WHERE id = ? AND owner_user_id = ? RETURNING id')
+      .bind(leagueId, ownerUserId);
+  }
+
   /**
    * Changes name, kind and role when present (the column names are fixed here, the values are bound).
    * With a position in the patch it also requires that index to exist, so it fails together with the move.

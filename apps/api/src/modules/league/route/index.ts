@@ -120,6 +120,8 @@ export const leagueRoutes = (
     validate('json', updateLeagueBodySchema),
     (c) => controller.update(c)
   );
+  // DELETE /api/v1/leagues/:leagueId: 204, the players, rounds and grades go with it; the rooms stay
+  app.delete('/:leagueId', validate('param', leagueParams), (c) => controller.remove(c));
   // POST /api/v1/leagues/:leagueId/players: { name, kind?, role? } -> 201 { league }
   app.post(
     '/:leagueId/players',

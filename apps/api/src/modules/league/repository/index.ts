@@ -175,6 +175,13 @@ export class LeagueRepository {
     };
   }
 
+  /** Deletes the league with everything under it, in one guarded statement. Another owner's league is not found. */
+  async delete(ownerUserId: string, leagueId: string): Promise<LeagueWriteResult<void>> {
+    const row = await this.q.deleteLeague(leagueId, ownerUserId).first();
+    if (!row) return { ok: false, reason: 'league_not_found' };
+    return { ok: true, data: undefined };
+  }
+
   /** Deletes a player and closes the gap in the positions, in one batch. */
   async removePlayer(
     ownerUserId: string,

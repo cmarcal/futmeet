@@ -97,6 +97,10 @@ export class LeagueService {
     );
   }
 
+  async delete(ownerUserId: string, leagueId: string): Promise<void> {
+    unwrap(await this.repo.delete(ownerUserId, leagueId), leagueId);
+  }
+
   async removePlayer(ownerUserId: string, leagueId: string, playerId: string): Promise<void> {
     unwrap(await this.repo.removePlayer(ownerUserId, leagueId, playerId), leagueId, playerId);
   }
