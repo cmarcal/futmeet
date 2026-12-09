@@ -29,17 +29,27 @@ describe('LeagueScoreQuery', () => {
     q.upsertScores('r', 'l', 'o', scores, 'now');
     q.deleteScores('r', 'l', 'o', scores);
     q.selectEligible('r', 'l', 'o', scores);
-    expect(calls[0]!.binds).toEqual(['r', 'now', json, 'r', 'l', 'o', json, 2]);
-    expect(calls[1]!.binds).toEqual(['r', json, 'r', 'l', 'o', json, 2]);
-    expect(calls[2]!.binds).toEqual(['r', 'l', 'o', json, 2]);
+    expect(calls[0]!.binds).toEqual(['r', 'now', json, 'r', 'l', 'o', json, 2, 'r']);
+    expect(calls[1]!.binds).toEqual(['r', json, 'r', 'l', 'o', json, 2, 'r']);
+    expect(calls[2]!.binds).toEqual(['r', 'l', 'o', json, 2, 'r']);
   });
 
   it('guards the writes with the same eligibility check', () => {
     const { q, calls } = build();
     q.upsertScores('r', 'l', 'o', scores, 'now');
     q.deleteScores('r', 'l', 'o', scores);
-    for (const { sql } of calls) expect(sql).toContain("p.kind = 'regular'");
+    for (const { sql } of calls) {
+      expect(sql).toContain("p.kind = 'regular'");
+      expect(sql).toContain('newer.round_number > cur.round_number');
+    }
     expect(calls[0]!.sql).toContain('ON CONFLICT (round_id, league_player_id)');
+  });
+
+  it('detects a closed round with a newer round of the same league', () => {
+    const { q, calls } = build();
+    q.selectLocked('r');
+    expect(calls[0]!.sql).toContain('newer.round_number > cur.round_number');
+    expect(calls[0]!.binds).toEqual(['r']);
   });
 
   it('rounds the average half up in integer tenths and orders by average then name', () => {

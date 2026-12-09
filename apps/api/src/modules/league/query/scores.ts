@@ -1,10 +1,15 @@
 import type { D1PreparedStatement, Db } from '@core/framework/d1/index.js';
 import type { LeagueScoreInput } from '@modules/league/entity/index.js';
 
+/** A round of the same league with a higher number than the round bound to `?`. The round is then closed. */
+const NEWER_ROUND = `SELECT 1 FROM league_rounds cur
+  JOIN league_rounds newer ON newer.league_id = cur.league_id AND newer.round_number > cur.round_number
+  WHERE cur.id = ?`;
+
 /**
  * True when every player in the JSON list (`?`, an array of `{ p, v }`) is a regular player in the round and
- * the round belongs to the league and the owner. The ids travel as one JSON value, so the number of
- * bound parameters does not grow with the list. The last parameter is the size of the list.
+ * the round belongs to the league and the owner and is the newest of its league. The ids travel as one JSON value, so the number of
+ * bound parameters does not grow with the list. The parameters are the round, league, owner, the list, its size, then the round again for the newest check.
  */
 const ALL_ELIGIBLE = `(
   SELECT COUNT(*)
@@ -15,7 +20,8 @@ const ALL_ELIGIBLE = `(
   WHERE rp.round_id = ? AND r.league_id = ? AND l.owner_user_id = ?
     AND p.league_id = r.league_id AND p.kind = 'regular'
     AND rp.league_player_id IN (SELECT json_extract(j.value, '$.p') FROM json_each(?) j)
-) = ?`;
+) = ?
+AND NOT EXISTS (${NEWER_ROUND})`;
 
 /** Statement builders for round grades. Reads take the owner, so a league that is not yours returns no rows. */
 export class LeagueScoreQuery {
@@ -27,7 +33,7 @@ export class LeagueScoreQuery {
     ownerUserId: string,
     scores: LeagueScoreInput[]
   ): unknown[] {
-    return [roundId, leagueId, ownerUserId, toJson(scores), scores.length];
+    return [roundId, leagueId, ownerUserId, toJson(scores), scores.length, roundId];
   }
 
   /** Inserts or updates the entries that have a value, only when every entry is eligible. */
@@ -84,6 +90,11 @@ export class LeagueScoreQuery {
     return this.db
       .prepare(`SELECT 1 AS found WHERE ${ALL_ELIGIBLE}`)
       .bind(...this.eligibleBinds(roundId, leagueId, ownerUserId, scores));
+  }
+
+  /** One row when a newer round exists in the league of the round, none otherwise. */
+  selectLocked(roundId: string): D1PreparedStatement {
+    return this.db.prepare(`SELECT 1 AS found WHERE EXISTS (${NEWER_ROUND})`).bind(roundId);
   }
 
   selectRound(roundId: string, leagueId: string, ownerUserId: string): D1PreparedStatement {
