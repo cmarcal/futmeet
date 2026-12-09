@@ -176,8 +176,12 @@ test('waiting room to sorted teams on a phone', async ({ page }, testInfo) => {
     };
 
     await verifyTeams();
-    await page.getByRole('button', { name: 'Copiar resultado como texto' }).click();
-    await expect(page.getByText('Resultado copiado')).toBeVisible();
+    // The share bar has no copy button any more: the result goes out through WhatsApp or the device share.
+    await expect(page.getByRole('button', { name: 'Copiar resultado como texto' })).toHaveCount(0);
+    await expect(
+      page.getByRole('link', { name: 'Enviar resultado pelo WhatsApp' })
+    ).toHaveAttribute('href', /wa\.me|whatsapp/);
+    await expect(page.getByRole('button', { name: 'Página inicial' })).toBeVisible();
     await snap(page, testInfo, '09-results');
     await page.reload();
     await verifyTeams();
