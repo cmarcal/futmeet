@@ -106,6 +106,11 @@ export const removeLeaguePlayer = async (leagueId: string, playerId: string): Pr
   await request<void>(`/leagues/${leagueId}/players/${playerId}`, { method: 'DELETE' });
 };
 
+/** Deletes the league with its players, rounds and grades (204, no body). */
+export const deleteLeague = async (leagueId: string): Promise<void> => {
+  await request<void>(`/leagues/${leagueId}`, { method: 'DELETE' });
+};
+
 export const createRound = async (
   leagueId: string,
   body: CreateRoundBody

@@ -58,11 +58,11 @@ const allow = (
   vi.mocked(authApi.fetchMe).mockResolvedValue(user);
 };
 
-const renderPage = () => {
+const renderPage = (state: unknown = null) => {
   const Wrapper = createQueryWrapper();
   return render(
     <Wrapper>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[{ pathname: '/leagues', state }]}>
         <LeaguesPage />
       </MemoryRouter>
     </Wrapper>
@@ -442,5 +442,34 @@ describe('LeaguesPage details', () => {
     expect(css).toMatch(/[.]row [{][^}]*grid-template-columns: 1fr 1fr/);
     expect(css).toMatch(/[.]page [{][^}]*var[(]--color-background-glow[)]/);
     expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i);
+  });
+});
+
+describe('LeaguesPage deleted notice', () => {
+  beforeEach(() => {
+    allow();
+    vi.mocked(leaguesApi.fetchLeagues).mockResolvedValue([]);
+  });
+
+  it('shows the deleted league once and clears it from the navigation state', async () => {
+    renderPage({ deleted: 'Pelada de quinta' });
+    expect(await screen.findByText('Liga "Pelada de quinta" excluída.')).toHaveAttribute(
+      'role',
+      'status'
+    );
+    expect(mockNavigate).toHaveBeenCalledWith('/leagues', { replace: true, state: null });
+  });
+
+  it('shows no notice and keeps the history alone without a deleted league', async () => {
+    renderPage();
+    await screen.findByText('Você ainda não tem ligas.');
+    expect(screen.queryByText(/excluída/)).not.toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('ignores a state that is not a name', async () => {
+    renderPage({ deleted: 5 });
+    await screen.findByText('Você ainda não tem ligas.');
+    expect(screen.queryByText(/excluída/)).not.toBeInTheDocument();
   });
 });
