@@ -49,3 +49,7 @@
   text-align: left;
   color: var(--color-error);
 }
+
+.tag {
+  margin-bottom: var(--spacing-sm);
+}

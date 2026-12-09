@@ -50,6 +50,16 @@
   color: var(--color-text-muted);
 }
 
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing-md) + var(--spacing-xs));
+
+  &[hidden] {
+    display: none;
+  }
+}
+
 .add {
   display: flex;
   flex-direction: column;
@@ -102,60 +112,10 @@
   }
 }
 
-.average {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-smd);
-  padding: var(--spacing-sm) var(--spacing-smd);
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-}
-
-.position,
-.positionTop {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-muted);
-  background-color: var(--color-background);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
-}
-
-.positionTop {
-  color: var(--color-on-priority);
-  background-color: var(--color-priority);
-  border-color: var(--color-priority);
-}
-
-.averageName {
-  flex: 1;
-  min-width: 0;
-  font-weight: var(--font-weight-semibold);
-}
-
-.averageRounds,
 .bestNote {
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-regular);
   color: var(--color-text-muted);
-}
-
-.averageRounds {
-  display: block;
-}
-
-.averageValue {
-  font-size: var(--font-size-heading);
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-primary);
 }
 
 .best,
