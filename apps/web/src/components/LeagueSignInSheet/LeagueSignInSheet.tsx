@@ -53,7 +53,7 @@ export const LeagueSignInSheet = ({ open, signInHref, onClose }: LeagueSignInShe
   };
 
   return (
-    <div className={styles.root} onKeyDown={handleKeyDown} role="presentation">
+    <div className={styles.root} data-surface="pitch" onKeyDown={handleKeyDown} role="presentation">
       <div className={styles.scrim} aria-hidden="true" onClick={onClose} />
       <div
         className={styles.panel}
