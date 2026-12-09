@@ -30,6 +30,9 @@ export class LeagueRoundController {
     return c.json({ round }, 201);
   };
 
+  leagueOfRoom = async (c: AppContext): Promise<Response> =>
+    c.json(await this.service.findLeagueOfRoom(this.userIdOf(c), c.req.param('roomId') ?? ''));
+
   list = async (c: AppContext): Promise<Response> => {
     const rounds = await this.service.listRounds(this.userIdOf(c), c.req.param('leagueId') ?? '');
     return c.json({ rounds });

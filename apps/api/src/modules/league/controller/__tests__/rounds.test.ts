@@ -34,6 +34,7 @@ const build = () => {
     })),
     record: vi.fn(async (): Promise<unknown> => ({ ok: true, data: round(1) })),
     listOwned: vi.fn(async (): Promise<unknown> => [round(2), round(1)]),
+    findLeagueOfRoom: vi.fn(async (): Promise<string | null> => ID),
   };
   const rooms = {
     createRoomWithPlayers: vi.fn(async () => ({ roomId: 'room1', playerIds: ['rp0'] })),
@@ -227,5 +228,40 @@ describe('without a signed-in user id on the context', () => {
     app.onError(createErrorHandler({ warn: vi.fn(), error: vi.fn() } as never));
     app.get('/x', (c) => controller.list(c));
     expect((await app.request('/x')).status).toBe(401);
+  });
+});
+
+describe('GET /leagues/by-room/:roomId', () => {
+  const ROOM = 'b'.repeat(21);
+  const get = (id = ROOM) => ctx.app.request(`/leagues/by-room/${id}`);
+
+  it('is a 404 while the flag is off, before any sign-in check', async () => {
+    ctx.flags.getFlags.mockResolvedValue({ [LEAGUE_FLAG]: false });
+    expect((await get()).status).toBe(404);
+    expect(ctx.sessions.resolveSession).not.toHaveBeenCalled();
+    expect(ctx.repo.findLeagueOfRoom).not.toHaveBeenCalled();
+  });
+
+  it('is a 401 for an anonymous caller', async () => {
+    ctx.sessions.resolveSession.mockResolvedValue(null);
+    expect((await get()).status).toBe(401);
+  });
+
+  it('is a 404 when the room is no round of the owner', async () => {
+    ctx.repo.findLeagueOfRoom.mockResolvedValue(null);
+    const res = await get();
+    expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ code: 'LEAGUE_NOT_FOUND' });
+  });
+
+  it('is a 400 for a malformed room id', async () => {
+    expect((await get('short')).status).toBe(400);
+  });
+
+  it('answers 200 with the league id for the owner', async () => {
+    const res = await get();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ leagueId: ID });
+    expect(ctx.repo.findLeagueOfRoom).toHaveBeenCalledWith(ROOM, OWNER);
   });
 });

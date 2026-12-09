@@ -36,3 +36,21 @@ describe('LeagueRoundQuery.selectRoster', () => {
     expect(binds).toEqual(['league', 'owner', 'a', 'b']);
   });
 });
+
+describe('LeagueRoundQuery.selectLeagueOfRoom', () => {
+  it('joins the round to a league of the owner and binds the room and owner', () => {
+    const calls: { sql: string; binds: unknown[] }[] = [];
+    const db = {
+      prepare: (sql: string) => ({
+        bind: (...binds: unknown[]) => {
+          calls.push({ sql, binds });
+          return {};
+        },
+      }),
+    };
+    new LeagueRoundQuery(db as never).selectLeagueOfRoom('room', 'owner');
+    expect(calls[0]!.sql).toContain('league_rounds');
+    expect(calls[0]!.sql).toContain('owner_user_id = ?');
+    expect(calls[0]!.binds).toEqual(['room', 'owner']);
+  });
+});

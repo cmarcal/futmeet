@@ -62,6 +62,18 @@ export class LeagueRoundQuery {
       .bind(leagueId, ownerUserId);
   }
 
+  /** The league of the round that opened the room, only when it belongs to the owner. */
+  selectLeagueOfRoom(roomId: string, ownerUserId: string): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `SELECT r.league_id
+         FROM league_rounds r
+         JOIN leagues l ON l.id = r.league_id
+         WHERE r.room_id = ? AND l.owner_user_id = ?`
+      )
+      .bind(roomId, ownerUserId);
+  }
+
   selectRounds(leagueId: string, ownerUserId: string): D1PreparedStatement {
     return this.db
       .prepare(

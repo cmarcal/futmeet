@@ -94,6 +94,12 @@ export class LeagueRoundRepository {
     }
   }
 
+  /** The id of the owner's league that opened the room, or null when there is none. */
+  async findLeagueOfRoom(roomId: string, ownerUserId: string): Promise<string | null> {
+    const row = await this.q.selectLeagueOfRoom(roomId, ownerUserId).first<{ league_id: string }>();
+    return row?.league_id ?? null;
+  }
+
   /** The rounds of the owner's league, newest first, or null when the league is not the owner's. */
   async listOwned(leagueId: string, ownerUserId: string): Promise<LeagueRound[] | null> {
     const [owned, rounds] = await this.db.batch<LeagueRoundRow>([

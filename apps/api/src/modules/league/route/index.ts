@@ -14,7 +14,7 @@ import { NO_LEAGUE_DETAILS } from '@modules/league/entity/index.js';
 import type { LeagueController } from '@modules/league/controller/index.js';
 import type { LeagueRoundController } from '@modules/league/controller/rounds.js';
 import type { LeagueScoreController } from '@modules/league/controller/scores.js';
-import { registerRoundRoutes } from '@modules/league/route/rounds.js';
+import { registerRoomLookupRoute, registerRoundRoutes } from '@modules/league/route/rounds.js';
 import { registerScoreGate, registerScoreRoutes } from '@modules/league/route/scores.js';
 
 export const MAX_LEAGUE_PLAYERS = 30;
@@ -110,6 +110,7 @@ export const leagueRoutes = (
   app.post('/', createLimit, validate('json', createLeagueBodySchema), (c) => controller.create(c));
   // GET /api/v1/leagues: { leagues } of the caller, newest first
   app.get('/', (c) => controller.list(c));
+  if (rounds) registerRoomLookupRoute(app, rounds);
   // GET /api/v1/leagues/:leagueId: { league }, 404 when it is not the caller's
   app.get('/:leagueId', validate('param', leagueParams), (c) => controller.get(c));
   // PATCH /api/v1/leagues/:leagueId: { name?, details? } -> { league }

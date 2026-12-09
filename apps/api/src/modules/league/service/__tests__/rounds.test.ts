@@ -22,6 +22,7 @@ const build = (
     findRoster: vi.fn(async (): Promise<unknown> => ({ details, players, averages })),
     record: vi.fn(async (): Promise<unknown> => ({ ok: true, data: round })),
     listOwned: vi.fn(async (): Promise<unknown> => [round]),
+    findLeagueOfRoom: vi.fn(async (): Promise<string | null> => 'league1'),
   };
   const rooms = {
     createRoomWithPlayers: vi.fn(async ({ players: ps }: { players: unknown[] }) => ({
@@ -192,6 +193,24 @@ describe('listRounds', () => {
     const { service, repo } = build();
     repo.listOwned.mockResolvedValue(null);
     await expect(service.listRounds('u', 'l')).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'LEAGUE_NOT_FOUND',
+    });
+  });
+});
+
+describe('findLeagueOfRoom', () => {
+  it('returns the league id for the owner', async () => {
+    const { service, repo } = build();
+    repo.findLeagueOfRoom.mockResolvedValue('league1');
+    await expect(service.findLeagueOfRoom('u', 'room1')).resolves.toEqual({ leagueId: 'league1' });
+    expect(repo.findLeagueOfRoom).toHaveBeenCalledWith('room1', 'u');
+  });
+
+  it('is a 404 without revealing why when there is none', async () => {
+    const { service, repo } = build();
+    repo.findLeagueOfRoom.mockResolvedValue(null);
+    await expect(service.findLeagueOfRoom('u', 'room1')).rejects.toMatchObject({
       statusCode: 404,
       code: 'LEAGUE_NOT_FOUND',
     });
