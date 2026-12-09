@@ -13,6 +13,7 @@ import {
   useAddLeaguePlayer,
   useCreateLeague,
   useCreateRound,
+  useDeleteLeague,
   useLeague,
   useLeagueHistory,
   useLeagueRounds,
@@ -353,5 +354,53 @@ describe('useLeagueOfRoom', () => {
     renderHook(() => useLeagueOfRoom('room1', false), { wrapper: createQueryWrapper() });
     renderHook(() => useLeagueOfRoom(null, true), { wrapper: createQueryWrapper() });
     expect(fetchLeagueOfRoom).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDeleteLeague', () => {
+  const deleteLeague = vi.mocked(leaguesApi.deleteLeague);
+
+  const setup = () => {
+    const client = createTestQueryClient();
+    client.setQueryData(leaguesKey, [quinta]);
+    client.setQueryData(leagueKey('l1'), { id: 'l1' });
+    client.setQueryData(leagueRoundsKey('l1'), []);
+    client.setQueryData(leagueKey('l2'), { id: 'l2' });
+    const hook = renderHook(() => useDeleteLeague('l1'), { wrapper: createQueryWrapper(client) });
+    return { client, ...hook };
+  };
+
+  beforeEach(() => {
+    deleteLeague.mockReset();
+  });
+
+  it('deletes, drops the league queries and invalidates the list', async () => {
+    deleteLeague.mockResolvedValue(undefined);
+    const { client, result } = setup();
+    result.current.mutate();
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(deleteLeague).toHaveBeenCalledWith('l1');
+    expect(client.getQueryData(leagueKey('l1'))).toBeUndefined();
+    expect(client.getQueryData(leagueRoundsKey('l1'))).toBeUndefined();
+    expect(client.getQueryData(leagueKey('l2'))).toBeDefined();
+    expect(client.getQueryState(leaguesKey)?.isInvalidated).toBe(true);
+  });
+
+  it('treats a 404 as already deleted', async () => {
+    deleteLeague.mockRejectedValue(new ApiError(404, 'LEAGUE_NOT_FOUND', 'gone'));
+    const { client, result } = setup();
+    result.current.mutate();
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(client.getQueryData(leagueKey('l1'))).toBeUndefined();
+    expect(client.getQueryState(leaguesKey)?.isInvalidated).toBe(true);
+  });
+
+  it('keeps the cache and exposes any other error', async () => {
+    deleteLeague.mockRejectedValue(new ApiError(500, 'X', 'down'));
+    const { client, result } = setup();
+    result.current.mutate();
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(client.getQueryData(leagueKey('l1'))).toBeDefined();
+    expect(client.getQueryState(leaguesKey)?.isInvalidated).toBe(false);
   });
 });

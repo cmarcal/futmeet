@@ -1,0 +1,16 @@
+.group {
+  width: 100%;
+  margin: 0 0 var(--spacing-xs);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  color: var(--color-text-muted);
+}
+
+.error {
+  width: 100%;
+  margin: 0 0 var(--spacing-md);
+  font-size: var(--font-size-body-sm);
+  text-align: left;
+  color: var(--color-error);
+}

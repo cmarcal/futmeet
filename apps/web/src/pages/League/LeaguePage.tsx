@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, CirclePlay, House, Pencil, Plus, Trophy } from 'lucide-react';
+import { ArrowLeft, CirclePlay, House, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
 import type {
   LeagueHistoryRound,
   LeaguePlayer,
@@ -17,6 +17,7 @@ import { PageNotFound } from '../../components/PageNotFound';
 import { Skeleton } from '../../components/Skeleton';
 import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetailsSummary';
 import { LeaguePlayerRow } from '../../components/LeaguePlayerRow';
+import { LeagueDeleteSheet } from '../../components/LeagueDeleteSheet';
 import { LeagueRoundSheet } from '../../components/LeagueRoundSheet';
 import { LeagueScoresSheet, type ScoreRow } from '../../components/LeagueScoresSheet';
 import { useFlag, useFlagState } from '../../hooks/useFlag';
@@ -24,6 +25,7 @@ import { useMeQuery } from '../../hooks/api/authHooks';
 import {
   useAddLeaguePlayer,
   useCreateRound,
+  useDeleteLeague,
   useLeague,
   useLeagueHistory,
   useLeagueRounds,
@@ -255,12 +257,14 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   const updatePlayer = useUpdateLeaguePlayer(leagueId);
   const removePlayer = useRemoveLeaguePlayer(leagueId);
   const createRound = useCreateRound(leagueId);
+  const deleteLeague = useDeleteLeague(leagueId);
   const scoresOn = useFlag('league-scores');
   const history = useLeagueHistory(leagueId, scoresOn);
   const saveScores = useSaveRoundScores(leagueId);
   const [scoresRoundId, setScoresRoundId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [pickerId, setPickerId] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const {
@@ -343,6 +347,20 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   };
 
   const handleCloseSheet = () => setSheetOpen(false);
+
+  const handleOpenDelete = () => {
+    deleteLeague.reset();
+    setDeleteOpen(true);
+  };
+
+  const handleCloseDelete = () => setDeleteOpen(false);
+
+  const handleDelete = () => {
+    const name = league.data?.name ?? '';
+    deleteLeague.mutate(undefined, {
+      onSuccess: () => navigate('/leagues', { state: { deleted: name } }),
+    });
+  };
 
   const handleOpenScores = (roundId: string) => {
     saveScores.reset();
@@ -622,6 +640,20 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
         )}
         <h2 className={styles.section}>Rodadas</h2>
         {renderRounds()}
+        {/* The API only returns the leagues of the signed-in owner, so a loaded league is the user's own. */}
+        <section className={styles.danger} aria-label="Excluir liga">
+          <Button
+            variant="secondary"
+            size="medium"
+            onClick={handleOpenDelete}
+            aria-label="Excluir liga"
+            className={styles.dangerButton}
+          >
+            <Trash2 size={18} aria-hidden="true" />
+            Excluir liga
+          </Button>
+          <p className={shell.hint}>Só você, o dono, vê este botão.</p>
+        </section>
         {scoresOn && scoresRound && (
           <LeagueScoresSheet
             open
@@ -635,6 +667,16 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             onClose={handleCloseScores}
           />
         )}
+        <LeagueDeleteSheet
+          open={deleteOpen}
+          leagueName={league.data?.name ?? ''}
+          playerCount={players.length}
+          roundCount={rounds.data?.length ?? 0}
+          isPending={deleteLeague.isPending}
+          errorMessage={deleteLeague.error ? getApiErrorMessage(deleteLeague.error) : null}
+          onConfirm={handleDelete}
+          onClose={handleCloseDelete}
+        />
         <LeagueRoundSheet
           open={sheetOpen}
           rotatingPlayers={players.filter((player) => player.kind === 'rotating')}

@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { ArrowLeft, ChevronDown, ChevronRight, House, Plus, Users, X } from 'lucide-react';
 import { Layout } from '../../components/Layout';
@@ -89,7 +89,25 @@ const LeaguesFrame = ({ children }: { children: ReactNode }) => {
   );
 };
 
+/** The name of the league just deleted, read once from the navigation state and then cleared from it. */
+const useDeletedNotice = (): string | null => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [deleted] = useState<string | null>(() => {
+    const state = location.state as { deleted?: unknown } | null;
+    return typeof state?.deleted === 'string' ? state.deleted : null;
+  });
+
+  useEffect(() => {
+    if (deleted === null) return;
+    navigate(location.pathname, { replace: true, state: null });
+  }, [deleted, location.pathname, navigate]);
+
+  return deleted;
+};
+
 const LeaguesContent = () => {
+  const deletedName = useDeletedNotice();
   const leagues = useLeagues(true);
   const createLeague = useCreateLeague();
   const [created, setCreated] = useState(false);
@@ -190,6 +208,11 @@ const LeaguesContent = () => {
 
   return (
     <>
+      {deletedName !== null && (
+        <p className={styles.success} role="status">
+          Liga &quot;{deletedName}&quot; excluída.
+        </p>
+      )}
       {renderList()}
 
       <section className={styles.panel} aria-labelledby="new-league-title">

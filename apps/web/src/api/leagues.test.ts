@@ -4,6 +4,7 @@ import {
   addLeaguePlayer,
   createLeague,
   createRound,
+  deleteLeague,
   fetchLeague,
   fetchLeagueHistory,
   fetchLeagueOfRoom,
@@ -103,6 +104,12 @@ describe('leagues api', () => {
     requestMock.mockResolvedValue(undefined);
     await expect(removeLeaguePlayer('l1', 'p1')).resolves.toBeUndefined();
     expect(requestMock).toHaveBeenCalledWith('/leagues/l1/players/p1', { method: 'DELETE' });
+  });
+
+  it('deleteLeague sends DELETE and returns nothing', async () => {
+    requestMock.mockResolvedValue(undefined);
+    await expect(deleteLeague('l1')).resolves.toBeUndefined();
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1', { method: 'DELETE' });
   });
 
   it('createRound posts the chosen rotating players and returns the round', async () => {

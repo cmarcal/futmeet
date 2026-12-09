@@ -4,6 +4,7 @@ import {
   addLeaguePlayer,
   createLeague,
   createRound,
+  deleteLeague,
   fetchLeague,
   fetchLeagueHistory,
   fetchLeagueOfRoom,
@@ -19,6 +20,7 @@ import {
   type UpdateLeagueBody,
   type UpdateLeaguePlayerBody,
 } from '../../api/leagues';
+import { ApiError } from '../../api/client';
 
 export const leaguesKey = ['leagues'] as const;
 export const leagueKey = (leagueId: string) => ['leagues', leagueId] as const;
@@ -95,6 +97,27 @@ export const useRemoveLeaguePlayer = (leagueId: string) => {
   return useMutation({
     mutationFn: (playerId: string) => removeLeaguePlayer(leagueId, playerId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: leagueKey(leagueId) }),
+  });
+};
+
+/**
+ * Deletes the league. A 404 means it is already gone, so it counts as deleted: the league's queries
+ * leave the cache and the list refetches, and the mutation succeeds either way.
+ */
+export const useDeleteLeague = (leagueId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      try {
+        await deleteLeague(leagueId);
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: leagueKey(leagueId) });
+      return queryClient.invalidateQueries({ queryKey: leaguesKey, exact: true });
+    },
   });
 };
 
