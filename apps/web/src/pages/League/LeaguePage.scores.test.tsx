@@ -96,27 +96,41 @@ beforeEach(() => {
   api.fetchLeagueHistory.mockResolvedValue(history);
 });
 
-describe('LeaguePage rounds that already have grades', () => {
-  it('offers the room only for rounds without grades', async () => {
+describe('LeaguePage room links', () => {
+  it('offers the room only for the newest round, and not once it has grades', async () => {
     await renderPage();
-    // Round 1 has grades, round 2 has none.
-    expect(screen.queryByRole('link', { name: 'Abrir sala da rodada 1' })).not.toBeInTheDocument();
+    // Round 2 is the newest and has no grades; round 1 is older and graded.
     expect(screen.getByRole('link', { name: 'Abrir sala da rodada 2' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Abrir sala da rodada 1' })).not.toBeInTheDocument();
   });
 
-  it('offers the room again when the grades are cleared', async () => {
+  it('hides the room link of the newest round once it has grades', async () => {
+    api.fetchLeagueHistory.mockResolvedValue({
+      ...history,
+      rounds: history.rounds.map((round) =>
+        round.id === 'r2'
+          ? { ...round, scores: [{ playerId: 'p1', valueTenths: 80 }], bestOfWeek: null }
+          : round
+      ),
+    });
+    await renderPage();
+    expect(screen.queryByRole('link', { name: 'Abrir sala da rodada 2' })).not.toBeInTheDocument();
+  });
+
+  it('hides an older round even when it has no grades', async () => {
     api.fetchLeagueHistory.mockResolvedValue({
       ...history,
       rounds: history.rounds.map((round) => ({ ...round, scores: [], bestOfWeek: null })),
     });
     await renderPage();
-    expect(screen.getByRole('link', { name: 'Abrir sala da rodada 1' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Abrir sala da rodada 2' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Abrir sala da rodada 1' })).not.toBeInTheDocument();
   });
 
-  it('keeps the room link for every round while league-scores is off', async () => {
+  it('still offers the newest round while league-scores is off', async () => {
     await renderPage({ auth: true, league: true, 'league-scores': false });
-    expect(screen.getByRole('link', { name: 'Abrir sala da rodada 1' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Abrir sala da rodada 2' })).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Abrir sala da rodada 1' })).not.toBeInTheDocument();
   });
 });
 
