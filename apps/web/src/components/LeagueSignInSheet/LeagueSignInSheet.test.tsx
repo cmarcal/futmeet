@@ -88,6 +88,15 @@ describe('LeagueSignInSheet', () => {
     opener.remove();
   });
 
+  it('uses the pitch surface so the sheet matches the dark Home page', () => {
+    // Home is dark through its own tokens, so the sheet re-themes itself instead of reading the light ones.
+    render(<LeagueSignInSheet open signInHref="/api/v1/auth/start" onClose={vi.fn()} />);
+    expect(screen.getByRole('dialog').closest('[data-surface]')).toHaveAttribute(
+      'data-surface',
+      'pitch'
+    );
+  });
+
   it('slides up on the raised surface with a scrim', () => {
     expect(css).toMatch(/[.]panel [{][^}]*background-color: var[(]--color-surface-raised[)]/);
     expect(css).toMatch(/[.]scrim [{][^}]*background-color: var[(]--color-scrim[)]/);
