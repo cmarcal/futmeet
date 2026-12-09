@@ -275,19 +275,41 @@ describe('WaitingRoomPage', () => {
     expect(roomsApi.addRoomPlayer).not.toHaveBeenCalled();
   });
 
-  it('should remove a player through the API and offer no priority star', async () => {
+  it('should remove a player through the API', async () => {
     room.players = [makePlayer('Alice'), makePlayer('Bob')];
     const user = userEvent.setup();
     renderWaitingRoomPage();
 
     await screen.findByText('Alice');
-    expect(screen.queryByRole('button', { name: /prioridade/i })).not.toBeInTheDocument();
-
     await user.click(screen.getByRole('button', { name: 'Remover Alice' }));
     await waitFor(() =>
       expect(roomsApi.removeRoomPlayer).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
     );
     expect(roomsApi.toggleRoomPriority).not.toHaveBeenCalled();
+  });
+
+  it('offers the priority star on every player and toggles it through the API', async () => {
+    room.players = [makePlayer('Alice'), makePlayer('Bob')];
+    const user = userEvent.setup();
+    renderWaitingRoomPage();
+
+    await screen.findByText('Alice');
+    const stars = screen.getAllByRole('button', { name: 'Marcar como prioridade' });
+    expect(stars).toHaveLength(2);
+
+    await user.click(stars[0]!);
+    await waitFor(() =>
+      expect(roomsApi.toggleRoomPriority).toHaveBeenCalledWith(VALID_ROOM_ID, 'Alice')
+    );
+  });
+
+  it('offers the priority star on the waiting list too', async () => {
+    room.details = { ...room.details, maxPlayers: 2 };
+    room.players = [makePlayer('Alice'), makePlayer('Bob'), makePlayer('Carol')];
+    renderWaitingRoomPage();
+
+    await screen.findByText('Carol');
+    expect(screen.getAllByRole('button', { name: 'Marcar como prioridade' })).toHaveLength(3);
   });
 
   it('has no clear list button, with or without players', async () => {
@@ -911,13 +933,13 @@ describe('WaitingRoomPage vagas', () => {
     expect(within(screen.getByRole('list', { name: 'Jogadores' })).getByText('P3')).toBeVisible();
   });
 
-  it('shows no drag handle icon and no priority star, but a move area on every card', async () => {
+  it('shows no drag handle icon, but a move area and a priority star on every card', async () => {
     withPlayers(14, 12);
     const { container } = renderWaitingRoomPage();
 
     await screen.findByText('P14');
     expect(container.querySelector('[draggable="true"]')).toBeNull();
-    expect(screen.queryByRole('button', { name: /prioridade/i })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Marcar como prioridade' })).toHaveLength(14);
     expect(screen.queryByLabelText('Arrastar para reordenar jogador')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^Mover P/ })).toHaveLength(14);
     expect(screen.getByRole('button', { name: 'Mover P14, posição 14 de 14' })).toBeInTheDocument();
