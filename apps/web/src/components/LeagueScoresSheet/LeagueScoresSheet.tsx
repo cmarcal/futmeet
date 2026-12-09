@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import type { ScoreChange } from '../../api/leagues';
-import { formatTenths, joinNames, parseScore } from '../../utils/leagueScores';
+import { formatTenths, isScoreInProgress, joinNames, parseScore } from '../../utils/leagueScores';
 // The sheet shell is the sign-in sheet's, so both share one CSS chunk.
 import sheet from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
 import styles from './LeagueScoresSheet.module.css';
@@ -49,7 +49,6 @@ const ScoresSheetContent = ({
   const [texts, setTexts] = useState<Record<string, string>>(() =>
     Object.fromEntries(rows.map((row) => [row.playerId, initialText(row)]))
   );
-  const [invalidIds, setInvalidIds] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -64,31 +63,27 @@ const ScoresSheetContent = ({
 
   const handleChange = (playerId: string, text: string) => {
     setTexts((current) => ({ ...current, [playerId]: text }));
-    setInvalidIds((current) => {
-      if (!current.has(playerId)) return current;
-      const next = new Set(current);
-      next.delete(playerId);
-      return next;
-    });
   };
 
+  // Checked as the owner types, from the typed text alone: nothing waits for the request.
+  const textOf = (row: ScoreRow): string => texts[row.playerId] ?? '';
+  const editableRows = rows.filter((row) => row.editable);
+  const blocked = editableRows.some((row) => !parseScore(textOf(row)).ok);
+  const invalidIds = new Set(
+    editableRows
+      .filter((row) => !parseScore(textOf(row)).ok && !isScoreInProgress(textOf(row)))
+      .map((row) => row.playerId)
+  );
+
   const handleSave = () => {
-    if (isPending) return;
+    if (isPending || blocked) return;
     const changes: ScoreChange[] = [];
-    const invalid: ScoreRow[] = [];
-    for (const row of rows) {
-      if (!row.editable) continue;
-      const parsed = parseScore(texts[row.playerId] ?? '');
-      if (!parsed.ok) {
-        invalid.push(row);
-        continue;
-      }
-      if (parsed.tenths !== row.valueTenths) {
+    for (const row of editableRows) {
+      const parsed = parseScore(textOf(row));
+      if (parsed.ok && parsed.tenths !== row.valueTenths) {
         changes.push({ playerId: row.playerId, valueTenths: parsed.tenths });
       }
     }
-    setInvalidIds(new Set(invalid.map((row) => row.playerId)));
-    if (invalid.length > 0) return;
     if (changes.length === 0) {
       onClose();
       return;
@@ -188,7 +183,7 @@ const ScoresSheetContent = ({
             variant="primary"
             size="medium"
             onClick={handleSave}
-            disabled={isPending}
+            disabled={isPending || blocked}
             aria-label="Salvar notas"
             className={sheet.button}
           >
