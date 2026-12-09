@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,7 +14,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Alert } from '../../components/Alert';
 import { PageNotFound } from '../../components/PageNotFound';
-import { PageSkeleton } from '../../components/PageState';
+import { Skeleton } from '../../components/Skeleton';
 import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetailsSummary';
 import { LeaguePlayerRow } from '../../components/LeaguePlayerRow';
 import { LeagueRoundSheet } from '../../components/LeagueRoundSheet';
@@ -190,6 +190,62 @@ const DetailsEditor = ({ initial, isPending, error, onSave, onClear }: DetailsEd
   );
 };
 
+/** The page structure (pitch surface, navigation, title block), so it stays put while the data loads. */
+const LeagueFrame = ({ title, children }: { title: string | null; children: ReactNode }) => {
+  const navigate = useNavigate();
+  const handleHome = () => navigate('/');
+
+  return (
+    <div className={shell.page} data-surface="pitch">
+      <Layout width="narrow" className={shell.layout}>
+        <div className={shell.container}>
+          <nav className={shell.topBar} aria-label="Navegação">
+            <Link
+              to="/leagues"
+              className={shell.backLink}
+              aria-label="Voltar para Minhas ligas"
+              tabIndex={0}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Minhas ligas</span>
+            </Link>
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={handleHome}
+              className={shell.homeButton}
+              aria-label="Página inicial"
+            >
+              <House size={16} aria-hidden="true" />
+            </Button>
+          </nav>
+          <header className={shell.header}>
+            {title === null ? (
+              <Skeleton variant="card" />
+            ) : (
+              <h1 className={shell.title}>{title}</h1>
+            )}
+            <p className={shell.subtitle}>
+              Só quem é fixo recebe nota. Quem joga de vez em quando fica como rotativo.
+            </p>
+          </header>
+          {children}
+        </div>
+      </Layout>
+    </div>
+  );
+};
+
+/** Card-shaped placeholders for the sections that wait for the league. */
+const BodySkeleton = () => (
+  <div className={shell.list} role="status" aria-busy="true">
+    <span className={shell.srOnly}>Carregando</span>
+    {[0, 1, 2].map((row) => (
+      <Skeleton key={row} variant="card" />
+    ))}
+  </div>
+);
+
 const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   const navigate = useNavigate();
   const league = useLeague(leagueId);
@@ -216,8 +272,6 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     resolver: zodResolver(addPlayerSchema),
     defaultValues: { name: '' },
   });
-
-  const handleHome = () => navigate('/');
 
   const handleRetry = () => {
     void league.refetch();
@@ -304,7 +358,13 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     );
   };
 
-  if (league.isPending) return <PageSkeleton />;
+  if (league.isPending) {
+    return (
+      <LeagueFrame title={null}>
+        <BodySkeleton />
+      </LeagueFrame>
+    );
+  }
   if (league.error && isNotFoundError(league.error)) return <PageNotFound />;
 
   const renderPlayers = (kind: LeaguePlayerKind, empty: string) => {
@@ -581,41 +641,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     );
   };
 
-  return (
-    <div className={shell.page} data-surface="pitch">
-      <Layout width="narrow" className={shell.layout}>
-        <div className={shell.container}>
-          <nav className={shell.topBar} aria-label="Navegação">
-            <Link
-              to="/leagues"
-              className={shell.backLink}
-              aria-label="Voltar para Minhas ligas"
-              tabIndex={0}
-            >
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>Minhas ligas</span>
-            </Link>
-            <Button
-              variant="secondary"
-              size="compact"
-              onClick={handleHome}
-              className={shell.homeButton}
-              aria-label="Página inicial"
-            >
-              <House size={16} aria-hidden="true" />
-            </Button>
-          </nav>
-          <header className={shell.header}>
-            <h1 className={shell.title}>{league.data?.name ?? 'Liga'}</h1>
-            <p className={shell.subtitle}>
-              Só quem é fixo recebe nota. Quem joga de vez em quando fica como rotativo.
-            </p>
-          </header>
-          {renderBody()}
-        </div>
-      </Layout>
-    </div>
-  );
+  return <LeagueFrame title={league.data?.name ?? 'Liga'}>{renderBody()}</LeagueFrame>;
 };
 
 /**
@@ -629,7 +655,11 @@ const LeaguePage = () => {
   const me = useMeQuery(auth.enabled);
 
   if (league.isLoading || auth.isLoading || (auth.enabled && me.isPending)) {
-    return <PageSkeleton />;
+    return (
+      <LeagueFrame title={null}>
+        <BodySkeleton />
+      </LeagueFrame>
+    );
   }
   if (!league.enabled || !me.data || !leagueId) return <PageNotFound />;
   return <LeagueContent leagueId={leagueId} />;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ChevronRight,
@@ -112,6 +112,13 @@ const HomePage = () => {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   // A visitor needs sign-in to use a league, so the card waits for the account answer.
   const showLeague = leagueFlag && account.visible;
+
+  // The leagues pages open from the card below, so their code is fetched once the card shows.
+  useEffect(() => {
+    if (!showLeague) return;
+    void import('../Leagues/LeaguesPage');
+    void import('../League/LeaguePage');
+  }, [showLeague]);
   const error = firstMutationError(actions);
 
   // Only the latest attempt may show an error: starting one action clears the other's.
