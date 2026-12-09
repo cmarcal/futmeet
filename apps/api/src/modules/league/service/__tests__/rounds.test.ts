@@ -45,9 +45,9 @@ describe('createRound', () => {
     expect(repo.findRoster).toHaveBeenCalledWith('l', 'u', ['p3'], false);
     expect(rooms.createRoomWithPlayers).toHaveBeenCalledWith({
       players: [
-        { name: 'Ana', role: 'goalkeeper', ratingTenths: null },
-        { name: 'Bia', role: null, ratingTenths: null },
-        { name: 'Caio', role: 'attacker', ratingTenths: null },
+        { name: 'Ana', role: 'goalkeeper', ratingTenths: null, priority: true },
+        { name: 'Bia', role: null, ratingTenths: null, priority: true },
+        { name: 'Caio', role: 'attacker', ratingTenths: null, priority: false },
       ],
       details,
     });

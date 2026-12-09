@@ -129,7 +129,13 @@ export interface RoundRoster {
 export interface RoomPort {
   /** Creates a public room with these players in this order and these details. `playerIds` follows `players`. */
   createRoomWithPlayers(input: {
-    players: { name: string; role: LeaguePlayerRole | null; ratingTenths: number | null }[];
+    players: {
+      name: string;
+      role: LeaguePlayerRole | null;
+      ratingTenths: number | null;
+      /** True for a regular player: the room starts them with the priority star. */
+      priority: boolean;
+    }[];
     details: LeagueDetails;
   }): Promise<{ roomId: string; playerIds: string[] }>;
 }

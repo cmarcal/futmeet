@@ -41,9 +41,10 @@ const FIRST_MATCH_TEAMS = 2;
  * Every call gives a new split inside each group unless `random` is fixed.
  *
  * `ratings` maps a player id to a rating in tenths (0 to 100). With at least two rated outfield players
- * the draw is balanced: the priority players are placed as above, then the other players of each group
- * of two teams are split by `splitByRating` (close team averages, roles as the tie-break) in place of
- * step 4. A player without an entry counts as the mean of the rated players. Without `ratings`, or with
+ * the draw is balanced: the priority players of the first match are split by `splitByRating` between
+ * the two teams (same count in each, give or take one) in place of the alternate deal, later priority
+ * players are placed as above, then the other players of each group of two teams are split by
+ * `splitByRating` (close team averages, roles as the tie-break) in place of step 4. A player without an entry counts as the mean of the rated players. Without `ratings`, or with
  * fewer than two rated outfield players, the result is the same as before for the same `random`.
  */
 export const sortTeams = (
@@ -77,6 +78,13 @@ export const sortTeams = (
     if (player.priority) priorityCounts[teamIndex] += 1;
     ratingSums[teamIndex] += ratingOf?.(player) ?? 0;
   };
+
+  /** What a team already holds, for the rating split. */
+  const placedSide = (i: number) => ({
+    ratingSum: ratingSums[i],
+    count: teams[i].players.length,
+    roleCounts: roleCounts[i],
+  });
 
   /**
    * The team among `candidates` with room and the fewest players of the role. Ties go to the lowest
@@ -114,7 +122,19 @@ export const sortTeams = (
     const stars = members.filter((p) => p.priority);
     const others = members.filter((p) => !p.priority);
 
-    if (first === 0) {
+    if (first === 0 && ratingOf) {
+      // Balanced draw: the stars of the first match are split by rating, same count in each team give or take one.
+      const shares = starShares(stars.length, [open[first], open[first + 1]], random);
+      const [firstTeam, secondTeam] = splitByRating({
+        players: stars,
+        open: shares,
+        placed: [placedSide(first), placedSide(first + 1)],
+        ratingOf,
+        random,
+      });
+      for (const player of firstTeam) place(first, player);
+      for (const player of secondTeam) place(first + 1, player);
+    } else if (first === 0) {
       for (const player of byRole(shuffle(stars, random))) {
         place(leastFilled(player, group, priorityCounts), player);
       }
@@ -127,18 +147,7 @@ export const sortTeams = (
       const [firstTeam, secondTeam] = splitByRating({
         players: others,
         open: [open[first], open[first + 1]],
-        placed: [
-          {
-            ratingSum: ratingSums[first],
-            count: teams[first].players.length,
-            roleCounts: roleCounts[first],
-          },
-          {
-            ratingSum: ratingSums[first + 1],
-            count: teams[first + 1].players.length,
-            roleCounts: roleCounts[first + 1],
-          },
-        ],
+        placed: [placedSide(first), placedSide(first + 1)],
         ratingOf,
         random,
       });
@@ -157,6 +166,19 @@ export const sortTeams = (
   }
 
   return teams;
+};
+
+/** How many of `count` starred players go to each of the two teams: equal, give or take one, within the places left. */
+const starShares = (
+  count: number,
+  room: [number, number],
+  random: () => number
+): [number, number] => {
+  const extraToFirst = random() < 0.5;
+  let first = Math.floor(count / 2) + (count % 2 === 1 && extraToFirst ? 1 : 0);
+  first = Math.min(first, room[0]);
+  first = Math.max(first, count - room[1]);
+  return [first, count - first];
 };
 
 const MIN_RATED_PLAYERS = 2;

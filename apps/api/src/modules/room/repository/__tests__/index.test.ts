@@ -555,6 +555,23 @@ describe('createWithPlayers', () => {
     expect(JSON.stringify(room)).not.toMatch(/rating/i);
   });
 
+  it('stores the priority star for the players that ask for it and none for the rest', async () => {
+    const created = await repo.createWithPlayers({
+      players: [
+        { name: 'Ana', role: null, priority: true },
+        { name: 'Bia', role: null, priority: false },
+        { name: 'Caio', role: null },
+      ],
+      details,
+    });
+    const room = await repo.findById(created.roomId);
+    expect(room!.players.map((p) => [p.name, p.priority])).toEqual([
+      ['Ana', true],
+      ['Bia', false],
+      ['Caio', false],
+    ]);
+  });
+
   it('adds a guest to a rated room without a rating', async () => {
     const created = await repo.createWithPlayers({
       players: [{ name: 'Ana', role: null, ratingTenths: 85 }],
