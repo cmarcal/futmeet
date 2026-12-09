@@ -6,6 +6,7 @@ import {
   createRound,
   fetchLeague,
   fetchLeagueHistory,
+  fetchLeagueOfRoom,
   fetchLeagueRounds,
   fetchLeagues,
   removeLeaguePlayer,
@@ -28,6 +29,19 @@ describe('leagues api', () => {
     requestMock.mockResolvedValue({ leagues });
     await expect(fetchLeagues()).resolves.toEqual(leagues);
     expect(requestMock).toHaveBeenCalledWith('/leagues');
+  });
+
+  it('fetchLeagueOfRoom reads GET /leagues/by-room/:roomId', async () => {
+    requestMock.mockResolvedValue({ leagueId: 'l1' });
+    await expect(fetchLeagueOfRoom('room1')).resolves.toEqual({ leagueId: 'l1' });
+    expect(requestMock).toHaveBeenCalledWith('/leagues/by-room/room1');
+  });
+
+  it('fetchLeagueOfRoom answers null on a 404 and rethrows other errors', async () => {
+    requestMock.mockRejectedValueOnce(new client.ApiError(404, 'LEAGUE_NOT_FOUND', 'x'));
+    await expect(fetchLeagueOfRoom('room1')).resolves.toBeNull();
+    requestMock.mockRejectedValueOnce(new client.ApiError(500, 'INTERNAL', 'x'));
+    await expect(fetchLeagueOfRoom('room1')).rejects.toMatchObject({ status: 500 });
   });
 
   it('createLeague posts the body and returns the league', async () => {

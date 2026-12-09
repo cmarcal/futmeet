@@ -5,6 +5,8 @@ import * as leaguesApi from '../../api/leagues';
 import { ApiError } from '../../api/client';
 import {
   leagueKey,
+  leagueOfRoomKey,
+  useLeagueOfRoom,
   leagueHistoryKey,
   leagueRoundsKey,
   leaguesKey,
@@ -319,5 +321,37 @@ describe('league scores hooks', () => {
     result.current.mutate({ roundId: 'r1', scores: [] });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toMatchObject({ code: 'LEAGUE_SCORE_PLAYER_NOT_ELIGIBLE' });
+  });
+});
+
+describe('useLeagueOfRoom', () => {
+  const fetchLeagueOfRoom = vi.mocked(leaguesApi.fetchLeagueOfRoom);
+
+  beforeEach(() => fetchLeagueOfRoom.mockReset());
+
+  it('loads the league of the room under its key', async () => {
+    fetchLeagueOfRoom.mockResolvedValue({ leagueId: 'l1' });
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => useLeagueOfRoom('room1', true), {
+      wrapper: createQueryWrapper(client),
+    });
+    await waitFor(() => expect(result.current.data).toEqual({ leagueId: 'l1' }));
+    expect(fetchLeagueOfRoom).toHaveBeenCalledWith('room1');
+    expect(client.getQueryData(leagueOfRoomKey('room1'))).toEqual({ leagueId: 'l1' });
+  });
+
+  it('gives null when the room has no league', async () => {
+    fetchLeagueOfRoom.mockResolvedValue(null);
+    const { result } = renderHook(() => useLeagueOfRoom('room1', true), {
+      wrapper: createQueryWrapper(),
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toBeNull();
+  });
+
+  it('does not call the API while disabled or without a room', () => {
+    renderHook(() => useLeagueOfRoom('room1', false), { wrapper: createQueryWrapper() });
+    renderHook(() => useLeagueOfRoom(null, true), { wrapper: createQueryWrapper() });
+    expect(fetchLeagueOfRoom).not.toHaveBeenCalled();
   });
 });

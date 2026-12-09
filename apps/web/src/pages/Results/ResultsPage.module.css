@@ -60,6 +60,60 @@
   z-index: 1;
 }
 
+/* Back link on the left, home button always on the right. */
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-md);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-height: var(--size-touch);
+  margin-right: auto;
+  font-size: var(--font-size-body);
+  color: var(--results-text);
+  text-decoration: none;
+  border-radius: var(--radius-control);
+
+  &:hover {
+    color: var(--results-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--results-accent);
+    outline-offset: 2px;
+  }
+}
+
+.homeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  padding: 0;
+  color: var(--results-text);
+  background: transparent;
+  border: 1px solid var(--results-outline);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--results-accent);
+    color: var(--results-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--results-accent);
+    outline-offset: 2px;
+  }
+}
+
 /* Match details on the pitch palette, hidden when the room had none. */
 .details:empty {
   display: none;
