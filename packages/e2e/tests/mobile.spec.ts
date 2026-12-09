@@ -249,11 +249,13 @@ test('players move by long press and drag, by tapping the card and by keyboard',
   });
 });
 
-test('the waiting room reorders through the sheet and has no priority star', async ({ page }) => {
+test('the waiting room reorders through the sheet and offers the priority star', async ({
+  page,
+}) => {
   const names = ['Ana', 'Bruno', 'Carla', 'Diego'];
   await openWaitingRoom(page);
   await addPlayers(page, names);
-  await expect(page.getByRole('button', { name: 'Marcar como prioridade' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Marcar como prioridade' })).toHaveCount(4);
   await moveThroughSheet(page, 3, 1);
   await expect.poll(() => playerOrder(page, names)).toEqual(['Diego', 'Ana', 'Bruno', 'Carla']);
 });

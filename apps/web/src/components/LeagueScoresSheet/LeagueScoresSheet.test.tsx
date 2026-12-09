@@ -103,13 +103,12 @@ describe('LeagueScoresSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('blocks the request and names every invalid player', async () => {
+  it('names every invalid player as soon as it is typed, before any save', async () => {
     const user = userEvent.setup();
     const { onSave } = setup();
     await user.type(field('Ana'), '11');
     await user.clear(field('Bruno'));
     await user.type(field('Bruno'), '7,55');
-    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Use um número de 0 a 10, com no máximo uma casa decimal. Confira Ana e Bruno.'
@@ -119,15 +118,50 @@ describe('LeagueScoresSheet', () => {
     expect(field('Lucas S.')).toHaveAttribute('aria-invalid', 'false');
   });
 
-  it('clears the mark on an input once it is edited', async () => {
+  it('marks an input the moment it is wrong and clears the mark when it is fixed', async () => {
     const user = userEvent.setup();
     setup();
     await user.type(field('Ana'), 'x');
-    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
     expect(field('Ana')).toHaveAttribute('aria-invalid', 'true');
     await user.clear(field('Ana'));
     expect(field('Ana')).toHaveAttribute('aria-invalid', 'false');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('flags 70 right away and accepts 7 after the extra digit is removed', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.clear(field('Lucas S.'));
+    await user.type(field('Lucas S.'), '70');
+    expect(field('Lucas S.')).toHaveAttribute('aria-invalid', 'true');
+    await user.type(field('Lucas S.'), '{Backspace}');
+    expect(field('Lucas S.')).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it('does not flag a grade that is only typed up to the comma', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(field('Ana'), '7,');
+    expect(field('Ana')).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.type(field('Ana'), '5');
+    expect(field('Ana')).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  it('disables Salvar notas while any grade is wrong or unfinished, and sends nothing', async () => {
+    const user = userEvent.setup();
+    const { onSave } = setup();
+    const save = screen.getByRole('button', { name: 'Salvar notas' });
+    expect(save).toBeEnabled();
+    await user.type(field('Ana'), '7,');
+    expect(save).toBeDisabled();
+    await user.type(field('Ana'), '5');
+    expect(save).toBeEnabled();
+    await user.clear(field('Bruno'));
+    await user.type(field('Bruno'), '11');
+    expect(save).toBeDisabled();
+    await user.click(save);
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('shows a server error inside the sheet as an alert', () => {

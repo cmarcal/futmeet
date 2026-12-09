@@ -57,6 +57,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
     addPlayer,
     removePlayer,
     setRole,
+    togglePriority,
     reorderPlayers,
     startGame,
   } = useWaitingRoom(roomId);
@@ -253,6 +254,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
             <PlayerList
               players={confirmed}
               onSetRole={setRole}
+              onTogglePriority={togglePriority}
               onRemove={removePlayer}
               onReorder={reorderPlayers}
               totalCount={players.length}
@@ -275,6 +277,7 @@ const WaitingRoomContent = ({ roomId }: WaitingRoomContentProps) => {
               <PlayerList
                 players={waiting}
                 onSetRole={setRole}
+                onTogglePriority={togglePriority}
                 onRemove={removePlayer}
                 onReorder={reorderPlayers}
                 totalCount={players.length}
