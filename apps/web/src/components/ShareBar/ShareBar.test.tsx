@@ -34,23 +34,10 @@ describe('ShareBar', () => {
     expect(within(link).getByTestId('whatsapp-icon')).toBeInTheDocument();
   });
 
-  it('copies the text and confirms with a toast', async () => {
-    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
+  it('has no copy button', () => {
     renderBar();
-
-    await userEvent.click(screen.getByRole('button', { name: /copiar resultado/i }));
-
-    expect(copy).toHaveBeenCalledWith(TEXT);
-    expect(await screen.findByText('Resultado copiado')).toBeInTheDocument();
-  });
-
-  it('tells the user when copying fails', async () => {
-    vi.spyOn(clipboard, 'copyText').mockResolvedValue(false);
-    renderBar();
-
-    await userEvent.click(screen.getByRole('button', { name: /copiar resultado/i }));
-
-    expect(await screen.findByText('Não foi possível copiar o resultado')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /copiar/i })).toBeNull();
+    expect(screen.queryByText('Copiar texto')).toBeNull();
   });
 
   it('links to WhatsApp with the encoded text', () => {
@@ -74,13 +61,11 @@ describe('ShareBar', () => {
       expect(screen.queryByRole('button', { name: 'Compartilhar resultado' })).toBeNull();
     });
 
-    it('is present with navigator.share and reachable by Tab after no other control', async () => {
+    it('is present with navigator.share and reachable by Tab right before WhatsApp', async () => {
       setShare(vi.fn());
       renderBar();
       await userEvent.tab();
       expect(screen.getByRole('button', { name: 'Compartilhar resultado' })).toHaveFocus();
-      await userEvent.tab();
-      expect(screen.getByRole('button', { name: /copiar resultado/i })).toHaveFocus();
       await userEvent.tab();
       expect(screen.getByRole('link', { name: /whatsapp/i })).toHaveFocus();
     });
@@ -133,18 +118,25 @@ describe('ShareBar', () => {
     });
   });
 
-  it('announces the copy confirmation in the status region', async () => {
+  it('announces the fallback copy confirmation in the status region', async () => {
     vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
+    Object.defineProperty(globalThis.navigator, 'share', {
+      value: vi.fn().mockRejectedValue(new Error('boom')),
+      configurable: true,
+    });
     renderBar();
 
-    await userEvent.click(screen.getByRole('button', { name: /copiar resultado/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Compartilhar resultado' }));
 
     expect(within(await screen.findByRole('status')).getByText('Resultado copiado')).toBeVisible();
+    Reflect.deleteProperty(globalThis.navigator, 'share');
   });
 
-  it('disables copying when there is nothing to share', () => {
-    renderBar('');
-    expect(screen.getByRole('button', { name: /copiar resultado/i })).toBeDisabled();
+  it('puts share and WhatsApp side by side with equal width', () => {
+    expect(rule(css, 'actions')).not.toContain('wrap');
+    expect(rule(css, 'action')).toContain('flex: 1 1 0');
+    expect(css).not.toContain('flex-basis: 100%');
+    expect(css).not.toContain('.copy');
   });
 
   it('keeps both labels on one line and drops the icons at 320 px', () => {
@@ -159,7 +151,6 @@ describe('ShareBar', () => {
   it('gives both actions the same height and the results tokens', () => {
     expect(rule(css, 'action')).toContain('min-height: var(--size-touch-lg)');
     expect(css).toContain('var(--results-whatsapp)');
-    expect(css).toContain('var(--results-outline)');
   });
 
   it('shows the actions without a visible group label', () => {

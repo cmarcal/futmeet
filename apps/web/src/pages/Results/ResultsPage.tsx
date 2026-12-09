@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Check, RefreshCw } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Check, House, RefreshCw } from 'lucide-react';
 import { Layout } from '../../components/Layout';
 import { TeamList } from '../../components/TeamList';
 import { GoalkeeperList } from '../../components/GoalkeeperList';
@@ -14,6 +14,9 @@ import { formatResultText } from '../../utils/shareResult';
 import { splitGoalkeepers } from '../../utils/roles';
 import { useGame } from '../../hooks/useGame';
 import { useCreateGame } from '../../hooks/api/gameHooks';
+import { useMeQuery } from '../../hooks/api/authHooks';
+import { useLeagueOfRoom } from '../../hooks/api/leagueHooks';
+import { useFlag } from '../../hooks/useFlag';
 import { readPlayersPerTeam } from '../../hooks/usePlayersPerTeam';
 import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
 import { isValidGameId } from '../../utils/gameId';
@@ -50,8 +53,12 @@ interface ResultsPageContentProps {
 
 const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
   const navigate = useNavigate();
-  const { teams, players, details, isLoading, error, actionError, gameStatus, sortTeams } =
+  const { teams, players, details, roomId, isLoading, error, actionError, gameStatus, sortTeams } =
     useGame(gameId);
+  const leagueOn = useFlag('league');
+  const authOn = useFlag('auth');
+  const me = useMeQuery(authOn);
+  const leagueOfRoom = useLeagueOfRoom(roomId, leagueOn && me.isSuccess);
   const { showToast } = useToast();
   const createGame = useCreateGame();
 
@@ -64,6 +71,10 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
       () => showToast({ message: 'Times sorteados de novo' }),
       () => undefined
     );
+  };
+
+  const handleHome = () => {
+    navigate('/');
   };
 
   const handleBackToGame = () => {
@@ -86,6 +97,28 @@ const ResultsPageContent = ({ gameId }: ResultsPageContentProps) => {
     <Layout width="wide" className={styles.page}>
       <DarkDocument />
       <div className={styles.container}>
+        <nav className={styles.topBar} aria-label="Navegação">
+          {leagueOfRoom.data && (
+            <Link
+              to={`/leagues/${leagueOfRoom.data.leagueId}`}
+              className={styles.backLink}
+              aria-label="Voltar para a liga"
+              tabIndex={0}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              <span>Voltar para a liga</span>
+            </Link>
+          )}
+          <button
+            type="button"
+            className={styles.homeButton}
+            onClick={handleHome}
+            aria-label="Página inicial"
+            tabIndex={0}
+          >
+            <House size={16} aria-hidden="true" />
+          </button>
+        </nav>
         {shownError && <Alert variant="error">{getApiErrorMessage(shownError)}</Alert>}
         <header className={styles.header}>
           <h1 className={styles.title}>Resultado dos Times</h1>

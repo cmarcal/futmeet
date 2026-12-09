@@ -115,6 +115,11 @@ export interface LeagueRound {
   createdAt: string; // ISO 8601 UTC
 }
 
+/** The league whose round opened a room, as the owner sees it. */
+export interface LeagueOfRoom {
+  leagueId: string;
+}
+
 /** One grade a round gave a regular player. valueTenths is an integer from 0 to 100 (7.5 is 75). */
 export interface LeagueScore {
   playerId: string;

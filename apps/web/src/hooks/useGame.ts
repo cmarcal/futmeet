@@ -21,6 +21,8 @@ import type {
 
 interface UseGameReturn extends PlayerListActions {
   teams: Team[];
+  /** The room the game came from, or null when it was not opened from one. */
+  roomId: string | null;
   /** Match details of the room the game came from; all null without any. */
   details: RoomDetails;
   teamCount: number;
@@ -78,6 +80,7 @@ export const useGame = (gameId: string): UseGameReturn => {
   return {
     players: game?.players ?? EMPTY_PLAYERS,
     teams: game?.teams ?? EMPTY_TEAMS,
+    roomId: game?.roomId ?? null,
     details: game?.details ?? EMPTY_DETAILS,
     teamCount: game?.teamCount ?? DEFAULT_TEAM_COUNT,
     isSettingTeamCount: setTeamCount.isPending,

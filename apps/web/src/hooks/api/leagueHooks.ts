@@ -6,6 +6,7 @@ import {
   createRound,
   fetchLeague,
   fetchLeagueHistory,
+  fetchLeagueOfRoom,
   fetchLeagueRounds,
   fetchLeagues,
   removeLeaguePlayer,
@@ -23,6 +24,18 @@ export const leaguesKey = ['leagues'] as const;
 export const leagueKey = (leagueId: string) => ['leagues', leagueId] as const;
 export const leagueRoundsKey = (leagueId: string) => ['leagues', leagueId, 'rounds'] as const;
 export const leagueHistoryKey = (leagueId: string) => ['leagues', leagueId, 'history'] as const;
+
+export const leagueOfRoomKey = (roomId: string) => ['leagues', 'of-room', roomId] as const;
+
+/** The league that opened a room: `{ leagueId }`, or null when there is none (a 404 is not an error). */
+export const useLeagueOfRoom = (roomId: string | null, enabled: boolean) =>
+  useQuery({
+    queryKey: leagueOfRoomKey(roomId ?? ''),
+    queryFn: () => fetchLeagueOfRoom(roomId ?? ''),
+    enabled: enabled && roomId !== null,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 
 export const useLeagues = (enabled: boolean) =>
   useQuery({ queryKey: leaguesKey, queryFn: fetchLeagues, enabled, retry: false });

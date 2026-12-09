@@ -4,7 +4,6 @@
 
 .actions {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--spacing-md);
   width: 100%;
 }
@@ -45,18 +44,7 @@
   }
 }
 
-.copy {
-  background-color: var(--results-card);
-  border-color: var(--results-outline);
-  color: var(--results-text);
-
-  &:hover:not(:disabled) {
-    background-color: var(--results-card-header);
-  }
-}
-
 .share {
-  flex-basis: 100%;
   background-color: var(--results-accent);
   color: var(--results-on-accent);
 
@@ -74,7 +62,7 @@
   }
 }
 
-/* Below 360 px the icon would push "Copiar texto" onto two lines: the label alone is enough. */
+/* Below 360 px the icon would push a label onto two lines: the label alone is enough. */
 .icon {
   display: none;
 

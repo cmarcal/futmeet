@@ -76,6 +76,11 @@ describe('useGame', () => {
     }
   });
 
+  it('exposes the room the game came from', async () => {
+    const { result } = await renderUseGame(makeGame({ roomId: 'room1' }));
+    expect(result.current.roomId).toBe('room1');
+  });
+
   it('exposes the details of the game, all null while loading', async () => {
     vi.mocked(gamesApi.getGame).mockReturnValueOnce(new Promise(() => undefined));
     const loading = renderHook(() => useGame(GAME_ID), { wrapper: createQueryWrapper() });

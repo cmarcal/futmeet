@@ -1,4 +1,4 @@
-import { Copy, Share2 } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import { WhatsAppIcon } from '../WhatsAppIcon';
 import { useToast } from '../Toast';
 import { copyText } from '../../utils/clipboard';
@@ -46,16 +46,6 @@ export const ShareBar = ({ text }: ShareBarProps) => {
             <span>Compartilhar</span>
           </button>
         )}
-        <button
-          type="button"
-          className={`${styles.action} ${styles.copy}`}
-          onClick={handleCopy}
-          disabled={!text}
-          aria-label="Copiar resultado como texto"
-        >
-          <Copy size={18} className={styles.icon} aria-hidden="true" />
-          <span>Copiar texto</span>
-        </button>
         <a
           className={`${styles.action} ${styles.whatsapp}`}
           href={buildWhatsAppUrl(text)}

@@ -5,13 +5,18 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { createQueryWrapper } from '../../test/queryWrapper';
 import { ApiError } from '../../api/client';
 import * as gamesApi from '../../api/games';
+import * as authApi from '../../api/auth';
+import * as flagsApi from '../../api/flags';
+import * as leaguesApi from '../../api/leagues';
 import ResultsPage from './ResultsPage';
 import { ToastProvider } from '../../components/Toast';
-import * as clipboard from '../../utils/clipboard';
 import type { Game, Player } from '../../types';
 import css from './ResultsPage.module.css?raw';
 
 vi.mock('../../api/games');
+vi.mock('../../api/auth');
+vi.mock('../../api/flags');
+vi.mock('../../api/leagues');
 
 const VALID_GAME_ID = 'V1StGXR8_Z5jdHi6B-myT';
 const NO_DETAILS = {
@@ -238,14 +243,12 @@ describe('ResultsPage', () => {
     expect(link).toHaveAttribute('href', `https://wa.me/?text=${encodeURIComponent(RESULT_TEXT)}`);
   });
 
-  it('copies the result and confirms it', async () => {
-    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
+  it('offers no copy button, only the WhatsApp link', async () => {
     renderResultsPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /copiar resultado/i }));
+    await screen.findByRole('link', { name: /whatsapp/i });
 
-    expect(copy).toHaveBeenCalledWith(RESULT_TEXT);
-    expect(await screen.findByText('Resultado copiado')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /copiar/i })).not.toBeInTheDocument();
   });
 
   it('puts the match details header and the result link in the shared text', async () => {
@@ -253,12 +256,11 @@ describe('ResultsPage', () => {
       ...sortedGame,
       details: { ...NO_DETAILS, date: '2026-12-08', time: '19:00', placeName: 'Quadra do Parque' },
     });
-    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
     renderResultsPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /copiar resultado/i }));
+    const link = await screen.findByRole('link', { name: /whatsapp/i });
 
-    const text = copy.mock.calls[0][0];
+    const text = decodeURIComponent(link.getAttribute('href')!.replace('https://wa.me/?text=', ''));
     expect(text.split('\n')[0]).toBe(
       '⚽ Times de terça-feira, 8 de dezembro, 19:00 · Quadra do Parque'
     );
@@ -266,12 +268,11 @@ describe('ResultsPage', () => {
   });
 
   it('has no header when the game has no details', async () => {
-    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
     renderResultsPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /copiar resultado/i }));
+    const link = await screen.findByRole('link', { name: /whatsapp/i });
 
-    expect(copy.mock.calls[0][0]).not.toContain('⚽');
+    expect(decodeURIComponent(link.getAttribute('href')!)).not.toContain('⚽');
   });
 
   it('sorts again with the same players and stays on the page', async () => {
@@ -337,7 +338,7 @@ describe('ResultsPage', () => {
 
   it('puts the share actions before the teams and the page actions after them', async () => {
     renderResultsPage();
-    const copy = await screen.findByRole('button', { name: /copiar resultado/i });
+    const copy = await screen.findByRole('link', { name: /whatsapp/i });
     const team = screen.getByText('Alice');
     const resort = screen.getByRole('button', { name: 'Sortear de novo' });
     const back = screen.getByRole('button', { name: 'Voltar ao Jogo' });
@@ -391,5 +392,64 @@ describe('ResultsPage', () => {
     expect(css).toContain('.page::before');
     expect(css).toContain('var(--results-pitch-line)');
     expect(css).toContain('pointer-events: none');
+  });
+});
+
+describe('ResultsPage navigation', () => {
+  const withRoom = { ...sortedGame, roomId: 'R'.repeat(21) };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    window.localStorage.clear();
+    vi.mocked(gamesApi.getGame).mockResolvedValue(withRoom);
+    vi.mocked(flagsApi.fetchFlags).mockResolvedValue({ auth: true, league: true });
+    vi.mocked(authApi.fetchMe).mockResolvedValue({ id: 'u1', name: 'Ana' } as never);
+    vi.mocked(leaguesApi.fetchLeagueOfRoom).mockResolvedValue({ leagueId: 'L'.repeat(21) });
+  });
+
+  it('always shows the home button, which goes to the home page', async () => {
+    vi.mocked(flagsApi.fetchFlags).mockResolvedValue({});
+    renderResultsPage();
+
+    const home = await screen.findByRole('button', { name: 'Página inicial' });
+    await userEvent.click(home);
+
+    expect(mockNavigate).toHaveBeenCalledWith('/');
+    expect(screen.queryByRole('link', { name: 'Voltar para a liga' })).not.toBeInTheDocument();
+    expect(leaguesApi.fetchLeagueOfRoom).not.toHaveBeenCalled();
+  });
+
+  it('links back to the league when the room opened a round of it', async () => {
+    renderResultsPage();
+
+    const link = await screen.findByRole('link', { name: 'Voltar para a liga' });
+
+    expect(link).toHaveAttribute('href', `/leagues/${'L'.repeat(21)}`);
+    expect(leaguesApi.fetchLeagueOfRoom).toHaveBeenCalledWith('R'.repeat(21));
+    expect(screen.getByRole('button', { name: 'Página inicial' })).toBeInTheDocument();
+  });
+
+  it('shows no league link when the lookup finds none', async () => {
+    vi.mocked(leaguesApi.fetchLeagueOfRoom).mockResolvedValue(null);
+    renderResultsPage();
+
+    await screen.findByRole('button', { name: 'Página inicial' });
+    await waitFor(() => expect(leaguesApi.fetchLeagueOfRoom).toHaveBeenCalled());
+
+    expect(screen.queryByRole('link', { name: 'Voltar para a liga' })).not.toBeInTheDocument();
+  });
+
+  it('does not look up a league for a game without a room or for a signed-out visitor', async () => {
+    vi.mocked(gamesApi.getGame).mockResolvedValue(sortedGame);
+    const { unmount } = renderResultsPage();
+    await screen.findByRole('button', { name: 'Página inicial' });
+    expect(leaguesApi.fetchLeagueOfRoom).not.toHaveBeenCalled();
+    unmount();
+
+    vi.mocked(gamesApi.getGame).mockResolvedValue(withRoom);
+    vi.mocked(authApi.fetchMe).mockRejectedValue(new ApiError(401, 'UNAUTHORIZED', 'x'));
+    renderResultsPage();
+    await screen.findByRole('button', { name: 'Página inicial' });
+    expect(leaguesApi.fetchLeagueOfRoom).not.toHaveBeenCalled();
   });
 });

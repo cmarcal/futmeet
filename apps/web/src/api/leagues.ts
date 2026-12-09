@@ -3,12 +3,13 @@ import type {
   LeagueDetails,
   LeagueHistory,
   LeagueHistoryRound,
+  LeagueOfRoom,
   LeaguePlayerKind,
   LeagueRound,
   LeagueSummary,
   PlayerRole,
 } from '@futmeet/shared/types';
-import { request } from './client';
+import { ApiError, request } from './client';
 
 export interface CreateLeagueBody {
   name: string;
@@ -19,6 +20,16 @@ export interface CreateLeagueBody {
 export const fetchLeagues = async (): Promise<LeagueSummary[]> => {
   const { leagues } = await request<{ leagues: LeagueSummary[] }>('/leagues');
   return leagues;
+};
+
+/** The league whose round opened the room, or null when the room is no round of the caller's leagues. */
+export const fetchLeagueOfRoom = async (roomId: string): Promise<LeagueOfRoom | null> => {
+  try {
+    return await request<LeagueOfRoom>(`/leagues/by-room/${roomId}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 };
 
 export const createLeague = async (body: CreateLeagueBody): Promise<LeagueDetail> => {

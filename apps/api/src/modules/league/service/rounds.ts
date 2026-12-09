@@ -1,3 +1,4 @@
+import type { LeagueOfRoom } from '@futmeet/shared/types';
 import type { LeagueRound, RoomPort } from '@modules/league/entity/index.js';
 import {
   LeagueEmptyRound,
@@ -60,6 +61,12 @@ export class LeagueRoundService {
     );
     if (!result.ok) throw new LeagueRoundConflict();
     return result.data;
+  }
+
+  async findLeagueOfRoom(ownerUserId: string, roomId: string): Promise<LeagueOfRoom> {
+    const leagueId = await this.repo.findLeagueOfRoom(roomId, ownerUserId);
+    if (!leagueId) throw new LeagueNotFound(roomId);
+    return { leagueId };
   }
 
   async listRounds(ownerUserId: string, leagueId: string): Promise<LeagueRound[]> {

@@ -316,3 +316,24 @@ describe('deleting', () => {
     expect(row!.room_player_id).toBeNull();
   });
 });
+
+describe('findLeagueOfRoom', () => {
+  it('returns the league id of the round that opened the room', async () => {
+    const league = await makeLeague(['Ana']);
+    await makeRoom('r'.repeat(21));
+    await repo.record(league.id, 'r'.repeat(21), []);
+    await expect(repo.findLeagueOfRoom('r'.repeat(21), ANA)).resolves.toBe(league.id);
+  });
+
+  it('is null when the league belongs to someone else', async () => {
+    const league = await makeLeague(['Ana']);
+    await makeRoom('r'.repeat(21));
+    await repo.record(league.id, 'r'.repeat(21), []);
+    await expect(repo.findLeagueOfRoom('r'.repeat(21), BIA)).resolves.toBeNull();
+  });
+
+  it('is null for a room that is no round', async () => {
+    await makeRoom('s'.repeat(21));
+    await expect(repo.findLeagueOfRoom('s'.repeat(21), ANA)).resolves.toBeNull();
+  });
+});
