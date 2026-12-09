@@ -51,6 +51,8 @@ export class LeagueRoundService {
         name: p.name,
         role: p.role,
         ratingTenths: useRatings && isRated(p) ? roster.averages.get(p.id)! : null,
+        // The league's regular players take the first teams, as a person would star them by hand.
+        priority: p.kind === 'regular',
       })),
       details: roster.details,
     });

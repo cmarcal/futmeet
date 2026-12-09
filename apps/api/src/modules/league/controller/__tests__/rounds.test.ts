@@ -118,8 +118,8 @@ describe('POST /leagues/:leagueId/rounds with the balanced draw', () => {
     expect(ctx.rooms.createRoomWithPlayers).toHaveBeenCalledWith(
       expect.objectContaining({
         players: [
-          { name: 'Ana', role: null, ratingTenths: 85 },
-          { name: 'Bia', role: null, ratingTenths: 70 },
+          { name: 'Ana', role: null, ratingTenths: 85, priority: true },
+          { name: 'Bia', role: null, ratingTenths: 70, priority: true },
         ],
       })
     );

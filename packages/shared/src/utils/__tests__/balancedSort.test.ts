@@ -207,6 +207,61 @@ describe('sortTeams balanced by ratings', () => {
     }
   });
 
+  describe('when every player is starred, like a league round', () => {
+    const starred = (count: number): Player[] =>
+      Array.from({ length: count }, (_, i) => makePlayer(`S${i + 1}`, true));
+
+    it('balances the starred players between the first two teams by rating', () => {
+      const list = starred(10);
+      const ratings = new Map(list.map((p, i) => [p.id, TEN[i]!] as const));
+      for (let seed = 1; seed <= 30; seed++) {
+        const teams = sortTeams(list, 2, undefined, seeded(seed), ratings);
+        expect(teams.map((t) => t.players.length)).toEqual([5, 5]);
+        expect(averageGap(teams, ratings)).toBeLessThanOrEqual(10);
+      }
+    });
+
+    it('fills the team sizes and gives the extra star to either team when the sizes are equal', () => {
+      const odd = starred(7);
+      const oddRatings = new Map(odd.map((p, i) => [p.id, 40 + i * 5] as const));
+      for (let seed = 1; seed <= 20; seed++) {
+        const teams = sortTeams(odd, 2, undefined, seeded(seed), oddRatings);
+        expect(teams.map((t) => t.players.length)).toEqual([4, 3]);
+      }
+      // Three stars among ten players: 2 and 1, and the extra one lands on either team.
+      const list = [...starred(3), ...names(7)];
+      const ratings = new Map(list.map((p, i) => [p.id, 90 - i * 5] as const));
+      const extraTeam = new Set<number>();
+      for (let seed = 1; seed <= 40; seed++) {
+        const teams = sortTeams(list, 2, undefined, seeded(seed), ratings);
+        const counts = teams.map((t) => t.players.filter((p) => p.priority).length);
+        expect(counts.slice().sort()).toEqual([1, 2]);
+        extraTeam.add(counts[0]! > counts[1]! ? 0 : 1);
+      }
+      expect(extraTeam).toEqual(new Set([0, 1]));
+    });
+
+    it('respects the team sizes when the teams differ in size', () => {
+      const list = starred(5);
+      const ratings = new Map(list.map((p, i) => [p.id, 30 + i * 10] as const));
+      for (let seed = 1; seed <= 20; seed++) {
+        const teams = sortTeams(list, 2, 3, seeded(seed), ratings);
+        expect(teams.map((t) => t.players.length)).toEqual([3, 2]);
+      }
+    });
+
+    it('still lets rotating players fill the places the stars leave', () => {
+      const list = [...starred(4), ...names(6)];
+      const ratings = new Map(list.map((p, i) => [p.id, 90 - i * 5] as const));
+      for (let seed = 1; seed <= 20; seed++) {
+        const teams = sortTeams(list, 2, undefined, seeded(seed), ratings);
+        expect(teams.map((t) => t.players.length)).toEqual([5, 5]);
+        expect(teams.map((t) => t.players.filter((p) => p.priority).length)).toEqual([2, 2]);
+        expect(averageGap(teams, ratings)).toBeLessThanOrEqual(10);
+      }
+    });
+  });
+
   it('puts later priority players in Time 3 then Time 4 in list order', () => {
     const stars = Array.from({ length: 6 }, (_, i) => makePlayer(`S${i + 1}`, true));
     const list = [...stars, ...names(6)];

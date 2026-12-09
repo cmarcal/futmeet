@@ -49,7 +49,8 @@ export class RoomRepository {
           p.name,
           p.role,
           position,
-          p.ratingTenths ?? null
+          p.ratingTenths ?? null,
+          p.priority ?? false
         )
       ),
     ]);
