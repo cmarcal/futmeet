@@ -10,7 +10,6 @@ import * as flagsApi from '../../api/flags';
 import * as leaguesApi from '../../api/leagues';
 import ResultsPage from './ResultsPage';
 import { ToastProvider } from '../../components/Toast';
-import * as clipboard from '../../utils/clipboard';
 import type { Game, Player } from '../../types';
 import css from './ResultsPage.module.css?raw';
 
@@ -244,14 +243,12 @@ describe('ResultsPage', () => {
     expect(link).toHaveAttribute('href', `https://wa.me/?text=${encodeURIComponent(RESULT_TEXT)}`);
   });
 
-  it('copies the result and confirms it', async () => {
-    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
+  it('offers no copy button, only the WhatsApp link', async () => {
     renderResultsPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /copiar resultado/i }));
+    await screen.findByRole('link', { name: /whatsapp/i });
 
-    expect(copy).toHaveBeenCalledWith(RESULT_TEXT);
-    expect(await screen.findByText('Resultado copiado')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /copiar/i })).not.toBeInTheDocument();
   });
 
   it('puts the match details header and the result link in the shared text', async () => {
@@ -259,12 +256,11 @@ describe('ResultsPage', () => {
       ...sortedGame,
       details: { ...NO_DETAILS, date: '2026-12-08', time: '19:00', placeName: 'Quadra do Parque' },
     });
-    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
     renderResultsPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /copiar resultado/i }));
+    const link = await screen.findByRole('link', { name: /whatsapp/i });
 
-    const text = copy.mock.calls[0][0];
+    const text = decodeURIComponent(link.getAttribute('href')!.replace('https://wa.me/?text=', ''));
     expect(text.split('\n')[0]).toBe(
       '⚽ Times de terça-feira, 8 de dezembro, 19:00 · Quadra do Parque'
     );
@@ -272,12 +268,11 @@ describe('ResultsPage', () => {
   });
 
   it('has no header when the game has no details', async () => {
-    const copy = vi.spyOn(clipboard, 'copyText').mockResolvedValue(true);
     renderResultsPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: /copiar resultado/i }));
+    const link = await screen.findByRole('link', { name: /whatsapp/i });
 
-    expect(copy.mock.calls[0][0]).not.toContain('⚽');
+    expect(decodeURIComponent(link.getAttribute('href')!)).not.toContain('⚽');
   });
 
   it('sorts again with the same players and stays on the page', async () => {
@@ -343,7 +338,7 @@ describe('ResultsPage', () => {
 
   it('puts the share actions before the teams and the page actions after them', async () => {
     renderResultsPage();
-    const copy = await screen.findByRole('button', { name: /copiar resultado/i });
+    const copy = await screen.findByRole('link', { name: /whatsapp/i });
     const team = screen.getByText('Alice');
     const resort = screen.getByRole('button', { name: 'Sortear de novo' });
     const back = screen.getByRole('button', { name: 'Voltar ao Jogo' });
