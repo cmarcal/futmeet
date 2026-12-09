@@ -127,6 +127,7 @@ describe('PUT /leagues/:leagueId/rounds/:roundId/scores', () => {
   it.each([
     ['league_not_found', 404, 'LEAGUE_NOT_FOUND'],
     ['round_not_found', 404, 'LEAGUE_ROUND_NOT_FOUND'],
+    ['round_locked', 409, 'ROUND_LOCKED'],
     ['player_not_eligible', 400, 'LEAGUE_SCORE_PLAYER_NOT_ELIGIBLE'],
   ])('maps %s to %i %s', async (reason, status, code) => {
     ctx.repo.write.mockResolvedValue({ ok: false, reason });

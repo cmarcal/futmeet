@@ -7,6 +7,7 @@ import type {
 import {
   LeagueNotAvailable,
   LeagueNotFound,
+  LeagueRoundLocked,
   LeagueRoundNotFound,
   LeagueScorePlayerNotEligible,
 } from '@modules/league/error/index.js';
@@ -39,6 +40,8 @@ export class LeagueScoreService {
         throw new LeagueNotFound(leagueId);
       case 'round_not_found':
         throw new LeagueRoundNotFound(roundId);
+      case 'round_locked':
+        throw new LeagueRoundLocked(roundId);
       case 'player_not_eligible':
         throw new LeagueScorePlayerNotEligible();
     }

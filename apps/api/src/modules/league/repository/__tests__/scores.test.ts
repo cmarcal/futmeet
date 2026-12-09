@@ -196,6 +196,37 @@ describe('write', () => {
     ).toEqual({ ok: false, reason: 'player_not_eligible' });
   });
 
+  it('refuses a round that is not the newest, writing and deleting nothing; the newest still saves', async () => {
+    const league = await makeLeague(['Ana']);
+    const a = league.players[0]!.id;
+    const old = await makeRound(league.id, 'room1', 1, [a]);
+    await repo.write(ANA, league.id, old, [{ playerId: a, valueTenths: 70 }]);
+    const newest = await makeRound(league.id, 'room2', 2, [a]);
+    expect(await repo.write(ANA, league.id, old, [{ playerId: a, valueTenths: 90 }])).toEqual({
+      ok: false,
+      reason: 'round_locked',
+    });
+    expect(await repo.write(ANA, league.id, old, [{ playerId: a, valueTenths: null }])).toEqual({
+      ok: false,
+      reason: 'round_locked',
+    });
+    expect((await stored()).map((r) => r.v)).toEqual([70]);
+    const saved = await repo.write(ANA, league.id, newest, [{ playerId: a, valueTenths: 80 }]);
+    expect(saved.ok && saved.data.scores).toEqual([{ playerId: a, valueTenths: 80 }]);
+  });
+
+  it('keeps answering not found for an older round of a league that is not the owner', async () => {
+    const league = await makeLeague(['Ana']);
+    const a = league.players[0]!.id;
+    const old = await makeRound(league.id, 'room1', 1, [a]);
+    await makeRound(league.id, 'room2', 2, [a]);
+    expect(await repo.write(BIA, league.id, old, [{ playerId: a, valueTenths: 90 }])).toEqual({
+      ok: false,
+      reason: 'league_not_found',
+    });
+    expect(await stored()).toEqual([]);
+  });
+
   it('is league_not_found for a league that is not the owner, writing nothing', async () => {
     const league = await makeLeague(['Ana']);
     const a = league.players[0]!.id;
@@ -265,14 +296,14 @@ describe('history', () => {
     const league = await makeLeague(['Ana', 'Bia', 'Caio']);
     const [a, b, c] = league.players.map((p) => p.id) as [string, string, string];
     const r1 = await makeRound(league.id, 'room1', 1, [a, b, c]);
-    const r2 = await makeRound(league.id, 'room2', 2, [a, b, c]);
-    const r3 = await makeRound(league.id, 'room3', 3, [a, b, c]);
     await repo.write(ANA, league.id, r1, [
       { playerId: c, valueTenths: 90 },
       { playerId: a, valueTenths: 90 },
       { playerId: b, valueTenths: 40 },
     ]);
+    const r2 = await makeRound(league.id, 'room2', 2, [a, b, c]);
     await repo.write(ANA, league.id, r2, [{ playerId: b, valueTenths: 55 }]);
+    const r3 = await makeRound(league.id, 'room3', 3, [a, b, c]);
     const history = await repo.history(ANA, league.id);
     expect(history!.rounds.map((r) => r.id)).toEqual([r3, r2, r1]);
     expect(history!.rounds[0]).toMatchObject({ scores: [], bestOfWeek: null });
@@ -331,25 +362,24 @@ describe('history', () => {
       string,
       string,
     ];
-    const rounds = [
-      await makeRound(league.id, 'room1', 1, [a, b, c, d, e]),
-      await makeRound(league.id, 'room2', 2, [a, b, c, d, e]),
-      await makeRound(league.id, 'room3', 3, [a, b, c, d, e]),
-    ] as [string, string, string];
     // Ana 70, 71 -> 70.5 -> 71 (half up); Bia 70 once, round 2 and 3 have no row (not zero);
     // Caio 70 once ties with Bia, name decides; Dani 10, 11, 11 -> 10.67 -> 11; Eva rotating, no average.
-    await repo.write(ANA, league.id, rounds[0], [
+    const all = [a, b, c, d, e];
+    const r1 = await makeRound(league.id, 'room1', 1, all);
+    await repo.write(ANA, league.id, r1, [
       { playerId: a, valueTenths: 70 },
       { playerId: b, valueTenths: 70 },
       { playerId: c, valueTenths: 70 },
       { playerId: d, valueTenths: 10 },
       { playerId: e, valueTenths: 99 },
     ]);
-    await repo.write(ANA, league.id, rounds[1], [
+    const r2 = await makeRound(league.id, 'room2', 2, all);
+    await repo.write(ANA, league.id, r2, [
       { playerId: a, valueTenths: 71 },
       { playerId: d, valueTenths: 11 },
     ]);
-    await repo.write(ANA, league.id, rounds[2], [{ playerId: d, valueTenths: 11 }]);
+    const r3 = await makeRound(league.id, 'room3', 3, all);
+    await repo.write(ANA, league.id, r3, [{ playerId: d, valueTenths: 11 }]);
     await d1.db.prepare("UPDATE league_players SET kind = 'rotating' WHERE id = ?").bind(e).run();
     const history = await repo.history(ANA, league.id);
     expect(history!.averages).toEqual([

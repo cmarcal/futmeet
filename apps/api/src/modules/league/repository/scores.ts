@@ -15,7 +15,10 @@ import { LeagueScoreQuery } from '@modules/league/query/scores.js';
 
 export type ScoreWriteResult =
   | { ok: true; data: HistoryRound }
-  | { ok: false; reason: 'league_not_found' | 'round_not_found' | 'player_not_eligible' };
+  | {
+      ok: false;
+      reason: 'league_not_found' | 'round_not_found' | 'round_locked' | 'player_not_eligible';
+    };
 
 /** The highest grade of the round and every player who has it; null when nobody was graded. */
 export const bestOfWeek = (scores: LeagueScore[]): HistoryRound['bestOfWeek'] => {
@@ -55,8 +58,8 @@ export class LeagueScoreRepository {
   }
 
   /**
-   * One batch: the upserts, the deletes, then the reads. Both writes carry the eligibility check, so one
-   * ineligible player writes nothing. When the check fails, the reads tell the league apart from the round.
+   * One batch: the upserts, the deletes, then the reads. Both writes carry the eligibility check and the newest-round check, so one
+   * ineligible player or a closed round writes nothing. When the check fails, the reads tell the league apart from the round.
    */
   async write(
     ownerUserId: string,
@@ -64,7 +67,7 @@ export class LeagueScoreRepository {
     roundId: string,
     scores: LeagueScoreInput[]
   ): Promise<ScoreWriteResult> {
-    const [, , eligible, round, graded, players] = await this.db.batch<
+    const [, , eligible, round, graded, players, locked] = await this.db.batch<
       LeagueRoundRow | LeagueScoreRow | LeagueRoundPlayerRow
     >([
       this.q.upsertScores(roundId, leagueId, ownerUserId, scores, this.now().toISOString()),
@@ -73,9 +76,11 @@ export class LeagueScoreRepository {
       this.q.selectRound(roundId, leagueId, ownerUserId),
       this.q.selectRoundScores(roundId),
       this.q.selectRoundPlayers(roundId),
+      this.q.selectLocked(roundId),
     ]);
     const roundRow = round!.results[0] as LeagueRoundRow | undefined;
     if (!roundRow) return { ok: false, reason: await this.missing(ownerUserId, leagueId) };
+    if (locked!.results.length > 0) return { ok: false, reason: 'round_locked' };
     if (eligible!.results.length === 0) return { ok: false, reason: 'player_not_eligible' };
     return {
       ok: true,

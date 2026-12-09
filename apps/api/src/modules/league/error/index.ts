@@ -92,3 +92,10 @@ export class LeagueScorePlayerNotEligible extends AppError {
     );
   }
 }
+
+/** Only the newest round of a league takes grades: a newer round closed this one. */
+export class LeagueRoundLocked extends AppError {
+  constructor(roundId: string) {
+    super('ROUND_LOCKED', `Round '${roundId}' is closed: a newer round exists`, 409);
+  }
+}
