@@ -2,11 +2,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as accountHook from '../../hooks/useAccount';
+import * as flagHook from '../../hooks/useFlag';
 import type { Account } from '../../hooks/useAccount';
 import { AccountMenu } from './AccountMenu';
 import css from './AccountMenu.module.css?raw';
 
 vi.mock('../../hooks/useAccount');
+vi.mock('../../hooks/useFlag');
+
+const mockNavigate = vi.fn();
+
+vi.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
 
 const signOut = vi.fn();
 
@@ -25,6 +31,7 @@ const ana = { id: 'u1', name: 'Ana Souza' };
 beforeEach(() => {
   vi.resetAllMocks();
   setAccount();
+  vi.mocked(flagHook.useFlag).mockReturnValue(false);
 });
 
 describe('AccountMenu', () => {
@@ -149,5 +156,51 @@ describe('AccountMenu', () => {
     expect(css).toMatch(/[.]trigger,[^{]*[{][^}]*min-height: var[(]--size-touch[)]/);
     expect(css).toMatch(/[.]menu [{][^}]*background-color: var[(]--color-home-card[)]/);
     expect(css).toMatch(/[.]name [{][^}]*text-overflow: ellipsis/);
+  });
+
+  describe('Minhas ligas', () => {
+    const openMenu = async () => {
+      setAccount({ user: ana });
+      render(<AccountMenu />);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Conta de Ana Souza' }));
+      return user;
+    };
+
+    it('is absent while flag league is off', async () => {
+      await openMenu();
+      expect(flagHook.useFlag).toHaveBeenCalledWith('league');
+      expect(screen.queryByRole('menuitem', { name: 'Minhas ligas' })).not.toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'Sair' })).toHaveFocus();
+    });
+
+    it('is listed above "Sair" and takes the focus first when the flag is on', async () => {
+      vi.mocked(flagHook.useFlag).mockReturnValue(true);
+      const user = await openMenu();
+      const items = screen.getAllByRole('menuitem');
+      expect(items.map((item) => item.getAttribute('aria-label') ?? item.textContent)).toEqual([
+        'Minhas ligas',
+        'Sair',
+      ]);
+      expect(items[0]).toHaveFocus();
+      await user.tab();
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('opens the league list and closes the menu', async () => {
+      vi.mocked(flagHook.useFlag).mockReturnValue(true);
+      const user = await openMenu();
+      await user.click(screen.getByRole('menuitem', { name: 'Minhas ligas' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/leagues');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(signOut).not.toHaveBeenCalled();
+    });
+
+    it('opens the league list with the keyboard', async () => {
+      vi.mocked(flagHook.useFlag).mockReturnValue(true);
+      const user = await openMenu();
+      await user.keyboard('{Enter}');
+      expect(mockNavigate).toHaveBeenCalledWith('/leagues');
+    });
   });
 });

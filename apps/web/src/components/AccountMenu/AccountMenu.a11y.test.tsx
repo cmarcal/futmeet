@@ -6,6 +6,8 @@ import * as accountHook from '../../hooks/useAccount';
 import { AccountMenu } from './AccountMenu';
 
 vi.mock('../../hooks/useAccount');
+vi.mock('../../hooks/useFlag', () => ({ useFlag: () => true }));
+vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
 
 const setAccount = (user: { id: string; name: string } | null) =>
   vi.mocked(accountHook.useAccount).mockReturnValue({
