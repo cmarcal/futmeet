@@ -208,6 +208,12 @@ describe('LeagueQuery writes', () => {
     expect(await q.selectOwnedPlayerExists(OTHER, UUID(1), UUID(10)).first()).toBeNull();
   });
 
+  it('deleteLeague returns the id for the owner, and none for another owner or a second time', async () => {
+    expect(await q.deleteLeague(LEAGUE, UUID(2)).first()).toBeNull();
+    expect(await q.deleteLeague(LEAGUE, UUID(1)).first()).toEqual({ id: LEAGUE });
+    expect(await q.deleteLeague(LEAGUE, UUID(1)).first()).toBeNull();
+  });
+
   it('moveStatements and removeStatements build the batches the repository runs', () => {
     expect(q.moveStatements(LEAGUE, UUID(1), UUID(10), 0)).toHaveLength(3);
     expect(q.removeStatements(LEAGUE, UUID(1), UUID(10))).toHaveLength(3);
