@@ -439,6 +439,63 @@ describe('LeagueRepository.updatePlayer', () => {
   });
 });
 
+describe('LeagueRepository.delete', () => {
+  it('removes the league and every child row, and keeps the room of the round', async () => {
+    const league = await seed(ANA, ['A', 'B']);
+    const [a, b] = league.players.map((p) => p.id);
+    await d1.db.prepare("INSERT INTO rooms (id) VALUES ('room1')").run();
+    await d1.db
+      .prepare(
+        "INSERT INTO league_rounds (id, league_id, room_id, round_number) VALUES ('r1', ?, 'room1', 1)"
+      )
+      .bind(league.id)
+      .run();
+    await d1.db
+      .prepare(
+        "INSERT INTO league_round_players (round_id, league_player_id) VALUES ('r1', ?), ('r1', ?)"
+      )
+      .bind(a, b)
+      .run();
+    await d1.db
+      .prepare(
+        "INSERT INTO league_round_scores (round_id, league_player_id, value_tenths, updated_at) VALUES ('r1', ?, 75, 'x')"
+      )
+      .bind(a)
+      .run();
+
+    expect(await repo.delete(ANA, league.id)).toEqual({ ok: true, data: undefined });
+
+    for (const table of [
+      'leagues',
+      'league_players',
+      'league_rounds',
+      'league_round_players',
+      'league_round_scores',
+    ]) {
+      expect(await count(table)).toBe(0);
+    }
+    expect(await count('rooms')).toBe(1);
+    expect(await repo.findOwned(league.id, ANA)).toBeNull();
+  });
+
+  it('is league_not_found for another owner and deletes nothing', async () => {
+    const league = await seed(ANA, ['A']);
+    expect(await repo.delete(BIA, league.id)).toEqual({ ok: false, reason: 'league_not_found' });
+    expect(await count('leagues')).toBe(1);
+    expect(await count('league_players')).toBe(1);
+  });
+
+  it('is league_not_found for a missing league and for a second delete', async () => {
+    expect(await repo.delete(ANA, 'M'.repeat(21))).toEqual({
+      ok: false,
+      reason: 'league_not_found',
+    });
+    const league = await seed(ANA, ['A']);
+    await repo.delete(ANA, league.id);
+    expect(await repo.delete(ANA, league.id)).toEqual({ ok: false, reason: 'league_not_found' });
+  });
+});
+
 describe('LeagueRepository.removePlayer', () => {
   const idOf = (league: { players: { id: string; name: string }[] }, name: string): string =>
     league.players.find((p) => p.name === name)!.id;

@@ -107,6 +107,11 @@ export class LeagueController {
     return c.json({ league });
   };
 
+  remove = async (c: AppContext): Promise<Response> => {
+    await this.service.delete(this.userIdOf(c), this.paramOf(c, 'leagueId'));
+    return c.body(null, 204);
+  };
+
   removePlayer = async (c: AppContext): Promise<Response> => {
     await this.service.removePlayer(
       this.userIdOf(c),

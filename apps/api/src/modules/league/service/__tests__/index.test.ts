@@ -20,6 +20,7 @@ const build = (flag = true) => {
     update: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
     addPlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
     updatePlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: detail })),
+    delete: vi.fn(async (): Promise<unknown> => ({ ok: true, data: undefined })),
     removePlayer: vi.fn(async (): Promise<unknown> => ({ ok: true, data: undefined })),
   };
   const flags = {
@@ -103,6 +104,14 @@ describe('write methods', () => {
     const { service, repo } = build();
     await expect(service.updatePlayer('u', 'l', 'p', { position: 1 })).resolves.toBe(detail);
     expect(repo.updatePlayer).toHaveBeenCalledWith('u', 'l', 'p', { position: 1 });
+  });
+
+  it('delete resolves with nothing and is a 404 when the league is not found', async () => {
+    const { service, repo } = build();
+    await expect(service.delete('u', 'l')).resolves.toBeUndefined();
+    expect(repo.delete).toHaveBeenCalledWith('u', 'l');
+    repo.delete.mockResolvedValue({ ok: false, reason: 'league_not_found' });
+    await expect(service.delete('u', 'l')).rejects.toMatchObject({ statusCode: 404 });
   });
 
   it('removePlayer resolves with nothing', async () => {

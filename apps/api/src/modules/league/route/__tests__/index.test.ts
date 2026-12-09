@@ -22,6 +22,7 @@ const build = () => {
     update: handler(),
     addPlayer: handler(),
     updatePlayer: handler(),
+    remove: handler(),
     removePlayer: handler(),
   };
   const createLimit = pass();
@@ -59,7 +60,6 @@ describe('league routes', () => {
 
   it.each([
     ['PUT', '/leagues'],
-    ['DELETE', `/leagues/${'a'.repeat(21)}`],
     ['PUT', `/leagues/${'a'.repeat(21)}/players`],
   ])('%s %s is not served', async (method, path) => {
     const { app } = build();
@@ -81,6 +81,7 @@ describe('league write routes', () => {
     ['PATCH', `/leagues/${LID}`, { name: 'Novo' }, 'update'],
     ['POST', `/leagues/${LID}/players`, { name: 'Ana' }, 'addPlayer'],
     ['PATCH', `/leagues/${LID}/players/${PID}`, { position: 0 }, 'updatePlayer'],
+    ['DELETE', `/leagues/${LID}`, undefined, 'remove'],
     ['DELETE', `/leagues/${LID}/players/${PID}`, undefined, 'removePlayer'],
   ] as const)(
     '%s %s runs the flag and sign-in checks, then the controller',
@@ -101,6 +102,7 @@ describe('league write routes', () => {
     ['PATCH', `/leagues/${LID}/players/not-a-uuid`, { position: 0 }],
     ['PATCH', `/leagues/${LID}/players/${PID}`, {}],
     ['DELETE', `/leagues/${LID}/players/not-a-uuid`, undefined],
+    ['DELETE', `/leagues/short`, undefined],
   ])('%s %s with an invalid request is a 400 before the controller', async (method, path, body) => {
     const { app, controller } = build();
     expect((await send(app, method, path, body)).status).toBe(400);
@@ -108,6 +110,7 @@ describe('league write routes', () => {
     expect(controller.addPlayer).not.toHaveBeenCalled();
     expect(controller.updatePlayer).not.toHaveBeenCalled();
     expect(controller.removePlayer).not.toHaveBeenCalled();
+    expect(controller.remove).not.toHaveBeenCalled();
   });
 });
 
