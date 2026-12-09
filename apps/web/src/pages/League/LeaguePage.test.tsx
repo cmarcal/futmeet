@@ -187,7 +187,7 @@ describe('LeaguePage content', () => {
     expect(screen.getByText('Nenhuma rodada ainda.')).toBeVisible();
   });
 
-  it('lists the rounds with a link to each room', async () => {
+  it('lists the rounds with a link to the newest round only', async () => {
     renderPage();
     await ready();
     expect(await screen.findByText('Rodada de 08/12')).toBeVisible();
@@ -196,6 +196,7 @@ describe('LeaguePage content', () => {
       'href',
       '/waiting-room/roomtwo'
     );
+    expect(screen.queryByRole('link', { name: 'Abrir sala da rodada 1' })).not.toBeInTheDocument();
   });
 
   it('says so when the rounds cannot load', async () => {

@@ -449,23 +449,29 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     if (!rounds.data || rounds.data.length === 0) {
       return <p className={shell.empty}>Nenhuma rodada ainda.</p>;
     }
+    const latestNumber = Math.max(...rounds.data.map((item) => item.number));
     return (
       <ul className={shell.list}>
         {rounds.data.map((round) => {
           const scored = history.data?.rounds.find((item) => item.id === round.id);
+          // Only the newest round's room is offered, and not once its grades are in: the round is over.
+          const isGraded = scoresOn && !!scored && scored.scores.length > 0;
+          const isOpenable = round.number === latestNumber && !isGraded;
           return (
             <li key={round.id} className={styles.round}>
               <div className={styles.roundHead}>
                 <span className={styles.roundNumber}>{round.number}</span>
                 <span>Rodada de {formatRoundDate(round.createdAt)}</span>
-                <Link
-                  to={`/waiting-room/${round.roomId}`}
-                  className={styles.roundLink}
-                  aria-label={`Abrir sala da rodada ${round.number}`}
-                  tabIndex={0}
-                >
-                  abrir sala
-                </Link>
+                {isOpenable && (
+                  <Link
+                    to={`/waiting-room/${round.roomId}`}
+                    className={styles.roundLink}
+                    aria-label={`Abrir sala da rodada ${round.number}`}
+                    tabIndex={0}
+                  >
+                    abrir sala
+                  </Link>
+                )}
               </div>
               {scoresOn && scored && renderScores(scored)}
             </li>
