@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatTenths, joinNames, parseScore } from './leagueScores';
+import { formatTenths, isScoreInProgress, joinNames, parseScore } from './leagueScores';
 
 describe('formatTenths', () => {
   it.each([
@@ -35,6 +35,19 @@ describe('parseScore', () => {
     'rejects %j',
     (text) => {
       expect(parseScore(text)).toEqual({ ok: false });
+    }
+  );
+});
+
+describe('isScoreInProgress', () => {
+  it.each(['7,', '7.', ' 10, ', '0,'])('treats %j as still being typed', (text) => {
+    expect(isScoreInProgress(text)).toBe(true);
+  });
+
+  it.each(['', '7', '7,5', ',', 'x', '7,,', '123,', '7,55'])(
+    'does not treat %j as in progress',
+    (text) => {
+      expect(isScoreInProgress(text)).toBe(false);
     }
   );
 });

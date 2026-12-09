@@ -20,6 +20,11 @@ export const parseScore = (text: string): ParsedScore => {
   return { ok: true, tenths };
 };
 
+const SCORE_IN_PROGRESS = /^\d{1,2}[.,]$/;
+
+/** A grade typed up to its separator, like "7," or "7.": not valid yet, but not wrong either while the owner is still typing. */
+export const isScoreInProgress = (text: string): boolean => SCORE_IN_PROGRESS.test(text.trim());
+
 /** "Ana", "Ana e Bruno", "Ana, Bruno e Carla". */
 export const joinNames = (names: readonly string[]): string => {
   if (names.length <= 1) return names.join('');
