@@ -12,6 +12,21 @@ import { getApiErrorMessage } from '../../utils/apiErrors';
 import HomePage from './HomePage';
 import css from './HomePage.module.css?raw';
 
+const leaguesPageLoads = vi.hoisted(() => ({ count: 0 }));
+
+// The factory runs when the leagues page code is first fetched, which is what the prefetch test watches.
+vi.mock('../Leagues/LeaguesPage', () => {
+  leaguesPageLoads.count += 1;
+  return { default: () => null };
+});
+
+const leaguePageLoads = vi.hoisted(() => ({ count: 0 }));
+
+vi.mock('../League/LeaguePage', () => {
+  leaguePageLoads.count += 1;
+  return { default: () => null };
+});
+
 vi.mock('../../api/auth');
 vi.mock('../../api/flags');
 vi.mock('../../api/games');
@@ -378,6 +393,14 @@ describe('HomePage', () => {
     };
     const ana = { id: 'u1', name: 'Ana Souza' };
     const card = () => screen.queryByRole('button', { name: 'Iniciar Liga' });
+
+    it('fetches the leagues page code once the card shows, so the next screen opens at once', async () => {
+      setup({ auth: true, league: true }, ana);
+      renderHomePage();
+      await screen.findByRole('button', { name: 'Iniciar Liga' });
+      await waitFor(() => expect(leaguesPageLoads.count).toBeGreaterThan(0));
+      await waitFor(() => expect(leaguePageLoads.count).toBeGreaterThan(0));
+    });
 
     it('is hidden while the league flag is off', async () => {
       setup({ auth: true, league: false }, ana);

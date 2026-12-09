@@ -99,6 +99,15 @@ describe('LeaguesPage gate', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Carregando');
   });
 
+  it('keeps the page structure while the flags load', () => {
+    vi.mocked(flagsApi.fetchFlags).mockReturnValue(new Promise(() => undefined));
+    renderPage();
+    expect(screen.getByRole('heading', { name: 'Minhas ligas', level: 1 })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Voltar para o início' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Página inicial' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Nova liga' })).not.toBeInTheDocument();
+  });
+
   it('shows the not-found page when flag league is off', async () => {
     allow({ auth: true, league: false });
     renderPage();

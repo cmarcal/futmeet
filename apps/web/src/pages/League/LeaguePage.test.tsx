@@ -103,9 +103,13 @@ describe('LeaguePage gating', () => {
 });
 
 describe('LeaguePage loading and errors', () => {
-  it('shows a skeleton while the league loads', () => {
+  it('keeps the page structure and shows a skeleton only where the league is needed', async () => {
     api.fetchLeague.mockReturnValue(new Promise(() => {}));
     renderPage();
+    expect(await screen.findByRole('link', { name: 'Voltar para Minhas ligas' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Página inicial' })).toBeVisible();
+    expect(screen.getByText(/Só quem é fixo recebe nota/)).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando');
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
