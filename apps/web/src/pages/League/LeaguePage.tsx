@@ -453,19 +453,23 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
       <ul className={shell.list}>
         {rounds.data.map((round) => {
           const scored = history.data?.rounds.find((item) => item.id === round.id);
+          // Once the grades are in, the round is over: its room is not offered again.
+          const isGraded = scoresOn && !!scored && scored.scores.length > 0;
           return (
             <li key={round.id} className={styles.round}>
               <div className={styles.roundHead}>
                 <span className={styles.roundNumber}>{round.number}</span>
                 <span>Rodada de {formatRoundDate(round.createdAt)}</span>
-                <Link
-                  to={`/waiting-room/${round.roomId}`}
-                  className={styles.roundLink}
-                  aria-label={`Abrir sala da rodada ${round.number}`}
-                  tabIndex={0}
-                >
-                  abrir sala
-                </Link>
+                {!isGraded && (
+                  <Link
+                    to={`/waiting-room/${round.roomId}`}
+                    className={styles.roundLink}
+                    aria-label={`Abrir sala da rodada ${round.number}`}
+                    tabIndex={0}
+                  >
+                    abrir sala
+                  </Link>
+                )}
               </div>
               {scoresOn && scored && renderScores(scored)}
             </li>

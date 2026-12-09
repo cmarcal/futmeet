@@ -83,14 +83,41 @@ const renderPage = async (
   return view;
 };
 
+// A graded round has no room link, so the card is found by its notes button.
 const roundCard = (number: number) =>
-  screen.getByRole('link', { name: `Abrir sala da rodada ${number}` }).closest('li') as HTMLElement;
+  screen
+    .getByRole('button', { name: new RegExp(`^(Lançar|Editar) notas da rodada ${number}$`) })
+    .closest('li') as HTMLElement;
 
 beforeEach(() => {
   vi.clearAllMocks();
   api.fetchLeague.mockResolvedValue(league);
   api.fetchLeagueRounds.mockResolvedValue(rounds);
   api.fetchLeagueHistory.mockResolvedValue(history);
+});
+
+describe('LeaguePage rounds that already have grades', () => {
+  it('offers the room only for rounds without grades', async () => {
+    await renderPage();
+    // Round 1 has grades, round 2 has none.
+    expect(screen.queryByRole('link', { name: 'Abrir sala da rodada 1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir sala da rodada 2' })).toBeVisible();
+  });
+
+  it('offers the room again when the grades are cleared', async () => {
+    api.fetchLeagueHistory.mockResolvedValue({
+      ...history,
+      rounds: history.rounds.map((round) => ({ ...round, scores: [], bestOfWeek: null })),
+    });
+    await renderPage();
+    expect(screen.getByRole('link', { name: 'Abrir sala da rodada 1' })).toBeVisible();
+  });
+
+  it('keeps the room link for every round while league-scores is off', async () => {
+    await renderPage({ auth: true, league: true, 'league-scores': false });
+    expect(screen.getByRole('link', { name: 'Abrir sala da rodada 1' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Abrir sala da rodada 2' })).toBeVisible();
+  });
 });
 
 describe('LeaguePage scores with the flag off', () => {
