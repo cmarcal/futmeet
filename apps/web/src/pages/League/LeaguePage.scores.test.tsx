@@ -316,6 +316,27 @@ describe('LeaguePage scores sheet', () => {
     );
   });
 
+  it('offers the card only for rounds that have grades', async () => {
+    await renderPage();
+    expect(await screen.findByRole('button', { name: 'Card do craque da rodada 1' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Card do craque da rodada 2' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the card of the round with the player of the week, and closes it', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    await renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Card do craque da rodada 1' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Craque da semana' });
+    expect(within(dialog).getByRole('img')).toHaveAccessibleName(
+      /Craque da semana, rodada 1 da Pelada de quinta: Lucas S\., nota 9,0 e Ana, nota 9,0|Lucas S\., nota 9,0; Ana, nota 9,0/
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('lists the regular players, prefilled, plus a rotating one who has a grade', async () => {
     const user = userEvent.setup();
     await renderPage();
