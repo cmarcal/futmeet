@@ -266,6 +266,7 @@ describe('league scores hooks', () => {
   const history = {
     rounds: [{ ...round, playerIds: ['p1'], scores: [], bestOfWeek: null }],
     averages: [],
+    stats: [],
   };
 
   it('useLeagueHistory loads under leagueHistoryKey and stays idle while disabled', async () => {
@@ -289,6 +290,7 @@ describe('league scores hooks', () => {
     const refreshed = {
       rounds: [scored],
       averages: [{ playerId: 'p1', averageTenths: 90, rounds: 1 }],
+      stats: [],
     };
     vi.mocked(leaguesApi.fetchLeagueHistory).mockResolvedValue(refreshed);
     const client = createTestQueryClient();

@@ -61,6 +61,7 @@ const history: LeagueHistory = {
     { playerId: 'p1', averageTenths: 85, rounds: 1 },
     { playerId: 'p3', averageTenths: 70, rounds: 1 },
   ],
+  stats: [],
 };
 
 const renderPage = async (
@@ -165,7 +166,7 @@ describe('LeaguePage scores with the flag on', () => {
   });
 
   it('says there are no grades yet when there are no averages', async () => {
-    api.fetchLeagueHistory.mockResolvedValue({ rounds: history.rounds, averages: [] });
+    api.fetchLeagueHistory.mockResolvedValue({ rounds: history.rounds, averages: [], stats: [] });
     await renderPage();
     const row = await screen.findByRole('link', { name: 'Médias dos jogadores' });
     expect(row).toHaveTextContent('Sem notas ainda');

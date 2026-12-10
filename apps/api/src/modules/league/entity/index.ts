@@ -178,9 +178,24 @@ export interface PlayerAverage {
   rounds: number;
 }
 
+/**
+ * Totals of a regular player, computed on read. `goalRounds` and `assistRounds` count only the rounds where
+ * the number was recorded (not NULL), so a goals-per-game average ignores rounds nobody typed (ADR 20261210-045).
+ * `played` counts the rounds the player was in, graded or not.
+ */
+export interface PlayerStats {
+  playerId: string;
+  goals: number;
+  assists: number;
+  goalRounds: number;
+  assistRounds: number;
+  played: number;
+}
+
 export interface LeagueHistory {
   rounds: HistoryRound[];
   averages: PlayerAverage[];
+  stats: PlayerStats[];
 }
 
 export interface LeagueScoreRow {
@@ -194,6 +209,15 @@ export interface LeagueScoreRow {
 export interface LeagueRoundPlayerRow {
   round_id: string;
   player_id: string;
+}
+
+export interface PlayerStatsRow {
+  player_id: string;
+  goals: number;
+  assists: number;
+  goal_rounds: number;
+  assist_rounds: number;
+  played: number;
 }
 
 export interface PlayerAverageRow {

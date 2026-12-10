@@ -60,6 +60,16 @@ describe('LeagueScoreQuery', () => {
     expect(calls[0]!.binds).toEqual(['l', 'o']);
   });
 
+  it('counts recorded goals with COUNT of the nullable column and only for regular players of the owner', () => {
+    const { q, calls } = build();
+    q.selectStats('l', 'o');
+    expect(calls[0]!.sql).toContain('COUNT(s.goals) AS goal_rounds');
+    expect(calls[0]!.sql).toContain('COUNT(s.assists) AS assist_rounds');
+    expect(calls[0]!.sql).toContain("p.kind = 'regular'");
+    expect(calls[0]!.sql).toContain('l.owner_user_id = ?');
+    expect(calls[0]!.binds).toEqual(['l', 'o']);
+  });
+
   it('reads with the owner or the round id', () => {
     const { q, calls } = build();
     q.selectRound('r', 'l', 'o');
