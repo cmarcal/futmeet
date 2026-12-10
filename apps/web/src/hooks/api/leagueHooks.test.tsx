@@ -260,8 +260,8 @@ describe('league scores hooks', () => {
   const scored = {
     ...round,
     playerIds: ['p1'],
-    scores: [{ playerId: 'p1', valueTenths: 90 }],
-    bestOfWeek: { playerIds: ['p1'], valueTenths: 90 },
+    scores: [{ playerId: 'p1', valueTenths: 90, goals: null, assists: null }],
+    bestOfWeek: { playerIds: ['p1'], valueTenths: 90, goals: null, assists: null },
   };
   const history = {
     rounds: [{ ...round, playerIds: ['p1'], scores: [], bestOfWeek: null }],
@@ -296,7 +296,7 @@ describe('league scores hooks', () => {
     const { result } = renderHook(() => useSaveRoundScores('l1'), {
       wrapper: createQueryWrapper(client),
     });
-    const scores = [{ playerId: 'p1', valueTenths: 90 }];
+    const scores = [{ playerId: 'p1', valueTenths: 90, goals: null, assists: null }];
     result.current.mutate({ roundId: 'r1', scores });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(leaguesApi.saveRoundScores).toHaveBeenCalledWith('l1', 'r1', scores);

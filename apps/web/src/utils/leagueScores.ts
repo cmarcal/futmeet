@@ -20,6 +20,19 @@ export const parseScore = (text: string): ParsedScore => {
   return { ok: true, tenths };
 };
 
+export const MAX_STAT = 99;
+
+export type ParsedCount = { ok: true; count: number | null } | { ok: false };
+
+/** Reads goals or assists as typed. Blank means not recorded (null); otherwise a whole number from 0 to 99. */
+export const parseCount = (text: string): ParsedCount => {
+  const trimmed = text.trim();
+  if (trimmed === '') return { ok: true, count: null };
+  if (!/^\d{1,2}$/.test(trimmed)) return { ok: false };
+  const count = Number(trimmed);
+  return count > MAX_STAT ? { ok: false } : { ok: true, count };
+};
+
 const SCORE_IN_PROGRESS = /^\d{1,2}[.,]$/;
 
 /** A grade typed up to its separator, like "7," or "7.": not valid yet, but not wrong either while the owner is still typing. */

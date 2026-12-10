@@ -119,9 +119,36 @@ describe('PUT /leagues/:leagueId/rounds/:roundId/scores', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ round });
     expect(ctx.repo.write).toHaveBeenCalledWith(OWNER, LEAGUE, ROUND, [
-      { playerId: P1, valueTenths: 70 },
-      { playerId: P2, valueTenths: null },
+      { playerId: P1, valueTenths: 70, goals: null, assists: null },
+      { playerId: P2, valueTenths: null, goals: null, assists: null },
     ]);
+  });
+
+  it('passes goals and assists through and defaults them to null', async () => {
+    ctx.repo.write.mockResolvedValue({ ok: true, data: round });
+    const res = await put(ctx.app, {
+      scores: [
+        { playerId: P1, valueTenths: 70, goals: 2, assists: 0 },
+        { playerId: P2, valueTenths: 60 },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(ctx.repo.write).toHaveBeenCalledWith(OWNER, LEAGUE, ROUND, [
+      { playerId: P1, valueTenths: 70, goals: 2, assists: 0 },
+      { playerId: P2, valueTenths: 60, goals: null, assists: null },
+    ]);
+  });
+
+  it.each([
+    ['negative goals', { valueTenths: 70, goals: -1 }],
+    ['fractional assists', { valueTenths: 70, assists: 1.5 }],
+    ['too many goals', { valueTenths: 70, goals: 100 }],
+    ['goals without a grade', { valueTenths: null, goals: 1 }],
+    ['assists without a grade', { valueTenths: null, assists: 1 }],
+  ])('rejects %s with 400 and writes nothing', async (_name, entry) => {
+    const res = await put(ctx.app, { scores: [{ playerId: P1, ...entry }] });
+    expect(res.status).toBe(400);
+    expect(ctx.repo.write).not.toHaveBeenCalled();
   });
 
   it.each([

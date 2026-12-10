@@ -144,12 +144,18 @@ export interface RoomPort {
 export interface LeagueScore {
   playerId: string;
   valueTenths: number;
+  /** Goals the owner recorded for the round; null when not recorded (ADR 20261210-045). */
+  goals: number | null;
+  /** Assists the owner recorded for the round; null when not recorded. */
+  assists: number | null;
 }
 
 /** One entry of a score write: a null value deletes the player's grade for the round. */
 export interface LeagueScoreInput {
   playerId: string;
   valueTenths: number | null;
+  goals: number | null;
+  assists: number | null;
 }
 
 export interface LeagueBestOfWeek {
@@ -181,6 +187,8 @@ export interface LeagueScoreRow {
   round_id: string;
   player_id: string;
   value_tenths: number;
+  goals: number | null;
+  assists: number | null;
 }
 
 export interface LeagueRoundPlayerRow {

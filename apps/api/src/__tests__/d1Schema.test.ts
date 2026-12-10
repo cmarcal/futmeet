@@ -65,6 +65,7 @@ describe('D1 migrations', () => {
       '0014_add_league_player_role.sql',
       '0015_create_league_round_scores.sql',
       '0016_add_player_rating.sql',
+      '0017_add_league_goals_and_assists.sql',
     ]);
   });
 
@@ -804,6 +805,22 @@ describe('D1 migrations', () => {
       db.exec('DELETE FROM league_round_scores');
       expect(() => addScore(101)).toThrow(/CHECK constraint failed/);
       expect(() => addScore(-1)).toThrow(/CHECK constraint failed/);
+    });
+
+    it('leaves goals and assists NULL (not recorded) and accepts zero or more, never negative', () => {
+      seedScores();
+      addScore(70);
+      expect(db.prepare('SELECT goals, assists FROM league_round_scores').get()).toMatchObject({
+        goals: null,
+        assists: null,
+      });
+      db.exec('UPDATE league_round_scores SET goals = 0, assists = 3');
+      expect(() => db.exec('UPDATE league_round_scores SET goals = -1')).toThrow(
+        /CHECK constraint failed/
+      );
+      expect(() => db.exec('UPDATE league_round_scores SET assists = -1')).toThrow(
+        /CHECK constraint failed/
+      );
     });
 
     it('keeps one row per player in a round', () => {

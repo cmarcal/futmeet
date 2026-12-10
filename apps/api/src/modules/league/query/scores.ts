@@ -46,12 +46,14 @@ export class LeagueScoreQuery {
   ): D1PreparedStatement {
     return this.db
       .prepare(
-        `INSERT INTO league_round_scores (round_id, league_player_id, value_tenths, updated_at)
-         SELECT ?, json_extract(j.value, '$.p'), json_extract(j.value, '$.v'), ?
+        `INSERT INTO league_round_scores (round_id, league_player_id, value_tenths, goals, assists, updated_at)
+         SELECT ?, json_extract(j.value, '$.p'), json_extract(j.value, '$.v'),
+                json_extract(j.value, '$.g'), json_extract(j.value, '$.a'), ?
          FROM json_each(?) j
          WHERE json_extract(j.value, '$.v') IS NOT NULL AND ${ALL_ELIGIBLE}
          ON CONFLICT (round_id, league_player_id)
-         DO UPDATE SET value_tenths = excluded.value_tenths, updated_at = excluded.updated_at`
+         DO UPDATE SET value_tenths = excluded.value_tenths, goals = excluded.goals,
+                       assists = excluded.assists, updated_at = excluded.updated_at`
       )
       .bind(
         roundId,
@@ -111,7 +113,7 @@ export class LeagueScoreQuery {
   selectRoundScores(roundId: string): D1PreparedStatement {
     return this.db
       .prepare(
-        `SELECT s.round_id, s.league_player_id AS player_id, s.value_tenths
+        `SELECT s.round_id, s.league_player_id AS player_id, s.value_tenths, s.goals, s.assists
          FROM league_round_scores s
          JOIN league_players p ON p.id = s.league_player_id
          WHERE s.round_id = ?
@@ -151,7 +153,7 @@ export class LeagueScoreQuery {
   selectLeagueScores(leagueId: string, ownerUserId: string): D1PreparedStatement {
     return this.db
       .prepare(
-        `SELECT s.round_id, s.league_player_id AS player_id, s.value_tenths
+        `SELECT s.round_id, s.league_player_id AS player_id, s.value_tenths, s.goals, s.assists
          FROM league_round_scores s
          JOIN league_rounds r ON r.id = s.round_id
          JOIN leagues l ON l.id = r.league_id
@@ -185,4 +187,6 @@ export class LeagueScoreQuery {
 }
 
 const toJson = (scores: LeagueScoreInput[]): string =>
-  JSON.stringify(scores.map((s) => ({ p: s.playerId, v: s.valueTenths })));
+  JSON.stringify(
+    scores.map((s) => ({ p: s.playerId, v: s.valueTenths, g: s.goals, a: s.assists }))
+  );

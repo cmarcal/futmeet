@@ -487,13 +487,15 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   };
 
   const scoreRows = (round: LeagueHistoryRound): ScoreRow[] => {
-    const grades = new Map(round.scores.map((score) => [score.playerId, score.valueTenths]));
+    const grades = new Map(round.scores.map((score) => [score.playerId, score]));
     return playedRound(round, league.data?.players ?? [])
       .filter((player) => player.kind === 'regular' || grades.has(player.id))
       .map((player) => ({
         playerId: player.id,
         name: player.name,
-        valueTenths: grades.get(player.id) ?? null,
+        valueTenths: grades.get(player.id)?.valueTenths ?? null,
+        goals: grades.get(player.id)?.goals ?? null,
+        assists: grades.get(player.id)?.assists ?? null,
         editable: player.kind === 'regular',
       }));
   };

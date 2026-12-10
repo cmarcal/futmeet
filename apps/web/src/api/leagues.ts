@@ -129,8 +129,11 @@ export const fetchLeagueRounds = async (leagueId: string): Promise<LeagueRound[]
 
 export interface ScoreChange {
   playerId: string;
-  /** Null clears that player's grade. */
+  /** Null clears that player's grade, and with it their goals and assists. */
   valueTenths: number | null;
+  /** The whole state of the row is sent: null means not recorded. */
+  goals: number | null;
+  assists: number | null;
 }
 
 export const fetchLeagueHistory = async (leagueId: string): Promise<LeagueHistory> =>

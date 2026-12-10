@@ -5,14 +5,23 @@ import { validate } from '@core/validation/index.js';
 import type { LeagueScoreController } from '@modules/league/controller/scores.js';
 
 export const MAX_SCORES_PER_REQUEST = 60;
+/** A sane ceiling for one player's goals or assists in one round; typos like 100 are rejected. */
+export const MAX_STAT = 99;
 
 export const writeScoresBodySchema = z.object({
   scores: z
     .array(
-      z.object({
-        playerId: z.uuid(),
-        valueTenths: z.number().int().min(0).max(100).nullable(),
-      })
+      z
+        .object({
+          playerId: z.uuid(),
+          valueTenths: z.number().int().min(0).max(100).nullable(),
+          goals: z.number().int().min(0).max(MAX_STAT).nullable().default(null),
+          assists: z.number().int().min(0).max(MAX_STAT).nullable().default(null),
+        })
+        // The row exists only with a grade, so goals or assists without one cannot be stored.
+        .refine((s) => s.valueTenths !== null || (s.goals === null && s.assists === null), {
+          message: 'goals and assists need a grade',
+        })
     )
     .min(1)
     .max(MAX_SCORES_PER_REQUEST)
