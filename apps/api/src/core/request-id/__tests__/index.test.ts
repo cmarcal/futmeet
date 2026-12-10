@@ -71,6 +71,20 @@ describe('requestContext', () => {
     );
   });
 
+  it('never logs the read-only share token that is in the path', async () => {
+    const { app, logger } = build();
+    app.get('/api/v1/shared/leagues/:token', (c) => c.json({}));
+    await app.request('/api/v1/shared/leagues/secretTokenValue');
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        route: '/api/v1/shared/leagues/:token',
+        path: '/api/v1/shared/leagues/:token',
+      }),
+      'request completed'
+    );
+    expect(JSON.stringify(logger.info.mock.calls)).not.toContain('secretTokenValue');
+  });
+
   it('reuses a valid inbound x-request-id', async () => {
     const { app } = build();
     const res = await app.request('/ok', { headers: { 'x-request-id': 'abc-123' } });

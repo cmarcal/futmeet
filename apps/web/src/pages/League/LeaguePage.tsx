@@ -28,6 +28,7 @@ import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetails
 import { LeaguePlayerRow } from '../../components/LeaguePlayerRow';
 import { LeagueDeleteSheet } from '../../components/LeagueDeleteSheet';
 import { LeagueRoundSheet } from '../../components/LeagueRoundSheet';
+import { LeagueSharePanel } from '../../components/LeagueSharePanel';
 import { LeagueCardSheet } from '../../components/LeagueCardSheet';
 import { LeagueScoresSheet, type ScoreRow } from '../../components/LeagueScoresSheet';
 import { useFlag, useFlagState } from '../../hooks/useFlag';
@@ -659,6 +660,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
         <h2 className={styles.section}>Rodadas</h2>
         {renderRounds()}
         {/* The API only returns the leagues of the signed-in owner, so a loaded league is the user's own. */}
+        {scoresOn && <LeagueSharePanel leagueId={leagueId} />}
         <section className={styles.danger} aria-label="Excluir liga">
           <Button
             variant="secondary"

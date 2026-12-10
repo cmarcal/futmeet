@@ -5,6 +5,7 @@ import { FlagController } from '@modules/flags/controller/index.js';
 import { AuthController } from '@modules/auth/controller/index.js';
 import { LeagueController } from '@modules/league/controller/index.js';
 import { LeagueScoreController } from '@modules/league/controller/scores.js';
+import { LeagueShareController } from '@modules/league/controller/share.js';
 import { LeagueRoundController } from '@modules/league/controller/rounds.js';
 import type { AppConfig } from '@core/config/index.js';
 import { composeControllers } from '../composition.js';
@@ -26,6 +27,7 @@ describe('composeControllers', () => {
       leagueController,
       leagueRoundController,
       leagueScoreController,
+      leagueShareController,
     } = composeControllers(db, config);
     expect(authController).toBeInstanceOf(AuthController);
     expect(roomController).toBeInstanceOf(RoomController);
@@ -34,6 +36,7 @@ describe('composeControllers', () => {
     expect(leagueController).toBeInstanceOf(LeagueController);
     expect(leagueRoundController).toBeInstanceOf(LeagueRoundController);
     expect(leagueScoreController).toBeInstanceOf(LeagueScoreController);
+    expect(leagueShareController).toBeInstanceOf(LeagueShareController);
   });
 
   it('builds the auth controller when the Google client is configured', () => {

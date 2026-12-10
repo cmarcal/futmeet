@@ -66,6 +66,7 @@ describe('D1 migrations', () => {
       '0015_create_league_round_scores.sql',
       '0016_add_player_rating.sql',
       '0017_add_league_goals_and_assists.sql',
+      '0018_add_league_share_token.sql',
     ]);
   });
 
@@ -102,6 +103,7 @@ describe('D1 migrations', () => {
         'idx_sessions_user_id',
         'idx_sessions_expires_at',
         'idx_leagues_owner_user_id',
+        'idx_leagues_share_token',
         'idx_league_players_position',
         'idx_league_rounds_number',
         'idx_league_rounds_room_id',
@@ -579,6 +581,21 @@ describe('D1 migrations', () => {
         created_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
       });
       expect(db.prepare('SELECT kind FROM league_players').get()).toEqual({ kind: 'regular' });
+    });
+
+    it('has no share token until the owner creates one, and keeps a token unique', () => {
+      seedLeague();
+      expect(db.prepare('SELECT share_token FROM leagues').get()).toEqual({ share_token: null });
+      db.exec(
+        `INSERT INTO leagues (id, owner_user_id, name) VALUES ('league2', '${OWNER}', 'Outro')`
+      );
+      // Many leagues can have no token at once, but a token belongs to one league.
+      db.exec("UPDATE leagues SET share_token = 'abc' WHERE id = 'league1'");
+      expect(() => db.exec("UPDATE leagues SET share_token = 'abc' WHERE id = 'league2'")).toThrow(
+        /UNIQUE constraint failed/
+      );
+      db.exec("UPDATE leagues SET share_token = NULL WHERE id = 'league1'");
+      db.exec("UPDATE leagues SET share_token = 'abc' WHERE id = 'league2'");
     });
 
     it('accepts regular and rotating and rejects any other kind', () => {
