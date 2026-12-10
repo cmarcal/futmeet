@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -35,6 +36,7 @@ const renderPage = async () => {
   vi.mocked(leaguesApi.fetchLeagueHistory).mockResolvedValue({
     rounds: [],
     averages: [{ playerId: 'p1', averageTenths: 85, rounds: 1 }],
+    stats: [{ playerId: 'p1', goals: 4, assists: 2, goalRounds: 2, assistRounds: 2, played: 2 }],
   });
   const Wrapper = createQueryWrapper();
   const view = render(
@@ -53,6 +55,12 @@ const renderPage = async () => {
 describe('LeagueAveragesPage accessibility', () => {
   it('has no violations with the ranking', async () => {
     const { container } = await renderPage();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('has no violations on a stats tab', async () => {
+    const { container } = await renderPage();
+    await userEvent.click(screen.getByRole('tab', { name: 'Artilharia' }));
     expect(await axe(container)).toHaveNoViolations();
   });
 });

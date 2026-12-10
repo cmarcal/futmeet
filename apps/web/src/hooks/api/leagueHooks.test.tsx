@@ -9,15 +9,21 @@ import {
   useLeagueOfRoom,
   leagueHistoryKey,
   leagueRoundsKey,
+  leagueShareKey,
   leaguesKey,
+  sharedLeagueKey,
   useAddLeaguePlayer,
   useCreateLeague,
   useCreateRound,
   useDeleteLeague,
+  useDisableLeagueShare,
+  useEnableLeagueShare,
   useLeague,
   useLeagueHistory,
   useLeagueRounds,
+  useLeagueShare,
   useLeagues,
+  useSharedLeague,
   useRemoveLeaguePlayer,
   useSaveRoundScores,
   useUpdateLeague,
@@ -266,6 +272,7 @@ describe('league scores hooks', () => {
   const history = {
     rounds: [{ ...round, playerIds: ['p1'], scores: [], bestOfWeek: null }],
     averages: [],
+    stats: [],
   };
 
   it('useLeagueHistory loads under leagueHistoryKey and stays idle while disabled', async () => {
@@ -289,6 +296,7 @@ describe('league scores hooks', () => {
     const refreshed = {
       rounds: [scored],
       averages: [{ playerId: 'p1', averageTenths: 90, rounds: 1 }],
+      stats: [],
     };
     vi.mocked(leaguesApi.fetchLeagueHistory).mockResolvedValue(refreshed);
     const client = createTestQueryClient();
@@ -402,5 +410,74 @@ describe('useDeleteLeague', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(client.getQueryData(leagueKey('l1'))).toBeDefined();
     expect(client.getQueryState(leaguesKey)?.isInvalidated).toBe(false);
+  });
+});
+
+describe('league share hooks', () => {
+  it('useLeagueShare loads the link state under leagueShareKey and stays idle while disabled', async () => {
+    vi.mocked(leaguesApi.fetchLeagueShare).mockReset();
+    vi.mocked(leaguesApi.fetchLeagueShare).mockResolvedValue({ token: 'tok' });
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => useLeagueShare('l1'), {
+      wrapper: createQueryWrapper(client),
+    });
+    await waitFor(() => expect(result.current.data).toEqual({ token: 'tok' }));
+    expect(client.getQueryData(leagueShareKey('l1'))).toEqual({ token: 'tok' });
+
+    vi.mocked(leaguesApi.fetchLeagueShare).mockClear();
+    renderHook(() => useLeagueShare('l2', false), { wrapper: createQueryWrapper() });
+    expect(leaguesApi.fetchLeagueShare).not.toHaveBeenCalled();
+  });
+
+  it('useEnableLeagueShare stores the returned token without a refetch', async () => {
+    vi.mocked(leaguesApi.fetchLeagueShare).mockReset();
+    vi.mocked(leaguesApi.enableLeagueShare).mockResolvedValue({ token: 'fresh' });
+    const client = createTestQueryClient();
+    client.setQueryData(leagueShareKey('l1'), { token: null });
+    const { result } = renderHook(() => useEnableLeagueShare('l1'), {
+      wrapper: createQueryWrapper(client),
+    });
+    result.current.mutate();
+    await waitFor(() =>
+      expect(client.getQueryData(leagueShareKey('l1'))).toEqual({ token: 'fresh' })
+    );
+    expect(leaguesApi.enableLeagueShare).toHaveBeenCalledWith('l1');
+    expect(leaguesApi.fetchLeagueShare).not.toHaveBeenCalled();
+  });
+
+  it('useDisableLeagueShare clears the token in the cache', async () => {
+    vi.mocked(leaguesApi.disableLeagueShare).mockResolvedValue(undefined);
+    const client = createTestQueryClient();
+    client.setQueryData(leagueShareKey('l1'), { token: 'tok' });
+    const { result } = renderHook(() => useDisableLeagueShare('l1'), {
+      wrapper: createQueryWrapper(client),
+    });
+    result.current.mutate();
+    await waitFor(() => expect(client.getQueryData(leagueShareKey('l1'))).toEqual({ token: null }));
+    expect(leaguesApi.disableLeagueShare).toHaveBeenCalledWith('l1');
+  });
+
+  it('useSharedLeague loads the public stats under sharedLeagueKey, without retrying a 404', async () => {
+    const stats = {
+      league: { name: 'Racha' },
+      roundsHeld: 0,
+      averages: [],
+      stats: [],
+      bestOfWeek: null,
+    };
+    vi.mocked(leaguesApi.fetchSharedLeague).mockReset();
+    vi.mocked(leaguesApi.fetchSharedLeague).mockResolvedValueOnce(stats);
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => useSharedLeague('tok'), {
+      wrapper: createQueryWrapper(client),
+    });
+    await waitFor(() => expect(result.current.data).toEqual(stats));
+    expect(client.getQueryData(sharedLeagueKey('tok'))).toEqual(stats);
+
+    vi.mocked(leaguesApi.fetchSharedLeague).mockReset();
+    vi.mocked(leaguesApi.fetchSharedLeague).mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'x'));
+    const missing = renderHook(() => useSharedLeague('gone'), { wrapper: createQueryWrapper() });
+    await waitFor(() => expect(missing.result.current.isError).toBe(true));
+    expect(leaguesApi.fetchSharedLeague).toHaveBeenCalledTimes(1);
   });
 });

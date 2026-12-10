@@ -142,3 +142,10 @@
     animation: none;
   }
 }
+
+.preview {
+  width: 100%;
+  max-width: 320px;
+  margin-bottom: var(--spacing-md);
+  border-radius: var(--radius-card);
+}

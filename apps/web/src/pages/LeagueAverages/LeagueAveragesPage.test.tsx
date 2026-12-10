@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { LeagueDetail, LeagueHistory } from '@futmeet/shared/types';
 import { createQueryWrapper } from '../../test/queryWrapper';
@@ -33,12 +34,28 @@ const league: LeagueDetail = {
   ],
 };
 
+const round = (number: number) => ({
+  id: `r${number}`,
+  number,
+  roomId: `room${number}`,
+  createdAt: '2026-12-01T10:00:00Z',
+  playerIds: [],
+  scores: [],
+  bestOfWeek: null,
+});
+
+// Four rounds held. Lucas scored 5 in 2 recorded rounds, Ana 5 in 4, Bruno never recorded a goal.
 const history: LeagueHistory = {
-  rounds: [],
+  rounds: [round(4), round(3), round(2), round(1)],
   averages: [
     { playerId: 'p2', averageTenths: 90, rounds: 2 },
     { playerId: 'p1', averageTenths: 85, rounds: 1 },
     { playerId: 'p3', averageTenths: 70, rounds: 1 },
+  ],
+  stats: [
+    { playerId: 'p1', goals: 5, assists: 0, goalRounds: 2, assistRounds: 2, played: 3 },
+    { playerId: 'p2', goals: 5, assists: 3, goalRounds: 4, assistRounds: 4, played: 4 },
+    { playerId: 'p3', goals: 0, assists: 1, goalRounds: 0, assistRounds: 1, played: 1 },
   ],
 };
 
@@ -71,7 +88,7 @@ beforeEach(() => {
 describe('LeagueAveragesPage', () => {
   it('ranks the averages with the first row first and counts the rounds', async () => {
     renderPage();
-    const list = await screen.findByRole('list', { name: 'Médias dos jogadores' });
+    const list = await screen.findByRole('list', { name: 'Notas dos jogadores' });
     expect(
       within(list)
         .getAllByRole('listitem')
@@ -81,7 +98,96 @@ describe('LeagueAveragesPage', () => {
       '2Lucas S.1 rodada avaliada8,5',
       '3Bruno1 rodada avaliada7,0',
     ]);
-    expect(screen.getByRole('heading', { level: 1, name: 'Médias' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: 'Estatísticas' })).toBeVisible();
+  });
+
+  const openTab = async (name: string) => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name }));
+    return user;
+  };
+
+  const rows = (listName: string) =>
+    within(screen.getByRole('list', { name: listName }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+
+  it('opens on the grades tab with the other four tabs available', async () => {
+    renderPage();
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Notas',
+      'Artilharia',
+      'Assistências',
+      'Gols por jogo',
+      'Presença',
+    ]);
+    expect(screen.getByRole('tab', { name: 'Notas' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Notas');
+  });
+
+  it('ranks the top scorers, tied players sharing the position', async () => {
+    await openTab('Artilharia');
+    expect(rows('Artilharia dos jogadores')).toEqual([
+      '1Lucas S.2 rodadas com gols anotados5',
+      '1Ana4 rodadas com gols anotados5',
+    ]);
+  });
+
+  it('ranks the top assisters', async () => {
+    await openTab('Assistências');
+    expect(rows('Assistências dos jogadores')).toEqual([
+      '1Ana4 rodadas com assistências anotadas3',
+      '2Bruno1 rodada com assistências anotadas1',
+    ]);
+  });
+
+  it('ranks goals per game over the rounds where goals were recorded only', async () => {
+    await openTab('Gols por jogo');
+    expect(rows('Gols por jogo dos jogadores')).toEqual([
+      '1Lucas S.5 gols em 2 rodadas2,5',
+      '2Ana5 gols em 4 rodadas1,3',
+    ]);
+  });
+
+  it('ranks attendance against the rounds held', async () => {
+    await openTab('Presença');
+    expect(rows('Presença dos jogadores')).toEqual([
+      '1Ana4 de 4 rodadas100%',
+      '2Lucas S.3 de 4 rodadas75%',
+      '3Bruno1 de 4 rodadas25%',
+    ]);
+  });
+
+  it('says when a tab has nothing to rank yet', async () => {
+    api.fetchLeagueHistory.mockResolvedValue({
+      rounds: [round(1)],
+      averages: history.averages,
+      stats: [{ playerId: 'p1', goals: 0, assists: 0, goalRounds: 0, assistRounds: 0, played: 1 }],
+    });
+    const user = await openTab('Artilharia');
+    expect(screen.getByText('Ninguém marcou gol ainda.')).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Assistências' }));
+    expect(screen.getByText('Ninguém deu assistência ainda.')).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Gols por jogo' }));
+    expect(screen.getByText('Aparece depois da primeira rodada com gols anotados.')).toBeVisible();
+  });
+
+  it('moves between tabs with the arrow keys and wraps around', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const first = await screen.findByRole('tab', { name: 'Notas' });
+    first.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Artilharia' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Artilharia' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Presença' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Notas' })).toHaveAttribute('tabindex', '-1');
   });
 
   it('links back to the league and home', async () => {
@@ -99,7 +205,7 @@ describe('LeagueAveragesPage', () => {
   });
 
   it('says when there are no averages yet', async () => {
-    api.fetchLeagueHistory.mockResolvedValue({ rounds: [], averages: [] });
+    api.fetchLeagueHistory.mockResolvedValue({ rounds: [], averages: [], stats: [] });
     renderPage();
     expect(
       await screen.findByText('As médias aparecem depois da primeira rodada com notas.')

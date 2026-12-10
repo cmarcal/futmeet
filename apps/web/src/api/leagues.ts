@@ -6,8 +6,10 @@ import type {
   LeagueOfRoom,
   LeaguePlayerKind,
   LeagueRound,
+  LeagueShare,
   LeagueSummary,
   PlayerRole,
+  SharedLeagueStats,
 } from '@futmeet/shared/types';
 import { ApiError, request } from './client';
 
@@ -150,3 +152,19 @@ export const saveRoundScores = async (
   );
   return round;
 };
+
+/** The owner's read-only stats link: its token, or null while sharing is off. */
+export const fetchLeagueShare = async (leagueId: string): Promise<LeagueShare> =>
+  request<LeagueShare>(`/leagues/${leagueId}/share`);
+
+/** Turns sharing on. Asking again returns the same token. */
+export const enableLeagueShare = async (leagueId: string): Promise<LeagueShare> =>
+  request<LeagueShare>(`/leagues/${leagueId}/share`, { method: 'POST' });
+
+/** Turns sharing off: the old link stops working, and turning it on again makes a new one. */
+export const disableLeagueShare = async (leagueId: string): Promise<void> =>
+  request<void>(`/leagues/${leagueId}/share`, { method: 'DELETE' });
+
+/** The public stats of the league that has this token. Needs no sign-in, only the anonymous session. */
+export const fetchSharedLeague = async (token: string): Promise<SharedLeagueStats> =>
+  request<SharedLeagueStats>(`/shared/leagues/${encodeURIComponent(token)}`);

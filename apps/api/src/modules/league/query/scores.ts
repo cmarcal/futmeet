@@ -165,6 +165,32 @@ export class LeagueScoreQuery {
   }
 
   /**
+   * Totals per regular player of the owner's league, in roster order, with a row for players who have no
+   * stats yet. The COUNT of a nullable column skips NULL, which is what "not recorded" needs.
+   */
+  selectStats(leagueId: string, ownerUserId: string): D1PreparedStatement {
+    return this.db
+      .prepare(
+        `SELECT p.id AS player_id,
+                COALESCE(SUM(s.goals), 0) AS goals,
+                COALESCE(SUM(s.assists), 0) AS assists,
+                COUNT(s.goals) AS goal_rounds,
+                COUNT(s.assists) AS assist_rounds,
+                (SELECT COUNT(*)
+                   FROM league_round_players rp
+                   JOIN league_rounds r ON r.id = rp.round_id
+                  WHERE rp.league_player_id = p.id AND r.league_id = p.league_id) AS played
+         FROM league_players p
+         JOIN leagues l ON l.id = p.league_id
+         LEFT JOIN league_round_scores s ON s.league_player_id = p.id
+         WHERE p.league_id = ? AND l.owner_user_id = ? AND p.kind = 'regular'
+         GROUP BY p.id
+         ORDER BY p.position, p.id`
+      )
+      .bind(leagueId, ownerUserId);
+  }
+
+  /**
    * Mean per regular player over the rounds that have a grade, rounded half up in integer tenths:
    * (2 * sum + n) / (2 * n) with integer division. Best average first, then by name.
    */

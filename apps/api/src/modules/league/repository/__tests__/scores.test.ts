@@ -346,7 +346,21 @@ describe('history', () => {
 
   it('is empty for a league without rounds', async () => {
     const league = await makeLeague(['Ana']);
-    expect(await repo.history(ANA, league.id)).toEqual({ rounds: [], averages: [] });
+    const history = await repo.history(ANA, league.id);
+    expect(history).toEqual({
+      rounds: [],
+      averages: [],
+      stats: [
+        {
+          playerId: league.players[0]!.id,
+          goals: 0,
+          assists: 0,
+          goalRounds: 0,
+          assistRounds: 0,
+          played: 0,
+        },
+      ],
+    });
   });
 
   it('lists rounds newest first with best of the week, ties and a round without grades', async () => {
@@ -449,6 +463,49 @@ describe('history', () => {
       { playerId: c, averageTenths: 70, rounds: 1 },
       { playerId: d, averageTenths: 11, rounds: 3 },
     ]);
+  });
+});
+
+describe('history stats', () => {
+  it('sums goals and assists, counts only recorded rounds and counts every round played', async () => {
+    const league = await makeLeague(['Ana', 'Bia', 'Caio']);
+    const [a, b, c] = league.players.map((p) => p.id) as [string, string, string];
+    // Round 1 is graded before goals existed (NULL); Bia misses round 2; Caio is never graded.
+    const r1 = await makeRound(league.id, 'room1', 1, [a, b, c]);
+    await repo.write(ANA, league.id, r1, [
+      { playerId: a, valueTenths: 70, goals: null, assists: null },
+      { playerId: b, valueTenths: 60, goals: null, assists: null },
+    ]);
+    const r2 = await makeRound(league.id, 'room2', 2, [a, c]);
+    await repo.write(ANA, league.id, r2, [{ playerId: a, valueTenths: 80, goals: 2, assists: 0 }]);
+    const r3 = await makeRound(league.id, 'room3', 3, [a, b, c]);
+    await repo.write(ANA, league.id, r3, [
+      { playerId: a, valueTenths: 90, goals: 3, assists: null },
+      { playerId: b, valueTenths: 75, goals: 0, assists: 2 },
+    ]);
+    const history = await repo.history(ANA, league.id);
+    expect(history!.stats).toEqual([
+      { playerId: a, goals: 5, assists: 0, goalRounds: 2, assistRounds: 1, played: 3 },
+      { playerId: b, goals: 0, assists: 2, goalRounds: 1, assistRounds: 1, played: 2 },
+      { playerId: c, goals: 0, assists: 0, goalRounds: 0, assistRounds: 0, played: 3 },
+    ]);
+  });
+
+  it('lists regular players only, in roster order, and keeps leagues apart', async () => {
+    const league = await makeLeague(['Ana', 'Bia']);
+    const other = await makeLeague(['Zed']);
+    const [a, b] = league.players.map((p) => p.id) as [string, string];
+    const round = await makeRound(league.id, 'room1', 1, [a, b]);
+    await repo.write(ANA, league.id, round, [
+      { playerId: a, valueTenths: 70, goals: 4, assists: 1 },
+    ]);
+    const otherRound = await makeRound(other.id, 'room2', 2, [other.players[0]!.id]);
+    await repo.write(ANA, other.id, otherRound, [
+      { playerId: other.players[0]!.id, valueTenths: 50, goals: 9, assists: 9 },
+    ]);
+    await d1.db.prepare("UPDATE league_players SET kind = 'rotating' WHERE id = ?").bind(b).run();
+    const history = await repo.history(ANA, league.id);
+    expect(history!.stats.map((s) => [s.playerId, s.goals, s.played])).toEqual([[a, 4, 1]]);
   });
 });
 

@@ -5,11 +5,15 @@ import {
   createLeague,
   createRound,
   deleteLeague,
+  disableLeagueShare,
+  enableLeagueShare,
   fetchLeague,
   fetchLeagueHistory,
   fetchLeagueOfRoom,
   fetchLeagueRounds,
+  fetchLeagueShare,
   fetchLeagues,
+  fetchSharedLeague,
   removeLeaguePlayer,
   saveRoundScores,
   updateLeague,
@@ -164,5 +168,36 @@ describe('league scores api', () => {
       method: 'PUT',
       body: { scores },
     });
+  });
+
+  it('fetchLeagueShare reads GET /leagues/:id/share', async () => {
+    requestMock.mockResolvedValue({ token: null });
+    await expect(fetchLeagueShare('l1')).resolves.toEqual({ token: null });
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/share');
+  });
+
+  it('enableLeagueShare posts to /leagues/:id/share', async () => {
+    requestMock.mockResolvedValue({ token: 'tok' });
+    await expect(enableLeagueShare('l1')).resolves.toEqual({ token: 'tok' });
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/share', { method: 'POST' });
+  });
+
+  it('disableLeagueShare deletes /leagues/:id/share', async () => {
+    requestMock.mockResolvedValue(undefined);
+    await expect(disableLeagueShare('l1')).resolves.toBeUndefined();
+    expect(requestMock).toHaveBeenCalledWith('/leagues/l1/share', { method: 'DELETE' });
+  });
+
+  it('fetchSharedLeague reads the public route with the token escaped', async () => {
+    const stats = {
+      league: { name: 'Racha' },
+      roundsHeld: 0,
+      averages: [],
+      stats: [],
+      bestOfWeek: null,
+    };
+    requestMock.mockResolvedValue(stats);
+    await expect(fetchSharedLeague('a/b c')).resolves.toEqual(stats);
+    expect(requestMock).toHaveBeenCalledWith('/shared/leagues/a%2Fb%20c');
   });
 });

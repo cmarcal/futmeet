@@ -7,6 +7,14 @@ const ID = 'V1StGXR8_Z5jdHi6B-myT';
 const asEvent = (event: object): ErrorEvent => event as unknown as ErrorEvent;
 
 describe('scrubUrl', () => {
+  it('drops the read-only share token from the page and the API route', () => {
+    const token = 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v';
+    expect(scrubUrl(`https://futmeet.app/shared/${token}`)).toBe(
+      'https://futmeet.app/shared/:token'
+    );
+    expect(scrubUrl(`/api/v1/shared/leagues/${token}?a=1`)).toBe('/api/v1/shared/leagues/:token');
+  });
+
   it('replaces a 21 character id segment with :id', () => {
     expect(scrubUrl(`https://futmeet.app/game/${ID}`)).toBe('https://futmeet.app/game/:id');
   });

@@ -82,6 +82,12 @@
   --color-inverse-action: var(--palette-green-50);
 
   /* Not found screen: dark green field with a lime accent */
+  /* The player-of-the-week card is drawn on a canvas, which reads these at draw time. */
+  --color-card-top: var(--palette-forest-700);
+  --color-card-bottom: var(--palette-forest-950);
+  --color-card-accent: var(--palette-yellow-500);
+  --color-card-text: var(--palette-neutral-0);
+  --color-card-subtle: var(--palette-green-50);
   --color-notfound-background: #06160c;
   --color-notfound-background-glow: #2d5a31;
   --color-notfound-panel: #1f4a22;

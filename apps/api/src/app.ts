@@ -17,6 +17,8 @@ import { leagueRoutes } from '@modules/league/route/index.js';
 import type { LeagueController } from '@modules/league/controller/index.js';
 import type { LeagueRoundController } from '@modules/league/controller/rounds.js';
 import type { LeagueScoreController } from '@modules/league/controller/scores.js';
+import type { LeagueShareController } from '@modules/league/controller/share.js';
+import { sharedLeagueRoutes } from '@modules/league/route/share.js';
 import type { AuthController } from '@modules/auth/controller/index.js';
 import type { GameController } from '@modules/game/controller/index.js';
 import type { FlagController } from '@modules/flags/controller/index.js';
@@ -33,6 +35,7 @@ export interface AppDeps {
   leagueController: LeagueController;
   leagueRoundController: LeagueRoundController;
   leagueScoreController: LeagueScoreController;
+  leagueShareController: LeagueShareController;
   /** Resolves when the database answers; backs GET /ready. */
   readiness: ReadinessCheck;
   /** Workers Rate Limiting bindings (or the Node in-memory fake). A missing one fails open with a warning, except in production and preview where it is a config error. */
@@ -72,9 +75,11 @@ export const createApp = (deps: AppDeps): Hono<AppEnv> => {
       deps.leagueController,
       limiters.create,
       deps.leagueRoundController,
-      deps.leagueScoreController
+      deps.leagueScoreController,
+      deps.leagueShareController
     )
   );
+  app.route('/api/v1/shared', sharedLeagueRoutes(deps.leagueShareController));
 
   return app;
 };

@@ -61,6 +61,7 @@ const history: LeagueHistory = {
     { playerId: 'p1', averageTenths: 85, rounds: 1 },
     { playerId: 'p3', averageTenths: 70, rounds: 1 },
   ],
+  stats: [],
 };
 
 const renderPage = async (
@@ -94,6 +95,7 @@ beforeEach(() => {
   api.fetchLeague.mockResolvedValue(league);
   api.fetchLeagueRounds.mockResolvedValue(rounds);
   api.fetchLeagueHistory.mockResolvedValue(history);
+  api.fetchLeagueShare.mockResolvedValue({ token: null });
 });
 
 describe('LeaguePage room links', () => {
@@ -165,7 +167,7 @@ describe('LeaguePage scores with the flag on', () => {
   });
 
   it('says there are no grades yet when there are no averages', async () => {
-    api.fetchLeagueHistory.mockResolvedValue({ rounds: history.rounds, averages: [] });
+    api.fetchLeagueHistory.mockResolvedValue({ rounds: history.rounds, averages: [], stats: [] });
     await renderPage();
     const row = await screen.findByRole('link', { name: 'Médias dos jogadores' });
     expect(row).toHaveTextContent('Sem notas ainda');
@@ -313,6 +315,42 @@ describe('LeaguePage scores sheet', () => {
         { playerId: 'p1', valueTenths: 80, goals: 2, assists: null },
       ])
     );
+  });
+
+  it('offers the owner the read-only stats link while league-scores is on', async () => {
+    await renderPage();
+    expect(await screen.findByRole('heading', { name: 'Link para os jogadores' })).toBeVisible();
+    expect(api.fetchLeagueShare).toHaveBeenCalledWith('l1');
+  });
+
+  it('offers no stats link and asks for none while league-scores is off', async () => {
+    await renderPage({ auth: true, league: true, 'league-scores': false });
+    await screen.findByRole('heading', { name: 'Rodadas' });
+    expect(
+      screen.queryByRole('heading', { name: 'Link para os jogadores' })
+    ).not.toBeInTheDocument();
+    expect(api.fetchLeagueShare).not.toHaveBeenCalled();
+  });
+
+  it('offers the card only for rounds that have grades', async () => {
+    await renderPage();
+    expect(await screen.findByRole('button', { name: 'Card do craque da rodada 1' })).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Card do craque da rodada 2' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens the card of the round with the player of the week, and closes it', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    await renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Card do craque da rodada 1' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Craque da semana' });
+    expect(within(dialog).getByRole('img')).toHaveAccessibleName(
+      /Craque da semana, rodada 1 da Pelada de quinta: Lucas S\., nota 9,0 e Ana, nota 9,0|Lucas S\., nota 9,0; Ana, nota 9,0/
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('lists the regular players, prefilled, plus a rotating one who has a grade', async () => {

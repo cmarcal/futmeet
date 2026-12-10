@@ -151,8 +151,56 @@ export interface LeaguePlayerAverage {
   rounds: number;
 }
 
-/** GET /api/v1/leagues/:id/history: rounds newest first, averages best first. */
+/**
+ * A regular player's totals. goalRounds and assistRounds count only the rounds where the number was recorded,
+ * so goals per game is goals / goalRounds; played counts every round the player was in.
+ */
+export interface LeaguePlayerStats {
+  playerId: string;
+  goals: number;
+  assists: number;
+  goalRounds: number;
+  assistRounds: number;
+  played: number;
+}
+
+/** GET /api/v1/leagues/:id/history: rounds newest first, averages best first, stats in roster order. */
 export interface LeagueHistory {
   rounds: LeagueHistoryRound[];
   averages: LeaguePlayerAverage[];
+  stats: LeaguePlayerStats[];
+}
+
+/** GET /api/v1/leagues/:id/share: the owner's read-only stats link. `token` is null while sharing is off. */
+export interface LeagueShare {
+  token: string | null;
+}
+
+/** One player's grade average on the shared stats page, keyed by name (names are unique in a league). */
+export interface SharedPlayerAverage {
+  name: string;
+  averageTenths: number;
+  rounds: number;
+}
+
+/** One regular player's totals on the shared stats page. Same meaning as LeaguePlayerStats, keyed by name. */
+export interface SharedPlayerStats {
+  name: string;
+  goals: number;
+  assists: number;
+  goalRounds: number;
+  assistRounds: number;
+  played: number;
+}
+
+/**
+ * GET /api/v1/shared/leagues/:token: stats only (ADR 20261210-046). No ids, rooms, rounds, details or owner data.
+ * `bestOfWeek` is the newest graded round's best grade and every player who has it.
+ */
+export interface SharedLeagueStats {
+  league: { name: string };
+  roundsHeld: number;
+  averages: SharedPlayerAverage[];
+  stats: SharedPlayerStats[];
+  bestOfWeek: { roundNumber: number; names: string[]; valueTenths: number } | null;
 }

@@ -11,6 +11,9 @@ vi.mock('./pages/League/LeaguePage', () => ({ default: () => <div>League page</d
 vi.mock('./pages/LeagueAverages/LeagueAveragesPage', () => ({
   default: () => <div>League averages page</div>,
 }));
+vi.mock('./pages/SharedLeague/SharedLeaguePage', () => ({
+  default: () => <div>Shared league page</div>,
+}));
 vi.mock('./pages/WaitingRoom/WaitingRoomPage', () => ({
   default: () => <div>Waiting room page</div>,
 }));
@@ -56,6 +59,11 @@ describe('App routes', () => {
   it('renders the averages page at /leagues/:leagueId/averages', async () => {
     renderAt('/leagues/abc/averages');
     expect(await screen.findByText('League averages page')).toBeInTheDocument();
+  });
+
+  it('renders the shared stats page at /shared/:token', async () => {
+    renderAt('/shared/abc');
+    expect(await screen.findByText('Shared league page')).toBeInTheDocument();
   });
 
   it('shows the not found page for an unknown path', async () => {

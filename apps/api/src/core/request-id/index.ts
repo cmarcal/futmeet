@@ -1,6 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
 import { routePath } from 'hono/route';
 import type { AppEnv } from '@core/http/index.js';
+import { redactShareToken } from '@core/http/redact.js';
 import type { Logger } from '@core/logger/index.js';
 
 export const REQUEST_ID_HEADER = 'x-request-id';
@@ -38,7 +39,7 @@ export const requestContext =
         requestId,
         method: c.req.method,
         route: routePath(c, -1),
-        path: c.req.path,
+        path: redactShareToken(c.req.path),
         status,
         durationMs: Date.now() - startedAt,
       },
