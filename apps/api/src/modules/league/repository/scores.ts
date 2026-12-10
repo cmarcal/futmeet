@@ -37,7 +37,12 @@ const toHistoryRound = (
 ): HistoryRound => {
   const scores = rows
     .filter((row) => row.round_id === round.id)
-    .map((row) => ({ playerId: row.player_id, valueTenths: row.value_tenths }));
+    .map((row) => ({
+      playerId: row.player_id,
+      valueTenths: row.value_tenths,
+      goals: row.goals,
+      assists: row.assists,
+    }));
   const playerIds = playerRows
     .filter((row) => row.round_id === round.id)
     .map((row) => row.player_id);

@@ -48,10 +48,10 @@ const history: LeagueHistory = {
       ...rounds[1]!,
       playerIds: ['p1', 'p2', 'p3', 'p4'],
       scores: [
-        { playerId: 'p1', valueTenths: 90 },
-        { playerId: 'p2', valueTenths: 90 },
-        { playerId: 'p3', valueTenths: 70 },
-        { playerId: 'p4', valueTenths: 60 },
+        { playerId: 'p1', valueTenths: 90, goals: null, assists: null },
+        { playerId: 'p2', valueTenths: 90, goals: null, assists: null },
+        { playerId: 'p3', valueTenths: 70, goals: null, assists: null },
+        { playerId: 'p4', valueTenths: 60, goals: null, assists: null },
       ],
       bestOfWeek: { playerIds: ['p1', 'p2'], valueTenths: 90 },
     },
@@ -109,7 +109,11 @@ describe('LeaguePage room links', () => {
       ...history,
       rounds: history.rounds.map((round) =>
         round.id === 'r2'
-          ? { ...round, scores: [{ playerId: 'p1', valueTenths: 80 }], bestOfWeek: null }
+          ? {
+              ...round,
+              scores: [{ playerId: 'p1', valueTenths: 80, goals: null, assists: null }],
+              bestOfWeek: null,
+            }
           : round
       ),
     });
@@ -222,7 +226,7 @@ describe('LeaguePage scores with the flag on', () => {
         round.id === 'r2'
           ? {
               ...round,
-              scores: [{ playerId: 'p1', valueTenths: 80 }],
+              scores: [{ playerId: 'p1', valueTenths: 80, goals: null, assists: null }],
               bestOfWeek: { playerIds: ['p1'], valueTenths: 80 },
             }
           : round
@@ -272,6 +276,45 @@ describe('LeaguePage scores sheet', () => {
     expect(api.saveRoundScores).not.toHaveBeenCalled();
   });
 
+  it('prefills the goals and assists saved for a round', async () => {
+    const user = userEvent.setup();
+    const older = history.rounds[1]!;
+    api.fetchLeagueHistory.mockResolvedValue({
+      ...history,
+      rounds: [
+        history.rounds[0]!,
+        {
+          ...older,
+          scores: older.scores.map((score) =>
+            score.playerId === 'p1' ? { ...score, goals: 3, assists: 1 } : score
+          ),
+        },
+      ],
+    });
+    await renderPage();
+    const dialog = await openRound(user, 1, 'Ver');
+    expect(within(dialog).getByRole('textbox', { name: 'Gols de Lucas S.' })).toHaveValue('3');
+    expect(within(dialog).getByRole('textbox', { name: 'Assistências de Lucas S.' })).toHaveValue(
+      '1'
+    );
+    expect(within(dialog).getByRole('textbox', { name: 'Gols de Ana' })).toHaveValue('');
+  });
+
+  it('sends goals and assists with the grade', async () => {
+    const user = userEvent.setup();
+    api.saveRoundScores.mockResolvedValue(history.rounds[0]!);
+    await renderPage();
+    const dialog = await openRound(user, 2, 'Lançar');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Lucas S.' }), '8');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Gols de Lucas S.' }), '2');
+    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
+    await waitFor(() =>
+      expect(api.saveRoundScores).toHaveBeenCalledWith('l1', 'r2', [
+        { playerId: 'p1', valueTenths: 80, goals: 2, assists: null },
+      ])
+    );
+  });
+
   it('lists the regular players, prefilled, plus a rotating one who has a grade', async () => {
     const user = userEvent.setup();
     await renderPage();
@@ -289,14 +332,14 @@ describe('LeaguePage scores sheet', () => {
     await renderPage();
     const dialog = await openRound(user, 2, 'Lançar');
     expect(within(dialog).queryByText('Fabio')).not.toBeInTheDocument();
-    expect(within(dialog).getAllByRole('textbox')).toHaveLength(3);
+    expect(within(dialog).getAllByRole('textbox', { name: /^Nota de / })).toHaveLength(3);
   });
 
   it('saves only what changed and closes on success', async () => {
     const user = userEvent.setup();
     api.saveRoundScores.mockResolvedValue({
       ...history.rounds[0]!,
-      scores: [{ playerId: 'p1', valueTenths: 75 }],
+      scores: [{ playerId: 'p1', valueTenths: 75, goals: null, assists: null }],
       bestOfWeek: { playerIds: ['p1'], valueTenths: 75 },
     });
     await renderPage();
@@ -305,7 +348,7 @@ describe('LeaguePage scores sheet', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
     await waitFor(() =>
       expect(api.saveRoundScores).toHaveBeenCalledWith('l1', 'r2', [
-        { playerId: 'p1', valueTenths: 75 },
+        { playerId: 'p1', valueTenths: 75, goals: null, assists: null },
       ])
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

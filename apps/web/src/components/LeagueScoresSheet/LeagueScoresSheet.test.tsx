@@ -5,10 +5,10 @@ import { LeagueScoresSheet, type LeagueScoresSheetProps } from './LeagueScoresSh
 import css from './LeagueScoresSheet.module.css?raw';
 
 const rows = [
-  { playerId: 'p1', name: 'Lucas S.', valueTenths: 80, editable: true },
-  { playerId: 'p2', name: 'Ana', valueTenths: null, editable: true },
-  { playerId: 'p3', name: 'Bruno', valueTenths: 85, editable: true },
-  { playerId: 'p4', name: 'Fabio', valueTenths: 60, editable: false },
+  { playerId: 'p1', name: 'Lucas S.', valueTenths: 80, goals: null, assists: null, editable: true },
+  { playerId: 'p2', name: 'Ana', valueTenths: null, goals: null, assists: null, editable: true },
+  { playerId: 'p3', name: 'Bruno', valueTenths: 85, goals: null, assists: null, editable: true },
+  { playerId: 'p4', name: 'Fabio', valueTenths: 60, goals: null, assists: null, editable: false },
 ];
 
 const setup = (props: Partial<LeagueScoresSheetProps> = {}) => {
@@ -56,7 +56,7 @@ describe('LeagueScoresSheet', () => {
     const dialog = screen.getByRole('dialog', { name: 'Notas da rodada 3' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAccessibleDescription(
-      'Uma nota de 0 a 10 para cada fixo que jogou. Pode usar uma casa decimal, como 7,5. Deixe em branco quem não for avaliado.'
+      'Uma nota de 0 a 10 para cada fixo que jogou. Pode usar uma casa decimal, como 7,5. Deixe em branco quem não for avaliado. Gols e assistências são opcionais e só valem para quem tem nota.'
     );
     expect(field('Lucas S.')).toHaveValue('8,0');
     expect(field('Ana')).toHaveValue('');
@@ -80,8 +80,8 @@ describe('LeagueScoresSheet', () => {
     await user.type(field('Lucas S.'), '9');
     await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
     expect(onSave).toHaveBeenCalledWith([
-      { playerId: 'p1', valueTenths: 90 },
-      { playerId: 'p2', valueTenths: 75 },
+      { playerId: 'p1', valueTenths: 90, goals: null, assists: null },
+      { playerId: 'p2', valueTenths: 75, goals: null, assists: null },
     ]);
   });
 
@@ -90,7 +90,9 @@ describe('LeagueScoresSheet', () => {
     const { onSave } = setup();
     await user.clear(field('Bruno'));
     await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
-    expect(onSave).toHaveBeenCalledWith([{ playerId: 'p3', valueTenths: null }]);
+    expect(onSave).toHaveBeenCalledWith([
+      { playerId: 'p3', valueTenths: null, goals: null, assists: null },
+    ]);
   });
 
   it('does not count a different spelling of the same grade as a change', async () => {
@@ -103,6 +105,78 @@ describe('LeagueScoresSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('prefills goals and assists and sends the whole row when only a stat changes', async () => {
+    const user = userEvent.setup();
+    const { onSave } = setup({
+      rows: [
+        {
+          playerId: 'p1',
+          name: 'Lucas S.',
+          valueTenths: 80,
+          goals: 2,
+          assists: null,
+          editable: true,
+        },
+      ],
+    });
+    expect(screen.getByRole('textbox', { name: 'Gols de Lucas S.' })).toHaveValue('2');
+    expect(screen.getByRole('textbox', { name: 'Assistências de Lucas S.' })).toHaveValue('');
+    await user.type(screen.getByRole('textbox', { name: 'Assistências de Lucas S.' }), '1');
+    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
+    expect(onSave).toHaveBeenCalledWith([
+      { playerId: 'p1', valueTenths: 80, goals: 2, assists: 1 },
+    ]);
+  });
+
+  it('clearing a goals field sends null, and 0 is kept as 0', async () => {
+    const user = userEvent.setup();
+    const { onSave } = setup({
+      rows: [
+        { playerId: 'p1', name: 'Lucas S.', valueTenths: 80, goals: 2, assists: 1, editable: true },
+      ],
+    });
+    await user.clear(screen.getByRole('textbox', { name: 'Gols de Lucas S.' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Assistências de Lucas S.' }));
+    await user.type(screen.getByRole('textbox', { name: 'Assistências de Lucas S.' }), '0');
+    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
+    expect(onSave).toHaveBeenCalledWith([
+      { playerId: 'p1', valueTenths: 80, goals: null, assists: 0 },
+    ]);
+  });
+
+  it.each(['-1', '1,5', '100', 'x'])('blocks save and flags %j typed as goals', async (text) => {
+    const user = userEvent.setup();
+    const { onSave } = setup();
+    await user.type(screen.getByRole('textbox', { name: 'Gols de Lucas S.' }), text);
+    expect(screen.getByRole('textbox', { name: 'Gols de Lucas S.' })).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: 'Salvar notas' })).toBeDisabled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('blocks goals or assists for a player without a grade', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(screen.getByRole('textbox', { name: 'Gols de Ana' }), '1');
+    expect(field('Ana')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'Salvar notas' })).toBeDisabled();
+    await user.type(field('Ana'), '7');
+    expect(screen.getByRole('button', { name: 'Salvar notas' })).toBeEnabled();
+  });
+
+  it('shows the stats of a player who is no longer regular, without inputs', () => {
+    setup({
+      rows: [
+        { playerId: 'p4', name: 'Fabio', valueTenths: 60, goals: 3, assists: 1, editable: false },
+      ],
+    });
+    expect(screen.queryByRole('textbox', { name: 'Gols de Fabio' })).not.toBeInTheDocument();
+    expect(screen.getByText('3')).toBeVisible();
+    expect(screen.getByText('1')).toBeVisible();
+  });
+
   it('names every invalid player as soon as it is typed, before any save', async () => {
     const user = userEvent.setup();
     const { onSave } = setup();
@@ -111,7 +185,7 @@ describe('LeagueScoresSheet', () => {
     await user.type(field('Bruno'), '7,55');
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Use um número de 0 a 10, com no máximo uma casa decimal. Confira Ana e Bruno.'
+      'Use uma nota de 0 a 10, com no máximo uma casa decimal, e gols e assistências de 0 a 99 (gols e assistências precisam de nota). Confira Ana e Bruno.'
     );
     expect(field('Ana')).toHaveAttribute('aria-invalid', 'true');
     expect(field('Bruno')).toHaveAttribute('aria-invalid', 'true');

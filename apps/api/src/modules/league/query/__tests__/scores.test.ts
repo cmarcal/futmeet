@@ -15,12 +15,12 @@ const build = () => {
 };
 
 const scores = [
-  { playerId: 'a', valueTenths: 70 },
-  { playerId: 'b', valueTenths: null },
+  { playerId: 'a', valueTenths: 70, goals: null, assists: null },
+  { playerId: 'b', valueTenths: null, goals: null, assists: null },
 ];
 const json = JSON.stringify([
-  { p: 'a', v: 70 },
-  { p: 'b', v: null },
+  { p: 'a', v: 70, g: null, a: null },
+  { p: 'b', v: null, g: null, a: null },
 ]);
 
 describe('LeagueScoreQuery', () => {

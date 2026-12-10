@@ -84,7 +84,7 @@ describe('league history type', () => {
           roomId: 'abcdefghijklmnopqrstu',
           createdAt: '2026-12-08T20:00:00Z',
           playerIds: ['p1', 'p2'],
-          scores: [{ playerId: 'p1', valueTenths: 90 }],
+          scores: [{ playerId: 'p1', valueTenths: 90, goals: 2, assists: null }],
           bestOfWeek: { playerIds: ['p1'], valueTenths: 90 },
         },
       ],
@@ -92,6 +92,7 @@ describe('league history type', () => {
     };
     expect(history.rounds[0]?.playerIds).toEqual(['p1', 'p2']);
     expect(history.rounds[0]?.bestOfWeek?.valueTenths).toBe(90);
+    expect(history.rounds[0]?.scores[0]).toMatchObject({ goals: 2, assists: null });
     expect(history.averages[0]?.rounds).toBe(1);
   });
 });

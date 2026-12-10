@@ -151,13 +151,13 @@ describe('league scores api', () => {
       roomId: 'room',
       createdAt: '2026-12-08T20:00:00Z',
       playerIds: ['p1', 'p2'],
-      scores: [{ playerId: 'p1', valueTenths: 75 }],
-      bestOfWeek: { playerIds: ['p1'], valueTenths: 75 },
+      scores: [{ playerId: 'p1', valueTenths: 75, goals: null, assists: null }],
+      bestOfWeek: { playerIds: ['p1'], valueTenths: 75, goals: null, assists: null },
     };
     requestMock.mockResolvedValue({ round });
     const scores = [
-      { playerId: 'p1', valueTenths: 75 },
-      { playerId: 'p2', valueTenths: null },
+      { playerId: 'p1', valueTenths: 75, goals: null, assists: null },
+      { playerId: 'p2', valueTenths: null, goals: null, assists: null },
     ];
     await expect(saveRoundScores('l1', 'r1', scores)).resolves.toEqual(round);
     expect(requestMock).toHaveBeenCalledWith('/leagues/l1/rounds/r1/scores', {

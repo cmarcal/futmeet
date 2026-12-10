@@ -5,9 +5,9 @@ import { LeagueScoresSheet } from './LeagueScoresSheet';
 
 const noop = () => {};
 const rows = [
-  { playerId: 'p1', name: 'Lucas S.', valueTenths: 80, editable: true },
-  { playerId: 'p2', name: 'Ana', valueTenths: null, editable: true },
-  { playerId: 'p4', name: 'Fabio', valueTenths: 60, editable: false },
+  { playerId: 'p1', name: 'Lucas S.', valueTenths: 80, goals: null, assists: null, editable: true },
+  { playerId: 'p2', name: 'Ana', valueTenths: null, goals: null, assists: null, editable: true },
+  { playerId: 'p4', name: 'Fabio', valueTenths: 60, goals: null, assists: null, editable: false },
 ];
 
 describe('LeagueScoresSheet accessibility', () => {

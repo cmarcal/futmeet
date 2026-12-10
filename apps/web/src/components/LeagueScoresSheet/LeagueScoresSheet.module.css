@@ -19,8 +19,31 @@
   min-width: 0;
 }
 
-.field {
-  width: 108px;
+.gradeCol {
+  width: 84px;
+  flex: none;
+  text-align: center;
+}
+
+.statCol {
+  width: 52px;
+  flex: none;
+  text-align: center;
+}
+
+.head {
+  display: flex;
+  gap: var(--spacing-smd);
+  font-size: var(--font-size-caption);
+  color: var(--color-text-muted);
+}
+
+.readonlyStat {
+  width: 52px;
+  flex: none;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .input {
@@ -35,7 +58,8 @@
 }
 
 .readonly {
-  width: 108px;
+  width: 84px;
+  flex: none;
   text-align: center;
   font-weight: var(--font-weight-bold);
   color: var(--color-text-muted);

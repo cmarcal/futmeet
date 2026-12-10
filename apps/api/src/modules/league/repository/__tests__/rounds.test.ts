@@ -126,7 +126,12 @@ describe('findRoster with averages', () => {
         ANA,
         league.id,
         rec.data.id,
-        round.slice(0, 2).map((value, i) => ({ playerId: ids[i]!, valueTenths: value }))
+        round.slice(0, 2).map((value, i) => ({
+          playerId: ids[i]!,
+          valueTenths: value,
+          goals: null,
+          assists: null,
+        }))
       );
     }
     return { league, ids, scores };

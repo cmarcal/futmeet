@@ -124,6 +124,10 @@ export interface LeagueOfRoom {
 export interface LeagueScore {
   playerId: string;
   valueTenths: number;
+  /** Goals the owner recorded for the round; null means not recorded, which is not zero. */
+  goals: number | null;
+  /** Assists the owner recorded for the round; null means not recorded. */
+  assists: number | null;
 }
 
 /** The best grade of a round and every player who got it. */

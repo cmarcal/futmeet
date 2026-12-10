@@ -10,7 +10,7 @@ const round = {
   scores: [],
   bestOfWeek: null,
 };
-const scores = [{ playerId: 'p1', valueTenths: 70 }];
+const scores = [{ playerId: 'p1', valueTenths: 70, goals: null, assists: null }];
 
 const build = () => {
   const repo = {

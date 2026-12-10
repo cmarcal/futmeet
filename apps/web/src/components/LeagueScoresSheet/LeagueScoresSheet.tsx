@@ -4,7 +4,13 @@ import { Button } from '../Button';
 import { Input } from '../Input';
 import { Badge } from '../Badge';
 import type { ScoreChange } from '../../api/leagues';
-import { formatTenths, isScoreInProgress, joinNames, parseScore } from '../../utils/leagueScores';
+import {
+  formatTenths,
+  isScoreInProgress,
+  joinNames,
+  parseCount,
+  parseScore,
+} from '../../utils/leagueScores';
 // The sheet shell is the sign-in sheet's, so both share one CSS chunk.
 import sheet from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
 import styles from './LeagueScoresSheet.module.css';
@@ -14,6 +20,10 @@ export interface ScoreRow {
   name: string;
   /** The grade saved so far, in tenths, or null. */
   valueTenths: number | null;
+  /** Goals saved so far; null when not recorded. */
+  goals: number | null;
+  /** Assists saved so far; null when not recorded. */
+  assists: number | null;
   /** False for a player who is no longer a regular: shown, not editable. */
   editable: boolean;
 }
@@ -29,7 +39,7 @@ export interface LeagueScoresSheetProps {
   isPending: boolean;
   /** Shown inside the sheet when saving failed. */
   errorMessage: string | null;
-  /** Only the grades that changed; a cleared field is sent as null. */
+  /** Only the rows that changed, each with its whole state; a cleared grade is sent as null. */
   onSave: (changes: ScoreChange[]) => void;
   onClose: () => void;
 }
@@ -38,6 +48,46 @@ const FOCUSABLE = 'input:not([disabled]), button:not([disabled])';
 
 const initialText = (row: ScoreRow): string =>
   row.valueTenths === null ? '' : formatTenths(row.valueTenths);
+
+const countText = (count: number | null): string => (count === null ? '' : String(count));
+
+interface RowTexts {
+  grade: string;
+  goals: string;
+  assists: string;
+}
+
+type RowField = keyof RowTexts;
+
+const initialTexts = (row: ScoreRow): RowTexts => ({
+  grade: initialText(row),
+  goals: countText(row.goals),
+  assists: countText(row.assists),
+});
+
+type RowState =
+  | { ok: false; gradeInvalid: boolean; goalsInvalid: boolean; assistsInvalid: boolean }
+  | { ok: true; tenths: number | null; goals: number | null; assists: number | null };
+
+/** Reads one row from what was typed. Goals or assists need a grade: the row is stored only with one. */
+const readRow = (texts: RowTexts): RowState => {
+  const grade = parseScore(texts.grade);
+  const goals = parseCount(texts.goals);
+  const assists = parseCount(texts.assists);
+  if (grade.ok && goals.ok && assists.ok) {
+    const orphan = grade.tenths === null && (goals.count !== null || assists.count !== null);
+    if (!orphan) {
+      return { ok: true, tenths: grade.tenths, goals: goals.count, assists: assists.count };
+    }
+    return { ok: false, gradeInvalid: true, goalsInvalid: false, assistsInvalid: false };
+  }
+  return {
+    ok: false,
+    gradeInvalid: !grade.ok,
+    goalsInvalid: !goals.ok,
+    assistsInvalid: !assists.ok,
+  };
+};
 
 const ScoresSheetContent = ({
   roundNumber,
@@ -50,8 +100,8 @@ const ScoresSheetContent = ({
   onClose,
 }: Omit<LeagueScoresSheetProps, 'open'>) => {
   const panelRef = useRef<HTMLDivElement>(null);
-  const [texts, setTexts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(rows.map((row) => [row.playerId, initialText(row)]))
+  const [texts, setTexts] = useState<Record<string, RowTexts>>(() =>
+    Object.fromEntries(rows.map((row) => [row.playerId, initialTexts(row)]))
   );
 
   useEffect(() => {
@@ -65,17 +115,34 @@ const ScoresSheetContent = ({
     onClose();
   };
 
-  const handleChange = (playerId: string, text: string) => {
-    setTexts((current) => ({ ...current, [playerId]: text }));
+  const handleChange = (playerId: string, field: RowField, text: string) => {
+    setTexts((current) => ({
+      ...current,
+      [playerId]: {
+        ...(current[playerId] ?? { grade: '', goals: '', assists: '' }),
+        [field]: text,
+      },
+    }));
   };
 
   // Checked as the owner types, from the typed text alone: nothing waits for the request.
-  const textOf = (row: ScoreRow): string => texts[row.playerId] ?? '';
+  const textsOf = (row: ScoreRow): RowTexts =>
+    texts[row.playerId] ?? { grade: '', goals: '', assists: '' };
   const editableRows = rows.filter((row) => row.editable);
-  const blocked = !readOnly && editableRows.some((row) => !parseScore(textOf(row)).ok);
+  const blocked = !readOnly && editableRows.some((row) => !readRow(textsOf(row)).ok);
+  // A grade still being typed ("7,") is not wrong yet, so it is not flagged.
+  const flagged = (row: ScoreRow) => {
+    const state = readRow(textsOf(row));
+    if (state.ok) return { grade: false, goals: false, assists: false };
+    return {
+      grade: state.gradeInvalid && !isScoreInProgress(textsOf(row).grade),
+      goals: state.goalsInvalid,
+      assists: state.assistsInvalid,
+    };
+  };
   const invalidIds = new Set(
     editableRows
-      .filter((row) => !parseScore(textOf(row)).ok && !isScoreInProgress(textOf(row)))
+      .filter((row) => Object.values(flagged(row)).some(Boolean))
       .map((row) => row.playerId)
   );
 
@@ -83,9 +150,19 @@ const ScoresSheetContent = ({
     if (isPending || blocked) return;
     const changes: ScoreChange[] = [];
     for (const row of editableRows) {
-      const parsed = parseScore(textOf(row));
-      if (parsed.ok && parsed.tenths !== row.valueTenths) {
-        changes.push({ playerId: row.playerId, valueTenths: parsed.tenths });
+      const state = readRow(textsOf(row));
+      if (!state.ok) continue;
+      const changed =
+        state.tenths !== row.valueTenths ||
+        state.goals !== row.goals ||
+        state.assists !== row.assists;
+      if (changed) {
+        changes.push({
+          playerId: row.playerId,
+          valueTenths: state.tenths,
+          goals: state.goals,
+          assists: state.assists,
+        });
       }
     }
     if (changes.length === 0) {
@@ -142,33 +219,81 @@ const ScoresSheetContent = ({
         <p id="league-scores-description" className={sheet.description}>
           {readOnly
             ? 'As notas desta rodada já foram fechadas e não podem mais ser alteradas.'
-            : 'Uma nota de 0 a 10 para cada fixo que jogou. Pode usar uma casa decimal, como 7,5. Deixe em branco quem não for avaliado.'}
+            : 'Uma nota de 0 a 10 para cada fixo que jogou. Pode usar uma casa decimal, como 7,5. Deixe em branco quem não for avaliado. Gols e assistências são opcionais e só valem para quem tem nota.'}
         </p>
+        <div className={styles.head} aria-hidden="true">
+          <span className={styles.name} />
+          <span className={styles.gradeCol}>Nota</span>
+          <span className={styles.statCol}>Gols</span>
+          <span className={styles.statCol}>Assist.</span>
+        </div>
         <ul className={styles.rows} aria-label="Notas dos jogadores">
-          {rows.map((row) => (
-            <li key={row.playerId} className={styles.row}>
-              <span className={styles.name}>{row.name}</span>
-              {row.editable ? (
-                <div className={styles.field}>
-                  <Input
-                    className={styles.input}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="sem nota"
-                    aria-label={`Nota de ${row.name}`}
-                    value={texts[row.playerId] ?? ''}
-                    error={invalidIds.has(row.playerId)}
-                    disabled={isPending || readOnly}
-                    onChange={(event) => handleChange(row.playerId, event.target.value)}
-                  />
-                </div>
-              ) : (
-                <span className={styles.readonly}>
-                  {row.valueTenths === null ? '' : formatTenths(row.valueTenths)}
-                </span>
-              )}
-            </li>
-          ))}
+          {rows.map((row) => {
+            const rowTexts = textsOf(row);
+            const bad = flagged(row);
+            return (
+              <li key={row.playerId} className={styles.row}>
+                <span className={styles.name}>{row.name}</span>
+                {row.editable ? (
+                  <>
+                    <div className={styles.gradeCol}>
+                      <Input
+                        className={styles.input}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="sem nota"
+                        aria-label={`Nota de ${row.name}`}
+                        value={rowTexts.grade}
+                        error={bad.grade}
+                        disabled={isPending || readOnly}
+                        onChange={(event) =>
+                          handleChange(row.playerId, 'grade', event.target.value)
+                        }
+                      />
+                    </div>
+                    <div className={styles.statCol}>
+                      <Input
+                        className={styles.input}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="–"
+                        aria-label={`Gols de ${row.name}`}
+                        value={rowTexts.goals}
+                        error={bad.goals}
+                        disabled={isPending || readOnly}
+                        onChange={(event) =>
+                          handleChange(row.playerId, 'goals', event.target.value)
+                        }
+                      />
+                    </div>
+                    <div className={styles.statCol}>
+                      <Input
+                        className={styles.input}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="–"
+                        aria-label={`Assistências de ${row.name}`}
+                        value={rowTexts.assists}
+                        error={bad.assists}
+                        disabled={isPending || readOnly}
+                        onChange={(event) =>
+                          handleChange(row.playerId, 'assists', event.target.value)
+                        }
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className={styles.readonly}>
+                      {row.valueTenths === null ? '' : formatTenths(row.valueTenths)}
+                    </span>
+                    <span className={styles.readonlyStat}>{countText(row.goals)}</span>
+                    <span className={styles.readonlyStat}>{countText(row.assists)}</span>
+                  </>
+                )}
+              </li>
+            );
+          })}
         </ul>
         {rotatingNames.length > 0 && (
           <p className={sheet.description}>
@@ -179,8 +304,8 @@ const ScoresSheetContent = ({
         )}
         {invalidNames.length > 0 && (
           <p className={styles.error} role="alert">
-            Use um número de 0 a 10, com no máximo uma casa decimal. Confira{' '}
-            {joinNames(invalidNames)}.
+            Use uma nota de 0 a 10, com no máximo uma casa decimal, e gols e assistências de 0 a 99
+            (gols e assistências precisam de nota). Confira {joinNames(invalidNames)}.
           </p>
         )}
         {errorMessage && (

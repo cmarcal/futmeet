@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatTenths, isScoreInProgress, joinNames, parseScore } from './leagueScores';
+import { formatTenths, isScoreInProgress, joinNames, parseCount, parseScore } from './leagueScores';
 
 describe('formatTenths', () => {
   it.each([
@@ -37,6 +37,26 @@ describe('parseScore', () => {
       expect(parseScore(text)).toEqual({ ok: false });
     }
   );
+});
+
+describe('parseCount', () => {
+  it('reads blank as not recorded', () => {
+    expect(parseCount('')).toEqual({ ok: true, count: null });
+    expect(parseCount('  ')).toEqual({ ok: true, count: null });
+  });
+
+  it.each([
+    ['0', 0],
+    ['3', 3],
+    [' 12 ', 12],
+    ['99', 99],
+  ])('reads %j as %i', (text, count) => {
+    expect(parseCount(text)).toEqual({ ok: true, count });
+  });
+
+  it.each(['-1', '1,5', '1.5', '100', 'x', '1e1', '007'])('rejects %j', (text) => {
+    expect(parseCount(text)).toEqual({ ok: false });
+  });
 });
 
 describe('isScoreInProgress', () => {

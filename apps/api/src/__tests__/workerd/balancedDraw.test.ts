@@ -59,7 +59,7 @@ const gradeFirstRound = async (d1: TestD1, leagueId: string, ids: string[]) => {
     owner,
     leagueId,
     first.round.id,
-    ids.map((playerId, i) => ({ playerId, valueTenths: values[i]! }))
+    ids.map((playerId, i) => ({ playerId, valueTenths: values[i]!, goals: null, assists: null }))
   );
   if (!result.ok) throw new Error('grades');
 };

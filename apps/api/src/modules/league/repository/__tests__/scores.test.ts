@@ -83,8 +83,8 @@ describe('write', () => {
     const [a, b, c] = league.players.map((p) => p.id) as [string, string, string];
     const round = await makeRound(league.id, 'room1', 1, [a, b, c]);
     const result = await repo.write(ANA, league.id, round, [
-      { playerId: b, valueTenths: 85 },
-      { playerId: a, valueTenths: 70 },
+      { playerId: b, valueTenths: 85, goals: null, assists: null },
+      { playerId: a, valueTenths: 70, goals: null, assists: null },
     ]);
     expect(result).toEqual({
       ok: true,
@@ -95,8 +95,8 @@ describe('write', () => {
         createdAt: '2026-12-01T10:00:00.000Z',
         playerIds: [a, b, c],
         scores: [
-          { playerId: a, valueTenths: 70 },
-          { playerId: b, valueTenths: 85 },
+          { playerId: a, valueTenths: 70, goals: null, assists: null },
+          { playerId: b, valueTenths: 85, goals: null, assists: null },
         ],
         bestOfWeek: { playerIds: [b], valueTenths: 85 },
       },
@@ -109,26 +109,49 @@ describe('write', () => {
     const [a, b, c] = league.players.map((p) => p.id) as [string, string, string];
     const round = await makeRound(league.id, 'room1', 1, [a, b, c]);
     await repo.write(ANA, league.id, round, [
-      { playerId: a, valueTenths: 70 },
-      { playerId: b, valueTenths: 60 },
-      { playerId: c, valueTenths: 50 },
+      { playerId: a, valueTenths: 70, goals: null, assists: null },
+      { playerId: b, valueTenths: 60, goals: null, assists: null },
+      { playerId: c, valueTenths: 50, goals: null, assists: null },
     ]);
     const result = await repo.write(ANA, league.id, round, [
-      { playerId: a, valueTenths: 95 },
-      { playerId: b, valueTenths: null },
+      { playerId: a, valueTenths: 95, goals: null, assists: null },
+      { playerId: b, valueTenths: null, goals: null, assists: null },
     ]);
     expect(result.ok && result.data.scores).toEqual([
-      { playerId: a, valueTenths: 95 },
-      { playerId: c, valueTenths: 50 },
+      { playerId: a, valueTenths: 95, goals: null, assists: null },
+      { playerId: c, valueTenths: 50, goals: null, assists: null },
     ]);
     expect(await stored()).toHaveLength(2);
+  });
+
+  it('stores goals and assists, overwrites them, and drops them with the grade', async () => {
+    const league = await makeLeague(['Ana', 'Bia']);
+    const [a, b] = league.players.map((p) => p.id) as [string, string];
+    const round = await makeRound(league.id, 'room1', 1, [a, b]);
+    const first = await repo.write(ANA, league.id, round, [
+      { playerId: a, valueTenths: 90, goals: 3, assists: 0 },
+      { playerId: b, valueTenths: 70, goals: null, assists: 2 },
+    ]);
+    expect(first.ok && first.data.scores).toEqual([
+      { playerId: a, valueTenths: 90, goals: 3, assists: 0 },
+      { playerId: b, valueTenths: 70, goals: null, assists: 2 },
+    ]);
+    const second = await repo.write(ANA, league.id, round, [
+      { playerId: a, valueTenths: 90, goals: 1, assists: null },
+      { playerId: b, valueTenths: null, goals: null, assists: null },
+    ]);
+    expect(second.ok && second.data.scores).toEqual([
+      { playerId: a, valueTenths: 90, goals: 1, assists: null },
+    ]);
   });
 
   it('accepts a null for a player that has no value yet', async () => {
     const league = await makeLeague(['Ana']);
     const a = league.players[0]!.id;
     const round = await makeRound(league.id, 'room1', 1, [a]);
-    const result = await repo.write(ANA, league.id, round, [{ playerId: a, valueTenths: null }]);
+    const result = await repo.write(ANA, league.id, round, [
+      { playerId: a, valueTenths: null, goals: null, assists: null },
+    ]);
     expect(result.ok && result.data.scores).toEqual([]);
     expect(result.ok && result.data.bestOfWeek).toBeNull();
   });
@@ -138,12 +161,14 @@ describe('write', () => {
     const [a, b] = league.players.map((p) => p.id) as [string, string];
     const round = await makeRound(league.id, 'room1', 1, [a, b]);
     const result = await repo.write(ANA, league.id, round, [
-      { playerId: a, valueTenths: 0 },
-      { playerId: b, valueTenths: 100 },
+      { playerId: a, valueTenths: 0, goals: null, assists: null },
+      { playerId: b, valueTenths: 100, goals: null, assists: null },
     ]);
     expect(result.ok && result.data.bestOfWeek).toEqual({ playerIds: [b], valueTenths: 100 });
     await expect(
-      repo.write(ANA, league.id, round, [{ playerId: a, valueTenths: 101 }])
+      repo.write(ANA, league.id, round, [
+        { playerId: a, valueTenths: 101, goals: null, assists: null },
+      ])
     ).rejects.toThrow();
     expect(await stored()).toHaveLength(2);
   });
@@ -154,8 +179,8 @@ describe('write', () => {
     const round = await makeRound(league.id, 'room1', 1, [a]);
     expect(
       await repo.write(ANA, league.id, round, [
-        { playerId: a, valueTenths: 70 },
-        { playerId: b, valueTenths: 80 },
+        { playerId: a, valueTenths: 70, goals: null, assists: null },
+        { playerId: b, valueTenths: 80, goals: null, assists: null },
       ])
     ).toEqual({ ok: false, reason: 'player_not_eligible' });
     expect(await stored()).toEqual([]);
@@ -165,11 +190,13 @@ describe('write', () => {
     const league = await makeLeague(['Ana', 'Bia']);
     const [a, b] = league.players.map((p) => p.id) as [string, string];
     const round = await makeRound(league.id, 'room1', 1, [a]);
-    await repo.write(ANA, league.id, round, [{ playerId: a, valueTenths: 70 }]);
+    await repo.write(ANA, league.id, round, [
+      { playerId: a, valueTenths: 70, goals: null, assists: null },
+    ]);
     expect(
       await repo.write(ANA, league.id, round, [
-        { playerId: a, valueTenths: null },
-        { playerId: b, valueTenths: 80 },
+        { playerId: a, valueTenths: null, goals: null, assists: null },
+        { playerId: b, valueTenths: 80, goals: null, assists: null },
       ])
     ).toEqual({ ok: false, reason: 'player_not_eligible' });
     expect(await stored()).toHaveLength(1);
@@ -180,7 +207,11 @@ describe('write', () => {
     const [a, b] = league.players.map((p) => p.id) as [string, string];
     await d1.db.prepare("UPDATE league_players SET kind = 'rotating' WHERE id = ?").bind(b).run();
     const round = await makeRound(league.id, 'room1', 1, [a, b]);
-    expect(await repo.write(ANA, league.id, round, [{ playerId: b, valueTenths: 80 }])).toEqual({
+    expect(
+      await repo.write(ANA, league.id, round, [
+        { playerId: b, valueTenths: 80, goals: null, assists: null },
+      ])
+    ).toEqual({
       ok: false,
       reason: 'player_not_eligible',
     });
@@ -192,7 +223,9 @@ describe('write', () => {
     const other = await makeLeague(['Zed']);
     const round = await makeRound(league.id, 'room1', 1, [league.players[0]!.id]);
     expect(
-      await repo.write(ANA, league.id, round, [{ playerId: other.players[0]!.id, valueTenths: 80 }])
+      await repo.write(ANA, league.id, round, [
+        { playerId: other.players[0]!.id, valueTenths: 80, goals: null, assists: null },
+      ])
     ).toEqual({ ok: false, reason: 'player_not_eligible' });
   });
 
@@ -200,19 +233,33 @@ describe('write', () => {
     const league = await makeLeague(['Ana']);
     const a = league.players[0]!.id;
     const old = await makeRound(league.id, 'room1', 1, [a]);
-    await repo.write(ANA, league.id, old, [{ playerId: a, valueTenths: 70 }]);
+    await repo.write(ANA, league.id, old, [
+      { playerId: a, valueTenths: 70, goals: null, assists: null },
+    ]);
     const newest = await makeRound(league.id, 'room2', 2, [a]);
-    expect(await repo.write(ANA, league.id, old, [{ playerId: a, valueTenths: 90 }])).toEqual({
+    expect(
+      await repo.write(ANA, league.id, old, [
+        { playerId: a, valueTenths: 90, goals: null, assists: null },
+      ])
+    ).toEqual({
       ok: false,
       reason: 'round_locked',
     });
-    expect(await repo.write(ANA, league.id, old, [{ playerId: a, valueTenths: null }])).toEqual({
+    expect(
+      await repo.write(ANA, league.id, old, [
+        { playerId: a, valueTenths: null, goals: null, assists: null },
+      ])
+    ).toEqual({
       ok: false,
       reason: 'round_locked',
     });
     expect((await stored()).map((r) => r.v)).toEqual([70]);
-    const saved = await repo.write(ANA, league.id, newest, [{ playerId: a, valueTenths: 80 }]);
-    expect(saved.ok && saved.data.scores).toEqual([{ playerId: a, valueTenths: 80 }]);
+    const saved = await repo.write(ANA, league.id, newest, [
+      { playerId: a, valueTenths: 80, goals: null, assists: null },
+    ]);
+    expect(saved.ok && saved.data.scores).toEqual([
+      { playerId: a, valueTenths: 80, goals: null, assists: null },
+    ]);
   });
 
   it('keeps answering not found for an older round of a league that is not the owner', async () => {
@@ -220,7 +267,11 @@ describe('write', () => {
     const a = league.players[0]!.id;
     const old = await makeRound(league.id, 'room1', 1, [a]);
     await makeRound(league.id, 'room2', 2, [a]);
-    expect(await repo.write(BIA, league.id, old, [{ playerId: a, valueTenths: 90 }])).toEqual({
+    expect(
+      await repo.write(BIA, league.id, old, [
+        { playerId: a, valueTenths: 90, goals: null, assists: null },
+      ])
+    ).toEqual({
       ok: false,
       reason: 'league_not_found',
     });
@@ -231,7 +282,11 @@ describe('write', () => {
     const league = await makeLeague(['Ana']);
     const a = league.players[0]!.id;
     const round = await makeRound(league.id, 'room1', 1, [a]);
-    expect(await repo.write(BIA, league.id, round, [{ playerId: a, valueTenths: 80 }])).toEqual({
+    expect(
+      await repo.write(BIA, league.id, round, [
+        { playerId: a, valueTenths: 80, goals: null, assists: null },
+      ])
+    ).toEqual({
       ok: false,
       reason: 'league_not_found',
     });
@@ -247,7 +302,7 @@ describe('write', () => {
     const other = await makeLeague(['Zed']);
     const a = league.players[0]!.id;
     const otherRound = await makeRound(other.id, 'room2', 2, [other.players[0]!.id]);
-    const scores = [{ playerId: a, valueTenths: 80 }];
+    const scores = [{ playerId: a, valueTenths: 80, goals: null, assists: null }];
     expect(await repo.write(ANA, league.id, otherRound, scores)).toEqual({
       ok: false,
       reason: 'round_not_found',
@@ -265,8 +320,8 @@ describe('write', () => {
     const round = await makeRound(league.id, 'room1', 1, [a, b]);
     const grade = () =>
       repo.write(ANA, league.id, round, [
-        { playerId: a, valueTenths: 70 },
-        { playerId: b, valueTenths: 60 },
+        { playerId: a, valueTenths: 70, goals: null, assists: null },
+        { playerId: b, valueTenths: 60, goals: null, assists: null },
       ]);
     await grade();
     await d1.db.prepare('DELETE FROM league_players WHERE id = ?').bind(b).run();
@@ -274,7 +329,9 @@ describe('write', () => {
     await d1.db.prepare('DELETE FROM league_rounds WHERE id = ?').bind(round).run();
     expect(await stored()).toEqual([]);
     const round2 = await makeRound(league.id, 'room2', 2, [a]);
-    await repo.write(ANA, league.id, round2, [{ playerId: a, valueTenths: 70 }]);
+    await repo.write(ANA, league.id, round2, [
+      { playerId: a, valueTenths: 70, goals: null, assists: null },
+    ]);
     await d1.db.prepare('DELETE FROM leagues WHERE id = ?').bind(league.id).run();
     expect(await stored()).toEqual([]);
   });
@@ -297,25 +354,27 @@ describe('history', () => {
     const [a, b, c] = league.players.map((p) => p.id) as [string, string, string];
     const r1 = await makeRound(league.id, 'room1', 1, [a, b, c]);
     await repo.write(ANA, league.id, r1, [
-      { playerId: c, valueTenths: 90 },
-      { playerId: a, valueTenths: 90 },
-      { playerId: b, valueTenths: 40 },
+      { playerId: c, valueTenths: 90, goals: null, assists: null },
+      { playerId: a, valueTenths: 90, goals: null, assists: null },
+      { playerId: b, valueTenths: 40, goals: null, assists: null },
     ]);
     const r2 = await makeRound(league.id, 'room2', 2, [a, b, c]);
-    await repo.write(ANA, league.id, r2, [{ playerId: b, valueTenths: 55 }]);
+    await repo.write(ANA, league.id, r2, [
+      { playerId: b, valueTenths: 55, goals: null, assists: null },
+    ]);
     const r3 = await makeRound(league.id, 'room3', 3, [a, b, c]);
     const history = await repo.history(ANA, league.id);
     expect(history!.rounds.map((r) => r.id)).toEqual([r3, r2, r1]);
     expect(history!.rounds[0]).toMatchObject({ scores: [], bestOfWeek: null });
     expect(history!.rounds[1]).toMatchObject({
-      scores: [{ playerId: b, valueTenths: 55 }],
+      scores: [{ playerId: b, valueTenths: 55, goals: null, assists: null }],
       bestOfWeek: { playerIds: [b], valueTenths: 55 },
     });
     expect(history!.rounds[2]).toMatchObject({
       scores: [
-        { playerId: a, valueTenths: 90 },
-        { playerId: b, valueTenths: 40 },
-        { playerId: c, valueTenths: 90 },
+        { playerId: a, valueTenths: 90, goals: null, assists: null },
+        { playerId: b, valueTenths: 40, goals: null, assists: null },
+        { playerId: c, valueTenths: 90, goals: null, assists: null },
       ],
       bestOfWeek: { playerIds: [a, c], valueTenths: 90 },
     });
@@ -367,19 +426,21 @@ describe('history', () => {
     const all = [a, b, c, d, e];
     const r1 = await makeRound(league.id, 'room1', 1, all);
     await repo.write(ANA, league.id, r1, [
-      { playerId: a, valueTenths: 70 },
-      { playerId: b, valueTenths: 70 },
-      { playerId: c, valueTenths: 70 },
-      { playerId: d, valueTenths: 10 },
-      { playerId: e, valueTenths: 99 },
+      { playerId: a, valueTenths: 70, goals: null, assists: null },
+      { playerId: b, valueTenths: 70, goals: null, assists: null },
+      { playerId: c, valueTenths: 70, goals: null, assists: null },
+      { playerId: d, valueTenths: 10, goals: null, assists: null },
+      { playerId: e, valueTenths: 99, goals: null, assists: null },
     ]);
     const r2 = await makeRound(league.id, 'room2', 2, all);
     await repo.write(ANA, league.id, r2, [
-      { playerId: a, valueTenths: 71 },
-      { playerId: d, valueTenths: 11 },
+      { playerId: a, valueTenths: 71, goals: null, assists: null },
+      { playerId: d, valueTenths: 11, goals: null, assists: null },
     ]);
     const r3 = await makeRound(league.id, 'room3', 3, all);
-    await repo.write(ANA, league.id, r3, [{ playerId: d, valueTenths: 11 }]);
+    await repo.write(ANA, league.id, r3, [
+      { playerId: d, valueTenths: 11, goals: null, assists: null },
+    ]);
     await d1.db.prepare("UPDATE league_players SET kind = 'rotating' WHERE id = ?").bind(e).run();
     const history = await repo.history(ANA, league.id);
     expect(history!.averages).toEqual([
@@ -396,9 +457,9 @@ describe('bestOfWeek', () => {
     expect(bestOfWeek([])).toBeNull();
     expect(
       bestOfWeek([
-        { playerId: 'a', valueTenths: 5 },
-        { playerId: 'b', valueTenths: 8 },
-        { playerId: 'c', valueTenths: 8 },
+        { playerId: 'a', valueTenths: 5, goals: null, assists: null },
+        { playerId: 'b', valueTenths: 8, goals: null, assists: null },
+        { playerId: 'c', valueTenths: 8, goals: null, assists: null },
       ])
     ).toEqual({ playerIds: ['b', 'c'], valueTenths: 8 });
   });
