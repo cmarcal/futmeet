@@ -88,18 +88,16 @@ describe('buildCard', () => {
     expect(buildCard(round(), [], 'Racha')).toBeNull();
   });
 
-  it('builds the winner with the round stats and the top scorer and assister', () => {
+  it('builds the winner with the round stats', () => {
     expect(buildCard(round(), players, 'Racha')).toEqual({
       leagueName: 'Racha',
       roundNumber: 12,
       date: '10/12/2026',
       winners: [{ name: 'Diego', valueTenths: 90, goals: 3, assists: 0 }],
-      topScorers: ['Diego'],
-      topAssisters: ['Marcos'],
     });
   });
 
-  it('puts every tied player on the card and every tied scorer in the extras', () => {
+  it('puts every tied player on the card', () => {
     const tied = round({
       scores: [
         { playerId: 'p1', valueTenths: 90, goals: 2, assists: null },
@@ -110,29 +108,18 @@ describe('buildCard', () => {
     });
     const card = buildCard(tied, players, 'Racha')!;
     expect(card.winners.map((w) => w.name)).toEqual(['Diego', 'Marcos']);
-    expect(card.topScorers).toEqual(['Diego', 'Marcos']);
-    expect(card.topAssisters).toEqual([]);
-  });
-
-  it('has no extras when nothing was recorded', () => {
-    const none = round({
-      scores: [{ playerId: 'p1', valueTenths: 90, goals: null, assists: null }],
-    });
-    const card = buildCard(none, players, 'Racha')!;
-    expect(card.topScorers).toEqual([]);
-    expect(card.topAssisters).toEqual([]);
   });
 });
 
 describe('readCardColors', () => {
-  it('reads each card token from the style and trims it', () => {
+  it('reads the site tokens the card uses from the style and trims them', () => {
     const style = { getPropertyValue: (name: string) => ` value-of${name} ` };
     expect(readCardColors(style)).toEqual({
-      top: 'value-of--color-card-top',
-      bottom: 'value-of--color-card-bottom',
-      accent: 'value-of--color-card-accent',
-      text: 'value-of--color-card-text',
-      subtle: 'value-of--color-card-subtle',
+      top: 'value-of--palette-forest-700',
+      bottom: 'value-of--palette-forest-950',
+      accent: 'value-of--color-home-accent',
+      text: 'value-of--palette-neutral-0',
+      subtle: 'value-of--palette-green-50',
     });
   });
 });
@@ -155,7 +142,7 @@ describe('describeCard', () => {
 });
 
 describe('drawCard', () => {
-  it('draws the title, name, grade, stats, extras and footer for one winner', () => {
+  it('draws the title, name, grade, one stats line and footer for one winner', () => {
     const { ctx, texts } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
     expect(texts).toEqual([
@@ -164,7 +151,6 @@ describe('drawCard', () => {
       'Diego',
       '9,0',
       '3 gols · 0 assist.',
-      'Artilheiro: Diego · Garçom: Marcos',
       'Racha · 10/12/2026 · FutMeet',
     ]);
   });
@@ -172,10 +158,10 @@ describe('drawCard', () => {
   it('paints with the colors it is given, never its own', () => {
     const { ctx, fills } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
-    expect(fills['CRAQUE DA SEMANA · RODADA 12']).toBe('accent');
+    expect(fills['CRAQUE DA SEMANA · RODADA 12']).toBe('subtle');
     expect(fills['Diego']).toBe('text');
     expect(fills['9,0']).toBe('accent');
-    expect(fills['Artilheiro: Diego · Garçom: Marcos']).toBe('subtle');
+    expect(fills['3 gols · 0 assist.']).toBe('subtle');
     expect(fills['Racha · 10/12/2026 · FutMeet']).toBe('subtle');
     expect(fills['D']).toBe('subtle');
   });
@@ -200,9 +186,9 @@ describe('drawCard', () => {
       colors
     );
     expect(texts).not.toContain('D');
-    // Scale = 440 / 400 = 1.1 -> 880 x 440, centred on (540, 450).
+    // Scale = 680 / 400 = 1.7 -> 1360 x 680, centred on (540, 500).
     expect(images).toHaveLength(1);
-    [100, 230, 880, 440].forEach((value, i) => expect(images[0]![i]).toBeCloseTo(value, 5));
+    [-140, 160, 1360, 680].forEach((value, i) => expect(images[0]![i]).toBeCloseTo(value, 5));
   });
 
   it('lists each tied winner on a line with their own stats', () => {
@@ -228,14 +214,14 @@ describe('drawCard', () => {
     drawCard(ctx, long, null, colors);
     const size = Number(/(\d+)px/.exec(fonts[name]!)![1]);
     // 35 characters at 30px is 1050px, wider than the 960px the name may use, so the size must drop.
-    expect(size).toBeLessThan(96);
+    expect(size).toBeLessThan(88);
     expect(size).toBeGreaterThanOrEqual(28);
   });
 
   it('keeps the full size for a short name', () => {
     const { ctx, fonts } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
-    expect(fonts['Diego']).toContain('96px');
+    expect(fonts['Diego']).toContain('88px');
   });
 
   it('sizes the card for Instagram portrait', () => {

@@ -43,6 +43,14 @@ describe('LeagueSharePanel', () => {
     expect(screen.queryByRole('textbox', { name: 'Link somente leitura' })).not.toBeInTheDocument();
   });
 
+  it('keeps the explanation and the action in one spaced block, so the button never touches the text', async () => {
+    renderPanel();
+    const hint = await screen.findByText(/Quem tiver o link vê só as notas/);
+    const button = screen.getByRole('button', { name: 'Criar link' });
+    expect(button.parentElement).toBe(hint.parentElement);
+    expect(button.parentElement?.className).toContain('list');
+  });
+
   it('creates the link and shows it read-only', async () => {
     const user = userEvent.setup();
     api.enableLeagueShare.mockResolvedValue({ token: 'tok' });

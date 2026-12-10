@@ -9,8 +9,6 @@ const card: CardData = {
   roundNumber: 12,
   date: '10/12/2026',
   winners: [{ name: 'Diego', valueTenths: 90, goals: 3, assists: 0 }],
-  topScorers: ['Diego'],
-  topAssisters: [],
 };
 
 const drawn: string[] = [];

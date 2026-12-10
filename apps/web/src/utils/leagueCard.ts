@@ -16,12 +16,14 @@ export interface CardColors {
   subtle: string;
 }
 
+// The card is drawn on a canvas, so it reads the site's own tokens at draw time: the forest greens for the
+// background, the home screen's lime for the ring and the grade.
 const TOKENS: Record<keyof CardColors, string> = {
-  top: '--color-card-top',
-  bottom: '--color-card-bottom',
-  accent: '--color-card-accent',
-  text: '--color-card-text',
-  subtle: '--color-card-subtle',
+  top: '--palette-forest-700',
+  bottom: '--palette-forest-950',
+  accent: '--color-home-accent',
+  text: '--palette-neutral-0',
+  subtle: '--palette-green-50',
 };
 
 /** Reads the card tokens from a computed style, for example `getComputedStyle(document.documentElement)`. */
@@ -45,30 +47,12 @@ export interface CardData {
   date: string;
   /** Every player tied at the best grade, in roster order. */
   winners: CardWinner[];
-  /** The round's top scorers (most goals, at least one), or []. */
-  topScorers: string[];
-  /** The round's top assisters (most assists, at least one), or []. */
-  topAssisters: string[];
 }
 
 export const formatCardDate = (iso: string): string => {
   const date = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(date.getUTCDate())}/${pad(date.getUTCMonth() + 1)}/${date.getUTCFullYear()}`;
-};
-
-const leaders = (
-  round: LeagueHistoryRound,
-  pick: (score: LeagueHistoryRound['scores'][number]) => number | null,
-  nameOf: (playerId: string) => string | undefined
-): string[] => {
-  const counts = round.scores.map((score) => ({ id: score.playerId, count: pick(score) ?? 0 }));
-  const best = Math.max(0, ...counts.map((entry) => entry.count));
-  if (best === 0) return [];
-  return counts
-    .filter((entry) => entry.count === best)
-    .map((entry) => nameOf(entry.id))
-    .filter((name): name is string => name !== undefined);
 };
 
 /**
@@ -94,8 +78,6 @@ export const buildCard = (
     roundNumber: round.number,
     date: formatCardDate(round.createdAt),
     winners,
-    topScorers: leaders(round, (score) => score.goals, nameOf),
-    topAssisters: leaders(round, (score) => score.assists, nameOf),
   };
 };
 
@@ -113,14 +95,6 @@ export const describeCard = (card: CardData): string => {
     return `${winner.name}, nota ${formatTenths(winner.valueTenths)}${stats ? `, ${stats}` : ''}`;
   });
   return `Craque da semana, rodada ${card.roundNumber} da ${card.leagueName}: ${winners.join('; ')}.`;
-};
-
-/** The extras line under the stats: only what was recorded. */
-const extrasLine = (card: CardData): string => {
-  const parts: string[] = [];
-  if (card.topScorers.length > 0) parts.push(`Artilheiro: ${joinNames(card.topScorers)}`);
-  if (card.topAssisters.length > 0) parts.push(`Garçom: ${joinNames(card.topAssisters)}`);
-  return parts.join(' · ');
 };
 
 /** The drawing calls the card needs, so a test can pass a recording fake instead of a real canvas. */
@@ -177,41 +151,50 @@ const fitSize = (ctx: CardContext, value: string, size: number, maxWidth: number
   return current;
 };
 
+const PHOTO_CX = CARD_WIDTH / 2;
+const PHOTO_CY = 500;
+const PHOTO_RADIUS = 340;
+
 const drawPhoto = (
   ctx: CardContext,
   photo: CardPhoto | null,
   initial: string,
   colors: CardColors
 ) => {
-  const cx = CARD_WIDTH / 2;
-  const cy = 450;
-  const radius = 220;
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.arc(PHOTO_CX, PHOTO_CY, PHOTO_RADIUS, 0, Math.PI * 2);
   ctx.clip();
   if (photo) {
     // Cover fit: the photo fills the circle, cropped at the edges.
-    const scale = Math.max((radius * 2) / photo.width, (radius * 2) / photo.height);
+    const scale = Math.max((PHOTO_RADIUS * 2) / photo.width, (PHOTO_RADIUS * 2) / photo.height);
     const w = photo.width * scale;
     const h = photo.height * scale;
-    ctx.drawImage(photo.image, cx - w / 2, cy - h / 2, w, h);
+    ctx.drawImage(photo.image, PHOTO_CX - w / 2, PHOTO_CY - h / 2, w, h);
   } else {
     ctx.fillStyle = colors.top;
-    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    ctx.fillRect(
+      PHOTO_CX - PHOTO_RADIUS,
+      PHOTO_CY - PHOTO_RADIUS,
+      PHOTO_RADIUS * 2,
+      PHOTO_RADIUS * 2
+    );
     ctx.textBaseline = 'middle';
-    text(ctx, initial, cy, 220, colors.subtle);
+    text(ctx, initial, PHOTO_CY, 320, colors.subtle);
     ctx.textBaseline = 'alphabetic';
   }
   ctx.restore();
   ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.arc(PHOTO_CX, PHOTO_CY, PHOTO_RADIUS, 0, Math.PI * 2);
   ctx.strokeStyle = colors.accent;
-  ctx.lineWidth = 12;
+  ctx.lineWidth = 10;
   ctx.stroke();
 };
 
-/** Draws the 1080x1350 card. The photo is optional; without one the first winner's initial fills the circle. */
+/**
+ * Draws the 1080x1350 card: the photo is the focus, then the name, the grade in the accent color and one
+ * small line of stats. Without a photo the first winner's initial fills the circle.
+ */
 export const drawCard = (
   ctx: CardContext,
   card: CardData,
@@ -226,34 +209,32 @@ export const drawCard = (
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
-  text(ctx, `CRAQUE DA SEMANA · RODADA ${card.roundNumber}`, 110, 42, colors.accent);
+  text(ctx, `CRAQUE DA SEMANA · RODADA ${card.roundNumber}`, 96, 32, colors.subtle, 600);
   drawPhoto(ctx, photo, card.winners[0]!.name.charAt(0).toUpperCase(), colors);
 
   const names = joinNames(card.winners.map((winner) => winner.name));
-  const size = fitSize(ctx, names, 96, CARD_WIDTH - 120);
-  text(ctx, names, 790, size, colors.text, 800);
+  const size = fitSize(ctx, names, 88, CARD_WIDTH - 120);
+  text(ctx, names, 960, size, colors.text, 800);
 
   if (card.winners.length === 1) {
     const winner = card.winners[0]!;
-    text(ctx, formatTenths(winner.valueTenths), 960, 150, colors.accent, 800);
+    text(ctx, formatTenths(winner.valueTenths), 1110, 140, colors.accent, 800);
     const stats = statText(winner);
-    if (stats) text(ctx, stats, 1040, 54, colors.text);
+    if (stats) text(ctx, stats, 1175, 36, colors.subtle, 600);
   } else {
-    text(ctx, formatTenths(card.winners[0]!.valueTenths), 940, 130, colors.accent, 800);
+    text(ctx, formatTenths(card.winners[0]!.valueTenths), 1090, 120, colors.accent, 800);
     card.winners.slice(0, MAX_TIED_LINES).forEach((winner, index) => {
       const stats = statText(winner);
       text(
         ctx,
         stats ? `${winner.name} · ${stats}` : winner.name,
-        1000 + index * 48,
-        36,
-        colors.text,
+        1140 + index * 40,
+        30,
+        colors.subtle,
         600
       );
     });
   }
 
-  const extras = extrasLine(card);
-  if (extras) text(ctx, extras, 1210, 34, colors.subtle, 600);
-  text(ctx, `${card.leagueName} · ${card.date} · FutMeet`, 1290, 30, colors.subtle, 600);
+  text(ctx, `${card.leagueName} · ${card.date} · FutMeet`, 1305, 26, colors.subtle, 600);
 };

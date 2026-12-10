@@ -116,7 +116,7 @@ describe('LeagueAveragesPage', () => {
   it('opens on the grades tab with the other four tabs available', async () => {
     renderPage();
     const tabs = await screen.findAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual([
+    expect(tabs.map((tab) => tab.getAttribute('aria-label'))).toEqual([
       'Notas',
       'Artilharia',
       'Assistências',

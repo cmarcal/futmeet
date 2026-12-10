@@ -50,57 +50,59 @@ export const LeagueSharePanel = ({ leagueId }: LeagueSharePanelProps) => {
       <h2 id="league-share-title" className={shell.panelTitle}>
         Link para os jogadores
       </h2>
-      <p className={shell.hint}>
-        Quem tiver o link vê só as notas e as estatísticas, sem entrar na conta. Você pode desativar
-        quando quiser.
-      </p>
-      {token ? (
-        <div className={shell.list}>
-          <Input
-            readOnly
-            aria-label="Link somente leitura"
-            value={sharedLeagueUrl(token)}
-            onFocus={(event) => event.currentTarget.select()}
-          />
+      <div className={shell.list}>
+        <p className={shell.hint}>
+          Quem tiver o link vê só as notas e as estatísticas, sem entrar na conta. Você pode
+          desativar quando quiser.
+        </p>
+        {token ? (
+          <>
+            <Input
+              readOnly
+              aria-label="Link somente leitura"
+              value={sharedLeagueUrl(token)}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <Button
+              variant="primary"
+              size="medium"
+              onClick={handleCopy}
+              aria-label="Copiar link"
+              disabled={pending}
+            >
+              <Copy size={18} aria-hidden="true" />
+              Copiar link
+            </Button>
+            <Button
+              variant="secondary"
+              size="medium"
+              onClick={handleDisable}
+              aria-label="Desativar link"
+              disabled={pending}
+            >
+              <Link2Off size={18} aria-hidden="true" />
+              {disable.isPending ? 'Desativando...' : 'Desativar link'}
+            </Button>
+            <p className={shell.hint} role="status">
+              {copied === 'done' && 'Link copiado.'}
+              {copied === 'failed' && 'Não foi possível copiar. Selecione o link e copie.'}
+              {copied === null &&
+                'Ao desativar, este link para de funcionar. Ativar de novo cria outro.'}
+            </p>
+          </>
+        ) : (
           <Button
             variant="primary"
             size="medium"
-            onClick={handleCopy}
-            aria-label="Copiar link"
-            disabled={pending}
+            onClick={handleEnable}
+            aria-label="Criar link"
+            disabled={pending || share.isPending}
           >
-            <Copy size={18} aria-hidden="true" />
-            Copiar link
+            <Link2 size={18} aria-hidden="true" />
+            {enable.isPending ? 'Criando...' : 'Criar link'}
           </Button>
-          <Button
-            variant="secondary"
-            size="medium"
-            onClick={handleDisable}
-            aria-label="Desativar link"
-            disabled={pending}
-          >
-            <Link2Off size={18} aria-hidden="true" />
-            {disable.isPending ? 'Desativando...' : 'Desativar link'}
-          </Button>
-          <p className={shell.hint} role="status">
-            {copied === 'done' && 'Link copiado.'}
-            {copied === 'failed' && 'Não foi possível copiar. Selecione o link e copie.'}
-            {copied === null &&
-              'Ao desativar, este link para de funcionar. Ativar de novo cria outro.'}
-          </p>
-        </div>
-      ) : (
-        <Button
-          variant="primary"
-          size="medium"
-          onClick={handleEnable}
-          aria-label="Criar link"
-          disabled={pending || share.isPending}
-        >
-          <Link2 size={18} aria-hidden="true" />
-          {enable.isPending ? 'Criando...' : 'Criar link'}
-        </Button>
-      )}
+        )}
+      </div>
       {error && (
         <p className={shell.error} role="alert">
           {getApiErrorMessage(error)}
