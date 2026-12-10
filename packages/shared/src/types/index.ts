@@ -151,8 +151,22 @@ export interface LeaguePlayerAverage {
   rounds: number;
 }
 
-/** GET /api/v1/leagues/:id/history: rounds newest first, averages best first. */
+/**
+ * A regular player's totals. goalRounds and assistRounds count only the rounds where the number was recorded,
+ * so goals per game is goals / goalRounds; played counts every round the player was in.
+ */
+export interface LeaguePlayerStats {
+  playerId: string;
+  goals: number;
+  assists: number;
+  goalRounds: number;
+  assistRounds: number;
+  played: number;
+}
+
+/** GET /api/v1/leagues/:id/history: rounds newest first, averages best first, stats in roster order. */
 export interface LeagueHistory {
   rounds: LeagueHistoryRound[];
   averages: LeaguePlayerAverage[];
+  stats: LeaguePlayerStats[];
 }

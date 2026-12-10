@@ -19,16 +19,22 @@
   min-width: 0;
 }
 
-.gradeCol {
-  width: 84px;
+.gradeCol,
+.statCol,
+.readonly,
+.readonlyStat {
   flex: none;
   text-align: center;
 }
 
-.statCol {
+.gradeCol,
+.readonly {
+  width: 84px;
+}
+
+.statCol,
+.readonlyStat {
   width: 52px;
-  flex: none;
-  text-align: center;
 }
 
 .head {
@@ -36,14 +42,6 @@
   gap: var(--spacing-smd);
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
-}
-
-.readonlyStat {
-  width: 52px;
-  flex: none;
-  text-align: center;
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .input {
@@ -57,13 +55,14 @@
   }
 }
 
-.readonly {
-  width: 84px;
-  flex: none;
-  text-align: center;
-  font-weight: var(--font-weight-bold);
+.readonly,
+.readonlyStat {
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.readonly {
+  font-weight: var(--font-weight-bold);
 }
 
 .error {
