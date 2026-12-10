@@ -9,6 +9,7 @@ import type {
   LeagueScoreInput,
   LeagueScoreRow,
   PlayerAverageRow,
+  PlayerStatsRow,
 } from '@modules/league/entity/index.js';
 import { LeagueRoundQuery, rowToRound } from '@modules/league/query/rounds.js';
 import { LeagueScoreQuery } from '@modules/league/query/scores.js';
@@ -97,16 +98,17 @@ export class LeagueScoreRepository {
     };
   }
 
-  /** Rounds newest first with their grades, and the averages; null when the league is not the owner's. One batch. */
+  /** Rounds newest first with their grades, the averages and the goal, assist and attendance totals; null when the league is not the owner's. One batch. */
   async history(ownerUserId: string, leagueId: string): Promise<LeagueHistory | null> {
-    const [owned, rounds, scores, players, averages] = await this.db.batch<
-      LeagueRoundRow | LeagueScoreRow | LeagueRoundPlayerRow | PlayerAverageRow
+    const [owned, rounds, scores, players, averages, stats] = await this.db.batch<
+      LeagueRoundRow | LeagueScoreRow | LeagueRoundPlayerRow | PlayerAverageRow | PlayerStatsRow
     >([
       this.rounds.selectOwnerMatch(leagueId, ownerUserId),
       this.rounds.selectRounds(leagueId, ownerUserId),
       this.q.selectLeagueScores(leagueId, ownerUserId),
       this.q.selectLeagueRoundPlayers(leagueId, ownerUserId),
       this.q.selectAverages(leagueId, ownerUserId),
+      this.q.selectStats(leagueId, ownerUserId),
     ]);
     if (owned!.results.length === 0) return null;
     const scoreRows = scores!.results as LeagueScoreRow[];
@@ -119,6 +121,14 @@ export class LeagueScoreRepository {
         playerId: row.player_id,
         averageTenths: row.average_tenths,
         rounds: row.rounds,
+      })),
+      stats: (stats!.results as PlayerStatsRow[]).map((row) => ({
+        playerId: row.player_id,
+        goals: row.goals,
+        assists: row.assists,
+        goalRounds: row.goal_rounds,
+        assistRounds: row.assist_rounds,
+        played: row.played,
       })),
     };
   }

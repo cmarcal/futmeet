@@ -99,3 +99,10 @@ export class LeagueRoundLocked extends AppError {
     super('ROUND_LOCKED', `Round '${roundId}' is closed: a newer round exists`, 409);
   }
 }
+
+/** An unknown or revoked share token. The same answer for both, so a revoked link reveals nothing. */
+export class SharedLeagueNotFound extends AppError {
+  constructor() {
+    super('NOT_FOUND', 'Not found', 404);
+  }
+}

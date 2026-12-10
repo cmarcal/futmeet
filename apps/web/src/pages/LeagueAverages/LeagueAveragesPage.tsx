@@ -1,15 +1,15 @@
 import { useParams } from 'react-router-dom';
+import { LeagueStatsTabs } from '../../components/LeagueStatsTabs';
 import { PageNotFound } from '../../components/PageNotFound';
 import { BodySkeleton, LeagueFrame } from '../../components/LeagueFrame';
 import { useFlagState } from '../../hooks/useFlag';
 import { useMeQuery } from '../../hooks/api/authHooks';
 import { useLeague, useLeagueHistory } from '../../hooks/api/leagueHooks';
 import { isNotFoundError } from '../../utils/apiErrors';
-import { formatTenths } from '../../utils/leagueScores';
 // The list, row and empty-text classes come from the leagues page, so every league page shares one chunk.
 import shell from '../Leagues/LeaguesPage.module.css';
 
-const SUBTITLE = 'Média das notas de cada fixo, da maior para a menor.';
+const SUBTITLE = 'Notas, gols, assistências e presença de cada fixo.';
 
 const AveragesContent = ({ leagueId }: { leagueId: string }) => {
   const league = useLeague(leagueId);
@@ -29,30 +29,19 @@ const AveragesContent = ({ leagueId }: { leagueId: string }) => {
   const renderBody = () => {
     if (league.isPending || history.isPending) return <BodySkeleton />;
     if (history.error) return <p className={shell.empty}>Não foi possível carregar as notas.</p>;
-    const averages = history.data?.averages ?? [];
-    if (averages.length === 0) {
-      return <p className={shell.empty}>As médias aparecem depois da primeira rodada com notas.</p>;
-    }
+    const data = history.data;
     return (
-      <ul className={shell.list} aria-label="Médias dos jogadores">
-        {averages.map((average, index) => (
-          <li key={average.playerId} className={shell.average}>
-            <span className={index === 0 ? shell.positionTop : shell.position}>{index + 1}</span>
-            <span className={shell.averageName}>
-              {nameOf(average.playerId)}
-              <small className={shell.averageRounds}>
-                {average.rounds === 1 ? '1 rodada avaliada' : `${average.rounds} rodadas avaliadas`}
-              </small>
-            </span>
-            <span className={shell.averageValue}>{formatTenths(average.averageTenths)}</span>
-          </li>
-        ))}
-      </ul>
+      <LeagueStatsTabs
+        averages={data?.averages ?? []}
+        stats={data?.stats ?? []}
+        roundsHeld={data?.rounds.length ?? 0}
+        nameOf={nameOf}
+      />
     );
   };
 
   return (
-    <LeagueFrame title="Médias" {...backProps}>
+    <LeagueFrame title="Estatísticas" {...backProps}>
       {renderBody()}
     </LeagueFrame>
   );

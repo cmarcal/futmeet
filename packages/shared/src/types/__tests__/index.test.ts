@@ -89,6 +89,7 @@ describe('league history type', () => {
         },
       ],
       averages: [{ playerId: 'p1', averageTenths: 90, rounds: 1 }],
+      stats: [{ playerId: 'p1', goals: 2, assists: 0, goalRounds: 1, assistRounds: 1, played: 1 }],
     };
     expect(history.rounds[0]?.playerIds).toEqual(['p1', 'p2']);
     expect(history.rounds[0]?.bestOfWeek?.valueTenths).toBe(90);

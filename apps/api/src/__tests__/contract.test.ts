@@ -72,6 +72,7 @@ const build = (): Hono<AppEnv> =>
     leagueController: {} as never,
     leagueRoundController: {} as never,
     leagueScoreController: {} as never,
+    leagueShareController: { requireEnabled: async () => undefined } as never,
     readiness: { check: vi.fn().mockResolvedValue(undefined) },
     rateLimits: {},
   });

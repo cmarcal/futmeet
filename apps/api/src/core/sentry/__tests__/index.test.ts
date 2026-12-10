@@ -77,6 +77,14 @@ describe('scrubEvent', () => {
 });
 
 describe('scrubUrl', () => {
+  it('drops the read-only share token, from the API route and the page', () => {
+    const token = 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v';
+    expect(scrubUrl(`https://futmeet.test/api/v1/shared/leagues/${token}`)).toBe(
+      'https://futmeet.test/api/v1/shared/leagues/:token'
+    );
+    expect(scrubUrl(`/shared/${token}?x=1`)).toBe('/shared/:token');
+  });
+
   it('strips the query string and hash', () => {
     expect(scrubUrl('https://futmeet.test/health?a=1#b')).toBe('https://futmeet.test/health');
   });

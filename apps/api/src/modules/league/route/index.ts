@@ -16,6 +16,8 @@ import type { LeagueRoundController } from '@modules/league/controller/rounds.js
 import type { LeagueScoreController } from '@modules/league/controller/scores.js';
 import { registerRoomLookupRoute, registerRoundRoutes } from '@modules/league/route/rounds.js';
 import { registerScoreGate, registerScoreRoutes } from '@modules/league/route/scores.js';
+import type { LeagueShareController } from '@modules/league/controller/share.js';
+import { registerShareGate, registerShareRoutes } from '@modules/league/route/share.js';
 
 export const MAX_LEAGUE_PLAYERS = 30;
 
@@ -98,12 +100,14 @@ export const leagueRoutes = (
   controller: LeagueController,
   createLimit: MiddlewareHandler<AppEnv>,
   rounds?: LeagueRoundController,
-  scores?: LeagueScoreController
+  scores?: LeagueScoreController,
+  share?: LeagueShareController
 ): Hono<AppEnv> => {
   const app = new Hono<AppEnv>();
 
   app.use('*', controller.requireEnabled);
   if (scores) registerScoreGate(app, scores);
+  if (share) registerShareGate(app, share);
   app.use('*', controller.requireUser);
 
   // POST /api/v1/leagues: { league } with the regular players, 201
@@ -143,6 +147,7 @@ export const leagueRoutes = (
 
   if (rounds) registerRoundRoutes(app, rounds, createLimit);
   if (scores) registerScoreRoutes(app, scores);
+  if (share) registerShareRoutes(app, share);
 
   return app;
 };
