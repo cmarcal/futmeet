@@ -5,11 +5,15 @@ import {
   createLeague,
   createRound,
   deleteLeague,
+  disableLeagueShare,
+  enableLeagueShare,
   fetchLeague,
   fetchLeagueHistory,
   fetchLeagueOfRoom,
   fetchLeagueRounds,
+  fetchLeagueShare,
   fetchLeagues,
+  fetchSharedLeague,
   removeLeaguePlayer,
   saveRoundScores,
   updateLeague,
@@ -26,6 +30,9 @@ export const leaguesKey = ['leagues'] as const;
 export const leagueKey = (leagueId: string) => ['leagues', leagueId] as const;
 export const leagueRoundsKey = (leagueId: string) => ['leagues', leagueId, 'rounds'] as const;
 export const leagueHistoryKey = (leagueId: string) => ['leagues', leagueId, 'history'] as const;
+
+export const leagueShareKey = (leagueId: string) => ['leagues', leagueId, 'share'] as const;
+export const sharedLeagueKey = (token: string) => ['shared-league', token] as const;
 
 export const leagueOfRoomKey = (roomId: string) => ['leagues', 'of-room', roomId] as const;
 
@@ -164,3 +171,38 @@ export const useSaveRoundScores = (leagueId: string) => {
     },
   });
 };
+
+/** The owner's stats link state: `{ token }`, null token while sharing is off. */
+export const useLeagueShare = (leagueId: string, enabled = true) =>
+  useQuery({
+    queryKey: leagueShareKey(leagueId),
+    queryFn: () => fetchLeagueShare(leagueId),
+    enabled,
+    retry: false,
+  });
+
+export const useEnableLeagueShare = (leagueId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => enableLeagueShare(leagueId),
+    onSuccess: (share) => queryClient.setQueryData(leagueShareKey(leagueId), share),
+  });
+};
+
+export const useDisableLeagueShare = (leagueId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => disableLeagueShare(leagueId),
+    onSuccess: () => queryClient.setQueryData(leagueShareKey(leagueId), { token: null }),
+  });
+};
+
+/** The public stats behind a share token. A revoked or unknown token is a 404, which is not retried. */
+export const useSharedLeague = (token: string, enabled = true) =>
+  useQuery({
+    queryKey: sharedLeagueKey(token),
+    queryFn: () => fetchSharedLeague(token),
+    enabled,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });

@@ -31,6 +31,7 @@ const build = () => {
     leagueController: leagueController as never,
     leagueRoundController: {} as never,
     leagueScoreController: {} as never,
+    leagueShareController: { requireEnabled: async () => undefined } as never,
     readiness,
     rateLimits: {},
   });
@@ -105,6 +106,7 @@ describe('createApp', () => {
       leagueController: {} as never,
       leagueRoundController: {} as never,
       leagueScoreController: {} as never,
+      leagueShareController: { requireEnabled: async () => undefined } as never,
       readiness: { check: vi.fn() },
       rateLimits: {},
       reportError,
@@ -168,6 +170,7 @@ describe('createApp', () => {
       leagueController: {} as never,
       leagueRoundController: {} as never,
       leagueScoreController: {} as never,
+      leagueShareController: { requireEnabled: async () => undefined } as never,
       readiness: { check },
       rateLimits: { ready: createMemoryRateLimit(2) },
     });

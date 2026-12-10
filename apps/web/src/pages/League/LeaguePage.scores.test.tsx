@@ -95,6 +95,7 @@ beforeEach(() => {
   api.fetchLeague.mockResolvedValue(league);
   api.fetchLeagueRounds.mockResolvedValue(rounds);
   api.fetchLeagueHistory.mockResolvedValue(history);
+  api.fetchLeagueShare.mockResolvedValue({ token: null });
 });
 
 describe('LeaguePage room links', () => {
@@ -314,6 +315,21 @@ describe('LeaguePage scores sheet', () => {
         { playerId: 'p1', valueTenths: 80, goals: 2, assists: null },
       ])
     );
+  });
+
+  it('offers the owner the read-only stats link while league-scores is on', async () => {
+    await renderPage();
+    expect(await screen.findByRole('heading', { name: 'Link para os jogadores' })).toBeVisible();
+    expect(api.fetchLeagueShare).toHaveBeenCalledWith('l1');
+  });
+
+  it('offers no stats link and asks for none while league-scores is off', async () => {
+    await renderPage({ auth: true, league: true, 'league-scores': false });
+    await screen.findByRole('heading', { name: 'Rodadas' });
+    expect(
+      screen.queryByRole('heading', { name: 'Link para os jogadores' })
+    ).not.toBeInTheDocument();
+    expect(api.fetchLeagueShare).not.toHaveBeenCalled();
   });
 
   it('offers the card only for rounds that have grades', async () => {
