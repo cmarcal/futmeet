@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Share2,
   Trophy,
 } from 'lucide-react';
 import type {
@@ -27,6 +28,7 @@ import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetails
 import { LeaguePlayerRow } from '../../components/LeaguePlayerRow';
 import { LeagueDeleteSheet } from '../../components/LeagueDeleteSheet';
 import { LeagueRoundSheet } from '../../components/LeagueRoundSheet';
+import { LeagueCardSheet } from '../../components/LeagueCardSheet';
 import { LeagueScoresSheet, type ScoreRow } from '../../components/LeagueScoresSheet';
 import { useFlag, useFlagState } from '../../hooks/useFlag';
 import { useMeQuery } from '../../hooks/api/authHooks';
@@ -53,6 +55,7 @@ import { createAddPlayerSchema, type AddPlayerInput } from '../../schemas/player
 import { ApiError } from '../../api/client';
 import type { ScoreChange } from '../../api/leagues';
 import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
+import { buildCard } from '../../utils/leagueCard';
 import { formatTenths, joinNames } from '../../utils/leagueScores';
 // The page chrome and form classes come from the leagues page, so both share one CSS chunk.
 import shell from '../Leagues/LeaguesPage.module.css';
@@ -225,6 +228,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   const history = useLeagueHistory(leagueId, scoresOn);
   const saveScores = useSaveRoundScores(leagueId);
   const [scoresRoundId, setScoresRoundId] = useState<string | null>(null);
+  const [cardRoundId, setCardRoundId] = useState<string | null>(null);
   const [playersOpen, setPlayersOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -335,6 +339,10 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
 
   const handleCloseScores = () => setScoresRoundId(null);
 
+  const handleOpenCard = (roundId: string) => setCardRoundId(roundId);
+
+  const handleCloseCard = () => setCardRoundId(null);
+
   const handleCreateRound = (rotatingPlayerIds: string[]) => {
     createRound.mutate(
       { rotatingPlayerIds },
@@ -414,6 +422,18 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
           </p>
         ) : (
           <p className={styles.noScores}>{isLatest ? 'Sem notas ainda.' : 'Sem notas.'}</p>
+        )}
+        {bestOfWeek && (
+          <Button
+            variant="secondary"
+            size="compact"
+            className={styles.scoresButton}
+            onClick={() => handleOpenCard(round.id)}
+            aria-label={`Card do craque da rodada ${round.number}`}
+          >
+            <Share2 size={14} aria-hidden="true" />
+            Card do craque
+          </Button>
         )}
         {!isLatest && hasGrades && (
           <Button
@@ -509,6 +529,10 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   };
 
   const scoresRound = history.data?.rounds.find((round) => round.id === scoresRoundId);
+  const cardRound = history.data?.rounds.find((round) => round.id === cardRoundId);
+  const card = cardRound
+    ? buildCard(cardRound, league.data?.players ?? [], league.data?.name ?? 'Liga')
+    : null;
 
   const handleSaveScores = (changes: ScoreChange[]) => {
     if (!scoresRoundId) return;
@@ -660,6 +684,14 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             errorMessage={saveScores.error ? getScoresErrorMessage(saveScores.error) : null}
             onSave={handleSaveScores}
             onClose={handleCloseScores}
+          />
+        )}
+        {scoresOn && (
+          <LeagueCardSheet
+            open={card !== null}
+            key={cardRound?.id}
+            card={card}
+            onClose={handleCloseCard}
           />
         )}
         <LeagueDeleteSheet
