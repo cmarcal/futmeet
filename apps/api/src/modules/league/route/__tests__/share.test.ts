@@ -125,6 +125,12 @@ describe('public stats route', () => {
     expect(ctx.sessions.resolveSession).not.toHaveBeenCalled();
   });
 
+  it('tells every cache not to keep the answer, so a revoked link stops at once', async () => {
+    expect((await shared()).headers.get('cache-control')).toBe('no-store');
+    ctx.repo.readShared.mockResolvedValue(null);
+    expect((await shared('revoked')).headers.get('cache-control')).toBe('no-store');
+  });
+
   it('answers the same 404 for an unknown or revoked token', async () => {
     ctx.repo.readShared.mockResolvedValue(null);
     const res = await shared('revoked');

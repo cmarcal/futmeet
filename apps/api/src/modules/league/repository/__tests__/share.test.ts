@@ -187,6 +187,20 @@ describe('readShared', () => {
     expect(text).not.toMatch(/room|owner|[0-9a-f]{8}-[0-9a-f]{4}/);
   });
 
+  it('never names a rotating player as best of the week, even with the top grade', async () => {
+    const mine = await makeLeague(['Ana', 'Bia']);
+    const [a, b] = mine.players.map((p) => p.id) as [string, string];
+    const round = await makeRound(mine.id, 1, [a, b]);
+    await scores.write(ANA, mine.id, round, [
+      { playerId: a, valueTenths: 60, goals: null, assists: null },
+      { playerId: b, valueTenths: 90, goals: null, assists: null },
+    ]);
+    await d1.db.prepare("UPDATE league_players SET kind = 'rotating' WHERE id = ?").bind(b).run();
+    await share.enable(ANA, mine.id, 'mine');
+    const result = await share.readShared('mine');
+    expect(result!.bestOfWeek).toEqual({ roundNumber: 1, names: ['Ana'], valueTenths: 60 });
+  });
+
   it('never mixes another league in, and skips rotating players', async () => {
     const mine = await makeLeague(['Ana', 'Bia']);
     const other = await makeLeague(['Zed'], BIA, 'Outra');

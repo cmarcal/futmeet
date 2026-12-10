@@ -3,13 +3,18 @@ import type { Breadcrumb, ErrorEvent } from '@sentry/react';
 type SentryModule = typeof import('./sentryClient');
 
 const ID_SEGMENT = /\/[A-Za-z0-9_-]{21}(?=\/|$)/g;
+/** The read-only stats link is a bearer token in the path: /shared/<token> (page) or /shared/leagues/<token> (API). */
+const SHARE_TOKEN = /(\/shared(?:\/leagues)?\/)[^/?#]+/g;
 const SENSITIVE_HEADERS = ['cookie', 'authorization', 'x-api-key'];
 
 let sentryPromise: Promise<SentryModule | undefined> | undefined;
 
 /** Room and game ids are invite links: drop them, and the query and hash, from every URL we send. */
 export const scrubUrl = (url: string): string =>
-  url.replace(/[?#].*$/, '').replace(ID_SEGMENT, '/:id');
+  url
+    .replace(/[?#].*$/, '')
+    .replace(SHARE_TOKEN, '$1:token')
+    .replace(ID_SEGMENT, '/:id');
 
 const scrubField = (data: Record<string, unknown>, key: string): void => {
   const value = data[key];

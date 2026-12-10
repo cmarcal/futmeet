@@ -32,6 +32,11 @@ export const registerShareRoutes = (app: Hono<AppEnv>, controller: LeagueShareCo
 export const sharedLeagueRoutes = (controller: LeagueShareController): Hono<AppEnv> => {
   const app = new Hono<AppEnv>();
   app.use('*', controller.requireEnabled);
+  // A revoked link must stop at once, so no cache may keep an answer.
+  app.use('*', async (c, next) => {
+    await next();
+    c.header('Cache-Control', 'no-store');
+  });
   // GET /api/v1/shared/leagues/:token: SharedLeagueStats
   app.get('/leagues/:token', validate('param', tokenParams), (c) => controller.readShared(c));
   return app;

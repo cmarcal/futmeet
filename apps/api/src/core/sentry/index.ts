@@ -1,5 +1,6 @@
 import type { ErrorEvent } from '@sentry/cloudflare';
 import type { RawEnv } from '@core/config/index.js';
+import { redactShareToken } from '@core/http/redact.js';
 
 const LIVE_TRACES_SAMPLE_RATE = 0.1;
 const FULL_TRACES_SAMPLE_RATE = 1;
@@ -9,7 +10,7 @@ const ID_SEGMENT = /\/[A-Za-z0-9_-]{21}(?=\/|$)/g;
 
 /** Drops the query string and hash and replaces id segments with `:id`: `/api/v1/rooms/<id>?x=1` becomes `/api/v1/rooms/:id`. */
 export const scrubUrl = (url: string): string =>
-  url.replace(/[?#].*$/, '').replace(ID_SEGMENT, '/:id');
+  redactShareToken(url.replace(/[?#].*$/, '')).replace(ID_SEGMENT, '/:id');
 
 /**
  * Removes what identifies a person or carries a credential before an event leaves the Worker: cookies,

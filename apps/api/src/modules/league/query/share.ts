@@ -100,14 +100,17 @@ export class LeagueShareQuery {
          JOIN league_rounds r ON r.id = s.round_id
          JOIN leagues l ON l.id = r.league_id
          JOIN league_players p ON p.id = s.league_player_id
-         WHERE l.share_token = ?
+         WHERE l.share_token = ? AND p.kind = 'regular'
            AND r.round_number = (
              SELECT MAX(r2.round_number)
              FROM league_rounds r2
              JOIN league_round_scores s2 ON s2.round_id = r2.id
              WHERE r2.league_id = l.id)
            AND s.value_tenths = (
-             SELECT MAX(s3.value_tenths) FROM league_round_scores s3 WHERE s3.round_id = r.id)
+             SELECT MAX(s3.value_tenths)
+             FROM league_round_scores s3
+             JOIN league_players p3 ON p3.id = s3.league_player_id
+             WHERE s3.round_id = r.id AND p3.kind = 'regular')
          ORDER BY p.position, p.id`
       )
       .bind(token);
