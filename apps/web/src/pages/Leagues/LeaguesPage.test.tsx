@@ -196,6 +196,45 @@ describe('LeaguesPage list', () => {
   });
 });
 
+describe('LeaguesPage new league button', () => {
+  const newLeague = () => screen.getByRole('button', { name: 'Nova liga' });
+
+  it('keeps the form closed behind a button above the list when there are leagues', async () => {
+    allow();
+    vi.mocked(leaguesApi.fetchLeagues).mockResolvedValue([quinta, solo]);
+    renderPage();
+    const list = await screen.findByRole('list', { name: 'Minhas ligas' });
+    expect(newLeague()).toHaveAttribute('aria-expanded', 'false');
+    expect(newLeague()).toHaveAttribute('aria-controls', 'new-league-panel');
+    expect(screen.queryByLabelText('Nome da liga')).not.toBeInTheDocument();
+    expect(
+      newLeague().compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('opens the form above the list and closes it again', async () => {
+    allow();
+    vi.mocked(leaguesApi.fetchLeagues).mockResolvedValue([quinta]);
+    renderPage();
+    const user = userEvent.setup();
+    const list = await screen.findByRole('list', { name: 'Minhas ligas' });
+    await user.click(newLeague());
+    expect(newLeague()).toHaveAttribute('aria-expanded', 'true');
+    const field = screen.getByLabelText('Nome da liga');
+    expect(field.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(newLeague());
+    expect(screen.queryByLabelText('Nome da liga')).not.toBeInTheDocument();
+  });
+
+  it('opens the form by itself for an owner with no league yet', async () => {
+    allow();
+    emptyList();
+    renderPage();
+    expect(await screen.findByLabelText('Nome da liga')).toBeVisible();
+    expect(newLeague()).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
 describe('LeaguesPage create form', () => {
   it('creates a league, clears the form and shows it in the list', async () => {
     allow();
@@ -208,6 +247,8 @@ describe('LeaguesPage create form', () => {
     expect(await screen.findByRole('link', { name: /Pelada de quinta/ })).toBeVisible();
     expect(sentBody()).toEqual({ name: 'Pelada de quinta', players: ['Ana', 'Bruno'] });
     expect(screen.getByRole('status')).toHaveTextContent('Liga criada.');
+    expect(screen.queryByLabelText('Nome da liga')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Nova liga' }));
     expect(screen.getByLabelText('Nome da liga')).toHaveValue('');
     expect(screen.getByText('Jogadores fixos (0)')).toBeVisible();
     expect(mockNavigate).not.toHaveBeenCalled();
@@ -406,7 +447,13 @@ describe('LeaguesPage details', () => {
         maxPlayers: 14,
       },
     });
-    await waitFor(() => expect(toggle()).toHaveAttribute('aria-expanded', 'false'));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Nova liga' })).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      )
+    );
+    expect(screen.queryByLabelText('Local')).not.toBeInTheDocument();
   });
 
   it('keeps details that were typed while the section is collapsed again', async () => {
