@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
-import { Camera, Download } from 'lucide-react';
+import { Camera, Download, Link2 } from 'lucide-react';
 import { Button } from '../Button';
+import { copyText } from '../../utils/clipboard';
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
@@ -17,6 +18,8 @@ import sheet from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
 export interface LeagueCardSheetProps {
   open: boolean;
   card: CardData | null;
+  /** The league's read-only stats link, when the owner turned it on. It can go in an Instagram link sticker. */
+  shareUrl?: string | null;
   onClose: () => void;
 }
 
@@ -44,12 +47,21 @@ const loadPhoto = (file: File): Promise<CardPhoto | null> =>
     image.src = url;
   });
 
-const CardSheetContent = ({ card, onClose }: { card: CardData; onClose: () => void }) => {
+const CardSheetContent = ({
+  card,
+  shareUrl,
+  onClose,
+}: {
+  card: CardData;
+  shareUrl: string | null;
+  onClose: () => void;
+}) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<CardPhoto | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -132,6 +144,15 @@ const CardSheetContent = ({ card, onClose }: { card: CardData; onClose: () => vo
     URL.revokeObjectURL(url);
   };
 
+  const handleCopyLink = async () => {
+    if (!shareUrl) return;
+    setNotice(
+      (await copyText(shareUrl))
+        ? 'Link da liga copiado. No story, toque em figurinhas, escolha Link e cole.'
+        : 'Não foi possível copiar o link.'
+    );
+  };
+
   const handleDownload = async () => {
     const canvas = canvasRef.current;
     const blob = canvas ? await toBlob(canvas) : null;
@@ -183,6 +204,11 @@ const CardSheetContent = ({ card, onClose }: { card: CardData; onClose: () => vo
             {message}
           </p>
         )}
+        {notice && (
+          <p className={sheet.description} role="status">
+            {notice}
+          </p>
+        )}
         <div className={sheet.actions}>
           <Button
             variant="primary"
@@ -203,6 +229,18 @@ const CardSheetContent = ({ card, onClose }: { card: CardData; onClose: () => vo
           >
             Compartilhar
           </Button>
+          {shareUrl && (
+            <Button
+              variant="secondary"
+              size="medium"
+              className={sheet.button}
+              onClick={handleCopyLink}
+              aria-label="Copiar link da liga"
+            >
+              <Link2 size={18} aria-hidden="true" />
+              Copiar link da liga
+            </Button>
+          )}
           <Button
             variant="secondary"
             size="medium"
@@ -229,7 +267,7 @@ const CardSheetContent = ({ card, onClose }: { card: CardData; onClose: () => vo
 };
 
 /** Bottom sheet with the player-of-the-week card: a camera photo, a live preview, share or download. */
-export const LeagueCardSheet = ({ open, card, onClose }: LeagueCardSheetProps) => {
+export const LeagueCardSheet = ({ open, card, shareUrl = null, onClose }: LeagueCardSheetProps) => {
   if (!open || !card) return null;
-  return <CardSheetContent card={card} onClose={onClose} />;
+  return <CardSheetContent card={card} shareUrl={shareUrl} onClose={onClose} />;
 };

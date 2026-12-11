@@ -332,6 +332,24 @@ describe('LeaguePage scores sheet', () => {
     expect(api.fetchLeagueShare).not.toHaveBeenCalled();
   });
 
+  it('puts the read-only link in the card sheet once the owner has turned it on', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    api.fetchLeagueShare.mockResolvedValue({ token: 'tok' });
+    const user = userEvent.setup();
+    await renderPage();
+    await user.click((await screen.findAllByRole('button', { name: /Card do craque/ }))[0]!);
+    expect(await screen.findByRole('button', { name: 'Copiar link da liga' })).toBeVisible();
+  });
+
+  it('offers no league link in the card sheet while sharing is off', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const user = userEvent.setup();
+    await renderPage();
+    await user.click((await screen.findAllByRole('button', { name: /Card do craque/ }))[0]!);
+    await screen.findByRole('dialog', { name: 'Craque da semana' });
+    expect(screen.queryByRole('button', { name: 'Copiar link da liga' })).not.toBeInTheDocument();
+  });
+
   it('offers the card only for rounds that have grades', async () => {
     await renderPage();
     expect(await screen.findByRole('button', { name: 'Card do craque da rodada 1' })).toBeVisible();

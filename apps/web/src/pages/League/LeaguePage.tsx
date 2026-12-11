@@ -28,7 +28,7 @@ import { RoomDetailsSummary, hasRoomDetails } from '../../components/RoomDetails
 import { LeaguePlayerRow } from '../../components/LeaguePlayerRow';
 import { LeagueDeleteSheet } from '../../components/LeagueDeleteSheet';
 import { LeagueRoundSheet } from '../../components/LeagueRoundSheet';
-import { LeagueSharePanel } from '../../components/LeagueSharePanel';
+import { LeagueSharePanel, sharedLeagueUrl } from '../../components/LeagueSharePanel';
 import { LeagueCardSheet } from '../../components/LeagueCardSheet';
 import { LeagueScoresSheet, type ScoreRow } from '../../components/LeagueScoresSheet';
 import { useFlag, useFlagState } from '../../hooks/useFlag';
@@ -40,6 +40,7 @@ import {
   useLeague,
   useLeagueHistory,
   useLeagueRounds,
+  useLeagueShare,
   useRemoveLeaguePlayer,
   useSaveRoundScores,
   useUpdateLeague,
@@ -227,6 +228,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   const deleteLeague = useDeleteLeague(leagueId);
   const scoresOn = useFlag('league-scores');
   const history = useLeagueHistory(leagueId, scoresOn);
+  const shareToken = useLeagueShare(leagueId, scoresOn).data?.token ?? null;
   const saveScores = useSaveRoundScores(leagueId);
   const [scoresRoundId, setScoresRoundId] = useState<string | null>(null);
   const [cardRoundId, setCardRoundId] = useState<string | null>(null);
@@ -693,6 +695,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             open={card !== null}
             key={cardRound?.id}
             card={card}
+            shareUrl={shareToken ? sharedLeagueUrl(shareToken) : null}
             onClose={handleCloseCard}
           />
         )}

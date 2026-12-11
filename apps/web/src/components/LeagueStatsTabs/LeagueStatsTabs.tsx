@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { LeaguePlayerAverage, LeaguePlayerStats } from '@futmeet/shared/types';
-import { Button } from '../Button';
 import { formatTenths } from '../../utils/leagueScores';
 import {
   rankAssisters,
@@ -25,20 +24,33 @@ export interface LeagueStatsTabsProps {
 
 type TabId = 'notas' | 'gols' | 'assistencias' | 'gols-jogo' | 'presenca';
 
-const TABS: { id: TabId; label: string; empty: string }[] = [
+/** `short` is what fits five to a row on a phone; `label` is the full name for screen readers and the list title. */
+const TABS: { id: TabId; label: string; short: string; empty: string }[] = [
   {
     id: 'notas',
     label: 'Notas',
+    short: 'Notas',
     empty: 'As médias aparecem depois da primeira rodada com notas.',
   },
-  { id: 'gols', label: 'Artilharia', empty: 'Ninguém marcou gol ainda.' },
-  { id: 'assistencias', label: 'Assistências', empty: 'Ninguém deu assistência ainda.' },
+  { id: 'gols', label: 'Artilharia', short: 'Gols', empty: 'Ninguém marcou gol ainda.' },
+  {
+    id: 'assistencias',
+    label: 'Assistências',
+    short: 'Assist.',
+    empty: 'Ninguém deu assistência ainda.',
+  },
   {
     id: 'gols-jogo',
     label: 'Gols por jogo',
+    short: 'Gols/jogo',
     empty: 'Aparece depois da primeira rodada com gols anotados.',
   },
-  { id: 'presenca', label: 'Presença', empty: 'A presença aparece depois da primeira rodada.' },
+  {
+    id: 'presenca',
+    label: 'Presença',
+    short: 'Presença',
+    empty: 'A presença aparece depois da primeira rodada.',
+  },
 ];
 
 /** The league rankings as tabs: grades, top scorers, top assisters, goals per game and attendance. */
@@ -83,11 +95,11 @@ export const LeagueStatsTabs = ({ averages, stats, roundsHeld, nameOf }: LeagueS
     <>
       <div className={shell.tabs} role="tablist" aria-label="Estatísticas da liga">
         {TABS.map((item) => (
-          <Button
+          <button
             key={item.id}
+            type="button"
             role="tab"
-            variant={item.id === tab.id ? 'primary' : 'secondary'}
-            size="small"
+            className={shell.tab}
             id={`stats-tab-${item.id}`}
             aria-selected={item.id === tab.id}
             aria-controls="stats-panel"
@@ -96,8 +108,8 @@ export const LeagueStatsTabs = ({ averages, stats, roundsHeld, nameOf }: LeagueS
             onClick={() => setActiveTab(item.id)}
             onKeyDown={handleTabKeyDown}
           >
-            {item.label}
-          </Button>
+            {item.short}
+          </button>
         ))}
       </div>
       <div id="stats-panel" role="tabpanel" aria-labelledby={`stats-tab-${tab.id}`}>

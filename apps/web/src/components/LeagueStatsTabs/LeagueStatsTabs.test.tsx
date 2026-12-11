@@ -27,7 +27,15 @@ const rows = (name: string) =>
 describe('LeagueStatsTabs', () => {
   it('starts on the grades tab and lists the five tabs', () => {
     render(<LeagueStatsTabs {...props} />);
+    // Short labels fit five to a row on a phone; the accessible names stay in full.
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Notas',
+      'Gols',
+      'Assist.',
+      'Gols/jogo',
+      'Presença',
+    ]);
+    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual([
       'Notas',
       'Artilharia',
       'Assistências',
