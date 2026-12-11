@@ -11,8 +11,10 @@
 }
 
 .editButton {
+  flex-shrink: 0;
   width: var(--size-control-compact);
   padding: 0;
+  border-radius: var(--radius-full);
 }
 
 .newRound,
