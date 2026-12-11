@@ -30,7 +30,6 @@ import { LeagueDeleteSheet } from '../../components/LeagueDeleteSheet';
 import { LeagueRoundSheet } from '../../components/LeagueRoundSheet';
 import { LeagueSharePanel, sharedLeagueUrl } from '../../components/LeagueSharePanel';
 import { LeagueCardSheet } from '../../components/LeagueCardSheet';
-import { LeagueScoresSheet, type ScoreRow } from '../../components/LeagueScoresSheet';
 import { useFlag, useFlagState } from '../../hooks/useFlag';
 import { useMeQuery } from '../../hooks/api/authHooks';
 import {
@@ -42,7 +41,6 @@ import {
   useLeagueRounds,
   useLeagueShare,
   useRemoveLeaguePlayer,
-  useSaveRoundScores,
   useUpdateLeague,
   useUpdateLeaguePlayer,
 } from '../../hooks/api/leagueHooks';
@@ -55,7 +53,6 @@ import {
 } from '../../schemas/leagueSchemas';
 import { createAddPlayerSchema, type AddPlayerInput } from '../../schemas/playerSchemas';
 import { ApiError } from '../../api/client';
-import type { ScoreChange } from '../../api/leagues';
 import { getApiErrorMessage, isNotFoundError } from '../../utils/apiErrors';
 import { buildCard } from '../../utils/leagueCard';
 import { formatTenths, joinNames } from '../../utils/leagueScores';
@@ -66,8 +63,6 @@ import styles from './LeaguePage.module.css';
 const DUPLICATE_MESSAGE = 'Já existe um jogador com esse nome. Use "Lucas S." para diferenciar.';
 const FULL_MESSAGE = 'A liga já tem o máximo de jogadores.';
 const EMPTY_ROUND_MESSAGE = 'Ninguém entraria na sala. Marque um rotativo ou adicione fixos.';
-const NOT_ELIGIBLE_MESSAGE =
-  'Alguém da lista não é fixo nesta rodada. Atualize a página e tente de novo.';
 const NAME_REQUIRED_MESSAGE = 'Digite o nome do jogador.';
 
 const addPlayerSchema = createAddPlayerSchema(NAME_REQUIRED_MESSAGE);
@@ -82,13 +77,6 @@ const getPlayerErrorMessage = (error: Error): string => {
 
 const getRoundErrorMessage = (error: Error): string => {
   if (error instanceof ApiError && error.code === 'LEAGUE_EMPTY_ROUND') return EMPTY_ROUND_MESSAGE;
-  return getApiErrorMessage(error);
-};
-
-const getScoresErrorMessage = (error: Error): string => {
-  if (error instanceof ApiError && error.code === 'LEAGUE_SCORE_PLAYER_NOT_ELIGIBLE') {
-    return NOT_ELIGIBLE_MESSAGE;
-  }
   return getApiErrorMessage(error);
 };
 
@@ -229,8 +217,6 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
   const scoresOn = useFlag('league-scores');
   const history = useLeagueHistory(leagueId, scoresOn);
   const shareToken = useLeagueShare(leagueId, scoresOn).data?.token ?? null;
-  const saveScores = useSaveRoundScores(leagueId);
-  const [scoresRoundId, setScoresRoundId] = useState<string | null>(null);
   const [cardRoundId, setCardRoundId] = useState<string | null>(null);
   const [playersOpen, setPlayersOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -335,12 +321,8 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     });
   };
 
-  const handleOpenScores = (roundId: string) => {
-    saveScores.reset();
-    setScoresRoundId(roundId);
-  };
-
-  const handleCloseScores = () => setScoresRoundId(null);
+  const handleOpenScores = (roundId: string) =>
+    navigate(`/leagues/${leagueId}/rounds/${roundId}/scores`);
 
   const handleOpenCard = (roundId: string) => setCardRoundId(roundId);
 
@@ -506,48 +488,10 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
     );
   };
 
-  /** A round without `playerIds` (created before the field existed) falls back to every current regular. */
-  const playedRound = (round: LeagueHistoryRound, players: LeaguePlayer[]): LeaguePlayer[] => {
-    if (round.playerIds.length === 0) return players;
-    const played = new Set(round.playerIds);
-    return players.filter((player) => played.has(player.id));
-  };
-
-  const scoreRows = (round: LeagueHistoryRound): ScoreRow[] => {
-    const grades = new Map(round.scores.map((score) => [score.playerId, score]));
-    return playedRound(round, league.data?.players ?? [])
-      .filter((player) => player.kind === 'regular' || grades.has(player.id))
-      .map((player) => ({
-        playerId: player.id,
-        name: player.name,
-        valueTenths: grades.get(player.id)?.valueTenths ?? null,
-        goals: grades.get(player.id)?.goals ?? null,
-        assists: grades.get(player.id)?.assists ?? null,
-        editable: player.kind === 'regular',
-      }));
-  };
-
-  const rotatingNames = (round: LeagueHistoryRound): string[] => {
-    if (round.playerIds.length === 0) return [];
-    const graded = new Set(round.scores.map((score) => score.playerId));
-    return playedRound(round, league.data?.players ?? [])
-      .filter((player) => player.kind === 'rotating' && !graded.has(player.id))
-      .map((player) => player.name);
-  };
-
-  const scoresRound = history.data?.rounds.find((round) => round.id === scoresRoundId);
   const cardRound = history.data?.rounds.find((round) => round.id === cardRoundId);
   const card = cardRound
     ? buildCard(cardRound, league.data?.players ?? [], league.data?.name ?? 'Liga')
     : null;
-
-  const handleSaveScores = (changes: ScoreChange[]) => {
-    if (!scoresRoundId) return;
-    saveScores.mutate(
-      { roundId: scoresRoundId, scores: changes },
-      { onSuccess: handleCloseScores }
-    );
-  };
 
   const renderBody = () => {
     if (league.error || !league.data) {
@@ -680,20 +624,6 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             Excluir liga
           </Button>
         </section>
-        {scoresOn && scoresRound && (
-          <LeagueScoresSheet
-            open
-            key={scoresRound.id}
-            roundNumber={scoresRound.number}
-            readOnly={scoresRound.number !== latestNumber}
-            rows={scoreRows(scoresRound)}
-            rotatingNames={rotatingNames(scoresRound)}
-            isPending={saveScores.isPending}
-            errorMessage={saveScores.error ? getScoresErrorMessage(saveScores.error) : null}
-            onSave={handleSaveScores}
-            onClose={handleCloseScores}
-          />
-        )}
         {scoresOn && (
           <LeagueCardSheet
             open={card !== null}
