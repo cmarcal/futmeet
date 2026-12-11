@@ -153,6 +153,8 @@ const withAlpha = (color: string, alpha: number): string => {
 };
 
 /** The photo fills the whole card (cover fit, cropped at the edges). Without one the first winner's initial is a faint backdrop. */
+const INITIAL_SIZE = 560;
+
 const drawPhoto = (
   ctx: CardContext,
   photo: CardPhoto | null,
@@ -166,9 +168,11 @@ const drawPhoto = (
     ctx.drawImage(photo.image, (CARD_WIDTH - w) / 2, (CARD_HEIGHT - h) / 2, w, h);
     return;
   }
-  ctx.textBaseline = 'middle';
-  text(ctx, initial, 560, { size: 560, color: withAlpha(colors.subtle, 0.2) });
-  ctx.textBaseline = 'alphabetic';
+  // A capital letter sits about 0.36 of its size above the baseline, so this centers it on the card.
+  text(ctx, initial, CARD_HEIGHT / 2 + INITIAL_SIZE * 0.36, {
+    size: INITIAL_SIZE,
+    color: withAlpha(colors.subtle, 0.2),
+  });
 };
 
 /** A dark fade from `from` to `to` (in y), so the text stays readable on any photo. */
