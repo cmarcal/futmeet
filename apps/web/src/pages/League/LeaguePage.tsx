@@ -571,7 +571,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
       <>
         <section className={styles.summary} aria-label="Resumo da liga">
           {hasRoomDetails(roomDetails) ? (
-            <RoomDetailsSummary details={roomDetails} embedded />
+            <RoomDetailsSummary details={roomDetails} embedded inline />
           ) : (
             <p className={shell.hint}>Sem detalhes ainda.</p>
           )}
@@ -582,8 +582,9 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             aria-expanded={editing}
             aria-controls="league-details-form"
             aria-label="Editar detalhes"
+            className={styles.editButton}
           >
-            Editar detalhes
+            <Pencil size={16} aria-hidden="true" />
           </Button>
         </section>
         {editing && (
@@ -674,7 +675,6 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             <Trash2 size={18} aria-hidden="true" />
             Excluir liga
           </Button>
-          <p className={shell.hint}>Só você, o dono, vê este botão.</p>
         </section>
         {scoresOn && scoresRound && (
           <LeagueScoresSheet

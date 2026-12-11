@@ -10,6 +10,8 @@ export interface RoomDetailsSummaryProps {
   embedded?: boolean;
   /** Leave out the vagas line when the vagas are shown somewhere else. */
   hideMaxPlayers?: boolean;
+  /** Lay the items out side by side, wrapping when the row is full. */
+  inline?: boolean;
 }
 
 export const hasRoomDetails = (details: RoomDetails): boolean =>
@@ -20,6 +22,7 @@ export const RoomDetailsSummary = ({
   details,
   embedded = false,
   hideMaxPlayers = false,
+  inline = false,
 }: RoomDetailsSummaryProps) => {
   if (!hasRoomDetails({ ...details, maxPlayers: hideMaxPlayers ? null : details.maxPlayers })) {
     return null;
@@ -35,7 +38,7 @@ export const RoomDetailsSummary = ({
       aria-label="Detalhes da partida"
       data-embedded={embedded ? 'true' : 'false'}
     >
-      <ul className={styles.list}>
+      <ul className={styles.list} data-inline={inline ? 'true' : 'false'}>
         {when && (
           <li className={styles.item}>
             {time && !date ? (

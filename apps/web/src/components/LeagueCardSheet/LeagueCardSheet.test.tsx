@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as clipboard from '../../utils/clipboard';
 import { LeagueCardSheet } from './LeagueCardSheet';
@@ -208,6 +208,17 @@ describe('LeagueCardSheet', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível gerar a imagem.');
     await user.click(screen.getByRole('button', { name: 'Compartilhar card' }));
     expect(downloads).toEqual([]);
+  });
+
+  it('shows the actions as icon-only round buttons in one row', () => {
+    setup();
+    const row = screen.getByRole('button', { name: 'Fechar' }).parentElement as HTMLElement;
+    const buttons = within(row).getAllByRole('button');
+    expect(buttons.length).toBeGreaterThanOrEqual(4);
+    buttons.forEach((button) => {
+      expect(button.querySelector('svg')).toBeInTheDocument();
+      expect(button).toHaveTextContent('');
+    });
   });
 
   it('closes with Fechar and with Escape, and focuses the first action on open', async () => {

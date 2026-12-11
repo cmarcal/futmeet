@@ -259,6 +259,17 @@ describe('LeaguePage details form', () => {
     );
   });
 
+  it('edits the details with an icon-only button and shows them side by side', async () => {
+    renderPage();
+    await ready();
+    const toggle = screen.getByRole('button', { name: 'Editar detalhes' });
+    expect(toggle).toHaveTextContent('');
+    expect(toggle.querySelector('svg')).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Detalhes da partida' }).querySelector('ul')
+    ).toHaveAttribute('data-inline', 'true');
+  });
+
   it('shows a save error and toggles the form closed', async () => {
     const user = userEvent.setup();
     api.updateLeague.mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE', 'x'));

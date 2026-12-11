@@ -23,6 +23,17 @@ const FULL: RoomDetails = {
 
 const renderSummary = (details: RoomDetails) => render(<RoomDetailsSummary details={details} />);
 
+describe('RoomDetailsSummary inline', () => {
+  it('lays the items out in a row only when asked', () => {
+    const { container, rerender } = render(<RoomDetailsSummary details={FULL} />);
+    expect(container.querySelector('ul')).toHaveAttribute('data-inline', 'false');
+    rerender(<RoomDetailsSummary details={FULL} inline />);
+    expect(container.querySelector('ul')).toHaveAttribute('data-inline', 'true');
+    expect(css).toMatch(/\[data-inline='true'\][\s\S]*flex-direction: row/);
+    expect(css).toMatch(/\[data-inline='true'\][\s\S]*flex-wrap: wrap/);
+  });
+});
+
 describe('hasRoomDetails', () => {
   it('is false for all-null details and true when any field is set', () => {
     expect(hasRoomDetails(EMPTY)).toBe(false);
