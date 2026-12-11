@@ -1,3 +1,4 @@
+import { SheetHandle } from '../SheetHandle';
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Check, Users } from 'lucide-react';
@@ -62,7 +63,7 @@ export const LeagueSignInSheet = ({ open, signInHref, onClose }: LeagueSignInShe
         aria-labelledby="league-sheet-title"
         aria-describedby="league-sheet-description"
       >
-        <div className={styles.handle} aria-hidden="true" />
+        <SheetHandle onClose={onClose} />
         <div className={styles.icon} aria-hidden="true">
           <Users size={28} />
         </div>

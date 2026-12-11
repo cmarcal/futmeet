@@ -33,14 +33,6 @@
   animation: slide-up var(--transition-base);
 }
 
-.handle {
-  width: 40px;
-  height: 4px;
-  margin-bottom: var(--spacing-md);
-  border-radius: var(--radius-full);
-  background-color: var(--color-border);
-}
-
 .icon {
   display: flex;
   align-items: center;

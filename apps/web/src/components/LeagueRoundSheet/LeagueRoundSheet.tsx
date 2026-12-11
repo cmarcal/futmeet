@@ -1,3 +1,4 @@
+import { SheetHandle } from '../SheetHandle';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { CirclePlay } from 'lucide-react';
@@ -87,7 +88,7 @@ const RoundSheetContent = ({
         aria-labelledby="league-round-title"
         aria-describedby="league-round-description"
       >
-        <div className={sheet.handle} aria-hidden="true" />
+        <SheetHandle onClose={onClose} />
         <h2 id="league-round-title" className={sheet.title}>
           Nova rodada
         </h2>
