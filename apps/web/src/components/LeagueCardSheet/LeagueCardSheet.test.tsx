@@ -117,7 +117,7 @@ describe('LeagueCardSheet', () => {
     expect(drawn).toContain('Diego');
     expect(drawn).toContain('9,0');
     const canvas = screen.getByRole('img') as HTMLCanvasElement;
-    expect([canvas.width, canvas.height]).toEqual([1080, 1350]);
+    expect([canvas.width, canvas.height]).toEqual([1080, 1920]);
   });
 
   it('opens the camera input from Tirar foto, rear camera, images only', async () => {
