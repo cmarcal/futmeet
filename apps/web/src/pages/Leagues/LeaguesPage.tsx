@@ -114,6 +114,9 @@ const LeaguesContent = () => {
   const [players, setPlayers] = useState<string[]>([]);
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // Until the owner opens or closes it, the form is open only for an owner with no league yet.
+  const [formChoice, setFormChoice] = useState<boolean | null>(null);
+  const formOpen = formChoice ?? leagues.data?.length === 0;
 
   const {
     register,
@@ -144,6 +147,7 @@ const LeaguesContent = () => {
           setDetailsOpen(false);
           setPlayers([]);
           setPlayerError(null);
+          setFormChoice(false);
           setCreated(true);
         },
       }
@@ -158,6 +162,8 @@ const LeaguesContent = () => {
   };
 
   const handleToggleDetails = () => setDetailsOpen((open) => !open);
+
+  const handleToggleForm = () => setFormChoice(!formOpen);
 
   const handleRemovePlayer = (name: string) => {
     setPlayerError(null);
@@ -213,184 +219,198 @@ const LeaguesContent = () => {
           Liga &quot;{deletedName}&quot; excluída.
         </p>
       )}
-      {renderList()}
-
-      <section className={styles.panel} aria-labelledby="new-league-title">
-        <h2 id="new-league-title" className={styles.panelTitle}>
-          Nova liga
-        </h2>
-        <div className={styles.form}>
-          {createLeague.error && (
-            <Alert variant="error">{getCreateErrorMessage(createLeague.error)}</Alert>
-          )}
-          <form
-            id="new-league-form"
-            onSubmit={handleSubmit(handleCreate)}
-            noValidate
-            className={styles.field}
-            aria-label="Nova liga"
-          >
-            <label htmlFor="league-name" className={styles.label}>
-              Nome da liga
-            </label>
-            <Input
-              id="league-name"
-              maxLength={LEAGUE_NAME_MAX}
-              placeholder="Pelada de quinta"
-              autoComplete="off"
-              error={!!errors.name}
-              errorMessage={errors.name?.message}
-              {...register('name')}
-            />
-          </form>
-          <div className={styles.field}>
-            <span id="league-players-label" className={styles.label}>
-              Jogadores fixos ({players.length})
-            </span>
-            <PlayerInput
-              onSubmit={handleAddPlayer}
-              hideRole
-              requiredMessage="Digite o nome do jogador."
-              disabled={createLeague.isPending}
-            />
-            {playerError && (
-              <span className={styles.error} role="alert">
-                {playerError}
+      {created && (
+        <p className={styles.success} role="status">
+          Liga criada.
+        </p>
+      )}
+      <Button
+        variant="secondary"
+        size="compact"
+        onClick={handleToggleForm}
+        className={styles.detailsToggle}
+        aria-expanded={formOpen}
+        aria-controls="new-league-panel"
+        aria-label="Nova liga"
+      >
+        <Plus size={16} aria-hidden="true" />
+        <span>Nova liga</span>
+        <ChevronDown size={16} className={styles.toggleIcon} aria-hidden="true" />
+      </Button>
+      {formOpen && (
+        <section id="new-league-panel" className={styles.panel} aria-labelledby="new-league-title">
+          <h2 id="new-league-title" className={styles.panelTitle}>
+            Nova liga
+          </h2>
+          <div className={styles.form}>
+            {createLeague.error && (
+              <Alert variant="error">{getCreateErrorMessage(createLeague.error)}</Alert>
+            )}
+            <form
+              id="new-league-form"
+              onSubmit={handleSubmit(handleCreate)}
+              noValidate
+              className={styles.field}
+              aria-label="Nova liga"
+            >
+              <label htmlFor="league-name" className={styles.label}>
+                Nome da liga
+              </label>
+              <Input
+                id="league-name"
+                maxLength={LEAGUE_NAME_MAX}
+                placeholder="Pelada de quinta"
+                autoComplete="off"
+                error={!!errors.name}
+                errorMessage={errors.name?.message}
+                {...register('name')}
+              />
+            </form>
+            <div className={styles.field}>
+              <span id="league-players-label" className={styles.label}>
+                Jogadores fixos ({players.length})
               </span>
-            )}
-            {players.length > 0 && (
-              <ul className={styles.players} aria-labelledby="league-players-label">
-                {players.map((name) => (
-                  <li key={name.toLowerCase()} className={styles.player}>
-                    <span className={styles.playerName}>{name}</span>
-                    <button
-                      type="button"
-                      className={styles.remove}
-                      aria-label={`Remover ${name}`}
-                      tabIndex={0}
-                      onClick={() => handleRemovePlayer(name)}
-                    >
-                      <X size={16} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <span className={styles.hint}>
-              Até {LEAGUE_PLAYERS_MAX} nomes. Sem e-mail, sem convite. Você pode editar depois.
-            </span>
-          </div>
-          <Button
-            variant="secondary"
-            size="compact"
-            onClick={handleToggleDetails}
-            className={styles.detailsToggle}
-            aria-expanded={detailsOpen}
-            aria-controls="league-details-fields"
-            aria-label="Detalhes da liga, opcional"
-          >
-            <span>Detalhes da liga</span>
-            <span className={styles.optional}>opcional</span>
-            <ChevronDown size={16} className={styles.toggleIcon} aria-hidden="true" />
-          </Button>
-          {detailsOpen && (
-            <div id="league-details-fields" className={styles.form}>
-              <div className={styles.row}>
-                <div className={styles.field}>
-                  <label htmlFor="league-time" className={styles.label}>
-                    Horário
-                  </label>
-                  <Input
-                    id="league-time"
-                    form="new-league-form"
-                    autoComplete="off"
-                    type="time"
-                    error={!!errors.playTime}
-                    errorMessage={errors.playTime?.message}
-                    {...register('playTime')}
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label htmlFor="league-cost" className={styles.label}>
-                    Valor por jogador (R$)
-                  </label>
-                  <Input
-                    id="league-cost"
-                    form="new-league-form"
-                    autoComplete="off"
-                    inputMode="decimal"
-                    placeholder="12"
-                    error={!!errors.costAmount}
-                    errorMessage={errors.costAmount?.message}
-                    {...register('costAmount')}
-                  />
-                </div>
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="league-place" className={styles.label}>
-                  Local
-                </label>
-                <Input
-                  id="league-place"
-                  form="new-league-form"
-                  autoComplete="off"
-                  placeholder="Quadra do Parque"
-                  error={!!errors.placeName}
-                  errorMessage={errors.placeName?.message}
-                  {...register('placeName')}
-                />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="league-map" className={styles.label}>
-                  Endereço ou link do mapa
-                </label>
-                <Input
-                  id="league-map"
-                  form="new-league-form"
-                  autoComplete="off"
-                  placeholder="Rua, número ou https://maps.google.com/..."
-                  error={!!errors.mapUrl}
-                  errorMessage={errors.mapUrl?.message}
-                  {...register('mapUrl')}
-                />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="league-max" className={styles.label}>
-                  Máximo de jogadores
-                </label>
-                <Input
-                  id="league-max"
-                  form="new-league-form"
-                  autoComplete="off"
-                  inputMode="numeric"
-                  placeholder="14"
-                  error={!!errors.maxPlayersText}
-                  errorMessage={errors.maxPlayersText?.message}
-                  {...register('maxPlayersText')}
-                />
-              </div>
+              <PlayerInput
+                onSubmit={handleAddPlayer}
+                hideRole
+                requiredMessage="Digite o nome do jogador."
+                disabled={createLeague.isPending}
+              />
+              {playerError && (
+                <span className={styles.error} role="alert">
+                  {playerError}
+                </span>
+              )}
+              {players.length > 0 && (
+                <ul className={styles.players} aria-labelledby="league-players-label">
+                  {players.map((name) => (
+                    <li key={name.toLowerCase()} className={styles.player}>
+                      <span className={styles.playerName}>{name}</span>
+                      <button
+                        type="button"
+                        className={styles.remove}
+                        aria-label={`Remover ${name}`}
+                        tabIndex={0}
+                        onClick={() => handleRemovePlayer(name)}
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <span className={styles.hint}>
-                Cada rodada nova já abre a sala com esses dados. A data você escolhe na sala.
+                Até {LEAGUE_PLAYERS_MAX} nomes. Sem e-mail, sem convite. Você pode editar depois.
               </span>
             </div>
-          )}
-          {created && (
-            <p className={styles.success} role="status">
-              Liga criada.
-            </p>
-          )}
-          <Button
-            type="submit"
-            form="new-league-form"
-            disabled={createLeague.isPending}
-            aria-label="Criar liga"
-            className={styles.submit}
-          >
-            <Plus size={18} aria-hidden="true" />
-            {createLeague.isPending ? 'Criando...' : 'Criar liga'}
-          </Button>
-        </div>
-      </section>
+            <Button
+              variant="secondary"
+              size="compact"
+              onClick={handleToggleDetails}
+              className={styles.detailsToggle}
+              aria-expanded={detailsOpen}
+              aria-controls="league-details-fields"
+              aria-label="Detalhes da liga, opcional"
+            >
+              <span>Detalhes da liga</span>
+              <span className={styles.optional}>opcional</span>
+              <ChevronDown size={16} className={styles.toggleIcon} aria-hidden="true" />
+            </Button>
+            {detailsOpen && (
+              <div id="league-details-fields" className={styles.form}>
+                <div className={styles.row}>
+                  <div className={styles.field}>
+                    <label htmlFor="league-time" className={styles.label}>
+                      Horário
+                    </label>
+                    <Input
+                      id="league-time"
+                      form="new-league-form"
+                      autoComplete="off"
+                      type="time"
+                      error={!!errors.playTime}
+                      errorMessage={errors.playTime?.message}
+                      {...register('playTime')}
+                    />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="league-cost" className={styles.label}>
+                      Valor por jogador (R$)
+                    </label>
+                    <Input
+                      id="league-cost"
+                      form="new-league-form"
+                      autoComplete="off"
+                      inputMode="decimal"
+                      placeholder="12"
+                      error={!!errors.costAmount}
+                      errorMessage={errors.costAmount?.message}
+                      {...register('costAmount')}
+                    />
+                  </div>
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="league-place" className={styles.label}>
+                    Local
+                  </label>
+                  <Input
+                    id="league-place"
+                    form="new-league-form"
+                    autoComplete="off"
+                    placeholder="Quadra do Parque"
+                    error={!!errors.placeName}
+                    errorMessage={errors.placeName?.message}
+                    {...register('placeName')}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="league-map" className={styles.label}>
+                    Endereço ou link do mapa
+                  </label>
+                  <Input
+                    id="league-map"
+                    form="new-league-form"
+                    autoComplete="off"
+                    placeholder="Rua, número ou https://maps.google.com/..."
+                    error={!!errors.mapUrl}
+                    errorMessage={errors.mapUrl?.message}
+                    {...register('mapUrl')}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label htmlFor="league-max" className={styles.label}>
+                    Máximo de jogadores
+                  </label>
+                  <Input
+                    id="league-max"
+                    form="new-league-form"
+                    autoComplete="off"
+                    inputMode="numeric"
+                    placeholder="14"
+                    error={!!errors.maxPlayersText}
+                    errorMessage={errors.maxPlayersText?.message}
+                    {...register('maxPlayersText')}
+                  />
+                </div>
+                <span className={styles.hint}>
+                  Cada rodada nova já abre a sala com esses dados. A data você escolhe na sala.
+                </span>
+              </div>
+            )}
+            <Button
+              type="submit"
+              form="new-league-form"
+              disabled={createLeague.isPending}
+              aria-label="Criar liga"
+              className={styles.submit}
+            >
+              <Plus size={18} aria-hidden="true" />
+              {createLeague.isPending ? 'Criando...' : 'Criar liga'}
+            </Button>
+          </div>
+        </section>
+      )}
+      {renderList()}
     </>
   );
 };
