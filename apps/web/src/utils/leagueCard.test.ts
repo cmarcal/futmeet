@@ -45,6 +45,8 @@ const fakeContext = () => {
   const texts: string[] = [];
   const fonts: Record<string, string> = {};
   const fills: Record<string, unknown> = {};
+  const aligns: Record<string, string> = {};
+  const places: Record<string, { x: number; y: number }> = {};
   const calls: string[] = [];
   const images: number[][] = [];
   const ctx = {
@@ -62,17 +64,19 @@ const fakeContext = () => {
     fill: () => calls.push('fill'),
     stroke: () => calls.push('stroke'),
     fillRect: () => calls.push('fillRect'),
-    fillText: (value: string) => {
+    fillText: (value: string, x: number, y: number) => {
       texts.push(value);
       fonts[value] = ctx.font;
       fills[value] = ctx.fillStyle;
+      aligns[value] = ctx.textAlign;
+      places[value] = { x, y };
     },
     drawImage: (_img: unknown, ...rest: number[]) => images.push(rest),
     // Each character is 30px wide, so long names force the font size down.
     measureText: (value: string) => ({ width: value.length * 30 }),
     createLinearGradient: () => ({ addColorStop: () => undefined }),
   };
-  return { ctx: ctx as unknown as CardContext, texts, fonts, fills, calls, images };
+  return { ctx: ctx as unknown as CardContext, texts, fonts, fills, aligns, places, calls, images };
 };
 
 describe('formatCardDate', () => {
@@ -142,45 +146,70 @@ describe('describeCard', () => {
 });
 
 describe('drawCard', () => {
-  it('draws the title, grade, name, one stats line and footer for one winner, grade first', () => {
+  it('draws the title, the stats and the site address for one winner', () => {
     const { ctx, texts } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
     expect(texts).toEqual([
       'D',
       'CRAQUE DA SEMANA · RODADA 12',
-      '9,0',
       'Diego',
-      '3 gols · 0 assist.',
       'Racha · 10/12/2026',
+      'NOTA',
+      '9,0',
+      'GOLS',
+      '3',
+      'ASSIST.',
+      '0',
       'futmeet.com',
     ]);
   });
 
-  it('puts the grade above the name and bigger than it', () => {
-    const { ctx, texts, fonts } = fakeContext();
+  it('makes the grade the biggest thing on the card, in the stats stack under the title', () => {
+    const { ctx, fonts, places } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
-    expect(texts.indexOf('9,0')).toBeLessThan(texts.indexOf('Diego'));
     const px = (value: string) => Number(/(\d+)px/.exec(fonts[value]!)![1]);
+    expect(px('9,0')).toBeGreaterThan(px('3') * 2);
     expect(px('9,0')).toBeGreaterThan(px('Diego') * 2);
+    expect(places['9,0']!.y).toBeGreaterThan(places['Diego']!.y);
+  });
+
+  it('stacks each stat as a small label over a big number, left aligned', () => {
+    const { ctx, aligns, places } = fakeContext();
+    drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
+    ['NOTA', 'GOLS', 'ASSIST.'].forEach((label) => expect(aligns[label]).toBe('left'));
+    expect(places['NOTA']!.y).toBeLessThan(places['9,0']!.y);
+    expect(places['GOLS']!.y).toBeLessThan(places['3']!.y);
+    expect(places['GOLS']!.x).toBe(places['3']!.x);
+    expect(places['ASSIST.']!.x).toBeGreaterThan(places['GOLS']!.x);
   });
 
   it('paints with the colors it is given, never its own', () => {
     const { ctx, fills } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
-    expect(fills['CRAQUE DA SEMANA · RODADA 12']).toBe('subtle');
+    expect(fills['CRAQUE DA SEMANA · RODADA 12']).toBe('accent');
     expect(fills['Diego']).toBe('text');
     expect(fills['9,0']).toBe('accent');
-    expect(fills['3 gols · 0 assist.']).toBe('subtle');
+    expect(fills['3']).toBe('text');
+    expect(fills['GOLS']).toBe('subtle');
     expect(fills['Racha · 10/12/2026']).toBe('subtle');
     expect(fills['futmeet.com']).toBe('accent');
     expect(fills['D']).toBe('subtle');
   });
 
-  it('uses the singular for one goal', () => {
+  it('leaves a stat out when it was not recorded', () => {
     const { ctx, texts } = fakeContext();
     const one = round({ scores: [{ playerId: 'p1', valueTenths: 90, goals: 1, assists: null }] });
     drawCard(ctx, buildCard(one, players, 'Racha')!, null, colors);
-    expect(texts).toContain('1 gol');
+    expect(texts).toContain('GOLS');
+    expect(texts).toContain('1');
+    expect(texts).not.toContain('ASSIST.');
+    const none = round({
+      scores: [{ playerId: 'p1', valueTenths: 90, goals: null, assists: null }],
+    });
+    const second = fakeContext();
+    drawCard(second.ctx, buildCard(none, players, 'Racha')!, null, colors);
+    expect(second.texts).toContain('9,0');
+    expect(second.texts).not.toContain('GOLS');
   });
 
   it('cover-fits a photo over the whole card instead of the initial', () => {
@@ -223,16 +252,16 @@ describe('drawCard', () => {
     const long = buildCard(round(), [{ id: 'p1', name }, ...players.slice(1)], 'Racha')!;
     drawCard(ctx, long, null, colors);
     const size = Number(/(\d+)px/.exec(fonts[name]!)![1]);
-    // 35 characters at 30px is 1050px, wider than the 960px the name may use, so the size must drop.
-    expect(size).toBeLessThan(64);
+    // 35 characters at 30px is 1050px, wider than the 936px the name may use, so the size must drop.
+    expect(size).toBeLessThan(84);
     expect(size).toBeGreaterThanOrEqual(28);
   });
 
   it('keeps the full size for a short name', () => {
     const { ctx, fonts } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
-    expect(fonts['Diego']).toContain('64px');
-    expect(fonts['9,0']).toContain('160px');
+    expect(fonts['Diego']).toContain('84px');
+    expect(fonts['9,0']).toContain('190px');
   });
 
   it('sizes the card for Instagram portrait', () => {
