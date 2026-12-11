@@ -151,7 +151,8 @@ describe('drawCard', () => {
       'Diego',
       '9,0',
       '3 gols · 0 assist.',
-      'Racha · 10/12/2026 · FutMeet',
+      'Racha · 10/12/2026',
+      'futmeet.com',
     ]);
   });
 
@@ -162,7 +163,8 @@ describe('drawCard', () => {
     expect(fills['Diego']).toBe('text');
     expect(fills['9,0']).toBe('accent');
     expect(fills['3 gols · 0 assist.']).toBe('subtle');
-    expect(fills['Racha · 10/12/2026 · FutMeet']).toBe('subtle');
+    expect(fills['Racha · 10/12/2026']).toBe('subtle');
+    expect(fills['futmeet.com']).toBe('accent');
     expect(fills['D']).toBe('subtle');
   });
 

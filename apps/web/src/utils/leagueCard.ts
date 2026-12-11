@@ -7,6 +7,9 @@ export const CARD_HEIGHT = 1350;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const MAX_TIED_LINES = 4;
 
+/** The address printed on every card, so whoever sees it on Instagram knows where to go. */
+export const SITE_ADDRESS = 'futmeet.com';
+
 /** The card's colors, read from the design tokens so the canvas uses the same palette as the CSS. */
 export interface CardColors {
   top: string;
@@ -215,7 +218,7 @@ export const drawCard = (
       text(
         ctx,
         stats ? `${winner.name} · ${stats}` : winner.name,
-        1140 + index * 36,
+        1128 + index * 34,
         28,
         colors.subtle,
         600
@@ -223,5 +226,6 @@ export const drawCard = (
     });
   }
 
-  text(ctx, `${card.leagueName} · ${card.date} · FutMeet`, 1310, 24, colors.subtle, 600);
+  text(ctx, `${card.leagueName} · ${card.date}`, 1278, 24, colors.subtle, 600);
+  text(ctx, SITE_ADDRESS, 1325, 40, colors.accent, 800);
 };
