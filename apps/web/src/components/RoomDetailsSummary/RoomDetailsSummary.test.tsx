@@ -29,8 +29,10 @@ describe('RoomDetailsSummary inline', () => {
     expect(container.querySelector('ul')).toHaveAttribute('data-inline', 'false');
     rerender(<RoomDetailsSummary details={FULL} inline />);
     expect(container.querySelector('ul')).toHaveAttribute('data-inline', 'true');
-    expect(css).toMatch(/\[data-inline='true'\][\s\S]*flex-direction: row/);
-    expect(css).toMatch(/\[data-inline='true'\][\s\S]*flex-wrap: wrap/);
+    expect(container.querySelectorAll('svg')).toHaveLength(0);
+    expect(container).toHaveTextContent('R$ 12');
+    expect(container).not.toHaveTextContent('por jogador');
+    expect(css).toMatch(/\[data-inline='true'\][\s\S]*display: inline/);
   });
 });
 

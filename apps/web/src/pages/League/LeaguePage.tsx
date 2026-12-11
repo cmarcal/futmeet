@@ -426,41 +426,45 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
         ) : (
           <p className={styles.noScores}>{isLatest ? 'Sem notas ainda.' : 'Sem notas.'}</p>
         )}
-        {bestOfWeek && (
-          <Button
-            variant="secondary"
-            size="compact"
-            className={styles.scoresButton}
-            onClick={() => handleOpenCard(round.id)}
-            aria-label={`Card do craque da rodada ${round.number}`}
-          >
-            <Share2 size={14} aria-hidden="true" />
-            Card do craque
-          </Button>
-        )}
-        {!isLatest && hasGrades && (
-          <Button
-            variant="secondary"
-            size="compact"
-            className={styles.scoresButton}
-            onClick={() => handleOpenScores(round.id)}
-            aria-label={`Ver notas da rodada ${round.number}`}
-          >
-            <Eye size={14} aria-hidden="true" />
-            Ver notas
-          </Button>
-        )}
-        {isLatest && (
-          <Button
-            variant={bestOfWeek ? 'secondary' : 'primary'}
-            size="compact"
-            className={styles.scoresButton}
-            onClick={() => handleOpenScores(round.id)}
-            aria-label={`${bestOfWeek ? 'Editar' : 'Lançar'} notas da rodada ${round.number}`}
-          >
-            {bestOfWeek && <Pencil size={14} aria-hidden="true" />}
-            {bestOfWeek ? 'Editar notas' : 'Lançar notas'}
-          </Button>
+        {(bestOfWeek || isLatest) && (
+          <div className={styles.roundActions}>
+            {bestOfWeek && (
+              <Button
+                variant="secondary"
+                size="compact"
+                className={styles.scoresButton}
+                onClick={() => handleOpenCard(round.id)}
+                aria-label={`Compartilhar craque da rodada ${round.number}`}
+              >
+                <Share2 size={14} aria-hidden="true" />
+                Compartilhar
+              </Button>
+            )}
+            {!isLatest && hasGrades && (
+              <Button
+                variant="secondary"
+                size="compact"
+                className={styles.scoresButton}
+                onClick={() => handleOpenScores(round.id)}
+                aria-label={`Ver notas da rodada ${round.number}`}
+              >
+                <Eye size={14} aria-hidden="true" />
+                Ver notas
+              </Button>
+            )}
+            {isLatest && (
+              <Button
+                variant={bestOfWeek ? 'secondary' : 'primary'}
+                size="compact"
+                className={styles.scoresButton}
+                onClick={() => handleOpenScores(round.id)}
+                aria-label={`${bestOfWeek ? 'Editar' : 'Lançar'} notas da rodada ${round.number}`}
+              >
+                {bestOfWeek && <Pencil size={14} aria-hidden="true" />}
+                {bestOfWeek ? 'Editar notas' : 'Lançar notas'}
+              </Button>
+            )}
+          </div>
         )}
       </>
     );

@@ -143,6 +143,12 @@
   color: var(--color-text-muted);
 }
 
+.roundActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
 .scoresButton {
   gap: var(--spacing-xs);
 }

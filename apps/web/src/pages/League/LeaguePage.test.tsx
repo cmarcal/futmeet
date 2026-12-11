@@ -149,7 +149,7 @@ describe('LeaguePage content', () => {
     const summary = screen.getByRole('region', { name: 'Resumo da liga' });
     expect(within(summary).getByText('Arena Sul')).toBeVisible();
     expect(within(summary).getByText('20:00')).toBeVisible();
-    expect(within(summary).getByText('R$ 25 por jogador')).toBeVisible();
+    expect(within(summary).getByText('R$ 25')).toBeVisible();
     expect(within(summary).getByText('14 vagas')).toBeVisible();
     expect(within(summary).getByRole('link', { name: /mapa/ })).toHaveAttribute(
       'href',
