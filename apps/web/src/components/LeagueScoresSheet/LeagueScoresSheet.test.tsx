@@ -295,6 +295,11 @@ describe('LeagueScoresSheet', () => {
     opener.remove();
   });
 
+  it('gives the column labels the width of the rows, so they sit over their inputs', () => {
+    // A shrink-to-fit header gets centered in the sheet and its labels land one column to the left.
+    expect(css).toMatch(/\.head \{[^}]*display: flex;[^}]*width: 100%;/);
+  });
+
   it('adds only its own classes and uses tokens only', () => {
     expect(css).not.toContain('composes:');
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);

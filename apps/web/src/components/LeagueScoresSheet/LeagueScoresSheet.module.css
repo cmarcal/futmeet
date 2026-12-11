@@ -39,6 +39,7 @@
 
 .head {
   display: flex;
+  width: 100%;
   gap: var(--spacing-smd);
   font-size: var(--font-size-caption);
   color: var(--color-text-muted);
