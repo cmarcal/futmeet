@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as clipboard from '../../utils/clipboard';
 import { LeagueCardSheet } from './LeagueCardSheet';
 import type { CardData } from '../../utils/leagueCard';
+
+vi.mock('../../utils/clipboard');
 
 const card: CardData = {
   leagueName: 'Pelada de quinta',
@@ -234,5 +237,35 @@ describe('LeagueCardSheet', () => {
     const scrim = container.ownerDocument.querySelector('[aria-hidden="true"][class*="scrim"]');
     await user.click(scrim as Element);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('league link for an Instagram link sticker', () => {
+    const shareUrl = 'https://futmeet.com/shared/tok';
+
+    it('offers no copy button while the league has no read-only link', () => {
+      setup();
+      expect(screen.queryByRole('button', { name: 'Copiar link da liga' })).not.toBeInTheDocument();
+    });
+
+    it('copies the league link and says where to paste it', async () => {
+      vi.mocked(clipboard.copyText).mockResolvedValue(true);
+      const user = userEvent.setup();
+      setup({ shareUrl });
+      await user.click(screen.getByRole('button', { name: 'Copiar link da liga' }));
+      expect(clipboard.copyText).toHaveBeenCalledWith(shareUrl);
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Link da liga copiado. No story, toque em figurinhas, escolha Link e cole.'
+      );
+    });
+
+    it('says so when the link could not be copied', async () => {
+      vi.mocked(clipboard.copyText).mockResolvedValue(false);
+      const user = userEvent.setup();
+      setup({ shareUrl });
+      await user.click(screen.getByRole('button', { name: 'Copiar link da liga' }));
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Não foi possível copiar o link.'
+      );
+    });
   });
 });
