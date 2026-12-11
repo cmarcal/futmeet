@@ -1,2 +1,2 @@
-export { LeagueScoresSheet } from './LeagueScoresSheet';
-export type { LeagueScoresSheetProps, ScoreRow } from './LeagueScoresSheet';
+export { LeagueScoresForm } from './LeagueScoresForm';
+export type { LeagueScoresFormProps, ScoreRow } from './LeagueScoresForm';

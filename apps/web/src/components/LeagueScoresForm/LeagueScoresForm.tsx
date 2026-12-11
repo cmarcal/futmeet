@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useState } from 'react';
 import { Button } from '../Button';
 import { Input } from '../Input';
 import { Badge } from '../Badge';
@@ -11,9 +10,7 @@ import {
   parseCount,
   parseScore,
 } from '../../utils/leagueScores';
-// The sheet shell is the sign-in sheet's, so both share one CSS chunk.
-import sheet from '../LeagueSignInSheet/LeagueSignInSheet.module.css';
-import styles from './LeagueScoresSheet.module.css';
+import styles from './LeagueScoresForm.module.css';
 
 export interface ScoreRow {
   playerId: string;
@@ -28,23 +25,19 @@ export interface ScoreRow {
   editable: boolean;
 }
 
-export interface LeagueScoresSheetProps {
-  open: boolean;
-  roundNumber: number;
+export interface LeagueScoresFormProps {
   rows: readonly ScoreRow[];
   /** Rotating players who played the round and have no grade; named in a note under the fields. */
   rotatingNames?: readonly string[];
   /** An older round: the grades are shown, never edited, and the only action is to close. */
   readOnly?: boolean;
   isPending: boolean;
-  /** Shown inside the sheet when saving failed. */
+  /** Shown above the actions when saving failed. */
   errorMessage: string | null;
   /** Only the rows that changed, each with its whole state; a cleared grade is sent as null. */
   onSave: (changes: ScoreChange[]) => void;
   onClose: () => void;
 }
-
-const FOCUSABLE = 'input:not([disabled]), button:not([disabled])';
 
 const initialText = (row: ScoreRow): string =>
   row.valueTenths === null ? '' : formatTenths(row.valueTenths);
@@ -89,8 +82,8 @@ const readRow = (texts: RowTexts): RowState => {
   };
 };
 
-const ScoresSheetContent = ({
-  roundNumber,
+/** The grades, goals and assists of a round: one row per player, one Salvar and one Cancelar. */
+export const LeagueScoresForm = ({
   rows,
   rotatingNames = [],
   readOnly = false,
@@ -98,17 +91,10 @@ const ScoresSheetContent = ({
   errorMessage,
   onSave,
   onClose,
-}: Omit<LeagueScoresSheetProps, 'open'>) => {
-  const panelRef = useRef<HTMLDivElement>(null);
+}: LeagueScoresFormProps) => {
   const [texts, setTexts] = useState<Record<string, RowTexts>>(() =>
     Object.fromEntries(rows.map((row) => [row.playerId, initialTexts(row)]))
   );
-
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-    return () => opener?.focus();
-  }, []);
 
   const handleClose = () => {
     if (isPending) return;
@@ -172,178 +158,126 @@ const ScoresSheetContent = ({
     onSave(changes);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      handleClose();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-    const items = panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE);
-    const first = items?.[0];
-    const last = items?.[items.length - 1];
-    if (!first || !last) return;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-      return;
-    }
-    if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
-
   const invalidNames = rows.filter((row) => invalidIds.has(row.playerId)).map((row) => row.name);
 
   return (
-    <div className={sheet.root} onKeyDown={handleKeyDown} role="presentation">
-      <div className={sheet.scrim} aria-hidden="true" onClick={handleClose} />
-      <div
-        ref={panelRef}
-        className={sheet.panel}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="league-scores-title"
-        aria-describedby="league-scores-description"
-      >
-        <div className={sheet.handle} aria-hidden="true" />
-        <h2 id="league-scores-title" className={sheet.title}>
-          Notas da rodada {roundNumber}
-        </h2>
-        {readOnly && (
-          <Badge variant="priority" className={styles.tag}>
-            Rodada encerrada · só leitura
-          </Badge>
-        )}
-        <p id="league-scores-description" className={sheet.description}>
-          {readOnly
-            ? 'As notas desta rodada já foram fechadas e não podem mais ser alteradas.'
-            : 'Uma nota de 0 a 10 para cada fixo que jogou. Pode usar uma casa decimal, como 7,5. Deixe em branco quem não for avaliado. Gols e assistências são opcionais e só valem para quem tem nota.'}
+    <div>
+      {readOnly && (
+        <Badge variant="priority" className={styles.tag}>
+          Rodada encerrada · só leitura
+        </Badge>
+      )}
+      <div className={styles.head} aria-hidden="true">
+        <span className={styles.name} />
+        <span className={styles.gradeCol}>Nota</span>
+        <span className={styles.statCol}>Gols</span>
+        <span className={styles.statCol}>Assist.</span>
+      </div>
+      <ul className={styles.rows} aria-label="Notas dos jogadores">
+        {rows.map((row) => {
+          const rowTexts = textsOf(row);
+          const bad = flagged(row);
+          return (
+            <li key={row.playerId} className={styles.row}>
+              <span className={styles.name}>{row.name}</span>
+              {row.editable ? (
+                <>
+                  <div className={styles.gradeCol}>
+                    <Input
+                      className={styles.input}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      placeholder="sem nota"
+                      aria-label={`Nota de ${row.name}`}
+                      value={rowTexts.grade}
+                      error={bad.grade}
+                      disabled={isPending || readOnly}
+                      onChange={(event) => handleChange(row.playerId, 'grade', event.target.value)}
+                    />
+                  </div>
+                  <div className={styles.statCol}>
+                    <Input
+                      className={styles.input}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder="–"
+                      aria-label={`Gols de ${row.name}`}
+                      value={rowTexts.goals}
+                      error={bad.goals}
+                      disabled={isPending || readOnly}
+                      onChange={(event) => handleChange(row.playerId, 'goals', event.target.value)}
+                    />
+                  </div>
+                  <div className={styles.statCol}>
+                    <Input
+                      className={styles.input}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder="–"
+                      aria-label={`Assistências de ${row.name}`}
+                      value={rowTexts.assists}
+                      error={bad.assists}
+                      disabled={isPending || readOnly}
+                      onChange={(event) =>
+                        handleChange(row.playerId, 'assists', event.target.value)
+                      }
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className={styles.readonly}>
+                    {row.valueTenths === null ? '' : formatTenths(row.valueTenths)}
+                  </span>
+                  <span className={styles.readonlyStat}>{countText(row.goals)}</span>
+                  <span className={styles.readonlyStat}>{countText(row.assists)}</span>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {rotatingNames.length > 0 && (
+        <p className={styles.note}>
+          {joinNames(rotatingNames)}{' '}
+          {rotatingNames.length === 1 ? 'jogou como rotativo' : 'jogaram como rotativos'}, sem nota.
         </p>
-        <div className={styles.head} aria-hidden="true">
-          <span className={styles.name} />
-          <span className={styles.gradeCol}>Nota</span>
-          <span className={styles.statCol}>Gols</span>
-          <span className={styles.statCol}>Assist.</span>
-        </div>
-        <ul className={styles.rows} aria-label="Notas dos jogadores">
-          {rows.map((row) => {
-            const rowTexts = textsOf(row);
-            const bad = flagged(row);
-            return (
-              <li key={row.playerId} className={styles.row}>
-                <span className={styles.name}>{row.name}</span>
-                {row.editable ? (
-                  <>
-                    <div className={styles.gradeCol}>
-                      <Input
-                        className={styles.input}
-                        inputMode="decimal"
-                        autoComplete="off"
-                        placeholder="sem nota"
-                        aria-label={`Nota de ${row.name}`}
-                        value={rowTexts.grade}
-                        error={bad.grade}
-                        disabled={isPending || readOnly}
-                        onChange={(event) =>
-                          handleChange(row.playerId, 'grade', event.target.value)
-                        }
-                      />
-                    </div>
-                    <div className={styles.statCol}>
-                      <Input
-                        className={styles.input}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        placeholder="–"
-                        aria-label={`Gols de ${row.name}`}
-                        value={rowTexts.goals}
-                        error={bad.goals}
-                        disabled={isPending || readOnly}
-                        onChange={(event) =>
-                          handleChange(row.playerId, 'goals', event.target.value)
-                        }
-                      />
-                    </div>
-                    <div className={styles.statCol}>
-                      <Input
-                        className={styles.input}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        placeholder="–"
-                        aria-label={`Assistências de ${row.name}`}
-                        value={rowTexts.assists}
-                        error={bad.assists}
-                        disabled={isPending || readOnly}
-                        onChange={(event) =>
-                          handleChange(row.playerId, 'assists', event.target.value)
-                        }
-                      />
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.readonly}>
-                      {row.valueTenths === null ? '' : formatTenths(row.valueTenths)}
-                    </span>
-                    <span className={styles.readonlyStat}>{countText(row.goals)}</span>
-                    <span className={styles.readonlyStat}>{countText(row.assists)}</span>
-                  </>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        {rotatingNames.length > 0 && (
-          <p className={sheet.description}>
-            {joinNames(rotatingNames)}{' '}
-            {rotatingNames.length === 1 ? 'jogou como rotativo' : 'jogaram como rotativos'}, sem
-            nota.
-          </p>
-        )}
-        {invalidNames.length > 0 && (
-          <p className={styles.error} role="alert">
-            Use uma nota de 0 a 10, com no máximo uma casa decimal, e gols e assistências de 0 a 99
-            (gols e assistências precisam de nota). Confira {joinNames(invalidNames)}.
-          </p>
-        )}
-        {errorMessage && (
-          <p className={styles.error} role="alert">
-            {errorMessage}
-          </p>
-        )}
-        <div className={sheet.actions}>
-          {!readOnly && (
-            <Button
-              variant="primary"
-              size="medium"
-              onClick={handleSave}
-              disabled={isPending || blocked}
-              aria-label="Salvar notas"
-              className={sheet.button}
-            >
-              {isPending ? 'Salvando...' : 'Salvar notas'}
-            </Button>
-          )}
+      )}
+      {invalidNames.length > 0 && (
+        <p className={styles.error} role="alert">
+          Use uma nota de 0 a 10, com no máximo uma casa decimal, e gols e assistências de 0 a 99
+          (gols e assistências precisam de nota). Confira {joinNames(invalidNames)}.
+        </p>
+      )}
+      {errorMessage && (
+        <p className={styles.error} role="alert">
+          {errorMessage}
+        </p>
+      )}
+      <div className={styles.actions}>
+        {!readOnly && (
           <Button
-            variant="secondary"
+            variant="primary"
             size="medium"
-            onClick={handleClose}
-            disabled={isPending}
-            aria-label={readOnly ? 'Fechar' : 'Cancelar'}
-            className={sheet.button}
+            onClick={handleSave}
+            disabled={isPending || blocked}
+            aria-label="Salvar notas"
+            className={styles.button}
           >
-            {readOnly ? 'Fechar' : 'Cancelar'}
+            {isPending ? 'Salvando...' : 'Salvar notas'}
           </Button>
-        </div>
+        )}
+        <Button
+          variant="secondary"
+          size="medium"
+          onClick={handleClose}
+          disabled={isPending}
+          aria-label={readOnly ? 'Fechar' : 'Cancelar'}
+          className={styles.button}
+        >
+          {readOnly ? 'Fechar' : 'Cancelar'}
+        </Button>
       </div>
     </div>
   );
-};
-
-/** Bottom sheet where the owner types one grade per regular player of a round. */
-export const LeagueScoresSheet = ({ open, ...rest }: LeagueScoresSheetProps) => {
-  if (!open) return null;
-  return <ScoresSheetContent {...rest} />;
 };

@@ -77,3 +77,19 @@
 .tag {
   margin-bottom: var(--spacing-sm);
 }
+
+.note {
+  margin: 0 0 var(--spacing-md);
+  font-size: var(--font-size-body-sm);
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.button {
+  width: 100%;
+}

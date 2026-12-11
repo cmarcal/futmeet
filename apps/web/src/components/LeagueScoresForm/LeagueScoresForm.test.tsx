@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { LeagueScoresSheet, type LeagueScoresSheetProps } from './LeagueScoresSheet';
-import css from './LeagueScoresSheet.module.css?raw';
+import { LeagueScoresForm, type LeagueScoresFormProps } from './LeagueScoresForm';
+import css from './LeagueScoresForm.module.css?raw';
 
 const rows = [
   { playerId: 'p1', name: 'Lucas S.', valueTenths: 80, goals: null, assists: null, editable: true },
@@ -11,13 +11,11 @@ const rows = [
   { playerId: 'p4', name: 'Fabio', valueTenths: 60, goals: null, assists: null, editable: false },
 ];
 
-const setup = (props: Partial<LeagueScoresSheetProps> = {}) => {
+const setup = (props: Partial<LeagueScoresFormProps> = {}) => {
   const onSave = vi.fn();
   const onClose = vi.fn();
   const view = render(
-    <LeagueScoresSheet
-      open
-      roundNumber={3}
+    <LeagueScoresForm
       rows={rows}
       isPending={false}
       errorMessage={null}
@@ -31,7 +29,7 @@ const setup = (props: Partial<LeagueScoresSheetProps> = {}) => {
 
 const field = (name: string) => screen.getByRole('textbox', { name: `Nota de ${name}` });
 
-describe('LeagueScoresSheet', () => {
+describe('LeagueScoresForm', () => {
   it.each([
     [['Fabio'], 'Fabio jogou como rotativo, sem nota.'],
     [['Fabio', 'Gil'], 'Fabio e Gil jogaram como rotativos, sem nota.'],
@@ -46,18 +44,8 @@ describe('LeagueScoresSheet', () => {
     expect(screen.queryByText(/rotativo/)).not.toBeInTheDocument();
   });
 
-  it('renders nothing when closed', () => {
-    setup({ open: false });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('shows the title, the text and a prefilled input per editable player', () => {
+  it('shows a prefilled input per editable player', () => {
     setup();
-    const dialog = screen.getByRole('dialog', { name: 'Notas da rodada 3' });
-    expect(dialog).toHaveAttribute('aria-modal', 'true');
-    expect(dialog).toHaveAccessibleDescription(
-      'Uma nota de 0 a 10 para cada fixo que jogou. Pode usar uma casa decimal, como 7,5. Deixe em branco quem não for avaliado. Gols e assistências são opcionais e só valem para quem tem nota.'
-    );
     expect(field('Lucas S.')).toHaveValue('8,0');
     expect(field('Ana')).toHaveValue('');
     expect(field('Ana')).toHaveAttribute('placeholder', 'sem nota');
@@ -238,7 +226,7 @@ describe('LeagueScoresSheet', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('shows a server error inside the sheet as an alert', () => {
+  it('shows a server error as an alert', () => {
     setup({ errorMessage: 'Algo deu errado.' });
     expect(screen.getByRole('alert')).toHaveTextContent('Algo deu errado.');
   });
@@ -251,48 +239,22 @@ describe('LeagueScoresSheet', () => {
     expect(save).toHaveTextContent('Salvando...');
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
     expect(field('Ana')).toBeDisabled();
-    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(onSave).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('closes with Cancelar, Escape and the scrim', async () => {
+  it('closes with Cancelar', async () => {
     const user = userEvent.setup();
-    const { onClose, container } = setup();
+    const { onClose } = setup();
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    await user.keyboard('{Escape}');
-    await user.click(container.querySelector('[aria-hidden="true"]') as HTMLElement);
-    expect(onClose).toHaveBeenCalledTimes(3);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('focuses the first input and keeps Tab inside the sheet', async () => {
-    const user = userEvent.setup();
+  it('is a plain page form: no dialog, no focus trap', () => {
     setup();
-    expect(field('Lucas S.')).toHaveFocus();
-    await user.tab({ shift: true });
-    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveFocus();
-    await user.tab();
-    expect(field('Lucas S.')).toHaveFocus();
-  });
-
-  it('returns focus to the opener when it closes', () => {
-    const opener = document.createElement('button');
-    document.body.append(opener);
-    opener.focus();
-    const { rerender } = setup();
-    rerender(
-      <LeagueScoresSheet
-        open={false}
-        roundNumber={3}
-        rows={rows}
-        isPending={false}
-        errorMessage={null}
-        onSave={vi.fn()}
-        onClose={vi.fn()}
-      />
-    );
-    expect(opener).toHaveFocus();
-    opener.remove();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(css).not.toMatch(/position:\s*(fixed|absolute)/);
   });
 
   it('gives the column labels the width of the rows, so they sit over their inputs', () => {
@@ -307,11 +269,10 @@ describe('LeagueScoresSheet', () => {
   });
 });
 
-describe('LeagueScoresSheet read-only', () => {
+describe('LeagueScoresForm read-only', () => {
   it('shows the grades in disabled fields, with the closed-round tag and a single Fechar button', async () => {
     const user = userEvent.setup();
     const { onClose, onSave } = setup({ readOnly: true });
-    expect(screen.getByRole('dialog', { name: 'Notas da rodada 3' })).toBeVisible();
     expect(screen.getByText('Rodada encerrada · só leitura')).toBeVisible();
     expect(field('Lucas S.')).toBeDisabled();
     expect(field('Lucas S.')).toHaveValue('8,0');
@@ -322,17 +283,6 @@ describe('LeagueScoresSheet read-only', () => {
     await user.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSave).not.toHaveBeenCalled();
-  });
-
-  it('keeps the focus on Fechar, traps Tab and closes with Escape', async () => {
-    const user = userEvent.setup();
-    const { onClose } = setup({ readOnly: true });
-    const close = screen.getByRole('button', { name: 'Fechar' });
-    expect(close).toHaveFocus();
-    await user.tab();
-    expect(close).toHaveFocus();
-    await user.keyboard('{Escape}');
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('shows neither the tag nor Fechar when editable', () => {

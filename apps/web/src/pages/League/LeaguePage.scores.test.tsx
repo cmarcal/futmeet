@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -75,6 +75,7 @@ const renderPage = async (
       <MemoryRouter initialEntries={['/leagues/l1']}>
         <Routes>
           <Route path="/leagues/:leagueId" element={<LeaguePage />} />
+          <Route path="/leagues/:leagueId/rounds/:roundId/scores" element={<p>rota de notas</p>} />
         </Routes>
       </MemoryRouter>
     </Wrapper>
@@ -254,67 +255,13 @@ describe('LeaguePage scores with the flag on', () => {
   });
 });
 
-describe('LeaguePage scores sheet', () => {
-  const openRound = async (
-    user: ReturnType<typeof userEvent.setup>,
-    number: number,
-    label: string
-  ) => {
-    await user.click(
-      await screen.findByRole('button', { name: `${label} notas da rodada ${number}` })
-    );
-    return screen.findByRole('dialog', { name: `Notas da rodada ${number}` });
-  };
-
-  it('opens an older round read-only, with every grade disabled and only Fechar', async () => {
+describe('LeaguePage round actions', () => {
+  it('opens the notes of a round on their own page instead of a sheet', async () => {
     const user = userEvent.setup();
     await renderPage();
-    const dialog = await openRound(user, 1, 'Ver');
-    expect(within(dialog).getByText('Rodada encerrada · só leitura')).toBeVisible();
-    for (const box of within(dialog).getAllByRole('textbox')) expect(box).toBeDisabled();
-    expect(within(dialog).queryByRole('button', { name: 'Salvar notas' })).not.toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    await user.click(await screen.findByRole('button', { name: 'Lançar notas da rodada 2' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(api.saveRoundScores).not.toHaveBeenCalled();
-  });
-
-  it('prefills the goals and assists saved for a round', async () => {
-    const user = userEvent.setup();
-    const older = history.rounds[1]!;
-    api.fetchLeagueHistory.mockResolvedValue({
-      ...history,
-      rounds: [
-        history.rounds[0]!,
-        {
-          ...older,
-          scores: older.scores.map((score) =>
-            score.playerId === 'p1' ? { ...score, goals: 3, assists: 1 } : score
-          ),
-        },
-      ],
-    });
-    await renderPage();
-    const dialog = await openRound(user, 1, 'Ver');
-    expect(within(dialog).getByRole('textbox', { name: 'Gols de Lucas S.' })).toHaveValue('3');
-    expect(within(dialog).getByRole('textbox', { name: 'Assistências de Lucas S.' })).toHaveValue(
-      '1'
-    );
-    expect(within(dialog).getByRole('textbox', { name: 'Gols de Ana' })).toHaveValue('');
-  });
-
-  it('sends goals and assists with the grade', async () => {
-    const user = userEvent.setup();
-    api.saveRoundScores.mockResolvedValue(history.rounds[0]!);
-    await renderPage();
-    const dialog = await openRound(user, 2, 'Lançar');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Lucas S.' }), '8');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Gols de Lucas S.' }), '2');
-    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
-    await waitFor(() =>
-      expect(api.saveRoundScores).toHaveBeenCalledWith('l1', 'r2', [
-        { playerId: 'p1', valueTenths: 80, goals: 2, assists: null },
-      ])
-    );
+    expect(await screen.findByText('rota de notas')).toBeVisible();
   });
 
   it('offers the owner the read-only stats link while league-scores is on', async () => {
@@ -387,104 +334,6 @@ describe('LeaguePage scores sheet', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Fechar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
-
-  it('lists the regular players, prefilled, plus a rotating one who has a grade', async () => {
-    const user = userEvent.setup();
-    await renderPage();
-    const dialog = await openRound(user, 1, 'Ver');
-    expect(within(dialog).getByRole('textbox', { name: 'Nota de Lucas S.' })).toHaveValue('9,0');
-    expect(within(dialog).getByRole('textbox', { name: 'Nota de Bruno' })).toHaveValue('7,0');
-    expect(
-      within(dialog).queryByRole('textbox', { name: 'Nota de Fabio' })
-    ).not.toBeInTheDocument();
-    expect(within(dialog).getByText('6,0')).toBeInTheDocument();
-  });
-
-  it('does not list a rotating player who has no grade', async () => {
-    const user = userEvent.setup();
-    await renderPage();
-    const dialog = await openRound(user, 2, 'Lançar');
-    expect(within(dialog).queryByText('Fabio')).not.toBeInTheDocument();
-    expect(within(dialog).getAllByRole('textbox', { name: /^Nota de / })).toHaveLength(3);
-  });
-
-  it('saves only what changed and closes on success', async () => {
-    const user = userEvent.setup();
-    api.saveRoundScores.mockResolvedValue({
-      ...history.rounds[0]!,
-      scores: [{ playerId: 'p1', valueTenths: 75, goals: null, assists: null }],
-      bestOfWeek: { playerIds: ['p1'], valueTenths: 75 },
-    });
-    await renderPage();
-    const dialog = await openRound(user, 2, 'Lançar');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Lucas S.' }), '7,5');
-    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
-    await waitFor(() =>
-      expect(api.saveRoundScores).toHaveBeenCalledWith('l1', 'r2', [
-        { playerId: 'p1', valueTenths: 75, goals: null, assists: null },
-      ])
-    );
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  });
-
-  it('blocks invalid input before any request', async () => {
-    const user = userEvent.setup();
-    await renderPage();
-    const dialog = await openRound(user, 2, 'Lançar');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '11');
-    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('Confira Ana.');
-    expect(api.saveRoundScores).not.toHaveBeenCalled();
-  });
-
-  it('shows a server error inside the sheet and keeps it open', async () => {
-    const user = userEvent.setup();
-    api.saveRoundScores.mockRejectedValue(new ApiError(500, 'X', 'down'));
-    await renderPage();
-    const dialog = await openRound(user, 2, 'Lançar');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '8');
-    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
-    expect(await within(dialog).findByRole('alert')).toBeVisible();
-    expect(screen.getByRole('dialog')).toBeVisible();
-  });
-
-  it('explains a player that is not eligible', async () => {
-    const user = userEvent.setup();
-    api.saveRoundScores.mockRejectedValue(
-      new ApiError(400, 'LEAGUE_SCORE_PLAYER_NOT_ELIGIBLE', 'x')
-    );
-    await renderPage();
-    const dialog = await openRound(user, 2, 'Lançar');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '8');
-    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('não é fixo nesta rodada');
-  });
-
-  it('shows the pending state while saving', async () => {
-    const user = userEvent.setup();
-    api.saveRoundScores.mockReturnValue(new Promise(() => {}));
-    await renderPage();
-    const dialog = await openRound(user, 2, 'Lançar');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '8');
-    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
-    expect(await within(dialog).findByRole('button', { name: 'Salvar notas' })).toHaveTextContent(
-      'Salvando...'
-    );
-  });
-
-  it('closes with Cancelar and forgets the last error on reopening', async () => {
-    const user = userEvent.setup();
-    api.saveRoundScores.mockRejectedValue(new ApiError(500, 'X', 'down'));
-    await renderPage();
-    let dialog = await openRound(user, 2, 'Lançar');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Nota de Ana' }), '8');
-    await user.click(within(dialog).getByRole('button', { name: 'Salvar notas' }));
-    await within(dialog).findByRole('alert');
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    dialog = await openRound(user, 2, 'Lançar');
-    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
-  });
 });
 
 describe('LeaguePage scores accessibility', () => {
@@ -492,14 +341,5 @@ describe('LeaguePage scores accessibility', () => {
     const { container } = await renderPage();
     await screen.findByText('Lançar notas');
     expect(await axe(container)).toHaveNoViolations();
-  });
-
-  it('has no violations with the sheet open and an invalid field', async () => {
-    const user = userEvent.setup();
-    const { baseElement } = await renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Lançar notas da rodada 2' }));
-    await user.type(screen.getByRole('textbox', { name: 'Nota de Ana' }), '12');
-    await user.click(screen.getByRole('button', { name: 'Salvar notas' }));
-    expect(await axe(baseElement)).toHaveNoViolations();
   });
 });
