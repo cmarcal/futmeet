@@ -65,7 +65,7 @@ export const LeagueSharePanel = ({ leagueId }: LeagueSharePanelProps) => {
             />
             <Button
               variant="primary"
-              size="medium"
+              size="compact"
               onClick={handleCopy}
               aria-label="Copiar link"
               disabled={pending}
@@ -75,7 +75,7 @@ export const LeagueSharePanel = ({ leagueId }: LeagueSharePanelProps) => {
             </Button>
             <Button
               variant="secondary"
-              size="medium"
+              size="compact"
               onClick={handleDisable}
               aria-label="Desativar link"
               disabled={pending}
@@ -93,7 +93,7 @@ export const LeagueSharePanel = ({ leagueId }: LeagueSharePanelProps) => {
         ) : (
           <Button
             variant="primary"
-            size="medium"
+            size="compact"
             onClick={handleEnable}
             aria-label="Criar link"
             disabled={pending || share.isPending}

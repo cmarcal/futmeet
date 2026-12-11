@@ -51,6 +51,13 @@ describe('LeagueSharePanel', () => {
     expect(button.parentElement?.className).toContain('list');
   });
 
+  it('uses the compact buttons, the only size that puts a gap between the icon and the label', async () => {
+    renderPanel();
+    const button = await screen.findByRole('button', { name: 'Criar link' });
+    expect(button.className).toContain('compact');
+    expect(button.querySelector('svg')).not.toBeNull();
+  });
+
   it('creates the link and shows it read-only', async () => {
     const user = userEvent.setup();
     api.enableLeagueShare.mockResolvedValue({ token: 'tok' });
