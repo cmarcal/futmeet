@@ -212,8 +212,8 @@ const drawStat = (
 
 /**
  * Draws the 1080x1920 (9:16) card for an Instagram story in the style of a running app's story: the photo fills it,
- * the title, the name and the grade, the star of the card, big in the accent color, stack at the left below the area
- * Instagram covers at the top. Goals and assists are a tight pair of label-over-number stats at the bottom left,
+ * the title and the name sit small at the top left and the grade, the star of the card, big in the accent color, at
+ * the top right, both below the area Instagram covers at the top. Goals and assists are a tight pair of label-over-number stats at the bottom left,
  * above the reply bar, and the site address is at the bottom right. Without a
  * photo the first winner's initial is a faint backdrop.
  */
@@ -235,8 +235,9 @@ export const drawCard = (
   drawFade(ctx, colors.bottom, CARD_HEIGHT, 1180, 0.95);
 
   const grade = formatTenths(card.winners[0]!.valueTenths);
-  const gradeSize = 190;
-  const nameWidth = RIGHT - MARGIN;
+  const gradeSize = 170;
+  ctx.font = `800 ${gradeSize}px ${FONT}`;
+  const nameWidth = RIGHT - MARGIN - ctx.measureText(grade).width - 48;
 
   const left = { align: 'left' as const, x: MARGIN };
   const names = joinNames(card.winners.map((winner) => winner.name));
@@ -263,7 +264,7 @@ export const drawCard = (
     ctx,
     'NOTA',
     grade,
-    { x: MARGIN, align: 'left', labelY: SAFE_TOP + 290, valueY: SAFE_TOP + 460 },
+    { x: RIGHT, align: 'right', labelY: SAFE_TOP + 40, valueY: SAFE_TOP + 190 },
     gradeSize,
     colors.accent,
     colors
