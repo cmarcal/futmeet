@@ -20,6 +20,21 @@
   margin: 0;
   padding: 0;
   list-style: none;
+
+  &[data-inline='true'] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-md);
+
+    & .item {
+      align-items: center;
+    }
+
+    & .icon {
+      margin-top: 0;
+      color: var(--color-home-accent);
+    }
+  }
 }
 
 .item {

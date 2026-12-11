@@ -149,7 +149,7 @@ describe('LeaguePage content', () => {
     const summary = screen.getByRole('region', { name: 'Resumo da liga' });
     expect(within(summary).getByText('Arena Sul')).toBeVisible();
     expect(within(summary).getByText('20:00')).toBeVisible();
-    expect(within(summary).getByText('R$ 25 por jogador')).toBeVisible();
+    expect(within(summary).getByText('R$ 25')).toBeVisible();
     expect(within(summary).getByText('14 vagas')).toBeVisible();
     expect(within(summary).getByRole('link', { name: /mapa/ })).toHaveAttribute(
       'href',
@@ -257,6 +257,17 @@ describe('LeaguePage details form', () => {
     await waitFor(() =>
       expect(api.updateLeague).toHaveBeenCalledWith('l1', { details: noDetails })
     );
+  });
+
+  it('edits the details with an icon-only button and shows them side by side', async () => {
+    renderPage();
+    await ready();
+    const toggle = screen.getByRole('button', { name: 'Editar detalhes' });
+    expect(toggle).toHaveTextContent('');
+    expect(toggle.querySelector('svg')).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Detalhes da partida' }).querySelector('ul')
+    ).toHaveAttribute('data-inline', 'true');
   });
 
   it('shows a save error and toggles the form closed', async () => {

@@ -73,11 +73,11 @@ beforeEach(() => {
 });
 
 describe('LeaguePage delete', () => {
-  it('shows the danger zone at the end with the owner hint', async () => {
+  it('shows the danger zone at the end without an owner label', async () => {
     renderPage();
     await screen.findByRole('heading', { level: 1, name: 'Pelada de quinta' });
     expect(screen.getByRole('button', { name: 'Excluir liga' })).toBeVisible();
-    expect(screen.getByText('Só você, o dono, vê este botão.')).toBeVisible();
+    expect(screen.queryByText('Só você, o dono, vê este botão.')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 

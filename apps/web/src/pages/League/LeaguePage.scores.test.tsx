@@ -337,24 +337,39 @@ describe('LeaguePage scores sheet', () => {
     api.fetchLeagueShare.mockResolvedValue({ token: 'tok' });
     const user = userEvent.setup();
     await renderPage();
-    await user.click((await screen.findAllByRole('button', { name: /Card do craque/ }))[0]!);
+    await user.click((await screen.findAllByRole('button', { name: /Compartilhar craque/ }))[0]!);
     expect(await screen.findByRole('button', { name: 'Copiar link da liga' })).toBeVisible();
+  });
+
+  it('puts the share and view-grades buttons of a past round on the same row', async () => {
+    await renderPage();
+    const share = (
+      await screen.findAllByRole('button', { name: /Compartilhar craque da rodada/ })
+    )[0]!;
+    const row = share.parentElement as HTMLElement;
+    expect(row).toContainElement(
+      screen.getAllByRole('button', { name: /Ver notas da rodada/ })[0]!
+    );
+    expect(share).toHaveTextContent('Compartilhar');
+    expect(share).not.toHaveTextContent('Card do craque');
   });
 
   it('offers no league link in the card sheet while sharing is off', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const user = userEvent.setup();
     await renderPage();
-    await user.click((await screen.findAllByRole('button', { name: /Card do craque/ }))[0]!);
+    await user.click((await screen.findAllByRole('button', { name: /Compartilhar craque/ }))[0]!);
     await screen.findByRole('dialog', { name: 'Craque da semana' });
     expect(screen.queryByRole('button', { name: 'Copiar link da liga' })).not.toBeInTheDocument();
   });
 
   it('offers the card only for rounds that have grades', async () => {
     await renderPage();
-    expect(await screen.findByRole('button', { name: 'Card do craque da rodada 1' })).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Card do craque da rodada 2' })
+      await screen.findByRole('button', { name: 'Compartilhar craque da rodada 1' })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Compartilhar craque da rodada 2' })
     ).not.toBeInTheDocument();
   });
 
@@ -362,7 +377,9 @@ describe('LeaguePage scores sheet', () => {
     const user = userEvent.setup();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     await renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Card do craque da rodada 1' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Compartilhar craque da rodada 1' })
+    );
     const dialog = await screen.findByRole('dialog', { name: 'Craque da semana' });
     expect(within(dialog).getByRole('img')).toHaveAccessibleName(
       /Craque da semana, rodada 1 da Pelada de quinta: Lucas S\., nota 9,0 e Ana, nota 9,0|Lucas S\., nota 9,0; Ana, nota 9,0/

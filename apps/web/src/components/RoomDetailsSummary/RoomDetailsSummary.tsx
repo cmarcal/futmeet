@@ -1,7 +1,7 @@
 import { Banknote, CalendarDays, Clock, MapPin, Users } from 'lucide-react';
 import { isHttpsUrl } from '@futmeet/shared/schemas';
 import type { RoomDetails } from '../../types';
-import { formatCost, formatDate } from '../../utils/formatDetails';
+import { formatCost, formatDate, formatReais } from '../../utils/formatDetails';
 import styles from './RoomDetailsSummary.module.css';
 
 export interface RoomDetailsSummaryProps {
@@ -10,6 +10,8 @@ export interface RoomDetailsSummaryProps {
   embedded?: boolean;
   /** Leave out the vagas line when the vagas are shown somewhere else. */
   hideMaxPlayers?: boolean;
+  /** Compact: small accent icons, items side by side and wrapping when the row is full. */
+  inline?: boolean;
 }
 
 export const hasRoomDetails = (details: RoomDetails): boolean =>
@@ -20,6 +22,7 @@ export const RoomDetailsSummary = ({
   details,
   embedded = false,
   hideMaxPlayers = false,
+  inline = false,
 }: RoomDetailsSummaryProps) => {
   if (!hasRoomDetails({ ...details, maxPlayers: hideMaxPlayers ? null : details.maxPlayers })) {
     return null;
@@ -27,6 +30,7 @@ export const RoomDetailsSummary = ({
 
   const { date, time, placeName, mapUrl, costPerPlayerCents } = details;
   const maxPlayers = hideMaxPlayers ? null : details.maxPlayers;
+  const iconSize = inline ? 15 : 18;
   const when = [date ? formatDate(date) : null, time].filter(Boolean).join(' às ');
 
   return (
@@ -35,20 +39,20 @@ export const RoomDetailsSummary = ({
       aria-label="Detalhes da partida"
       data-embedded={embedded ? 'true' : 'false'}
     >
-      <ul className={styles.list}>
+      <ul className={styles.list} data-inline={inline ? 'true' : 'false'}>
         {when && (
           <li className={styles.item}>
             {time && !date ? (
-              <Clock size={18} className={styles.icon} aria-hidden="true" />
+              <Clock size={iconSize} className={styles.icon} aria-hidden="true" />
             ) : (
-              <CalendarDays size={18} className={styles.icon} aria-hidden="true" />
+              <CalendarDays size={iconSize} className={styles.icon} aria-hidden="true" />
             )}
             <span>{when}</span>
           </li>
         )}
         {(placeName || mapUrl) && (
           <li className={styles.item}>
-            <MapPin size={18} className={styles.icon} aria-hidden="true" />
+            <MapPin size={iconSize} className={styles.icon} aria-hidden="true" />
             <span className={styles.place}>
               {placeName && <span>{placeName}</span>}
               {mapUrl && !isHttpsUrl(mapUrl) && <span>{mapUrl}</span>}
@@ -68,14 +72,14 @@ export const RoomDetailsSummary = ({
         )}
         {maxPlayers !== null && (
           <li className={styles.item}>
-            <Users size={18} className={styles.icon} aria-hidden="true" />
+            <Users size={iconSize} className={styles.icon} aria-hidden="true" />
             <span>{maxPlayers} vagas</span>
           </li>
         )}
         {costPerPlayerCents !== null && (
           <li className={styles.item}>
-            <Banknote size={18} className={styles.icon} aria-hidden="true" />
-            <span>{formatCost(costPerPlayerCents)}</span>
+            <Banknote size={iconSize} className={styles.icon} aria-hidden="true" />
+            <span>{inline ? formatReais(costPerPlayerCents) : formatCost(costPerPlayerCents)}</span>
           </li>
         )}
       </ul>

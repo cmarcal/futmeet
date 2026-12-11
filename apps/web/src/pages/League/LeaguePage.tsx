@@ -426,41 +426,45 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
         ) : (
           <p className={styles.noScores}>{isLatest ? 'Sem notas ainda.' : 'Sem notas.'}</p>
         )}
-        {bestOfWeek && (
-          <Button
-            variant="secondary"
-            size="compact"
-            className={styles.scoresButton}
-            onClick={() => handleOpenCard(round.id)}
-            aria-label={`Card do craque da rodada ${round.number}`}
-          >
-            <Share2 size={14} aria-hidden="true" />
-            Card do craque
-          </Button>
-        )}
-        {!isLatest && hasGrades && (
-          <Button
-            variant="secondary"
-            size="compact"
-            className={styles.scoresButton}
-            onClick={() => handleOpenScores(round.id)}
-            aria-label={`Ver notas da rodada ${round.number}`}
-          >
-            <Eye size={14} aria-hidden="true" />
-            Ver notas
-          </Button>
-        )}
-        {isLatest && (
-          <Button
-            variant={bestOfWeek ? 'secondary' : 'primary'}
-            size="compact"
-            className={styles.scoresButton}
-            onClick={() => handleOpenScores(round.id)}
-            aria-label={`${bestOfWeek ? 'Editar' : 'Lançar'} notas da rodada ${round.number}`}
-          >
-            {bestOfWeek && <Pencil size={14} aria-hidden="true" />}
-            {bestOfWeek ? 'Editar notas' : 'Lançar notas'}
-          </Button>
+        {(bestOfWeek || isLatest) && (
+          <div className={styles.roundActions}>
+            {bestOfWeek && (
+              <Button
+                variant="secondary"
+                size="compact"
+                className={styles.scoresButton}
+                onClick={() => handleOpenCard(round.id)}
+                aria-label={`Compartilhar craque da rodada ${round.number}`}
+              >
+                <Share2 size={14} aria-hidden="true" />
+                Compartilhar
+              </Button>
+            )}
+            {!isLatest && hasGrades && (
+              <Button
+                variant="secondary"
+                size="compact"
+                className={styles.scoresButton}
+                onClick={() => handleOpenScores(round.id)}
+                aria-label={`Ver notas da rodada ${round.number}`}
+              >
+                <Eye size={14} aria-hidden="true" />
+                Ver notas
+              </Button>
+            )}
+            {isLatest && (
+              <Button
+                variant={bestOfWeek ? 'secondary' : 'primary'}
+                size="compact"
+                className={styles.scoresButton}
+                onClick={() => handleOpenScores(round.id)}
+                aria-label={`${bestOfWeek ? 'Editar' : 'Lançar'} notas da rodada ${round.number}`}
+              >
+                {bestOfWeek && <Pencil size={14} aria-hidden="true" />}
+                {bestOfWeek ? 'Editar notas' : 'Lançar notas'}
+              </Button>
+            )}
+          </div>
         )}
       </>
     );
@@ -571,7 +575,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
       <>
         <section className={styles.summary} aria-label="Resumo da liga">
           {hasRoomDetails(roomDetails) ? (
-            <RoomDetailsSummary details={roomDetails} embedded />
+            <RoomDetailsSummary details={roomDetails} embedded inline />
           ) : (
             <p className={shell.hint}>Sem detalhes ainda.</p>
           )}
@@ -582,8 +586,9 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             aria-expanded={editing}
             aria-controls="league-details-form"
             aria-label="Editar detalhes"
+            className={styles.editButton}
           >
-            Editar detalhes
+            <Pencil size={16} aria-hidden="true" />
           </Button>
         </section>
         {editing && (
@@ -674,7 +679,6 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             <Trash2 size={18} aria-hidden="true" />
             Excluir liga
           </Button>
-          <p className={shell.hint}>Só você, o dono, vê este botão.</p>
         </section>
         {scoresOn && scoresRound && (
           <LeagueScoresSheet

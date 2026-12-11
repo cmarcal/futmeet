@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
-import { Camera, Download, Link2 } from 'lucide-react';
+import { Camera, Download, Link2, Share2, X } from 'lucide-react';
 import { Button } from '../Button';
 import { copyText } from '../../utils/clipboard';
 import {
@@ -209,56 +209,53 @@ const CardSheetContent = ({
             {notice}
           </p>
         )}
-        <div className={sheet.actions}>
+        <div className={sheet.actions} data-row>
           <Button
             variant="primary"
             size="medium"
-            className={sheet.button}
+            className={sheet.round}
             onClick={handleTakePhoto}
             aria-label={photo ? 'Tirar outra foto' : 'Tirar foto'}
           >
-            <Camera size={18} aria-hidden="true" />
-            {photo ? 'Tirar outra foto' : 'Tirar foto'}
+            <Camera size={24} aria-hidden="true" />
           </Button>
           <Button
             variant="secondary"
             size="medium"
-            className={sheet.button}
+            className={sheet.round}
             onClick={handleShare}
             aria-label="Compartilhar card"
           >
-            Compartilhar
+            <Share2 size={24} aria-hidden="true" />
           </Button>
           {shareUrl && (
             <Button
               variant="secondary"
               size="medium"
-              className={sheet.button}
+              className={sheet.round}
               onClick={handleCopyLink}
               aria-label="Copiar link da liga"
             >
-              <Link2 size={18} aria-hidden="true" />
-              Copiar link da liga
+              <Link2 size={24} aria-hidden="true" />
             </Button>
           )}
           <Button
             variant="secondary"
             size="medium"
-            className={sheet.button}
+            className={sheet.round}
             onClick={handleDownload}
             aria-label="Baixar imagem"
           >
-            <Download size={18} aria-hidden="true" />
-            Baixar imagem
+            <Download size={24} aria-hidden="true" />
           </Button>
           <Button
             variant="secondary"
             size="medium"
-            className={sheet.button}
+            className={sheet.round}
             onClick={onClose}
             aria-label="Fechar"
           >
-            Fechar
+            <X size={24} aria-hidden="true" />
           </Button>
         </div>
       </div>
