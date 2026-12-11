@@ -270,6 +270,20 @@ describe('LeaguePage details form', () => {
     ).toHaveAttribute('data-inline', 'true');
   });
 
+  it('fills the edit button while the form is open and draws the form as a card', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await ready();
+    const toggle = screen.getByRole('button', { name: 'Editar detalhes' });
+    const closedClass = toggle.className;
+    await user.click(toggle);
+    expect(toggle.className).not.toBe(closedClass);
+    expect(screen.getByRole('form', { name: 'Detalhes da liga' })).toHaveClass(/editor/);
+    expect(css).toMatch(/\.editor \{[^}]*border: 1px solid[^}]*border-radius/);
+    await user.click(toggle);
+    expect(toggle.className).toBe(closedClass);
+  });
+
   it('shows a save error and toggles the form closed', async () => {
     const user = userEvent.setup();
     api.updateLeague.mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE', 'x'));

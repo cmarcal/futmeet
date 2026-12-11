@@ -123,7 +123,7 @@ const DetailsEditor = ({ initial, isPending, error, onSave, onClear }: DetailsEd
   return (
     <form
       id="league-details-form"
-      className={shell.form}
+      className={`${shell.form} ${styles.editor}`}
       onSubmit={handleSubmit(onSave)}
       noValidate
       aria-label="Detalhes da liga"
@@ -580,7 +580,7 @@ const LeagueContent = ({ leagueId }: { leagueId: string }) => {
             <p className={shell.hint}>Sem detalhes ainda.</p>
           )}
           <Button
-            variant="secondary"
+            variant={editing ? 'primary' : 'secondary'}
             size="compact"
             onClick={handleToggleEditing}
             aria-expanded={editing}
