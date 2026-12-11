@@ -182,33 +182,30 @@ const drawFade = (ctx: CardContext, color: string, from: number, to: number, str
 };
 
 const MARGIN = 72;
+const RIGHT = CARD_WIDTH - MARGIN;
+/** Distance between the left edges of the bottom stats, tight enough to read as one group. */
+const STAT_STEP = 170;
 
-/** A Strava-style stat: a small caps label over a big number, left aligned. */
+/** A running-app stat: a small caps label over a big number, aligned left or right. */
 const drawStat = (
   ctx: CardContext,
   label: string,
   value: string,
-  x: number,
-  labelY: number,
-  valueY: number,
+  place: { x: number; align: CanvasTextAlign; labelY: number; valueY: number },
   valueSize: number,
   valueColor: string,
   colors: CardColors
 ) => {
-  text(ctx, label, labelY, { size: 24, color: colors.subtle, weight: 700, align: 'left', x });
-  text(ctx, value, valueY, {
-    size: valueSize,
-    color: valueColor,
-    weight: 800,
-    align: 'left',
-    x,
-  });
+  const { x, align, labelY, valueY } = place;
+  text(ctx, label, labelY, { size: 24, color: colors.subtle, weight: 700, align, x });
+  text(ctx, value, valueY, { size: valueSize, color: valueColor, weight: 800, align, x });
 };
 
 /**
  * Draws the 1080x1350 card in the style of a running app's story: the photo fills it, the title sits small at the
- * top left, and the stats are stacked at the bottom left as a small label over a big number, the grade first in
- * the accent color. Without a photo the first winner's initial is a faint backdrop.
+ * top left with the grade, the star of the card, big in the accent color at the top right. Goals and assists are a
+ * tight pair of label-over-number stats at the bottom left, and the site address is at the bottom right. Without a
+ * photo the first winner's initial is a faint backdrop.
  */
 export const drawCard = (
   ctx: CardContext,
@@ -224,8 +221,13 @@ export const drawCard = (
   ctx.textBaseline = 'alphabetic';
 
   drawPhoto(ctx, photo, card.winners[0]!.name.charAt(0).toUpperCase(), colors);
-  drawFade(ctx, colors.bottom, 0, 380, 0.75);
-  drawFade(ctx, colors.bottom, CARD_HEIGHT, 620, 0.95);
+  drawFade(ctx, colors.bottom, 0, 420, 0.75);
+  drawFade(ctx, colors.bottom, CARD_HEIGHT, 900, 0.95);
+
+  const grade = formatTenths(card.winners[0]!.valueTenths);
+  const gradeSize = 170;
+  ctx.font = `800 ${gradeSize}px ${FONT}`;
+  const nameWidth = RIGHT - MARGIN - ctx.measureText(grade).width - 48;
 
   const left = { align: 'left' as const, x: MARGIN };
   const names = joinNames(card.winners.map((winner) => winner.name));
@@ -236,7 +238,7 @@ export const drawCard = (
     ...left,
   });
   text(ctx, names, 196, {
-    size: fitSize(ctx, names, 84, CARD_WIDTH - MARGIN * 2),
+    size: fitSize(ctx, names, 84, nameWidth),
     color: colors.text,
     weight: 800,
     ...left,
@@ -248,24 +250,47 @@ export const drawCard = (
     ...left,
   });
 
-  const grade = formatTenths(card.winners[0]!.valueTenths);
+  drawStat(
+    ctx,
+    'NOTA',
+    grade,
+    { x: RIGHT, align: 'right', labelY: 112, valueY: 262 },
+    gradeSize,
+    colors.accent,
+    colors
+  );
+
   if (card.winners.length === 1) {
     const winner = card.winners[0]!;
-    drawStat(ctx, 'NOTA', grade, MARGIN, 925, 1085, 190, colors.accent, colors);
     let x = MARGIN;
     if (winner.goals !== null) {
-      drawStat(ctx, 'GOLS', String(winner.goals), x, 1150, 1225, 72, colors.text, colors);
-      x += 260;
+      drawStat(
+        ctx,
+        'GOLS',
+        String(winner.goals),
+        { x, align: 'left', labelY: 1224, valueY: 1296 },
+        72,
+        colors.text,
+        colors
+      );
+      x += STAT_STEP;
     }
     if (winner.assists !== null) {
-      drawStat(ctx, 'ASSIST.', String(winner.assists), x, 1150, 1225, 72, colors.text, colors);
+      drawStat(
+        ctx,
+        'ASSIST.',
+        String(winner.assists),
+        { x, align: 'left', labelY: 1224, valueY: 1296 },
+        72,
+        colors.text,
+        colors
+      );
     }
   } else {
-    drawStat(ctx, 'NOTA', grade, MARGIN, 895, 1045, 150, colors.accent, colors);
     card.winners.slice(0, MAX_TIED_LINES).forEach((winner, index) => {
       const stats = statText(winner);
-      text(ctx, stats ? `${winner.name} · ${stats}` : winner.name, 1110 + index * 40, {
-        size: 30,
+      text(ctx, stats ? `${winner.name} · ${stats}` : winner.name, 1176 + index * 40, {
+        size: 28,
         color: colors.text,
         weight: 600,
         ...left,
@@ -273,11 +298,11 @@ export const drawCard = (
     });
   }
 
-  text(ctx, SITE_ADDRESS, 1310, {
+  text(ctx, SITE_ADDRESS, 1296, {
     size: 38,
     color: colors.accent,
     weight: 800,
     align: 'right',
-    x: CARD_WIDTH - MARGIN,
+    x: RIGHT,
   });
 };
