@@ -100,22 +100,9 @@ export const describeCard = (card: CardData): string => {
 /** The drawing calls the card needs, so a test can pass a recording fake instead of a real canvas. */
 export type CardContext = Pick<
   CanvasRenderingContext2D,
-  | 'save'
-  | 'restore'
-  | 'beginPath'
-  | 'arc'
-  | 'clip'
-  | 'fill'
-  | 'stroke'
-  | 'fillRect'
-  | 'fillText'
-  | 'drawImage'
-  | 'measureText'
-  | 'createLinearGradient'
+  'fillRect' | 'fillText' | 'drawImage' | 'measureText' | 'createLinearGradient'
 > & {
   fillStyle: CanvasRenderingContext2D['fillStyle'];
-  strokeStyle: CanvasRenderingContext2D['strokeStyle'];
-  lineWidth: number;
   font: string;
   textAlign: CanvasTextAlign;
   textBaseline: CanvasTextBaseline;
@@ -151,49 +138,46 @@ const fitSize = (ctx: CardContext, value: string, size: number, maxWidth: number
   return current;
 };
 
-const PHOTO_CX = CARD_WIDTH / 2;
-const PHOTO_CY = 500;
-const PHOTO_RADIUS = 340;
+/** `#rrggbb` as `rgba(r, g, b, alpha)`; anything else is returned as is. Lets a token color fade out. */
+const withAlpha = (color: string, alpha: number): string => {
+  const match = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!match) return color;
+  const value = parseInt(match[1]!, 16);
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+};
 
+/** The photo fills the whole card (cover fit, cropped at the edges). Without one the first winner's initial is a faint backdrop. */
 const drawPhoto = (
   ctx: CardContext,
   photo: CardPhoto | null,
   initial: string,
   colors: CardColors
 ) => {
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(PHOTO_CX, PHOTO_CY, PHOTO_RADIUS, 0, Math.PI * 2);
-  ctx.clip();
   if (photo) {
-    // Cover fit: the photo fills the circle, cropped at the edges.
-    const scale = Math.max((PHOTO_RADIUS * 2) / photo.width, (PHOTO_RADIUS * 2) / photo.height);
+    const scale = Math.max(CARD_WIDTH / photo.width, CARD_HEIGHT / photo.height);
     const w = photo.width * scale;
     const h = photo.height * scale;
-    ctx.drawImage(photo.image, PHOTO_CX - w / 2, PHOTO_CY - h / 2, w, h);
-  } else {
-    ctx.fillStyle = colors.top;
-    ctx.fillRect(
-      PHOTO_CX - PHOTO_RADIUS,
-      PHOTO_CY - PHOTO_RADIUS,
-      PHOTO_RADIUS * 2,
-      PHOTO_RADIUS * 2
-    );
-    ctx.textBaseline = 'middle';
-    text(ctx, initial, PHOTO_CY, 320, colors.subtle);
-    ctx.textBaseline = 'alphabetic';
+    ctx.drawImage(photo.image, (CARD_WIDTH - w) / 2, (CARD_HEIGHT - h) / 2, w, h);
+    return;
   }
-  ctx.restore();
-  ctx.beginPath();
-  ctx.arc(PHOTO_CX, PHOTO_CY, PHOTO_RADIUS, 0, Math.PI * 2);
-  ctx.strokeStyle = colors.accent;
-  ctx.lineWidth = 10;
-  ctx.stroke();
+  ctx.textBaseline = 'middle';
+  text(ctx, initial, 560, 560, withAlpha(colors.subtle, 0.2));
+  ctx.textBaseline = 'alphabetic';
+};
+
+/** A dark fade from `from` to `to` (in y), so the text stays readable on any photo. */
+const drawFade = (ctx: CardContext, color: string, from: number, to: number, strength: number) => {
+  const top = Math.min(from, to);
+  const gradient = ctx.createLinearGradient(0, from, 0, to);
+  gradient.addColorStop(0, withAlpha(color, strength));
+  gradient.addColorStop(1, withAlpha(color, 0));
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, top, CARD_WIDTH, Math.abs(to - from));
 };
 
 /**
- * Draws the 1080x1350 card: the photo is the focus, then the name, the grade in the accent color and one
- * small line of stats. Without a photo the first winner's initial fills the circle.
+ * Draws the 1080x1350 card: the photo fills it, and a small block at the bottom shows the name, the grade in the
+ * accent color and one line of stats. Without a photo the first winner's initial is the backdrop.
  */
 export const drawCard = (
   ctx: CardContext,
@@ -209,32 +193,35 @@ export const drawCard = (
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
-  text(ctx, `CRAQUE DA SEMANA · RODADA ${card.roundNumber}`, 96, 32, colors.subtle, 600);
   drawPhoto(ctx, photo, card.winners[0]!.name.charAt(0).toUpperCase(), colors);
+  drawFade(ctx, colors.bottom, 0, 300, 0.7);
+  drawFade(ctx, colors.bottom, CARD_HEIGHT, 700, 0.95);
+
+  text(ctx, `CRAQUE DA SEMANA · RODADA ${card.roundNumber}`, 90, 30, colors.subtle, 600);
 
   const names = joinNames(card.winners.map((winner) => winner.name));
-  const size = fitSize(ctx, names, 88, CARD_WIDTH - 120);
-  text(ctx, names, 960, size, colors.text, 800);
-
+  const size = fitSize(ctx, names, 76, CARD_WIDTH - 120);
   if (card.winners.length === 1) {
     const winner = card.winners[0]!;
-    text(ctx, formatTenths(winner.valueTenths), 1110, 140, colors.accent, 800);
+    text(ctx, names, 1035, size, colors.text, 800);
+    text(ctx, formatTenths(winner.valueTenths), 1150, 104, colors.accent, 800);
     const stats = statText(winner);
-    if (stats) text(ctx, stats, 1175, 36, colors.subtle, 600);
+    if (stats) text(ctx, stats, 1205, 30, colors.subtle, 600);
   } else {
-    text(ctx, formatTenths(card.winners[0]!.valueTenths), 1090, 120, colors.accent, 800);
+    text(ctx, names, 985, size, colors.text, 800);
+    text(ctx, formatTenths(card.winners[0]!.valueTenths), 1085, 96, colors.accent, 800);
     card.winners.slice(0, MAX_TIED_LINES).forEach((winner, index) => {
       const stats = statText(winner);
       text(
         ctx,
         stats ? `${winner.name} · ${stats}` : winner.name,
-        1140 + index * 40,
-        30,
+        1140 + index * 36,
+        28,
         colors.subtle,
         600
       );
     });
   }
 
-  text(ctx, `${card.leagueName} · ${card.date} · FutMeet`, 1305, 26, colors.subtle, 600);
+  text(ctx, `${card.leagueName} · ${card.date} · FutMeet`, 1310, 24, colors.subtle, 600);
 };

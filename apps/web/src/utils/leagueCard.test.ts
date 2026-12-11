@@ -146,8 +146,8 @@ describe('drawCard', () => {
     const { ctx, texts } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
     expect(texts).toEqual([
-      'CRAQUE DA SEMANA · RODADA 12',
       'D',
+      'CRAQUE DA SEMANA · RODADA 12',
       'Diego',
       '9,0',
       '3 gols · 0 assist.',
@@ -173,7 +173,7 @@ describe('drawCard', () => {
     expect(texts).toContain('1 gol');
   });
 
-  it('cover-fits a photo into the circle instead of the initial', () => {
+  it('cover-fits a photo over the whole card instead of the initial', () => {
     const { ctx, texts, images } = fakeContext();
     drawCard(
       ctx,
@@ -186,9 +186,9 @@ describe('drawCard', () => {
       colors
     );
     expect(texts).not.toContain('D');
-    // Scale = 680 / 400 = 1.7 -> 1360 x 680, centred on (540, 500).
+    // Scale = max(1080 / 800, 1350 / 400) = 3.375 -> 2700 x 1350, centred on the card.
     expect(images).toHaveLength(1);
-    [-140, 160, 1360, 680].forEach((value, i) => expect(images[0]![i]).toBeCloseTo(value, 5));
+    [-810, 0, 2700, 1350].forEach((value, i) => expect(images[0]![i]).toBeCloseTo(value, 5));
   });
 
   it('lists each tied winner on a line with their own stats', () => {
@@ -214,14 +214,14 @@ describe('drawCard', () => {
     drawCard(ctx, long, null, colors);
     const size = Number(/(\d+)px/.exec(fonts[name]!)![1]);
     // 35 characters at 30px is 1050px, wider than the 960px the name may use, so the size must drop.
-    expect(size).toBeLessThan(88);
+    expect(size).toBeLessThan(76);
     expect(size).toBeGreaterThanOrEqual(28);
   });
 
   it('keeps the full size for a short name', () => {
     const { ctx, fonts } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
-    expect(fonts['Diego']).toContain('88px');
+    expect(fonts['Diego']).toContain('76px');
   });
 
   it('sizes the card for Instagram portrait', () => {
