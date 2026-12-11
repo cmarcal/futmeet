@@ -1,3 +1,4 @@
+import { SheetHandle } from '../SheetHandle';
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { CirclePlay } from 'lucide-react';
@@ -74,7 +75,7 @@ export const ConfirmStartSheet = ({
         aria-labelledby="confirm-start-title"
         aria-describedby="confirm-start-description"
       >
-        <div className={styles.handle} aria-hidden="true" />
+        <SheetHandle onClose={onCancel} />
         <div className={styles.icon} aria-hidden="true">
           <CirclePlay size={28} />
         </div>

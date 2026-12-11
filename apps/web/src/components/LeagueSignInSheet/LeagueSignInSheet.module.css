@@ -33,10 +33,20 @@
   animation: slide-up var(--transition-base);
 }
 
+/* A wide, tall touch area around the small grip, so a thumb can grab it. */
 .handle {
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-sm) 0 var(--spacing-md);
+  touch-action: none;
+  cursor: grab;
+}
+
+.handle::before {
+  content: '';
   width: 40px;
   height: 4px;
-  margin-bottom: var(--spacing-md);
   border-radius: var(--radius-full);
   background-color: var(--color-border);
 }

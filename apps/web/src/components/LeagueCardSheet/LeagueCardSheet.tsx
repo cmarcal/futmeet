@@ -1,3 +1,4 @@
+import { SheetHandle } from '../SheetHandle';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import { Camera, Download, Link2, Share2, X } from 'lucide-react';
@@ -174,7 +175,7 @@ const CardSheetContent = ({
         aria-labelledby="league-card-title"
         aria-describedby="league-card-description"
       >
-        <div className={sheet.handle} aria-hidden="true" />
+        <SheetHandle onClose={onClose} />
         <h2 id="league-card-title" className={sheet.title}>
           Craque da semana
         </h2>

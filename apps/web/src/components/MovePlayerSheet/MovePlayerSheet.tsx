@@ -1,3 +1,4 @@
+import { SheetHandle } from '../SheetHandle';
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react';
 import { checkTypedPosition, getQuickMoves, isWaitlistPosition } from '../../utils/movePlayer';
@@ -115,7 +116,7 @@ export const MovePlayerSheet = ({
         aria-describedby="move-player-position"
         tabIndex={-1}
       >
-        <div className={shell.handle} aria-hidden="true" />
+        <SheetHandle onClose={onClose} />
         <div className={styles.body}>
           <h2 id="move-player-title" className={shell.title}>
             Mover {name}

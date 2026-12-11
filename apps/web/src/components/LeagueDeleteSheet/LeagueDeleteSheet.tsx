@@ -1,3 +1,4 @@
+import { SheetHandle } from '../SheetHandle';
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Trash2 } from 'lucide-react';
@@ -84,7 +85,7 @@ const DeleteSheetContent = ({
         aria-labelledby="league-delete-title"
         aria-describedby="league-delete-description"
       >
-        <div className={sheet.handle} aria-hidden="true" />
+        <SheetHandle onClose={onClose} />
         <h2 id="league-delete-title" className={sheet.title}>
           Excluir &quot;{leagueName}&quot;?
         </h2>
