@@ -21,18 +21,18 @@
   padding: 0;
   list-style: none;
 
-  /* One quiet sentence: the items flow as text, each followed by a dot. */
   &[data-inline='true'] {
-    display: block;
-    color: var(--color-text-muted);
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-md);
 
-    & .item,
-    & .place {
-      display: inline;
+    & .item {
+      align-items: center;
     }
 
-    & .item:not(:last-child)::after {
-      content: ' · ';
+    & .icon {
+      margin-top: 0;
+      color: var(--color-home-accent);
     }
   }
 }

@@ -10,7 +10,7 @@ export interface RoomDetailsSummaryProps {
   embedded?: boolean;
   /** Leave out the vagas line when the vagas are shown somewhere else. */
   hideMaxPlayers?: boolean;
-  /** One quiet line of text separated by dots, without icons. */
+  /** Compact: small accent icons, items side by side and wrapping when the row is full. */
   inline?: boolean;
 }
 
@@ -30,6 +30,7 @@ export const RoomDetailsSummary = ({
 
   const { date, time, placeName, mapUrl, costPerPlayerCents } = details;
   const maxPlayers = hideMaxPlayers ? null : details.maxPlayers;
+  const iconSize = inline ? 15 : 18;
   const when = [date ? formatDate(date) : null, time].filter(Boolean).join(' às ');
 
   return (
@@ -41,18 +42,17 @@ export const RoomDetailsSummary = ({
       <ul className={styles.list} data-inline={inline ? 'true' : 'false'}>
         {when && (
           <li className={styles.item}>
-            {!inline &&
-              (time && !date ? (
-                <Clock size={18} className={styles.icon} aria-hidden="true" />
-              ) : (
-                <CalendarDays size={18} className={styles.icon} aria-hidden="true" />
-              ))}
+            {time && !date ? (
+              <Clock size={iconSize} className={styles.icon} aria-hidden="true" />
+            ) : (
+              <CalendarDays size={iconSize} className={styles.icon} aria-hidden="true" />
+            )}
             <span>{when}</span>
           </li>
         )}
         {(placeName || mapUrl) && (
           <li className={styles.item}>
-            {!inline && <MapPin size={18} className={styles.icon} aria-hidden="true" />}
+            <MapPin size={iconSize} className={styles.icon} aria-hidden="true" />
             <span className={styles.place}>
               {placeName && <span>{placeName}</span>}
               {mapUrl && !isHttpsUrl(mapUrl) && <span>{mapUrl}</span>}
@@ -72,13 +72,13 @@ export const RoomDetailsSummary = ({
         )}
         {maxPlayers !== null && (
           <li className={styles.item}>
-            {!inline && <Users size={18} className={styles.icon} aria-hidden="true" />}
+            <Users size={iconSize} className={styles.icon} aria-hidden="true" />
             <span>{maxPlayers} vagas</span>
           </li>
         )}
         {costPerPlayerCents !== null && (
           <li className={styles.item}>
-            {!inline && <Banknote size={18} className={styles.icon} aria-hidden="true" />}
+            <Banknote size={iconSize} className={styles.icon} aria-hidden="true" />
             <span>{inline ? formatReais(costPerPlayerCents) : formatCost(costPerPlayerCents)}</span>
           </li>
         )}
