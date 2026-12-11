@@ -214,6 +214,15 @@ describe('drawCard', () => {
     expect(sizeOf('N'.repeat(27))).toBeLessThan(84);
   });
 
+  it('centers the initial on the card when there is no photo', () => {
+    const { ctx, places, fonts } = fakeContext();
+    drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
+    expect(fonts['D']).toContain('560px');
+    expect(places['D']!.x).toBe(CARD_WIDTH / 2);
+    // A capital letter spans from the baseline up about 0.72 of its size: its middle is the card middle.
+    expect(places['D']!.y - 560 * 0.36).toBeCloseTo(CARD_HEIGHT / 2, 0);
+  });
+
   it('cover-fits a photo over the whole card instead of the initial', () => {
     const { ctx, texts, images } = fakeContext();
     drawCard(
