@@ -142,18 +142,26 @@ describe('describeCard', () => {
 });
 
 describe('drawCard', () => {
-  it('draws the title, name, grade, one stats line and footer for one winner', () => {
+  it('draws the title, grade, name, one stats line and footer for one winner, grade first', () => {
     const { ctx, texts } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
     expect(texts).toEqual([
       'D',
       'CRAQUE DA SEMANA · RODADA 12',
-      'Diego',
       '9,0',
+      'Diego',
       '3 gols · 0 assist.',
       'Racha · 10/12/2026',
       'futmeet.com',
     ]);
+  });
+
+  it('puts the grade above the name and bigger than it', () => {
+    const { ctx, texts, fonts } = fakeContext();
+    drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
+    expect(texts.indexOf('9,0')).toBeLessThan(texts.indexOf('Diego'));
+    const px = (value: string) => Number(/(\d+)px/.exec(fonts[value]!)![1]);
+    expect(px('9,0')).toBeGreaterThan(px('Diego') * 2);
   });
 
   it('paints with the colors it is given, never its own', () => {
@@ -216,14 +224,15 @@ describe('drawCard', () => {
     drawCard(ctx, long, null, colors);
     const size = Number(/(\d+)px/.exec(fonts[name]!)![1]);
     // 35 characters at 30px is 1050px, wider than the 960px the name may use, so the size must drop.
-    expect(size).toBeLessThan(76);
+    expect(size).toBeLessThan(64);
     expect(size).toBeGreaterThanOrEqual(28);
   });
 
   it('keeps the full size for a short name', () => {
     const { ctx, fonts } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
-    expect(fonts['Diego']).toContain('76px');
+    expect(fonts['Diego']).toContain('64px');
+    expect(fonts['9,0']).toContain('160px');
   });
 
   it('sizes the card for Instagram portrait', () => {

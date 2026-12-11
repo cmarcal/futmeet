@@ -203,23 +203,23 @@ export const drawCard = (
   text(ctx, `CRAQUE DA SEMANA · RODADA ${card.roundNumber}`, 90, 30, colors.subtle, 600);
 
   const names = joinNames(card.winners.map((winner) => winner.name));
-  const size = fitSize(ctx, names, 76, CARD_WIDTH - 120);
+  const size = fitSize(ctx, names, 64, CARD_WIDTH - 120);
   if (card.winners.length === 1) {
     const winner = card.winners[0]!;
-    text(ctx, names, 1035, size, colors.text, 800);
-    text(ctx, formatTenths(winner.valueTenths), 1150, 104, colors.accent, 800);
+    text(ctx, formatTenths(winner.valueTenths), 1095, 160, colors.accent, 800);
+    text(ctx, names, 1170, size, colors.text, 800);
     const stats = statText(winner);
-    if (stats) text(ctx, stats, 1205, 30, colors.subtle, 600);
+    if (stats) text(ctx, stats, 1218, 28, colors.subtle, 600);
   } else {
-    text(ctx, names, 985, size, colors.text, 800);
-    text(ctx, formatTenths(card.winners[0]!.valueTenths), 1085, 96, colors.accent, 800);
+    text(ctx, formatTenths(card.winners[0]!.valueTenths), 1030, 130, colors.accent, 800);
+    text(ctx, names, 1100, size, colors.text, 800);
     card.winners.slice(0, MAX_TIED_LINES).forEach((winner, index) => {
       const stats = statText(winner);
       text(
         ctx,
         stats ? `${winner.name} · ${stats}` : winner.name,
-        1128 + index * 34,
-        28,
+        1146 + index * 32,
+        26,
         colors.subtle,
         600
       );
