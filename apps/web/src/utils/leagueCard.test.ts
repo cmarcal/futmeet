@@ -182,14 +182,16 @@ describe('drawCard', () => {
     expect(places['ASSIST.']!.x).toBe(places['0']!.x);
   });
 
-  it('puts the grade at the top right, level with the title', () => {
+  it('stacks the title, name and grade at the left, below the area Instagram covers at the top', () => {
     const { ctx, aligns, places } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
-    expect(aligns['9,0']).toBe('right');
-    expect(aligns['NOTA']).toBe('right');
-    expect(places['9,0']!.x).toBeGreaterThan(CARD_WIDTH / 2);
-    expect(places['9,0']!.y).toBeLessThan(CARD_HEIGHT / 4);
-    expect(places['NOTA']!.y).toBe(places['CRAQUE DA SEMANA · RODADA 12']!.y);
+    expect(aligns['9,0']).toBe('left');
+    expect(aligns['NOTA']).toBe('left');
+    expect(places['9,0']!.x).toBe(places['Diego']!.x);
+    expect(places['CRAQUE DA SEMANA · RODADA 12']!.y).toBeGreaterThanOrEqual(270);
+    expect(places['Diego']!.y).toBeGreaterThan(places['CRAQUE DA SEMANA · RODADA 12']!.y);
+    expect(places['NOTA']!.y).toBeGreaterThan(places['Diego']!.y);
+    expect(places['9,0']!.y).toBeGreaterThan(places['NOTA']!.y);
   });
 
   it('keeps goals and assists close together at the bottom left, with the site address on their row', () => {
@@ -197,21 +199,22 @@ describe('drawCard', () => {
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
     expect(aligns['GOLS']).toBe('left');
     expect(places['ASSIST.']!.x - places['GOLS']!.x).toBeLessThanOrEqual(200);
-    expect(places['3']!.y).toBeGreaterThan(CARD_HEIGHT * 0.8);
+    expect(places['3']!.y).toBeGreaterThan(CARD_HEIGHT * 0.7);
+    expect(places['3']!.y).toBeLessThanOrEqual(CARD_HEIGHT - 340);
     expect(aligns['futmeet.com']).toBe('right');
     expect(places['futmeet.com']!.y).toBe(places['3']!.y);
   });
 
-  it('gives the name only the width the grade leaves free', () => {
-    // The fake measures 30px a character and the grade '9,0' takes 90px: 936 - 90 - 48 leaves 798px (26 characters).
+  it('gives the name the width between the margins', () => {
+    // The fake measures 30px a character and the margins leave 936px (31 characters).
     const sizeOf = (name: string) => {
       const { ctx, fonts } = fakeContext();
       const card = buildCard(round(), [{ id: 'p1', name }, ...players.slice(1)], 'Racha')!;
       drawCard(ctx, card, null, colors);
       return Number(/(\d+)px/.exec(fonts[name]!)![1]);
     };
-    expect(sizeOf('N'.repeat(26))).toBe(84);
-    expect(sizeOf('N'.repeat(27))).toBeLessThan(84);
+    expect(sizeOf('N'.repeat(31))).toBe(84);
+    expect(sizeOf('N'.repeat(32))).toBeLessThan(84);
   });
 
   it('centers the initial on the card when there is no photo', () => {
@@ -236,9 +239,9 @@ describe('drawCard', () => {
       colors
     );
     expect(texts).not.toContain('D');
-    // Scale = max(1080 / 800, 1350 / 400) = 3.375 -> 2700 x 1350, centred on the card.
+    // Scale = max(1080 / 800, 1920 / 400) = 4.8 -> 3840 x 1920, centred on the card.
     expect(images).toHaveLength(1);
-    [-810, 0, 2700, 1350].forEach((value, i) => expect(images[0]![i]).toBeCloseTo(value, 5));
+    [-1380, 0, 3840, 1920].forEach((value, i) => expect(images[0]![i]).toBeCloseTo(value, 5));
   });
 
   it('lists each tied winner on a line with their own stats', () => {
@@ -272,10 +275,10 @@ describe('drawCard', () => {
     const { ctx, fonts } = fakeContext();
     drawCard(ctx, buildCard(round(), players, 'Racha')!, null, colors);
     expect(fonts['Diego']).toContain('84px');
-    expect(fonts['9,0']).toContain('170px');
+    expect(fonts['9,0']).toContain('190px');
   });
 
-  it('sizes the card for Instagram portrait', () => {
-    expect([CARD_WIDTH, CARD_HEIGHT]).toEqual([1080, 1350]);
+  it('sizes the card for an Instagram story (9:16)', () => {
+    expect([CARD_WIDTH, CARD_HEIGHT]).toEqual([1080, 1920]);
   });
 });

@@ -2,7 +2,12 @@ import type { LeagueHistoryRound } from '@futmeet/shared/types';
 import { formatTenths, joinNames } from './leagueScores';
 
 export const CARD_WIDTH = 1080;
-export const CARD_HEIGHT = 1350;
+export const CARD_HEIGHT = 1920;
+
+/** Instagram covers about this much at the top (profile, progress bar) and the bottom (reply bar) of a story. */
+const SAFE_TOP = 270;
+const SAFE_BOTTOM = 340;
+const CONTENT_BOTTOM = CARD_HEIGHT - SAFE_BOTTOM;
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const MAX_TIED_LINES = 4;
@@ -206,9 +211,10 @@ const drawStat = (
 };
 
 /**
- * Draws the 1080x1350 card in the style of a running app's story: the photo fills it, the title sits small at the
- * top left with the grade, the star of the card, big in the accent color at the top right. Goals and assists are a
- * tight pair of label-over-number stats at the bottom left, and the site address is at the bottom right. Without a
+ * Draws the 1080x1920 (9:16) card for an Instagram story in the style of a running app's story: the photo fills it,
+ * the title, the name and the grade, the star of the card, big in the accent color, stack at the left below the area
+ * Instagram covers at the top. Goals and assists are a tight pair of label-over-number stats at the bottom left,
+ * above the reply bar, and the site address is at the bottom right. Without a
  * photo the first winner's initial is a faint backdrop.
  */
 export const drawCard = (
@@ -225,29 +231,28 @@ export const drawCard = (
   ctx.textBaseline = 'alphabetic';
 
   drawPhoto(ctx, photo, card.winners[0]!.name.charAt(0).toUpperCase(), colors);
-  drawFade(ctx, colors.bottom, 0, 420, 0.75);
-  drawFade(ctx, colors.bottom, CARD_HEIGHT, 900, 0.95);
+  drawFade(ctx, colors.bottom, 0, 760, 0.75);
+  drawFade(ctx, colors.bottom, CARD_HEIGHT, 1180, 0.95);
 
   const grade = formatTenths(card.winners[0]!.valueTenths);
-  const gradeSize = 170;
-  ctx.font = `800 ${gradeSize}px ${FONT}`;
-  const nameWidth = RIGHT - MARGIN - ctx.measureText(grade).width - 48;
+  const gradeSize = 190;
+  const nameWidth = RIGHT - MARGIN;
 
   const left = { align: 'left' as const, x: MARGIN };
   const names = joinNames(card.winners.map((winner) => winner.name));
-  text(ctx, `CRAQUE DA SEMANA · RODADA ${card.roundNumber}`, 112, {
+  text(ctx, `CRAQUE DA SEMANA · RODADA ${card.roundNumber}`, SAFE_TOP + 40, {
     size: 28,
     color: colors.accent,
     weight: 800,
     ...left,
   });
-  text(ctx, names, 196, {
+  text(ctx, names, SAFE_TOP + 124, {
     size: fitSize(ctx, names, 84, nameWidth),
     color: colors.text,
     weight: 800,
     ...left,
   });
-  text(ctx, `${card.leagueName} · ${card.date}`, 248, {
+  text(ctx, `${card.leagueName} · ${card.date}`, SAFE_TOP + 176, {
     size: 30,
     color: colors.subtle,
     weight: 600,
@@ -258,7 +263,7 @@ export const drawCard = (
     ctx,
     'NOTA',
     grade,
-    { x: RIGHT, align: 'right', labelY: 112, valueY: 262 },
+    { x: MARGIN, align: 'left', labelY: SAFE_TOP + 290, valueY: SAFE_TOP + 460 },
     gradeSize,
     colors.accent,
     colors
@@ -272,7 +277,7 @@ export const drawCard = (
         ctx,
         'GOLS',
         String(winner.goals),
-        { x, align: 'left', labelY: 1224, valueY: 1296 },
+        { x, align: 'left', labelY: CONTENT_BOTTOM - 72, valueY: CONTENT_BOTTOM },
         72,
         colors.text,
         colors
@@ -284,7 +289,7 @@ export const drawCard = (
         ctx,
         'ASSIST.',
         String(winner.assists),
-        { x, align: 'left', labelY: 1224, valueY: 1296 },
+        { x, align: 'left', labelY: CONTENT_BOTTOM - 72, valueY: CONTENT_BOTTOM },
         72,
         colors.text,
         colors
@@ -293,16 +298,21 @@ export const drawCard = (
   } else {
     card.winners.slice(0, MAX_TIED_LINES).forEach((winner, index) => {
       const stats = statText(winner);
-      text(ctx, stats ? `${winner.name} · ${stats}` : winner.name, 1176 + index * 40, {
-        size: 28,
-        color: colors.text,
-        weight: 600,
-        ...left,
-      });
+      text(
+        ctx,
+        stats ? `${winner.name} · ${stats}` : winner.name,
+        CONTENT_BOTTOM - 120 + index * 40,
+        {
+          size: 28,
+          color: colors.text,
+          weight: 600,
+          ...left,
+        }
+      );
     });
   }
 
-  text(ctx, SITE_ADDRESS, 1296, {
+  text(ctx, SITE_ADDRESS, CONTENT_BOTTOM, {
     size: 38,
     color: colors.accent,
     weight: 800,
